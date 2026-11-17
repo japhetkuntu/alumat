@@ -741,6 +741,8 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
 
         // ── PlatformStaff (global, not tenant-scoped) ───────────────────────
         modelBuilder.Entity<PlatformStaff>().HasIndex(p => p.Email).IsUnique();
+        modelBuilder.Entity<PlatformStaff>().Property(p => p.MfaRecoveryCodes).HasColumnType("jsonb")
+            .HasConversion(new JsonbConverter<List<string>>(jsonOpts)).Metadata.SetValueComparer(jsonStringListComparer);
 
         // ── Support / announcements / audit log (global) ─────
         modelBuilder.Entity<SupportCase>().HasIndex(c => c.Status);

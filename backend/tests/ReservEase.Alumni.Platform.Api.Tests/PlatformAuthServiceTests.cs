@@ -39,6 +39,7 @@ public class PlatformAuthServiceTests
         return new PlatformAuthService(
             staffRepo.Object, redis.Object, tokenOptions, mailtrapOptions,
             temporalProvider, httpContextAccessor.Object, googleTokenVerifier.Object,
+            Mock.Of<IPlatformMfaService>(),
             new NullLogger<PlatformAuthService>());
     }
 
@@ -102,6 +103,6 @@ public class PlatformAuthServiceTests
 
         Assert.Equal(200, response.Code);
         Assert.NotNull(response.Data);
-        Assert.False(string.IsNullOrEmpty(response.Data!.Tokens.AccessToken));
+        Assert.False(string.IsNullOrEmpty(response.Data!.Tokens!.AccessToken));
     }
 }

@@ -15,9 +15,55 @@ interface PlatformTokenResponse {
   tokens: { accessToken: string; refreshToken: string; expiresIn: number };
 }
 
+/** What sign-in gives back: the session, or a challenge to answer first ("verify": enter a code; "setup": set up an authenticator). */
+export interface PlatformLoginResult {
+  user?: PlatformTokenResponse["user"] | null;
+  tokens?: PlatformTokenResponse["tokens"] | null;
+  mfa?: MfaChallenge | null;
+  /** Only sent once, right after setting up an authenticator. */
+  recoveryCodes?: string[] | null;
+}
+export interface MfaChallenge { kind: "verify" | "setup"; challengeToken: string }
+export interface MfaSetup { secret: string; uri: string }
+export interface MfaStatus { enabled: boolean; enabledAt?: string | null; recoveryCodesLeft: number; required: boolean }
+
 export async function loginPlatformStaff(req: LoginRequest) {
-  const res = await platformClient.post<ApiResponse<PlatformTokenResponse>>("/auth/login", req);
+  const res = await platformClient.post<ApiResponse<PlatformLoginResult>>("/auth/login", req);
   return res.data.data!;
+}
+
+export async function verifyMfa(challengeToken: string, code: string) {
+  const res = await platformClient.post<ApiResponse<PlatformLoginResult>>("/auth/mfa/verify", { challengeToken, code });
+  return res.data.data!;
+}
+
+export async function beginChallengeSetup(challengeToken: string) {
+  const res = await platformClient.post<ApiResponse<MfaSetup>>("/auth/mfa/challenge/setup", { challengeToken });
+  return res.data.data!;
+}
+
+export async function enableChallengeSetup(challengeToken: string, code: string) {
+  const res = await platformClient.post<ApiResponse<PlatformLoginResult>>("/auth/mfa/challenge/enable", { challengeToken, code });
+  return res.data.data!;
+}
+
+export async function getMfaStatus() {
+  const res = await platformClient.get<ApiResponse<MfaStatus>>("/auth/mfa");
+  return res.data.data!;
+}
+
+export async function beginMfaSetup() {
+  const res = await platformClient.post<ApiResponse<MfaSetup>>("/auth/mfa/setup");
+  return res.data.data!;
+}
+
+export async function enableMfa(code: string) {
+  const res = await platformClient.post<ApiResponse<{ recoveryCodes: string[] }>>("/auth/mfa/enable", { code });
+  return res.data.data!;
+}
+
+export async function resetStaffMfa(id: string) {
+  await platformClient.post(`/staff/${id}/reset-mfa`);
 }
 
 export async function getCurrentStaff() {

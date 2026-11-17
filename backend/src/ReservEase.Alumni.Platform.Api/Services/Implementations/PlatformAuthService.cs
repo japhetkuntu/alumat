@@ -29,6 +29,7 @@ public class PlatformAuthService(
     ITemporalClientProvider temporalProvider,
     IHttpContextAccessor httpContextAccessor,
     IGoogleTokenVerifier googleTokenVerifier,
+    IPlatformMfaService mfa,
     ILogger<PlatformAuthService> logger) : IPlatformAuthService
 {
     private readonly BearerTokenConfig tokenConfig = tokenConfigOptions.Value;
@@ -111,78 +112,145 @@ public class PlatformAuthService(
         }
     }
 
-    public async Task<IApiResponse<PlatformTokenResponse>> LoginAsync(LoginRequest request)
+    public async Task<IApiResponse<PlatformLoginResponse>> LoginAsync(LoginRequest request)
     {
         try
         {
             var staff = await staffRepo.GetOneAsync(s => s.Email == request.Email.ToLower().Trim());
             if (staff is null || !BCrypt.Net.BCrypt.Verify(request.Password, staff.Password))
-                return ApiResponseExtensions.ToBadRequestApiResponse<PlatformTokenResponse>("Invalid email or password");
+                return ApiResponseExtensions.ToBadRequestApiResponse<PlatformLoginResponse>("Invalid email or password");
 
             if (staff.IsDisabled)
-                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformTokenResponse>("Account disabled");
+                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformLoginResponse>("Account disabled");
 
-            staff.LastActiveAt = DateTime.UtcNow;
-            await staffRepo.UpdateAsync(staff);
-
-            var claimData = BuildClaimData(staff);
-            var accessToken = GenerateJwtToken(claimData);
-            var refreshToken = GenerateRefreshToken();
-
-            await redis.SetAsync($"platform:refresh:{staff.Id}", refreshToken,
-                TimeSpan.FromDays(tokenConfig.RefreshTokenLifetime));
-
-            logger.LogInformation("Platform staff {StaffId} logged in successfully", staff.Id);
-
-            var user = new AuthUserResponse(staff.Id, staff.Email, staff.Name, staff.Role);
-            var tokensResp = new AuthTokensResponse(accessToken, refreshToken, tokenConfig.AccessTokenLifetime * 3600);
-            return new PlatformTokenResponse(user, tokensResp).ToOkApiResponse("Login successful");
+            return await SignInAsync(staff, "password");
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error during platform login for email: {Email}", request.Email);
-            return ApiResponseExtensions.ToServerErrorApiResponse<PlatformTokenResponse>("Login failed");
+            return ApiResponseExtensions.ToServerErrorApiResponse<PlatformLoginResponse>("Login failed");
         }
     }
 
-    public async Task<IApiResponse<PlatformTokenResponse>> GoogleLoginAsync(GoogleLoginRequest request)
+    /// <summary>
+    /// Whatever proved who they are (password or Google), the same second step follows. Only when none is due does the
+    /// session start here; otherwise they get a challenge to answer first.
+    /// </summary>
+    private async Task<IApiResponse<PlatformLoginResponse>> SignInAsync(PlatformStaff staff, string how)
+    {
+        var challenge = await mfa.StartChallengeAsync(staff);
+        if (challenge is not null)
+        {
+            logger.LogInformation("Platform staff {StaffId} passed {How}; {Kind} step pending", staff.Id, how, challenge.Kind);
+            return new PlatformLoginResponse(null, null, challenge).ToOkApiResponse("Second step needed");
+        }
+        return (await StartSessionAsync(staff, how)).ToOkApiResponse("Login successful");
+    }
+
+    private async Task<PlatformLoginResponse> StartSessionAsync(PlatformStaff staff, string how, List<string>? recoveryCodes = null)
+    {
+        // Only this one column, never the whole record: the staff row was read a moment ago, and writing all of it back could undo a
+        // recovery code or authenticator step that another request has just used.
+        var now = DateTime.UtcNow;
+        var staffId = staff.Id;
+        await staffRepo.ExecuteUpdateAsync(s => s.Id == staffId, s => s.SetProperty(x => x.LastActiveAt, now));
+
+        var claimData = BuildClaimData(staff);
+        var accessToken = GenerateJwtToken(claimData);
+        var refreshToken = GenerateRefreshToken();
+
+        await redis.SetAsync($"platform:refresh:{staff.Id}", refreshToken,
+            TimeSpan.FromDays(tokenConfig.RefreshTokenLifetime));
+
+        logger.LogInformation("Platform staff {StaffId} logged in successfully via {How}", staff.Id, how);
+
+        var user = new AuthUserResponse(staff.Id, staff.Email, staff.Name, staff.Role);
+        var tokensResp = new AuthTokensResponse(accessToken, refreshToken, tokenConfig.AccessTokenLifetime * 3600);
+        return new PlatformLoginResponse(user, tokensResp, null, recoveryCodes);
+    }
+
+    public async Task<IApiResponse<PlatformLoginResponse>> VerifyMfaAsync(MfaVerifyRequest request)
+    {
+        try
+        {
+            var result = await mfa.VerifyChallengeAsync(request.ChallengeToken, request.Code);
+            if (result.Data is null) return Relay<PlatformLoginResponse>(result.Code, result.Message);
+            return (await StartSessionAsync(result.Data, "password and second step")).ToOkApiResponse("Login successful");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error during second-step sign-in");
+            return ApiResponseExtensions.ToServerErrorApiResponse<PlatformLoginResponse>("Login failed");
+        }
+    }
+
+    public async Task<IApiResponse<MfaSetupResponse>> BeginMfaSetupForChallengeAsync(MfaChallengeRequest request)
+    {
+        var staffId = await mfa.StaffIdForChallengeAsync(request.ChallengeToken, PlatformMfaService.SetupKind);
+        return staffId is null
+            ? ApiResponseExtensions.ToUnauthorizedApiResponse<MfaSetupResponse>("This sign-in has expired. Please sign in again.")
+            : await mfa.BeginSetupAsync(staffId);
+    }
+
+    public async Task<IApiResponse<PlatformLoginResponse>> EnableMfaForChallengeAsync(MfaChallengeEnableRequest request)
+    {
+        try
+        {
+            var staffId = await mfa.StaffIdForChallengeAsync(request.ChallengeToken, PlatformMfaService.SetupKind);
+            if (staffId is null)
+                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformLoginResponse>("This sign-in has expired. Please sign in again.");
+
+            var enabled = await mfa.EnableAsync(staffId, request.Code);
+            if (enabled.Data is null) return Relay<PlatformLoginResponse>(enabled.Code, enabled.Message);
+
+            await mfa.EndChallengeAsync(request.ChallengeToken);
+            var staff = await staffRepo.GetByIdAsync(staffId);
+            if (staff is null || staff.IsDisabled)
+                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformLoginResponse>("Account disabled");
+
+            // They show the recovery codes once, here, with the session they have just earned.
+            return (await StartSessionAsync(staff, "password and new second step", enabled.Data.RecoveryCodes)).ToOkApiResponse("Two-step sign-in is on");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error finishing second-step setup at sign-in");
+            return ApiResponseExtensions.ToServerErrorApiResponse<PlatformLoginResponse>("Login failed");
+        }
+    }
+
+    /// <summary>Passes a failed answer from the second-step service on with its own status and message.</summary>
+    private static IApiResponse<T> Relay<T>(int code, string message) => code switch
+    {
+        401 => ApiResponseExtensions.ToUnauthorizedApiResponse<T>(message),
+        404 => ApiResponseExtensions.ToNotFoundApiResponse<T>(message),
+        >= 500 => ApiResponseExtensions.ToServerErrorApiResponse<T>(message),
+        _ => ApiResponseExtensions.ToBadRequestApiResponse<T>(message),
+    };
+
+    public async Task<IApiResponse<PlatformLoginResponse>> GoogleLoginAsync(GoogleLoginRequest request)
     {
         try
         {
             var identity = await googleTokenVerifier.VerifyAsync(request.IdToken);
             if (identity is null)
-                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformTokenResponse>("Google sign-in failed. Please try again.");
+                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformLoginResponse>("Google sign-in failed. Please try again.");
 
             // Platform staff accounts only ever come from another platform staff creating
             // them — Google sign-in auto-links to that existing record by email, never
             // creates a new one.
             var staff = await staffRepo.GetOneAsync(s => s.Email == identity.Email);
             if (staff is null)
-                return ApiResponseExtensions.ToBadRequestApiResponse<PlatformTokenResponse>("No platform staff account found for this Google email.");
+                return ApiResponseExtensions.ToBadRequestApiResponse<PlatformLoginResponse>("No platform staff account found for this Google email.");
 
             if (staff.IsDisabled)
-                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformTokenResponse>("Account disabled");
+                return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformLoginResponse>("Account disabled");
 
-            staff.LastActiveAt = DateTime.UtcNow;
-            await staffRepo.UpdateAsync(staff);
-
-            var claimData = BuildClaimData(staff);
-            var accessToken = GenerateJwtToken(claimData);
-            var refreshToken = GenerateRefreshToken();
-
-            await redis.SetAsync($"platform:refresh:{staff.Id}", refreshToken,
-                TimeSpan.FromDays(tokenConfig.RefreshTokenLifetime));
-
-            logger.LogInformation("Platform staff {StaffId} logged in via Google", staff.Id);
-
-            var user = new AuthUserResponse(staff.Id, staff.Email, staff.Name, staff.Role);
-            var tokensResp = new AuthTokensResponse(accessToken, refreshToken, tokenConfig.AccessTokenLifetime * 3600);
-            return new PlatformTokenResponse(user, tokensResp).ToOkApiResponse("Login successful");
+            return await SignInAsync(staff, "Google");
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error during platform Google login");
-            return ApiResponseExtensions.ToServerErrorApiResponse<PlatformTokenResponse>("Login failed");
+            return ApiResponseExtensions.ToServerErrorApiResponse<PlatformLoginResponse>("Login failed");
         }
     }
 

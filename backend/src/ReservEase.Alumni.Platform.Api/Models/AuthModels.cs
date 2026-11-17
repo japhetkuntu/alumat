@@ -23,3 +23,21 @@ public class PlatformAuthClaimData
     public string Audience { get; set; } = string.Empty;
     public int DurationInHours { get; set; } = 8;
 }
+
+/// <summary>What a sign-in gives back: the session, or, when a second step is needed, a challenge to answer first.</summary>
+public record PlatformLoginResponse(
+    AuthUserResponse? User,
+    AuthTokensResponse? Tokens,
+    MfaChallengeInfo? Mfa = null,
+    List<string>? RecoveryCodes = null);
+
+/// <summary>"verify": enter the code from the authenticator app. "setup": no authenticator yet and one is now required.</summary>
+public record MfaChallengeInfo(string Kind, string ChallengeToken);
+
+public record MfaVerifyRequest(string ChallengeToken, string Code);
+public record MfaChallengeRequest(string ChallengeToken);
+public record MfaEnableRequest(string Code);
+public record MfaChallengeEnableRequest(string ChallengeToken, string Code);
+public record MfaSetupResponse(string Secret, string Uri);
+public record MfaEnabledResponse(List<string> RecoveryCodes);
+public record MfaStatusResponse(bool Enabled, DateTime? EnabledAt, int RecoveryCodesLeft, bool Required);

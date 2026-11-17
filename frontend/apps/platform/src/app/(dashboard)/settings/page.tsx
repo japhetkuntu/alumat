@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { changePlatformPassword, getPlatformSettings, updatePlatformSettings } from "@/lib/platform-api";
 import { handleApiError } from "@/lib/api-client";
 import { PageHeading } from "@/components/platform/page-heading";
+import { TwoStepCard } from "@/components/platform/two-step-card";
 
 function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
@@ -81,6 +82,8 @@ export default function PlatformSettingsPage() {
   return (
     <div className="p-4 sm:p-7 max-w-[1100px]">
       <PageHeading title="Settings" description="Global platform configuration." />
+
+      <TwoStepCard />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
         <Card>

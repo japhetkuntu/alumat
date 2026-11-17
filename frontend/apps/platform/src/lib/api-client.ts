@@ -49,6 +49,12 @@ function createClient(baseURL: string): AxiosInstance {
         return Promise.reject(error);
       }
 
+      // A 401 from a sign-in step (an expired or used-up two-step challenge) is the answer to that step, not a lapsed session: there is
+      // nothing to refresh and nothing to clear, and reloading the page would wipe the message the screen is about to show.
+      if (/\/auth\/(login|google|mfa\/(verify|challenge))/.test(originalRequest.url ?? "")) {
+        return Promise.reject(error);
+      }
+
       const refreshToken = localStorage.getItem("refresh_token");
       if (!refreshToken) {
         clearAuthAndRedirect();

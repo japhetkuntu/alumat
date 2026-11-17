@@ -5472,6 +5472,28 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                     b.Property<bool>("Mfa")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("MfaEnabledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("MfaFailWindowStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MfaFailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("MfaLastStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MfaRecoveryCodes")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("MfaSecret")
+                        .HasColumnType("text");
+
+                    b.Property<int>("MfaVersion")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");

@@ -19,6 +19,8 @@ public class RepresentativeSurfaceTests(ITestOutputHelper output)
     {
         // Own session and notifications.
         "AuthController.ChangePassword", "AuthController.GetCurrentStaff",
+        // Their own authenticator: each reads and changes only the caller's own account.
+        "AuthController.GetMfaStatus", "AuthController.BeginMfaSetup", "AuthController.EnableMfa",
         "PlatformNotificationsController.GetNotifications", "PlatformNotificationsController.GetUnreadCount",
         "PlatformNotificationsController.MarkAllRead", "PlatformNotificationsController.MarkRead",
         // Reference data and switches that carry no institution or money figures.

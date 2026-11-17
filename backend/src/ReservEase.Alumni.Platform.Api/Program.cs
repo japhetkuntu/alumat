@@ -43,6 +43,7 @@ var tokenConfig = builder.Configuration
     .Get<BearerTokenConfig>()!;
 builder.Services.Configure<BearerTokenConfig>(
     builder.Configuration.GetSection(nameof(BearerTokenConfig)));
+builder.Services.Configure<PlatformMfaConfig>(builder.Configuration.GetSection("PlatformMfa"));
 
 // Data + cache
 builder.Services.AddAlumniPostgresSdk(builder.Configuration, "AlumniConnection");
@@ -65,6 +66,7 @@ builder.Services.AddSwagger("Platform API");
 builder.Services.AddPlatformControllers();
 
 // Application services
+builder.Services.AddScoped<IPlatformMfaService, PlatformMfaService>();
 builder.Services.AddScoped<IPlatformAuthService, PlatformAuthService>();
 builder.Services.AddScoped<PaymentAccountResolver>();
 builder.Services.AddScoped<IInstitutionManagementService, InstitutionManagementService>();

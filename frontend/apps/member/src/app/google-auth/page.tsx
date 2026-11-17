@@ -177,13 +177,20 @@ function GoogleAuthBridgeBody() {
     // shows an accurate message instead of being lumped in with the "could
     // not reach the server" case above, which used to swallow this too.
     const rawBody = await res.text();
-    let body: { message?: string; data?: { user?: unknown; tokens?: unknown } } | null = null;
+    let body: { message?: string; data?: { user?: unknown; tokens?: unknown; mfa?: unknown } } | null = null;
     try {
       body = rawBody ? JSON.parse(rawBody) : null;
     } catch (err) {
       console.error("Google sign-in: non-JSON response from", returnUrl, "status", res.status, "body:", rawBody.slice(0, 500), err);
       setStatus("error");
       setError(`Unexpected response from the server (HTTP ${res.status}). Please try again.`);
+      return;
+    }
+
+    // Platform staff with a second step get a challenge instead of a session; the platform portal finishes it.
+    if (res.ok && body?.data?.mfa && !body.data.tokens) {
+      const challenge = encodeURIComponent(btoa(JSON.stringify({ mfa: body.data.mfa })));
+      window.location.replace(`${returnUrl}/login#auth=${challenge}`);
       return;
     }
 

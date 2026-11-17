@@ -13,13 +13,13 @@ import { UserAvatar } from "@alumni/ui";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow, TableSkeleton } from "@alumni/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@alumni/ui";
 import { FormError } from "@alumni/ui";
-import { createPlatformStaff, getPlatformStaff, updatePlatformStaff, type PlatformStaffItem } from "@/lib/platform-api";
+import { createPlatformStaff, getPlatformStaff, resetStaffMfa, updatePlatformStaff, type PlatformStaffItem } from "@/lib/platform-api";
 import { handleApiError } from "@/lib/api-client";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeading } from "@/components/platform/page-heading";
 
 export default function PlatformStaffPage() {
-  const { isSuperAdmin } = useAuth();
+  const { isSuperAdmin, user } = useAuth();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["platform-staff"],
@@ -32,6 +32,7 @@ export default function PlatformStaffPage() {
   const [inviteError, setInviteError] = useState<string | null>(null);
 
   const [manageTarget, setManageTarget] = useState<PlatformStaffItem | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const createMutation = useMutation({
     mutationFn: () => createPlatformStaff({ ...inviteForm, reportsToStaffId: inviteForm.role === "Representative" ? inviteForm.reportsToStaffId || undefined : undefined }),
@@ -63,6 +64,17 @@ export default function PlatformStaffPage() {
       toast.success("Staff member updated");
       queryClient.invalidateQueries({ queryKey: ["platform-staff"] });
       setManageTarget(null);
+    },
+    onError: (e) => toast.error(handleApiError(e)),
+  });
+
+  const resetMfaMutation = useMutation({
+    mutationFn: (id: string) => resetStaffMfa(id),
+    onSuccess: () => {
+      toast.success("Two-step sign-in reset", { description: "They are signed out and set it up again next time they sign in." });
+      queryClient.invalidateQueries({ queryKey: ["platform-staff"] });
+      setManageTarget(null);
+      setConfirmReset(false);
     },
     onError: (e) => toast.error(handleApiError(e)),
   });
@@ -122,7 +134,7 @@ export default function PlatformStaffPage() {
                 <TableCell>{s.team ?? "—"}</TableCell>
                 <TableCell>{s.role}</TableCell>
                 <TableCell><Badge variant={s.isDisabled ? "neutral" : "success"}>{s.isDisabled ? "Disabled" : "Active"}</Badge></TableCell>
-                <TableCell>{s.mfa ? "Enforced" : "Not enrolled"}</TableCell>
+                <TableCell>{s.mfa ? "On" : "Not set up"}</TableCell>
                 <TableCell>{s.lastActiveAt ? new Date(s.lastActiveAt).toLocaleString() : "Never"}</TableCell>
                 <TableCell>
                   <Button size="sm" variant="outline" onClick={() => setManageTarget(s)}>Manage</Button>
@@ -199,7 +211,7 @@ export default function PlatformStaffPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!manageTarget} onOpenChange={(open) => !open && setManageTarget(null)}>
+      <Dialog open={!!manageTarget} onOpenChange={(open) => { if (!open) { setManageTarget(null); setConfirmReset(false); } }}>
         <DialogContent>
           {manageTarget && (
             <>
@@ -207,6 +219,40 @@ export default function PlatformStaffPage() {
                 <DialogTitle>{manageTarget.name}</DialogTitle>
               </DialogHeader>
               <p className="text-[13px] text-muted-foreground mt-2">{manageTarget.email} &middot; {manageTarget.role}</p>
+              {manageTarget.mfa && (
+                <div className="mt-4 rounded-md border border-border p-3">
+                  <p className="text-[13px] font-semibold">Two-step sign-in is on</p>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">
+                    If they lost their phone and their recovery codes, reset it. They are signed out and set it up again next time they sign in.
+                  </p>
+                  {confirmReset ? (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={resetMfaMutation.isPending}
+                        onClick={() => resetMfaMutation.mutate(manageTarget.id)}
+                      >
+                        {resetMfaMutation.isPending ? "Resetting…" : `Yes, reset for ${manageTarget.name}`}
+                      </Button>
+                      <Button size="sm" variant="ghost" disabled={resetMfaMutation.isPending} onClick={() => setConfirmReset(false)}>Cancel</Button>
+                    </div>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-2.5"
+                      disabled={manageTarget.id === user?.id}
+                      onClick={() => setConfirmReset(true)}
+                    >
+                      Reset two-step sign-in
+                    </Button>
+                  )}
+                  {manageTarget.id === user?.id && (
+                    <p className="text-[12px] text-muted-foreground mt-1.5">Ask another SuperAdmin to reset your own.</p>
+                  )}
+                </div>
+              )}
               <DialogFooter>
                 <Button
                   variant={manageTarget.isDisabled ? "default" : "destructive"}

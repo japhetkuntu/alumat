@@ -2,13 +2,14 @@
 
 import React, { createContext, useContext, useSyncExternalStore } from "react";
 import { AuthData, AuthTokens, LoginRequest } from "@/types";
-import { loginPlatformStaff } from "@/lib/platform-api";
+import { loginPlatformStaff, type PlatformLoginResult } from "@/lib/platform-api";
 import { handleApiError } from "@/lib/api-client";
 
 interface AuthContextValue {
   user: AuthData | null;
   isLoading: boolean;
-  login: (req: LoginRequest) => Promise<void>;
+  /** Signs in with a password. When a second step is due, nothing is stored and the challenge comes back to be answered. */
+  login: (req: LoginRequest) => Promise<PlatformLoginResult>;
   /** Persists a session obtained outside the normal password login call —
    *  currently just the Google sign-in bridge, which already has the
    *  user/tokens payload from its own API call and only needs it stored. */
@@ -61,18 +62,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function login(req: LoginRequest) {
     try {
-      const { user: authUser, tokens } = await loginPlatformStaff(req);
+      const result = await loginPlatformStaff(req);
+      if (result.mfa || !result.user || !result.tokens) return result;
       const userData: AuthData = {
-        id: authUser.id,
-        email: authUser.email,
-        name: authUser.name,
-        role: authUser.role as AuthData["role"],
+        id: result.user.id,
+        email: result.user.email,
+        name: result.user.name,
+        role: result.user.role as AuthData["role"],
       };
       localStorage.setItem("platform_user", JSON.stringify(userData));
-      localStorage.setItem("platform_tokens", JSON.stringify(tokens));
-      localStorage.setItem("access_token", tokens.accessToken);
-      localStorage.setItem("refresh_token", tokens.refreshToken);
+      localStorage.setItem("platform_tokens", JSON.stringify(result.tokens));
+      localStorage.setItem("access_token", result.tokens.accessToken);
+      localStorage.setItem("refresh_token", result.tokens.refreshToken);
       notifyAuth();
+      return result;
     } catch (error) {
       throw new Error(handleApiError(error));
     }

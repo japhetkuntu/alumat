@@ -14,7 +14,7 @@ namespace ReservEase.Alumni.Platform.Api.Controllers;
 /// </summary>
 [Authorize(Roles = "SuperAdmin")]
 [Route("api/v{version:apiVersion}/staff")]
-public class PlatformStaffController(IPlatformStaffService staffService) : DefaultController
+public class PlatformStaffController(IPlatformStaffService staffService, IPlatformMfaService mfaService) : DefaultController
 {
     [HttpGet]
     [SwaggerOperation(Summary = "List platform staff")]
@@ -42,6 +42,16 @@ public class PlatformStaffController(IPlatformStaffService staffService) : Defau
     {
         var acct = User.GetAccount();
         var result = await staffService.UpdateAsync(id, request, acct.Id, $"{acct.FirstName} {acct.LastName}".Trim());
+        return result.ToActionResult();
+    }
+
+    [HttpPost("{id}/reset-mfa")]
+    [SwaggerOperation(Summary = "Clear someone's authenticator (a lost phone); they set one up again at next sign-in")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> ResetMfa(string id)
+    {
+        var acct = User.GetAccount();
+        var result = await mfaService.ResetAsync(id, acct.Id, $"{acct.FirstName} {acct.LastName}".Trim());
         return result.ToActionResult();
     }
 }
