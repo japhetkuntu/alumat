@@ -203,7 +203,8 @@ export default function CampaignDetailPage() {
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {[
                 { icon: Calendar, text: `Closes ${formatDate(campaign.deadline)}` },
-                { icon: Target,   text: `Goal: ${formatCurrencyFit(campaign.targetAmount)}` },
+                // A fundraiser with no target has no goal to list.
+                ...(campaign.targetAmount > 0 ? [{ icon: Target, text: `Goal: ${formatCurrencyFit(campaign.targetAmount)}` }] : []),
                 { icon: Users,    text: `${campaign.paidCount} contributor${campaign.paidCount !== 1 ? "s" : ""}` },
               ].map(({ icon: Icon, text }) => (
                 <div key={text} className="flex items-center gap-1.5 text-[13.5px]" style={{ color: "var(--muted-foreground)" }}>
@@ -654,6 +655,21 @@ export default function CampaignDetailPage() {
 function ProgressBlock({ campaign, isMembership, pct }: {
   campaign: Campaign; isMembership: boolean; pct: number;
 }) {
+  // No target: just what has been raised. A bar and a percentage of nothing would say something untrue.
+  if (!isMembership && campaign.targetAmount <= 0) {
+    return (
+      <div className="space-y-1.5">
+        <p
+          className="font-[family-name:var(--font-display)] font-bold tabular-nums leading-none"
+          style={{ fontSize: "2rem", color: "var(--primary)", letterSpacing: "-0.03em" }}
+          title={formatCurrency(campaign.collectedAmount)}
+        >
+          {formatCurrencyFit(campaign.collectedAmount)}
+        </p>
+        <p className="text-[12px] font-semibold" style={{ color: "var(--muted-foreground)" }}>raised so far, open to every gift</p>
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       <div className="flex items-end justify-between gap-2">

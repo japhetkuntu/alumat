@@ -65,7 +65,7 @@ public class ManageFundraisingService(
             };
             await campaignRepo.AddAsync(campaign);
             await EnqueueAsync(NotificationRequest.CampaignAlert(currentTenant.InstitutionId ?? "", campaign.Id));
-            await AuditAsync(memberId, "Fundraiser Started", $"{title}, {group.Name}: target {request.TargetAmount:0.##}");
+            await AuditAsync(memberId, "Fundraiser Started", $"{title}, {group.Name}: {(request.TargetAmount > 0 ? $"target {request.TargetAmount:0.##}" : "no target (open-ended)")}");
             return ToDto(campaign, memberId, [LeadershipPrivileges.ManageFundraisers]).ToCreatedApiResponse("Fundraiser started");
         }
         catch (Exception e) { return Fail<GroupCampaignDto>(e, "start fundraiser", "Failed to start the fundraiser"); }
@@ -159,7 +159,8 @@ public class ManageFundraisingService(
         title = string.Join(" ", (r.Title ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         if (title.Length == 0) return "Give the fundraiser a title";
         if (title.Length > 200) return "Keep the title to 200 characters";
-        if (r.TargetAmount <= 0) return "Set a target that is more than zero";
+        // Zero is allowed on purpose: a fundraiser with no target, which just keeps collecting.
+        if (r.TargetAmount < 0) return "A target cannot be negative. Leave it at zero for a fundraiser with no target";
         if (r.AmountPerMember <= 0) return "Set an amount per member that is more than zero";
         if (r.TargetAmount > 100_000_000 || r.AmountPerMember > 10_000_000) return "That amount is too large";
         if (mustBeAhead && r.Deadline.ToUniversalTime() <= DateTime.UtcNow) return "Choose a closing date that is still ahead";

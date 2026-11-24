@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button, FormSection, FormSheet, Input, UserAvatar, formatCurrencyFit, formatDate } from "@alumni/ui";
+import { Button, CheckOption, FormSection, FormSheet, Input, UserAvatar, formatCurrencyFit, formatDate } from "@alumni/ui";
 import { closeGroupCampaign, createGroupCampaign, getGroupGifts, updateGroupCampaign, type GroupCampaign, type ManageGroup, type SaveGroupCampaign } from "@/lib/member-api";
 import { BannerField, GalleryField, Thumb, VideoField, useMedia } from "@/components/member/manage-media";
 import { Confirm, Field, ItemMenu, ListState, Panel, ROW, RichField, errorText } from "@/components/member/manage-ui";
@@ -12,7 +12,9 @@ import { manageQueries, upsertById } from "@/components/member/manage-queries";
 function CampaignForm({ id, initial, onSave }: { id: string; initial: GroupCampaign | null; onSave: (b: SaveGroupCampaign) => void }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [target, setTarget] = useState(initial ? String(initial.targetAmount) : "");
+  const [target, setTarget] = useState(initial && initial.targetAmount > 0 ? String(initial.targetAmount) : "");
+  // A fundraiser can have no goal at all and simply keep collecting. That is sent as a goal of 0.
+  const [noGoal, setNoGoal] = useState(!!initial && initial.targetAmount <= 0);
   const [each, setEach] = useState(initial ? String(initial.amountPerMember) : "");
   const [deadline, setDeadline] = useState(initial ? initial.deadline.slice(0, 10) : "");
   // Once someone has given, what each person was asked for is what they agreed to, so it no longer changes.
@@ -21,7 +23,7 @@ function CampaignForm({ id, initial, onSave }: { id: string; initial: GroupCampa
   return (
     <form id={id} className="space-y-5" onSubmit={(e) => {
       e.preventDefault();
-      onSave({ title: title.trim(), description: description || undefined, targetAmount: Number(target), amountPerMember: Number(each), deadline: new Date(`${deadline}T23:59:00`).toISOString(), bannerImage: media.banner, removeBanner: media.input().removeBanner, youtubeVideoUrls: media.input().youtubeVideoUrls });
+      onSave({ title: title.trim(), description: description || undefined, targetAmount: noGoal ? 0 : Number(target), amountPerMember: Number(each), deadline: new Date(`${deadline}T23:59:00`).toISOString(), bannerImage: media.banner, removeBanner: media.input().removeBanner, youtubeVideoUrls: media.input().youtubeVideoUrls });
     }}>
       <FormSection title="The fundraiser">
         <Field id="fr-title" label="What is it for?"><Input id="fr-title" autoFocus required maxLength={200} placeholder="e.g. Library fund" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
@@ -29,10 +31,15 @@ function CampaignForm({ id, initial, onSave }: { id: string; initial: GroupCampa
       </FormSection>
       <FormSection title="The goal">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field id="fr-target" label="Goal"><Input id="fr-target" type="number" inputMode="decimal" required min={1} value={target} onChange={(e) => setTarget(e.target.value)} /></Field>
+          <Field id="fr-target" label="Goal">
+            {noGoal
+              ? <p className="flex h-10 items-center rounded-md border border-dashed border-border px-3 text-[13px] text-muted-foreground">No goal, keeps collecting</p>
+              : <Input id="fr-target" type="number" inputMode="decimal" required min={1} value={target} onChange={(e) => setTarget(e.target.value)} />}
+          </Field>
           <Field id="fr-each" label="Asked of each member" hint={locked ? "Someone has already given, so this can't change." : undefined}>
             <Input id="fr-each" type="number" inputMode="decimal" required min={1} disabled={locked} value={each} onChange={(e) => setEach(e.target.value)} /></Field>
         </div>
+        <CheckOption id="fr-no-goal" checked={noGoal} onChange={setNoGoal} label="No goal, keep it open" hint="The fundraiser just keeps collecting. Members see what has been raised, with no goal or progress bar. You can set a goal later." />
         <Field id="fr-dl" label="Closes on"><Input id="fr-dl" type="date" required value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>
       </FormSection>
       <FormSection title="Picture and video" hint="Optional. They appear with the fundraiser when members see it.">
@@ -99,6 +106,7 @@ export function FundraisersSection({ group }: { group: ManageGroup }) {
       <ListState loading={q.isLoading} error={q.isError} onRetry={() => q.refetch()} empty={data.length === 0} emptyText="No fundraisers for this group yet.">
         <ul className="mt-2 divide-y divide-border">
           {data.map((c) => {
+            const openEnded = c.targetAmount <= 0;
             const pct = c.targetAmount > 0 ? Math.min(100, Math.round((c.collectedAmount / c.targetAmount) * 100)) : 0;
             return (
               <li key={c.id} className={`py-3.5 ${ROW}`}>
@@ -106,13 +114,15 @@ export function FundraisersSection({ group }: { group: ManageGroup }) {
                   <Thumb src={c.bannerImageUrl} alt="" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-semibold leading-snug">{c.title}{c.status !== "Active" && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{c.status}</span>}</p>
-                    <p className="mt-0.5 text-[12.5px] text-muted-foreground">{formatCurrencyFit(c.collectedAmount)} of {formatCurrencyFit(c.targetAmount)} · {c.paidCount} {c.paidCount === 1 ? "gift" : "gifts"} · {c.status === "Active" ? `closes ${formatDate(c.deadline)}` : `closed ${formatDate(c.deadline)}`}</p>
+                    <p className="mt-0.5 text-[12.5px] text-muted-foreground">{openEnded ? `${formatCurrencyFit(c.collectedAmount)} raised, no goal` : `${formatCurrencyFit(c.collectedAmount)} of ${formatCurrencyFit(c.targetAmount)}`} · {c.paidCount} {c.paidCount === 1 ? "gift" : "gifts"} · {c.status === "Active" ? `closes ${formatDate(c.deadline)}` : `closed ${formatDate(c.deadline)}`}</p>
                   </div>
                   <ItemMenu label={c.title} onEdit={c.canEdit ? () => open(c) : undefined} onRemove={c.canEdit ? () => setClosing(c) : undefined} removeLabel="Close fundraiser" />
                 </div>
-                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${c.title} progress`}>
-                  <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
-                </div>
+                {!openEnded && (
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${c.title} progress`}>
+                    <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+                  </div>
+                )}
                 {c.canSeeGiving && <button type="button" onClick={() => setViewing(c)} className="mt-2 min-h-10 text-[13px] font-semibold text-primary underline-offset-2 hover:underline">Who has given</button>}
               </li>
             );

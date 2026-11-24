@@ -360,6 +360,8 @@ export default function AdminDashboardPage() {
                 const pct = isMembership && c.totalEligibleMembers
                   ? Math.round((c.paidCount / c.totalEligibleMembers) * 100)
                   : c.targetAmount > 0 ? Math.round((c.collectedAmount / c.targetAmount) * 100) : 0;
+                // No target: show what has been raised instead of a percentage of nothing.
+                const openEnded = !isMembership && c.targetAmount <= 0;
                 return (
                   <Link key={c.id} href={`/campaigns/${c.id}`} className="flex items-start justify-between gap-3 py-3 border-t border-border first:border-0 transition-colors hover:bg-muted/40">
                     <div className="min-w-0 flex-1">
@@ -368,9 +370,9 @@ export default function AdminDashboardPage() {
                       <small className="text-muted-foreground text-[12px]">
                         Deadline {formatDate(c.deadline)} &middot; {c.yearGroups?.length ? `Cohorts ${c.yearGroups.join(", ")}` : "All members"}
                       </small>
-                      <Progress value={pct} className="h-[7px] mt-2" />
+                      {!openEnded && <Progress value={pct} className="h-[7px] mt-2" />}
                     </div>
-                    <b className="text-[13px] shrink-0 tabular-nums">{pct}%</b>
+                    <b className="text-[13px] shrink-0 tabular-nums">{openEnded ? formatCurrencyFit(c.collectedAmount) : `${pct}%`}</b>
                   </Link>
                 );
               })}

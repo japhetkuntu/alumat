@@ -159,12 +159,49 @@ public class ManageFundraisingServiceTests
         var s = rig.Service();
 
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(title: " "))).Code);
-        Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(target: 0))).Code);
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(target: -5))).Code);
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(each: 0))).Code);
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(target: 999_999_999))).Code);
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(deadline: DateTime.UtcNow.AddDays(-1)))).Code);
         Assert.Equal(4, await rig.Db().Set<Campaign>().CountAsync());
+    }
+
+    // ── No target (open-ended) ───────────────────────────────────────────────
+
+    [Fact]
+    public async Task A_fundraiser_can_have_no_target_and_just_keep_collecting()
+    {
+        var rig = await Seeded();
+
+        var result = await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req("Open fund", target: 0));
+
+        Assert.Equal(201, result.Code);
+        Assert.Equal(0m, result.Data!.TargetAmount);
+        Assert.Equal(0m, (await rig.Db().Set<Campaign>().SingleAsync(x => x.Title == "Open fund")).TargetAmount);
+        var audit = await rig.Db().Set<InstitutionAuditLogEntry>().SingleAsync();
+        Assert.Contains("no target", audit.Target, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_target_can_be_removed_later_and_put_back()
+    {
+        var rig = await Seeded();
+        var made = (await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req("Mine", target: 3000))).Data!;
+
+        Assert.Equal(200, (await rig.Service().UpdateCampaignAsync("ama", "Batch", "b2015", made.Id, Req("Mine", target: 0))).Code);
+        Assert.Equal(0m, (await rig.Db().Set<Campaign>().SingleAsync(x => x.Id == made.Id)).TargetAmount);
+
+        Assert.Equal(200, (await rig.Service().UpdateCampaignAsync("ama", "Batch", "b2015", made.Id, Req("Mine", target: 4500))).Code);
+        Assert.Equal(4500m, (await rig.Db().Set<Campaign>().SingleAsync(x => x.Id == made.Id)).TargetAmount);
+    }
+
+    [Fact]
+    public async Task What_each_member_is_asked_for_is_still_required_without_a_target()
+    {
+        var rig = await Seeded();
+
+        Assert.Equal(400, (await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req(target: 0, each: 0))).Code);
+        Assert.Equal(400, (await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req(target: -1))).Code);
     }
 
     // ── What a leader sees ───────────────────────────────────────────────────

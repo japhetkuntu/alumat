@@ -266,6 +266,8 @@ function CampaignCard({
   const pct = isMembership && c.totalEligibleMembers
     ? Math.round((c.paidCount / c.totalEligibleMembers) * 100)
     : c.targetAmount > 0 ? Math.round((c.collectedAmount / c.targetAmount) * 100) : 0;
+  // A fundraiser with no target just keeps collecting: show what has been raised, with no bar and no percentage.
+  const openEnded = !isMembership && c.targetAmount <= 0;
 
   return (
     <div
@@ -316,14 +318,16 @@ function CampaignCard({
 
         {/* Progress */}
         <div className="space-y-1.5">
-          <Progress value={pct} className="h-2" />
+          {!openEnded && <Progress value={pct} className="h-2" />}
           <div className="flex items-center justify-between text-[12px]" style={{ color: "var(--muted-foreground)" }}>
             <span>
               {isMembership
                 ? `${c.paidCount} of ${c.totalEligibleMembers ?? "?"} members paid`
-                : `${formatCurrency(c.collectedAmount)} raised of ${formatCurrency(c.targetAmount)}`}
+                : openEnded
+                  ? `${formatCurrency(c.collectedAmount)} raised so far`
+                  : `${formatCurrency(c.collectedAmount)} raised of ${formatCurrency(c.targetAmount)}`}
             </span>
-            <span className="font-semibold">{pct}%</span>
+            {!openEnded && <span className="font-semibold">{pct}%</span>}
           </div>
           {!isMembership && c.paidCount > 0 && (
             <p className="text-[12px] font-medium" style={{ color: "var(--primary)" }}>

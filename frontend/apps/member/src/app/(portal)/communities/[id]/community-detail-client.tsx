@@ -396,6 +396,7 @@ export default function CommunityDetailPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {campaigns.map((c) => {
                   const pct = c.targetAmount > 0 ? Math.min(100, Math.round((c.collectedAmount / c.targetAmount) * 100)) : 0;
+                  const openEnded = c.targetAmount <= 0;   // no target: nothing to measure progress against
                   return (
                     <Link key={c.id} href={`/contributions/${c.id}`} className="block group">
                       <div className="card p-4 transition-all hover:-translate-y-0.5 hover:shadow-sm h-full">
@@ -403,11 +404,13 @@ export default function CommunityDetailPage() {
                           <p className="text-[14px] font-semibold group-hover:text-primary transition-colors">{c.title}</p>
                           <Badge variant="info" className="shrink-0 text-[12px]">{c.status}</Badge>
                         </div>
-                        <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: "var(--secondary)" }}>
-                          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--primary)" }} />
-                        </div>
+                        {!openEnded && (
+                          <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: "var(--secondary)" }}>
+                            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--primary)" }} />
+                          </div>
+                        )}
                         <p className="text-[12px] text-muted-foreground mt-1.5">
-                          {formatCurrency(c.collectedAmount)} raised of {formatCurrency(c.targetAmount)} · {pct}%
+                          {openEnded ? `${formatCurrency(c.collectedAmount)} raised so far` : `${formatCurrency(c.collectedAmount)} raised of ${formatCurrency(c.targetAmount)} · ${pct}%`}
                         </p>
                       </div>
                     </Link>

@@ -170,6 +170,8 @@ export default function PublicCampaignContributionPage() {
     );
   }
 
+  // No target: the fundraiser just keeps collecting, so there is no goal tile, no percentage and no bar.
+  const openEnded = !campaign.isMembershipCampaign && campaign.targetAmount <= 0;
   const pct = campaign.targetAmount > 0 ? Math.min(Math.round((campaign.collectedAmount / campaign.targetAmount) * 100), 100) : 0;
   const numericAmount = Number(amount || campaign.amountPerMember);
   const isValidAmount = numericAmount > 0;
@@ -284,15 +286,17 @@ export default function PublicCampaignContributionPage() {
             {/* Progress card */}
             <Card className="border-border/40 shadow-md shadow-black/5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
               <CardContent className="p-5 space-y-4">
-                <div className="grid grid-cols-3 gap-3">
+                <div className={openEnded ? "grid grid-cols-2 gap-3" : "grid grid-cols-3 gap-3"}>
                   <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-primary/5">
                     <span className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Raised</span>
                     <span className="text-base font-black text-primary">{formatCurrency(campaign.collectedAmount)}</span>
                   </div>
-                  <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-muted/30">
-                    <span className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Target</span>
-                    <span className="text-base font-black">{formatCurrency(campaign.targetAmount)}</span>
-                  </div>
+                  {!openEnded && (
+                    <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-muted/30">
+                      <span className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Target</span>
+                      <span className="text-base font-black">{formatCurrency(campaign.targetAmount)}</span>
+                    </div>
+                  )}
                   <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-muted/30">
                     <span className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Backers</span>
                     <span className="text-base font-black">{campaign.paidCount}</span>
@@ -300,13 +304,13 @@ export default function PublicCampaignContributionPage() {
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-bold text-primary">{pct}% funded</span>
+                    <span className="font-bold text-primary">{openEnded ? "Open to every gift" : `${pct}% funded`}</span>
                     <span className="text-muted-foreground text-[12px]">
                       <Calendar size={12} className="inline mr-1 -mt-0.5" />
                       Ends {formatDate(campaign.deadline)}
                     </span>
                   </div>
-                  <Progress value={pct} className="h-3" />
+                  {!openEnded && <Progress value={pct} className="h-3" />}
                 </div>
                 <div className="flex items-center gap-2 text-[12px] text-muted-foreground pt-1">
                   <Users size={13} className="shrink-0" />

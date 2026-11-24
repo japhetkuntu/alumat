@@ -132,8 +132,12 @@ public class CampaignService(
             if (request.IsMembershipCampaign && !request.MembershipYear.HasValue)
                 return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Membership campaigns must set a valid membership year.");
 
-            if (request.TargetAmount <= 0 || request.AmountPerMember <= 0)
-                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Target amount and amount per member must be greater than zero.");
+            // A fundraiser may have no target at all (0 means open-ended: it simply keeps collecting). Membership dues always end up with
+            // one whatever is sent, because it is worked out below from how many members owe them.
+            if (request.TargetAmount < 0)
+                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Target amount cannot be negative. Leave it at zero for a fundraiser with no target.");
+            if (request.AmountPerMember <= 0)
+                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Amount per member must be greater than zero.");
             if (!request.IsMembershipCampaign && request.Deadline <= DateTime.UtcNow)
                 return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Deadline must be a future date/time.");
             var resolvedCommunityId = admin.ResolveCommunityForCreation(request.CommunityId);
@@ -261,8 +265,8 @@ public class CampaignService(
 
             if (request.TargetAmount.HasValue)
             {
-                if (request.TargetAmount.Value <= 0)
-                    return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Target amount must be greater than zero.");
+                if (request.TargetAmount.Value < 0)
+                    return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Target amount cannot be negative. Use zero for a fundraiser with no target.");
                 campaign.TargetAmount = request.TargetAmount.Value;
             }
             if (request.AmountPerMember.HasValue)
@@ -326,7 +330,7 @@ public class CampaignService(
 
             // Anything that changes what members are asked to pay, or when, leaves a trail: who, what it was, what it became.
             var changes = new List<string>();
-            if (before.TargetAmount != campaign.TargetAmount) changes.Add($"target {before.TargetAmount:N2} to {campaign.TargetAmount:N2}");
+            if (before.TargetAmount != campaign.TargetAmount) changes.Add($"target {TargetText(before.TargetAmount)} to {TargetText(campaign.TargetAmount)}");
             if (before.AmountPerMember != campaign.AmountPerMember) changes.Add($"amount per member {before.AmountPerMember:N2} to {campaign.AmountPerMember:N2}");
             if (before.PensionerAmountPerMember != campaign.PensionerAmountPerMember) changes.Add($"pensioner amount {before.PensionerAmountPerMember:N2} to {campaign.PensionerAmountPerMember:N2}");
             if (before.Deadline.Date != campaign.Deadline.Date) changes.Add($"deadline {before.Deadline:yyyy-MM-dd} to {campaign.Deadline:yyyy-MM-dd}");
@@ -663,6 +667,9 @@ public class CampaignService(
             return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to delete update");
         }
     }
+
+    /// <summary>How a target reads in the audit trail: zero is a fundraiser with no target, not "0.00".</summary>
+    private static string TargetText(decimal target) => target > 0 ? target.ToString("N2") : "none (open-ended)";
 }
 
 

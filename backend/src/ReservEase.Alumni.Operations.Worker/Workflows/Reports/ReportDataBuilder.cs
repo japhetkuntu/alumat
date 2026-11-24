@@ -235,7 +235,8 @@ public class ReportDataBuilder(
                 yield return
                 [
                     c.Title, c.IsMembershipCampaign ? $"Dues {c.MembershipYear}" : "Fundraiser", c.Status.ToString(),
-                    c.TargetAmount, c.CollectedAmount, c.TargetAmount > 0 ? Math.Round(c.CollectedAmount / c.TargetAmount * 100, 1) : null,
+                    // A blank target is a fundraiser with no target (open-ended), not a target of zero.
+                    c.TargetAmount > 0 ? c.TargetAmount : null, c.CollectedAmount, c.TargetAmount > 0 ? Math.Round(c.CollectedAmount / c.TargetAmount * 100, 1) : null,
                     c.PaidCount, c.AmountPerMember, c.Deadline,
                     c.YearGroups is { Count: > 0 } ? string.Join(", ", c.YearGroups.Order()) : "Everyone", c.CreatedAt,
                 ];

@@ -135,17 +135,21 @@ export default function CampaignDetailPage() {
   );
 
   const pct = campaign.targetAmount > 0 ? Math.round((campaign.collectedAmount / campaign.targetAmount) * 100) : 0;
+  // A fundraiser with no target just keeps collecting: nothing to measure progress against, so no bar and no percentage.
+  const openEnded = !campaign.isMembershipCampaign && campaign.targetAmount <= 0;
   const contributions = contribs?.results ?? [];
   const totalPages = contribs?.totalPages ?? 1;
   const backLink = campaign.isMembershipCampaign ? "/membership" : "/campaigns";
   const shareUrl = buildMemberPortalShareUrl(campaign.isMembershipCampaign ? `/contributions/${id}` : `/payment-campaign/${id}`, institution?.memberPortalUrl);
   const daysUntilDeadline = Math.ceil((new Date(campaign.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
   // A quiet nudge, not an alert: only for an active, not-yet-met goal within reach of its deadline.
-  const showDeadlineReminder = campaign.status === "Active" && pct < 100 && daysUntilDeadline >= 0 && daysUntilDeadline <= 14;
+  const showDeadlineReminder = campaign.status === "Active" && (openEnded || pct < 100) && daysUntilDeadline >= 0 && daysUntilDeadline <= 14;
   const reminderBroadcastHref = `/broadcast?title=${encodeURIComponent(campaign.title)}&message=${encodeURIComponent(
     campaign.isMembershipCampaign
       ? `Reminder: "${campaign.title}" dues are due by ${formatDate(campaign.deadline)}. Please make your payment if you haven't already.`
-      : `Reminder: "${campaign.title}" closes on ${formatDate(campaign.deadline)}. We're at ${pct}% of the target — every contribution helps.`,
+      : openEnded
+        ? `Reminder: "${campaign.title}" closes on ${formatDate(campaign.deadline)}. Every contribution helps.`
+        : `Reminder: "${campaign.title}" closes on ${formatDate(campaign.deadline)}. We're at ${pct}% of the target — every contribution helps.`,
   )}`;
 
   return (
@@ -214,9 +218,9 @@ export default function CampaignDetailPage() {
             <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">{campaign.isMembershipCampaign ? "Dues collected" : "Collected"}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
               <span className="whitespace-nowrap font-bold tabular-nums text-success" style={{ fontSize: "clamp(1.625rem, 9vw, 2.25rem)" }} title={formatCurrency(campaign.collectedAmount)}>{formatCurrencyFit(campaign.collectedAmount, "GHS", 16)}</span>
-              <span className="text-sm text-muted-foreground tabular-nums">of {formatCurrencyFit(campaign.targetAmount, "GHS", 16)} · {pct}%</span>
+              <span className="text-sm text-muted-foreground tabular-nums">{openEnded ? "No target, keeps collecting" : `of ${formatCurrencyFit(campaign.targetAmount, "GHS", 16)} · ${pct}%`}</span>
             </div>
-            <Progress value={pct} className="mt-4 h-1.5" />
+            {!openEnded && <Progress value={pct} className="mt-4 h-1.5" />}
             {campaign.description && <RichText className="mt-5 max-w-2xl text-[14px] text-muted-foreground" content={campaign.description} />}
           </div>
 
@@ -381,7 +385,8 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
   const manualPaymentsEnabled = useFeatureEnabled("ManualPayments");
   const [title, setTitle] = useState(campaign.title);
   const [description, setDescription] = useState(campaign.description ?? "");
-  const [targetAmount, setTargetAmount] = useState(String(campaign.targetAmount));
+  const [targetAmount, setTargetAmount] = useState(campaign.targetAmount > 0 ? String(campaign.targetAmount) : "");
+  const [noTarget, setNoTarget] = useState(!campaign.isMembershipCampaign && campaign.targetAmount <= 0);
   const [amountPerMember, setAmountPerMember] = useState(String(campaign.amountPerMember));
   const [pensionerAmountPerMember, setPensionerAmountPerMember] = useState(String(campaign.pensionerAmountPerMember ?? ""));
   const [deadline, setDeadline] = useState(campaign.deadline.split("T")[0]);
@@ -406,7 +411,8 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
     e.preventDefault();
     onSave({
       title, description: description || undefined, deadline, status: campaign.status,
-      targetAmount: Number(targetAmount), amountPerMember: Number(amountPerMember),
+      // Zero is "no target": the fundraiser just keeps collecting. Membership dues always keep one.
+      targetAmount: noTarget && !isMembershipCampaign ? 0 : Number(targetAmount), amountPerMember: Number(amountPerMember),
       pensionerAmountPerMember: isMembershipCampaign && pensionerAmountPerMember ? Number(pensionerAmountPerMember) : undefined,
       yearGroups: isSuperAdmin ? (yearGroupsAll ? undefined : yearGroups) : undefined,
       bannerImage: bannerImage || undefined, youtubeVideoUrl: youtubeVideoUrl || undefined,
@@ -503,12 +509,19 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Target (GHS)</Label>
-                    <Input type="number" value={targetAmount} onChange={(e) => setTargetAmount(e.target.value)} required />
+                    {noTarget && !isMembershipCampaign ? (
+                      <p className="flex h-10 items-center rounded-md border border-dashed border-border px-3 text-[13px] text-muted-foreground">No target, keeps collecting</p>
+                    ) : (
+                      <Input type="number" min={1} value={targetAmount} onChange={(e) => setTargetAmount(e.target.value)} required />
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>Smallest gift (GHS)</Label>
                     <Input type="number" value={amountPerMember} onChange={(e) => setAmountPerMember(e.target.value)} required />
                   </div>
+                </div>
+                <div className="divide-y divide-border/50 -my-3">
+                  <OptionRow id="edit-no-target" checked={noTarget} onChange={setNoTarget} title="No target, keep it open" hint="The fundraiser just keeps collecting. Members see what has been raised, with no goal or progress bar." />
                 </div>
                 <div className="space-y-2 sm:max-w-[calc(50%-0.5rem)]">
                   <Label>Deadline</Label>

@@ -438,12 +438,14 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
         <div className="wrap"><SecHead sec={sec} ctx={ctx} />
           <div className="bal cards" style={{ ["--n" as string]: list.length }}>{list.map((x) => {
             const p = pct(x.raised, x.goal);
+            // No goal (an open-ended fundraiser, or one whose goal the institution chose not to show): say what was raised, no bar or percentage.
+            const open = !(x.goal > 0);
             return (
               <article className="card link" key={x.id}>
                 {x.imageUrl && <Photo src={x.imageUrl} width={700} className="newsimg" />}
                 <div className="b"><h3>{x.title}</h3>{x.summary && <p>{x.summary}</p>}
-                <div className="bar" role="img" aria-label={`${p}% raised`}><i style={{ width: `${p}%` }} /></div>
-                <div className="fmeta"><span><b>{money(x.raised, cur)}</b> <small>raised of {money(x.goal, cur)}</small></span><em>{p}%</em></div>
+                {!open && <div className="bar" role="img" aria-label={`${p}% raised`}><i style={{ width: `${p}%` }} /></div>}
+                <div className="fmeta"><span><b>{money(x.raised, cur)}</b> <small>{open ? "raised so far" : `raised of ${money(x.goal, cur)}`}</small></span>{!open && <em>{p}%</em>}</div>
                 <div className="cfoot"><Go ctx={ctx} href={portalPath.fundraisers(x.id)} className="btn sm block">Give now{ARW}</Go></div></div></article>
             );
           })}</div>

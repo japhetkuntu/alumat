@@ -937,6 +937,7 @@ export default function MemberDashboardPage() {
                 const pct = c.targetAmount > 0
                   ? Math.round((c.collectedAmount / c.targetAmount) * 100)
                   : 0;
+                const openEnded = c.targetAmount <= 0;   // no target: show what has been raised, not a percentage of nothing
                 return (
                   <div key={c.id}>
                     <div className="flex items-start justify-between gap-3 mb-2">
@@ -952,9 +953,9 @@ export default function MemberDashboardPage() {
                         </p>
                       </div>
                     </div>
-                    <Progress value={pct} className="h-2 mb-1.5" />
+                    {!openEnded && <Progress value={pct} className="h-2 mb-1.5" />}
                     <div className="flex items-center justify-between text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-                      <span>{pct}% of target reached</span>
+                      <span>{openEnded ? `${formatCurrencyFit(c.collectedAmount)} raised so far` : `${pct}% of target reached`}</span>
                       <span>Due {formatDate(c.deadline)}</span>
                     </div>
                   </div>
@@ -993,6 +994,7 @@ export default function MemberDashboardPage() {
                   const pct = c.targetAmount > 0
                     ? Math.round((c.collectedAmount / c.targetAmount) * 100)
                     : 0;
+                  const openEnded = c.targetAmount <= 0;
                   return (
                     <Link key={c.id} href={`/contributions/${c.id}`} className="block group">
                       <div className="flex items-start justify-between gap-3 mb-2">
@@ -1013,9 +1015,9 @@ export default function MemberDashboardPage() {
                           </p>
                         </div>
                       </div>
-                      <Progress value={pct} className="h-2 mb-1.5" />
+                      {!openEnded && <Progress value={pct} className="h-2 mb-1.5" />}
                       <div className="flex items-center justify-between text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-                        <span>{pct}% of target reached</span>
+                        <span>{openEnded ? `${formatCurrencyFit(c.collectedAmount)} raised so far` : `${pct}% of target reached`}</span>
                         <span>Due {formatDate(c.deadline)}</span>
                       </div>
                     </Link>

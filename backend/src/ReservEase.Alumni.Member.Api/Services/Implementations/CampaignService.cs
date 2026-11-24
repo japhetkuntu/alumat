@@ -255,7 +255,8 @@ public class CampaignService(
                 Message = page.Message,
                 IsOpenForGiving = campaign.Status == CampaignStatus.Active && campaign.Deadline >= DateTime.UtcNow,
                 TotalRaised = page.ShowTotalRaised ? raised : null,
-                TargetAmount = page.ShowTarget ? campaign.TargetAmount : null,
+                // No target (open-ended) means there is nothing to show, rather than a target of zero.
+                TargetAmount = page.ShowTarget && campaign.TargetAmount > 0 ? campaign.TargetAmount : null,
                 ProgressPercent = page.ShowProgress && campaign.TargetAmount > 0
                     ? (int)Math.Min(100, Math.Floor(raised / campaign.TargetAmount * 100)) : null,
                 ContributorCount = page.ShowContributorCount ? totals.ContributorCount : null,

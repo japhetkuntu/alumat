@@ -155,6 +155,18 @@ public class PublicFundraiserPageTests
     }
 
     [Fact]
+    public async Task A_fundraiser_with_no_target_shows_what_was_raised_but_no_target_or_progress()
+    {
+        var service = await Create(Fundraiser(edit: c => c.TargetAmount = 0), Gift("g1", "a", "Ama", 250, true));
+
+        var dto = (await service.GetPublicFundraiserAsync("c1")).Data!;
+
+        Assert.Equal(250, dto.TotalRaised);
+        Assert.Null(dto.TargetAmount);      // not "a target of 0"
+        Assert.Null(dto.ProgressPercent);   // nothing to be a percentage of
+    }
+
+    [Fact]
     public async Task No_individual_amount_ever_appears_in_the_response()
     {
         var service = await Create(Fundraiser(p => p.NamePolicy = PublicNamePolicy.Everyone, edit: c => c.TargetAmount = 99999),

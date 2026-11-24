@@ -46,6 +46,8 @@ interface FormState {
   title: string;
   description: string;
   targetAmount: string;
+  /** A fundraiser with no target: it just keeps collecting. Sent as a target of 0. */
+  noTarget: boolean;
   minContribution: string;
   deadline: string;
   audienceMode: AudienceMode;
@@ -65,7 +67,7 @@ interface FormState {
   communityId: string;
 }
 const emptyForm: FormState = {
-  title: "", description: "", targetAmount: "", minContribution: "", deadline: "",
+  title: "", description: "", targetAmount: "", noTarget: false, minContribution: "", deadline: "",
   audienceMode: "everyone", yearGroups: [],
   bannerImage: null, existingBannerUrl: "", youtubeVideoUrl: "",
   allowManualPayments: false,
@@ -103,14 +105,25 @@ function CampaignForm({ id, init, onSave, isSuperAdmin }: { id: string; init: Fo
           <FormSection title="The goal">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label className="inline-flex items-center gap-1.5">Target amount (GHS)<InfoTip text="The total you aim to raise. Progress is measured against it." /></Label>
-                <Input type="number" min={1} placeholder="100000" value={form.targetAmount} onChange={(e) => f("targetAmount", e.target.value)} required />
+                <Label className="inline-flex items-center gap-1.5">Target amount (GHS)<InfoTip text="The total you aim to raise. Progress is measured against it. Leave it off if you would rather keep the fundraiser open." /></Label>
+                {form.noTarget ? (
+                  <p className="flex h-10 items-center rounded-md border border-dashed border-border px-3 text-[13px] text-muted-foreground">No target, keeps collecting</p>
+                ) : (
+                  <Input type="number" min={1} placeholder="100000" value={form.targetAmount} onChange={(e) => f("targetAmount", e.target.value)} required />
+                )}
               </div>
               <div className="space-y-2">
                 <Label className="inline-flex items-center gap-1.5">Smallest gift (GHS)<InfoTip text="The smallest amount a member can give." /></Label>
                 <Input type="number" min={1} placeholder="200" value={form.minContribution} onChange={(e) => f("minContribution", e.target.value)} required />
               </div>
             </div>
+            <CheckOption
+              id="no-target"
+              checked={form.noTarget}
+              onChange={(v) => f("noTarget", v)}
+              label="No target, keep it open"
+              hint="The fundraiser just keeps collecting. Members see what has been raised, with no goal or progress bar. You can add a target later."
+            />
             <div className="space-y-2 sm:max-w-[calc(50%-0.5rem)]">
               <Label>Deadline</Label>
               <Input type="date" value={form.deadline} onChange={(e) => f("deadline", e.target.value)} required />
@@ -216,7 +229,7 @@ export default function AdminCampaignsPage() {
     mutationFn: (f: FormState) => createCampaign({
       communityId: isSuperAdmin && f.audienceMode === "community" ? f.communityId || undefined : undefined,
       title: f.title, description: f.description,
-      targetAmount: Number(f.targetAmount), amountPerMember: Number(f.minContribution),
+      targetAmount: f.noTarget ? 0 : Number(f.targetAmount), amountPerMember: Number(f.minContribution),
       deadline: f.deadline,
       yearGroups: isSuperAdmin && f.audienceMode === "yearGroups" ? f.yearGroups : undefined,
       bannerImage: f.bannerImage || undefined,
@@ -239,7 +252,7 @@ export default function AdminCampaignsPage() {
     mutationFn: ({ id, f, status }: { id: string; f: FormState; status: string }) => updateCampaign(id, {
       communityId: isSuperAdmin && f.audienceMode === "community" ? f.communityId || undefined : undefined,
       title: f.title, description: f.description || undefined, deadline: f.deadline, status,
-      targetAmount: Number(f.targetAmount), amountPerMember: Number(f.minContribution),
+      targetAmount: f.noTarget ? 0 : Number(f.targetAmount), amountPerMember: Number(f.minContribution),
       yearGroups: isSuperAdmin && f.audienceMode === "yearGroups" ? f.yearGroups : undefined,
       bannerImage: f.bannerImage || undefined, youtubeVideoUrl: f.youtubeVideoUrl || undefined,
       allowManualPayments: f.allowManualPayments,
@@ -299,7 +312,7 @@ export default function AdminCampaignsPage() {
         open={showCreate || editCampaign !== null}
         onClose={() => { setShowCreate(false); setEditCampaign(null); }}
         title={editCampaign ? "Edit fundraiser" : "Create fundraiser"}
-        description={editCampaign ? editCampaign.title : "Set a target and a deadline. Members pay online and you follow progress here."}
+        description={editCampaign ? editCampaign.title : "Set a deadline, and a target if you want one. Members pay online and you follow progress here."}
         formId="campaign-form"
         submitLabel={editCampaign ? "Save changes" : "Create fundraiser"}
         saving={createMut.isPending || updateMut.isPending}
@@ -312,7 +325,8 @@ export default function AdminCampaignsPage() {
             init={{
             title: editCampaign.title,
             description: editCampaign.description ?? "",
-            targetAmount: String(editCampaign.targetAmount),
+            targetAmount: editCampaign.targetAmount > 0 ? String(editCampaign.targetAmount) : "",
+            noTarget: editCampaign.targetAmount <= 0 && !editCampaign.isMembershipCampaign,
             minContribution: String(editCampaign.amountPerMember),
             deadline: editCampaign.deadline.split("T")[0],
             audienceMode: inferAudienceMode(editCampaign.communityId, editCampaign.yearGroups),
@@ -363,7 +377,7 @@ export default function AdminCampaignsPage() {
           {Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}
         </div>
       ) : campaigns.length === 0 ? (
-        <EmptyState icon={<Plus size={40} />} title="Fundraisers collect money from members" description="A fundraiser has a target, a deadline and an amount per member. Members pay online and you follow progress here. Membership dues are set up the same way." action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />Create fundraiser</Button>} />
+        <EmptyState icon={<Plus size={40} />} title="Fundraisers collect money from members" description="A fundraiser has a deadline, an amount per member and, if you want one, a target. Members pay online and you follow progress here. Membership dues are set up the same way." action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />Create fundraiser</Button>} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {campaigns.map((c) => {
@@ -373,6 +387,7 @@ export default function AdminCampaignsPage() {
               : c.targetAmount > 0
                 ? Math.round((c.collectedAmount / c.targetAmount) * 100)
                 : 0;
+            const openEnded = !c.isMembershipCampaign && c.targetAmount <= 0;
             return (
               <Card key={c.id} className="flex flex-col">
                 <CardContent className="p-[18px] flex flex-col flex-1 gap-3">
@@ -392,10 +407,10 @@ export default function AdminCampaignsPage() {
                     </p>
                   </div>
 
-                  <Progress value={Math.min(pct, 100)} className="h-2" />
+                  {!openEnded && <Progress value={Math.min(pct, 100)} className="h-2" />}
                   <div className="flex items-center justify-between text-[13px] tabular-nums">
                     <b>{c.isMembershipCampaign ? `${c.paidCount} paid` : `${formatCurrencyFit(c.collectedAmount)} collected`}</b>
-                    <span className="text-muted-foreground">{c.isMembershipCampaign ? `${targetMembers} target` : `${formatCurrencyFit(c.targetAmount)} target`}</span>
+                    <span className="text-muted-foreground">{c.isMembershipCampaign ? `${targetMembers} target` : openEnded ? "No target" : `${formatCurrencyFit(c.targetAmount)} target`}</span>
                   </div>
 
                   <p className="text-[12px] text-muted-foreground border-t border-border pt-3 mt-1">
