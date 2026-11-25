@@ -66,6 +66,7 @@ builder.Services.AddSwagger("Platform API");
 builder.Services.AddPlatformControllers();
 
 // Application services
+builder.Services.AddSingleton<StaffActivityTracker>();
 builder.Services.AddScoped<IPlatformMfaService, PlatformMfaService>();
 builder.Services.AddScoped<IPlatformAuthService, PlatformAuthService>();
 builder.Services.AddScoped<PaymentAccountResolver>();

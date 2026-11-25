@@ -7,6 +7,9 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using ReservEase.Alumni.Common.Sdk.Models;
 using ReservEase.Alumni.Common.Sdk.Options;
+using ReservEase.Alumni.Platform.Api.Services.Implementations;
+using ReservEase.Alumni.PostgresDb.Sdk.Entities;
+using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 
 namespace ReservEase.Alumni.Platform.Api.Extensions;
 
@@ -38,10 +41,23 @@ public static class ServiceRegistrationExtensions
                     },
                     RoleClaimType = ClaimTypes.Role,
                 };
+                opts.Events = new JwtBearerEvents { OnTokenValidated = RecordStaffActivityAsync };
             });
 
         services.AddAuthorization();
         return services;
+    }
+
+    /// <summary>Marks the signed-in staff member as active. Never rejects the request.</summary>
+    public static async Task RecordStaffActivityAsync(TokenValidatedContext context)
+    {
+        var staffId = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(staffId)) return;
+        var services = context.HttpContext.RequestServices;
+        var tracker = services.GetService<StaffActivityTracker>();
+        var repo = services.GetService<IAlumniPgRepository<PlatformStaff>>();
+        if (tracker is null || repo is null) return;
+        await tracker.TouchAsync(staffId, repo);
     }
 
     public static IServiceCollection AddApiVersioning(
