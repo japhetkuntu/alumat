@@ -102,6 +102,7 @@ builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 builder.Services.AddScoped<IPlatformSettingsService, PlatformSettingsService>();
 builder.Services.AddScoped<IUploadService, UploadService>();
 builder.Services.AddScoped<IPlatformAnalyticsService, PlatformAnalyticsService>();
+builder.Services.AddScoped<IIntroductionUsageService, IntroductionUsageService>();
 builder.Services.AddReportJobs();
 
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 50 * 1024 * 1024);

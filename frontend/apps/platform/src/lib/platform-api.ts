@@ -1528,6 +1528,26 @@ export async function getPlatformAnalytics(): Promise<PlatformAnalytics> {
   return res.data.data!;
 }
 
+/** How members use introductions and private chat. Counts only: never who asked whom, a note, or a message. */
+export interface IntroductionUsage {
+  overall: {
+    institutionsUsing: number; institutionsOn: number; institutionsOff: number;
+    requestsLast30Days: number; acceptedLast30Days: number; activeConversations: number; messagesLast30Days: number; openReports: number;
+    requestsAllTime: number;
+  };
+  months: { year: number; month: number; requests: number; messages: number }[];
+  institutions: {
+    institutionId: string; name: string; enabled: boolean; members: number;
+    requestsLast30Days: number; acceptedLast30Days: number; activeConversations: number; messagesLast30Days: number; openReports: number;
+    requestsAllTime: number; lastRequestAt?: string | null;
+  }[];
+}
+
+export async function getIntroductionUsage(): Promise<IntroductionUsage> {
+  const res = await platformClient.get<ApiResponse<IntroductionUsage>>("/dashboard/introductions");
+  return res.data.data!;
+}
+
 // ─── Reports ───────────────────────────────────────────────────────────────
 
 /**

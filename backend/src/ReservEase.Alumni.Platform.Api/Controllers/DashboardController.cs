@@ -11,7 +11,7 @@ namespace ReservEase.Alumni.Platform.Api.Controllers;
 
 [Authorize]
 [Route("api/v{version:apiVersion}/dashboard")]
-public class DashboardController(IInstitutionManagementService institutionService, IPlatformAnalyticsService analyticsService) : DefaultController
+public class DashboardController(IInstitutionManagementService institutionService, IPlatformAnalyticsService analyticsService, IIntroductionUsageService introductionUsage) : DefaultController
 {
     // Platform-wide figures. A representative follows their own team on the Team page instead.
     [Authorize(Roles = "SuperAdmin,Support,Billing,Sales")]
@@ -55,6 +55,17 @@ public class DashboardController(IInstitutionManagementService institutionServic
     {
         var includeMoney = User.IsInRole("SuperAdmin") || User.IsInRole("Billing") || User.IsInRole("Support");
         var result = await analyticsService.GetAnalyticsAsync(includeMoney);
+        return result.ToActionResult();
+    }
+
+    /// <summary>How much members use introductions and private chat, institution by institution and added up. Counts only, never who or what was said.</summary>
+    [Authorize(Roles = "SuperAdmin,Support,Sales")]
+    [HttpGet("introductions")]
+    [SwaggerOperation(Summary = "Introduction and chat usage across institutions")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<IntroductionUsageDto>))]
+    public async Task<IActionResult> GetIntroductionUsage()
+    {
+        var result = await introductionUsage.GetUsageAsync();
         return result.ToActionResult();
     }
 }

@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Figure, InsightSection, LoadError, RankingBarChart, ShareBars, TrendChart, formatCurrencyFit, formatDate, monthLabel, percent,  } from "@alumni/ui";
-import { getPlatformAnalytics } from "@/lib/platform-api";
+import { getIntroductionUsage, getPlatformAnalytics, type IntroductionUsage } from "@/lib/platform-api";
 import { PageHeading } from "@/components/platform/page-heading";
 
 const PRIMARY = "var(--brand-primary-500, var(--primary))";
@@ -18,6 +19,12 @@ export default function PlatformAnalyticsPage() {
     queryFn: getPlatformAnalytics,
     staleTime: 5 * 60_000,
   });
+
+  // Introductions and chat are a side question: if they fail to load, the rest of the page should still work.
+  const { data: connect, isLoading: connectLoading } = useQuery({
+    queryKey: ["platform-introduction-usage"], queryFn: getIntroductionUsage, staleTime: 5 * 60_000, retry: false,
+  });
+  const [showAllConnect, setShowAllConnect] = useState(false);
 
   if (isError && !data) {
     return (
@@ -150,6 +157,45 @@ export default function PlatformAnalyticsPage() {
           </InsightSection>
         )}
 
+        {(connectLoading || connect) && (
+          <InsightSection
+            question="Are members connecting with each other?"
+            loading={connectLoading}
+            answer={connect && (
+              connect.overall.requestsAllTime === 0
+                ? <>Nobody has asked for an introduction yet, at any institution.</>
+                : <>
+                    <Figure>{connect.overall.requestsLast30Days.toLocaleString()}</Figure> introduction {connect.overall.requestsLast30Days === 1 ? "request" : "requests"} in
+                    the last 30 days, <Figure>{connect.overall.acceptedLast30Days.toLocaleString()}</Figure> accepted, and <Figure>{connect.overall.messagesLast30Days.toLocaleString()}</Figure>{" "}
+                    {connect.overall.messagesLast30Days === 1 ? "message" : "messages"} sent across <Figure>{connect.overall.activeConversations.toLocaleString()}</Figure> live{" "}
+                    {connect.overall.activeConversations === 1 ? "conversation" : "conversations"}. It is in use at <Figure>{connect.overall.institutionsUsing.toLocaleString()}</Figure> of{" "}
+                    {connect.overall.institutionsOn.toLocaleString()} institutions that have it on
+                    {connect.overall.institutionsOff > 0 && <> ({connect.overall.institutionsOff.toLocaleString()} switched it off)</>}.
+                    {connect.overall.openReports > 0 && <> {connect.overall.openReports.toLocaleString()} {connect.overall.openReports === 1 ? "report is" : "reports are"} still open.</>}
+                  </>
+            )}
+          >
+            {connect && (
+              <div className="space-y-5">
+                <TrendChart
+                  data={connect.months.map((m) => ({ month: monthLabel(m.year, m.month), Requests: m.requests, Messages: m.messages }))}
+                  xKey="month"
+                  series={[
+                    { key: "Requests", label: "Introduction requests", color: PRIMARY },
+                    { key: "Messages", label: "Chat messages", color: "var(--muted-foreground)" },
+                  ]}
+                  variant="bar"
+                  height={190}
+                  emptyMessage="Nothing yet"
+                  valueFormatter={(v) => v.toLocaleString()}
+                />
+                <ConnectByInstitution rows={connect.institutions} showAll={showAllConnect} onToggle={() => setShowAllConnect((v) => !v)} />
+                <p className="text-[12px] text-muted-foreground">Counts only. Nobody on the platform can see who asked whom, why, or what was said.</p>
+              </div>
+            )}
+          </InsightSection>
+        )}
+
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {(loading || money) && (
             <InsightSection
@@ -201,6 +247,46 @@ export default function PlatformAnalyticsPage() {
           </InsightSection>
         </div>
       </div>
+    </div>
+  );
+}
+
+const CONNECT_PREVIEW = 10;
+
+/** One line per institution, busiest first. Switched-off institutions say so instead of showing a row of zeros that looks like neglect. */
+function ConnectByInstitution({ rows, showAll, onToggle }: {
+  rows: IntroductionUsage["institutions"]; showAll: boolean; onToggle: () => void;
+}) {
+  if (rows.length === 0) return null;
+  const shown = showAll ? rows : rows.slice(0, CONNECT_PREVIEW);
+  return (
+    <div>
+      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">By institution · last 30 days</p>
+      <ul className="divide-y divide-border border-t border-border">
+        {shown.map((r) => (
+          <li key={r.institutionId} className="py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <Link href={`/institutions/${r.institutionId}`} className="text-[14px] font-semibold text-foreground hover:text-primary">{r.name}</Link>
+              {!r.enabled && <span className="text-[12px] font-semibold text-muted-foreground">Switched off</span>}
+              {r.enabled && r.openReports > 0 && <span className="text-[12px] font-semibold text-destructive">{r.openReports} open {r.openReports === 1 ? "report" : "reports"}</span>}
+            </div>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              {r.requestsLast30Days.toLocaleString()} {r.requestsLast30Days === 1 ? "request" : "requests"} ·{" "}
+              {r.acceptedLast30Days.toLocaleString()} accepted ·{" "}
+              {r.messagesLast30Days.toLocaleString()} {r.messagesLast30Days === 1 ? "message" : "messages"} ·{" "}
+              {r.activeConversations.toLocaleString()} live {r.activeConversations === 1 ? "chat" : "chats"}
+              {r.requestsAllTime === 0
+                ? <> · Never used{r.members > 0 ? <> ({r.members.toLocaleString()} members)</> : null}</>
+                : r.lastRequestAt ? <> · Last request {formatDate(r.lastRequestAt)}</> : null}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {rows.length > CONNECT_PREVIEW && (
+        <button type="button" onClick={onToggle} className="mt-2 text-[13px] font-semibold text-primary underline underline-offset-4">
+          {showAll ? "Show fewer" : `Show all ${rows.length} institutions`}
+        </button>
+      )}
     </div>
   );
 }
