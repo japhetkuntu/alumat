@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using ReservEase.Alumni.Common.Sdk.Models;
 using ReservEase.Alumni.Common.Sdk.Options;
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
 
 namespace ReservEase.Alumni.Member.Api.Extensions;
 
@@ -38,10 +39,24 @@ public static class ServiceRegistrationExtensions
                     },
                     RoleClaimType = ClaimTypes.Role,
                 };
+                opts.Events = new JwtBearerEvents { OnTokenValidated = RejectBlockedMemberAsync };
             });
 
         services.AddAuthorization();
         return services;
+    }
+
+    /// <summary>
+    /// A valid token is not enough once the member has been banned or deleted: the token is signed and stays good until it expires, so
+    /// this asks the shared "blocked" mark on every request and refuses the token the moment someone has been marked.
+    /// </summary>
+    public static async Task RejectBlockedMemberAsync(TokenValidatedContext context)
+    {
+        var memberId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(memberId)) return;
+        var guard = context.HttpContext.RequestServices.GetService<MemberSessionGuard>();
+        if (guard is not null && await guard.IsBlockedAsync(memberId))
+            context.Fail("This account is no longer active.");
     }
 
     public static IServiceCollection AddApiVersioning(

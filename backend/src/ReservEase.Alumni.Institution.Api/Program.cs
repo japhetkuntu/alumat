@@ -87,6 +87,7 @@ builder.Services.AddScoped<IContributionService, ContributionService>();
 builder.Services.AddScoped<IPayoutService, PayoutService>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationService>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationStatusCache>();
+builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard>();
 builder.Services.AddScoped<ReservEase.Alumni.Institution.Api.Services.Implementations.IIntegrationStatusService, ReservEase.Alumni.Institution.Api.Services.Implementations.IntegrationStatusService>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddScoped<IReportService, ReportService>();

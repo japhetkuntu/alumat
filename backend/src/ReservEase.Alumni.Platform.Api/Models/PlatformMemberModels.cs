@@ -17,6 +17,12 @@ public record PlatformMemberDetail(
     bool IsMembershipActive, DateTime? MembershipExpiry, int MembershipYearsPaid, DateTime? LastMembershipPaidAt,
     DateTime? LastLoginAt, bool IsActive, DateTime CreatedAt, DateTime? TermsAcceptedAt);
 
+/// <summary>Why a member is being banned. Optional, but shown to the institution's admins and sent to the member.</summary>
+public record BanPlatformMemberRequest(string? Reason);
+
+/// <summary>Deleting needs the member's own email typed back, so it cannot be done by a stray click or a wrong row.</summary>
+public record DeletePlatformMemberRequest(string Confirmation);
+
 public class PlatformMemberFilter
 {
     public int Page { get; set; } = 1;

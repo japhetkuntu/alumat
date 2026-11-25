@@ -19,13 +19,14 @@ public class MemberAccountDeletionServiceTests
     {
         public string DbName { get; } = TestDb.NewName();
         public AuthData Me { get; } = new() { Id = "m1" };
+        public ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard Guard { get; } = new(new InMemoryRedisService<ReservEase.Alumni.Common.Sdk.Options.PublicContentCacheConfig>());
         public MemberAccountDeletionService Service { get; private set; } = null!;
         public Rig() => Fresh();
 
         public MemberAccountDeletionService Fresh()
         {
             var db = TestDb.Create(DbName, Tenant);
-            return Service = new MemberAccountDeletionService(
+            var erasure = new ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure(
                 new AlumniPgRepository<MemberEntity>(db), new AlumniPgRepository<Notification>(db), new AlumniPgRepository<NotificationPreference>(db),
                 new AlumniPgRepository<PushSubscription>(db), new AlumniPgRepository<MentorProfile>(db), new AlumniPgRepository<MentorshipRequest>(db),
                 new AlumniPgRepository<BusinessListing>(db), new AlumniPgRepository<Spotlight>(db), new AlumniPgRepository<CommunityMembership>(db),
@@ -35,8 +36,10 @@ public class MemberAccountDeletionServiceTests
                 new AlumniPgRepository<ForumThread>(db), new AlumniPgRepository<ForumPost>(db), new AlumniPgRepository<ClassNote>(db),
                 new AlumniPgRepository<ClassNoteLike>(db), new AlumniPgRepository<Referral>(db),
                 new AlumniPgRepository<Introduction>(db), new AlumniPgRepository<IntroductionMessage>(db), new AlumniPgRepository<MemberBlock>(db),
+                NullLogger<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure>.Instance,
                 new ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationStatusCache(Mock.Of<ReservEase.Alumni.Redis.Sdk.Services.IRedisService<ReservEase.Alumni.Common.Sdk.Options.PublicContentCacheConfig>>()),
-                NullLogger<MemberAccountDeletionService>.Instance);
+                Guard);
+            return Service = new MemberAccountDeletionService(new AlumniPgRepository<MemberEntity>(db), erasure, NullLogger<MemberAccountDeletionService>.Instance);
         }
 
         public AlumniDbContext Db() => TestDb.Create(DbName, Tenant);
@@ -331,5 +334,28 @@ public class MemberAccountDeletionServiceTests
         Assert.Equal("deleted-m1@removed.invalid", asReferred.ReferredEmail);
         Assert.Equal(("Former", ""), (asReferred.ReferredMember!.FirstName, asReferred.ReferredMember.Email));
         Assert.Equal(("Esi", "MembershipPaid"), (asReferred.Referrer!.FirstName, asReferred.Status));   // the referrer's own record is untouched
+    }
+
+    [Fact]
+    public async Task Deleting_your_account_ends_the_sessions_you_still_have_open()
+    {
+        var rig = new Rig();
+        await rig.Seed(FullMember());
+        Assert.False(await rig.Guard.IsBlockedAsync("m1"));
+
+        await rig.Service.DeleteMyAccountAsync(rig.Me, "DELETE");
+
+        Assert.True(await rig.Guard.IsBlockedAsync("m1"));
+    }
+
+    [Fact]
+    public async Task A_refused_deletion_leaves_the_sessions_alone()
+    {
+        var rig = new Rig();
+        await rig.Seed(FullMember());
+
+        await rig.Service.DeleteMyAccountAsync(rig.Me, "nope");
+
+        Assert.False(await rig.Guard.IsBlockedAsync("m1"));
     }
 }

@@ -30,7 +30,8 @@ public class MemberManagementService(
     IOptions<MailtrapConfig> mailtrapConfigOptions,
     ITemporalClientProvider temporalProvider,
     IInstitutionAuditLogService auditLog,
-    ILogger<MemberManagementService> logger) : IMemberManagementService
+    ILogger<MemberManagementService> logger,
+    ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard? sessionGuard = null) : IMemberManagementService
 {
     private const int MaxRejections = 3;
     private readonly MailtrapConfig mailtrapConfig = mailtrapConfigOptions.Value;
@@ -476,6 +477,8 @@ public class MemberManagementService(
             member.UpdatedAt = DateTime.UtcNow;
             member.UpdatedBy = admin.Id;
             await memberRepo.UpdateAsync(member);
+            // Stop the sessions they already have open, not just new sign-ins.
+            if (sessionGuard is not null) await sessionGuard.BlockAsync(member.Id);
 
             await temporalProvider.EnqueueNotificationAsync(
                 NotificationRequest.MemberStatusChanged(currentTenant.InstitutionId, member.Id, member.FirstName, "Banned", reason), logger);
@@ -515,6 +518,7 @@ public class MemberManagementService(
             member.UpdatedAt = DateTime.UtcNow;
             member.UpdatedBy = admin.Id;
             await memberRepo.UpdateAsync(member);
+            if (sessionGuard is not null) await sessionGuard.AllowAsync(member.Id);
 
             await temporalProvider.EnqueueNotificationAsync(
                 NotificationRequest.MemberStatusChanged(currentTenant.InstitutionId, member.Id, member.FirstName, "Reinstated", null), logger);

@@ -72,6 +72,12 @@ builder.Services.AddScoped<PaymentAccountResolver>();
 builder.Services.AddScoped<IInstitutionManagementService, InstitutionManagementService>();
 builder.Services.AddScoped<IInstitutionIntegrationService, InstitutionIntegrationService>();
 builder.Services.AddScoped<IPlatformMemberService, PlatformMemberService>();
+// Deleting a member uses the same erasure as a member deleting their own account. It also drops the partner status cache entry for their
+// student ID, so it needs the same cache the member and institution APIs use. Redis failures are absorbed, so this never blocks startup.
+builder.Services.AddRedisDatabase<ReservEase.Alumni.Common.Sdk.Options.PublicContentCacheConfig>(builder.Configuration);
+builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationStatusCache>();
+builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard>();
+builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure>();
 builder.Services.AddScoped<IPlatformBroadcastService, PlatformBroadcastService>();
 builder.Services.AddScoped<IMarketingCampaignService, MarketingCampaignService>();
 builder.Services.AddScoped<IPayoutService, PayoutService>();

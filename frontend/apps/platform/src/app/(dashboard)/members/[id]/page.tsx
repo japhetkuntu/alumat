@@ -7,6 +7,7 @@ import { Card, Badge, LoadError, formatDate, formatDateTime } from "@alumni/ui";
 import { getPlatformMember } from "@/lib/platform-api";
 import { useAuth } from "@/hooks/use-auth";
 import { ViewableAvatar } from "@/components/platform/viewable-avatar";
+import { MemberModeration } from "@/components/platform/member-moderation";
 
 function Field({ label, children }: { label: string; children?: React.ReactNode }) {
   const empty = children === null || children === undefined || children === "";
@@ -56,7 +57,16 @@ export default function PlatformMemberDetailPage() {
                 {m.isMembershipActive && <Badge variant="success">Paid membership</Badge>}
               </div>
             </div>
+            {isSuperAdmin && (
+              <MemberModeration layout="buttons" member={{ id: m.id, firstName: m.firstName, lastName: m.lastName, email: m.email, status: m.status, institutionName: m.institutionName }} />
+            )}
           </Card>
+
+          {m.status === "Deleted" && (
+            <Card className="p-5 text-[14px] text-muted-foreground">
+              This account was deleted. Their personal data has been removed; their payments and orders stay on the institution&apos;s books as &ldquo;Former member&rdquo;.
+            </Card>
+          )}
 
           {m.banReason && <Card className="p-5 text-[14px]"><span className="font-semibold">Reason on record: </span>{m.banReason}</Card>}
 

@@ -14,6 +14,8 @@ interface ConfirmModalProps {
   /** Which button is the main one. Use "cancel" when backing out is the safe choice, e.g. giving up a place. */
   emphasis?: "confirm" | "cancel";
   isLoading?: boolean;
+  /** Keeps the confirm button off until something is true, e.g. a name has been typed back. */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children?: React.ReactNode;
@@ -21,7 +23,7 @@ interface ConfirmModalProps {
 
 export function ConfirmModal({
   open, title, message, confirmLabel = "Confirm", cancelLabel = "Cancel",
-  variant = "destructive", emphasis = "confirm", isLoading = false, onConfirm, onCancel, children,
+  variant = "destructive", emphasis = "confirm", isLoading = false, confirmDisabled = false, onConfirm, onCancel, children,
 }: ConfirmModalProps) {
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onCancel(); }}>
@@ -42,7 +44,7 @@ export function ConfirmModal({
         {children && <div className="py-1">{children}</div>}
         <DialogFooter>
           <Button variant={emphasis === "cancel" ? "default" : "outline"} onClick={onCancel} disabled={isLoading}>{cancelLabel}</Button>
-          <Button variant={emphasis === "cancel" ? "outline" : variant} className={emphasis === "cancel" && variant === "destructive" ? "text-destructive" : undefined} onClick={onConfirm} isLoading={isLoading} loadingText={confirmLabel}>
+          <Button variant={emphasis === "cancel" ? "outline" : variant} className={emphasis === "cancel" && variant === "destructive" ? "text-destructive" : undefined} onClick={onConfirm} isLoading={isLoading} loadingText={confirmLabel} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </DialogFooter>

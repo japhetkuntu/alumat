@@ -30,6 +30,38 @@ public class MembersController(IPlatformMemberService memberService) : DefaultCo
         return result.ToActionResult();
     }
 
+    // ── Ban, reinstate and delete: SuperAdmin only (the class-level role list also lets Support in, and both must pass) ──
+
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpPost("{id}/ban")]
+    [SwaggerOperation(Summary = "Ban a member", Description = "Stops them signing in. Reversible. Nothing is deleted.")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> BanMember(string id, [FromBody] BanPlatformMemberRequest request)
+    {
+        var acct = User.GetAccount();
+        return (await memberService.BanMemberAsync(id, request.Reason, acct.Id, $"{acct.FirstName} {acct.LastName}".Trim())).ToActionResult();
+    }
+
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpPost("{id}/unban")]
+    [SwaggerOperation(Summary = "Reinstate a banned member")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> UnbanMember(string id)
+    {
+        var acct = User.GetAccount();
+        return (await memberService.UnbanMemberAsync(id, acct.Id, $"{acct.FirstName} {acct.LastName}".Trim())).ToActionResult();
+    }
+
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpPost("{id}/delete")]
+    [SwaggerOperation(Summary = "Delete a member", Description = "Removes their personal data and closes the account, as when a member deletes their own. Cannot be undone. The body must carry the member's email as confirmation.")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> DeleteMember(string id, [FromBody] DeletePlatformMemberRequest request)
+    {
+        var acct = User.GetAccount();
+        return (await memberService.DeleteMemberAsync(id, request.Confirmation, acct.Id, $"{acct.FirstName} {acct.LastName}".Trim())).ToActionResult();
+    }
+
     [HttpGet("{id}")]
     [SwaggerOperation(Summary = "Full details of one member")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<PlatformMemberDetail>))]

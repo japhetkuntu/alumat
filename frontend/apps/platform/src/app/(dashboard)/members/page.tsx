@@ -16,8 +16,9 @@ import { ViewableAvatar } from "@/components/platform/viewable-avatar";
 import { getPlatformMembers } from "@/lib/platform-api";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeading } from "@/components/platform/page-heading";
+import { MemberModeration } from "@/components/platform/member-moderation";
 
-const STATUS_OPTIONS = ["All", "Active", "Pending", "Suspended", "Blocked", "Banned"] as const;
+const STATUS_OPTIONS = ["All", "Active", "Pending", "Suspended", "Blocked", "Banned", "Deleted"] as const;
 const ACTIVITY_OPTIONS = [
   { value: "all", label: "All members" },
   { value: "active", label: "Active (last 7 days)" },
@@ -44,6 +45,8 @@ export default function PlatformMembersPage() {
 
   const members = data?.results ?? [];
   const totalPages = data?.totalPages ?? 1;
+  // Ban, reinstate and delete are SuperAdmin only. Support can see members but gets no actions column.
+  const cols = isSuperAdmin ? 7 : 6;
 
   if (!isSuperAdmin && !isSupport) {
     return (
@@ -103,16 +106,17 @@ export default function PlatformMembersPage() {
               <TableHead>
                 <span className="inline-flex items-center gap-1.5">Activity<InfoTip text="Active means signed in within the last 7 days." /></span>
               </TableHead>
+              {isSuperAdmin && <TableHead><span className="sr-only">Actions</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && Array.from({ length: 5 }).map((_, index) => (
               <TableRow key={`loading-${index}`} aria-hidden="true">
-                <TableCell colSpan={6}><div className="h-10 rounded bg-muted animate-pulse" /></TableCell>
+                <TableCell colSpan={cols}><div className="h-10 rounded bg-muted animate-pulse" /></TableCell>
               </TableRow>
             ))}
-            {isError && <tr><td colSpan={6}><LoadError className="py-10" onRetry={() => refetch()} /></td></tr>}
-            {!isLoading && !isError && members.length === 0 && <TableEmpty title="No members match these filters" colSpan={6} />}
+            {isError && <tr><td colSpan={cols}><LoadError className="py-10" onRetry={() => refetch()} /></td></tr>}
+            {!isLoading && !isError && members.length === 0 && <TableEmpty title="No members match these filters" colSpan={cols} />}
             {members.map((m) => (
               <TableRow key={m.id}>
                 <TableCell>
@@ -139,6 +143,11 @@ export default function PlatformMembersPage() {
                 <TableCell>
                   <Badge variant={m.isActive ? "success" : "neutral"}>{m.isActive ? "Active" : "Inactive"}</Badge>
                 </TableCell>
+                {isSuperAdmin && (
+                  <TableCell className="text-right">
+                    <MemberModeration layout="menu" member={{ id: m.id, firstName: m.firstName, lastName: m.lastName, email: m.email, status: m.status, institutionName: m.institutionName }} />
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

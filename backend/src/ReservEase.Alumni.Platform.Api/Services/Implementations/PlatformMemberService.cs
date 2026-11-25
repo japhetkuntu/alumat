@@ -5,7 +5,12 @@ using ReservEase.Alumni.Platform.Api.Models;
 using ReservEase.Alumni.Platform.Api.Services.Interfaces;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities;
 using ReservEase.Alumni.PostgresDb.Sdk.Models;
+using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
+using ReservEase.Alumni.Notifications.Sdk;
+using ReservEase.Alumni.Notifications.Sdk.Models;
+using ReservEase.Alumni.Temporal.Sdk;
 using MemberEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member;
 
 namespace ReservEase.Alumni.Platform.Api.Services.Implementations;
@@ -19,6 +24,11 @@ namespace ReservEase.Alumni.Platform.Api.Services.Implementations;
 public class PlatformMemberService(
     IAlumniPgRepository<MemberEntity> memberRepo,
     IAlumniPgRepository<Institution> institutionRepo,
+    IAlumniPgRepository<InstitutionAuditLogEntry> institutionAuditRepo,
+    MemberErasure erasure,
+    MemberSessionGuard sessionGuard,
+    IAuditLogService platformAudit,
+    ITemporalClientProvider temporalProvider,
     ILogger<PlatformMemberService> logger) : IPlatformMemberService
 {
     /// <summary>A member who has signed in within this window counts as "active" on the platform-wide view.</summary>
@@ -95,6 +105,124 @@ public class PlatformMemberService(
         {
             logger.LogError(e, "Error retrieving platform member {MemberId}", id);
             return ApiResponseExtensions.ToServerErrorApiResponse<PlatformMemberDetail>("Failed to retrieve member");
+        }
+    }
+
+    // ── Ban, reinstate, delete ───────────────────────────────────────────────────────
+
+    private const int ReasonMaxLength = 500;
+
+    private async Task<(MemberEntity? Member, Institution? Institution)> LoadAsync(string id)
+    {
+        var member = await memberRepo.GetOneAsync(m => m.Id == id, ignoreQueryFilters: true);
+        var institution = member is null ? null : await institutionRepo.GetByIdAsync(member.InstitutionId, ignoreQueryFilters: true);
+        return (member, institution);
+    }
+
+    private static string Label(MemberEntity m, Institution? i) => $"{m.FirstName} {m.LastName} ({m.Email}) at {i?.Name ?? "an institution"}";
+
+    /// <summary>The institution's own admins see what platform staff did to one of their members, in their own audit trail.</summary>
+    private Task TellInstitutionAsync(MemberEntity member, string actorId, string actorName, string action, string target) =>
+        institutionAuditRepo.AddAsync(new InstitutionAuditLogEntry
+        {
+            InstitutionId = member.InstitutionId, ActorId = actorId, Actor = $"{actorName} (AlumUnion platform)", Action = action, Target = target,
+        });
+
+    public async Task<IApiResponse<object>> BanMemberAsync(string id, string? reason, string actorId, string actorName)
+    {
+        try
+        {
+            var (member, institution) = await LoadAsync(id);
+            if (member is null) return ApiResponseExtensions.ToNotFoundApiResponse<object>("Member not found");
+            if (member.Status == "Deleted") return ApiResponseExtensions.ToBadRequestApiResponse<object>("This account has been deleted.");
+            if (member.Status == "Banned") return ApiResponseExtensions.ToBadRequestApiResponse<object>("This member is already banned.");
+
+            var why = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+            if (why is { Length: > ReasonMaxLength }) return ApiResponseExtensions.ToBadRequestApiResponse<object>($"Keep the reason to {ReasonMaxLength} characters.");
+
+            member.Status = "Banned";
+            member.BanReason = why;
+            member.UpdatedAt = DateTime.UtcNow;
+            member.UpdatedBy = actorId;
+            await memberRepo.UpdateAsync(member);
+            // Stop the sessions they already have open, not just new sign-ins.
+            await sessionGuard.BlockAsync(member.Id);
+
+            await temporalProvider.EnqueueNotificationAsync(NotificationRequest.MemberStatusChanged(member.InstitutionId, member.Id, member.FirstName, "Banned", why), logger);
+            var target = $"{Label(member, institution)}{(why is null ? "" : $" — {why}")}";
+            await platformAudit.LogAsync(actorId, actorName, "banned member", target);
+            await TellInstitutionAsync(member, actorId, actorName, "Member Banned", $"{member.FirstName} {member.LastName} ({member.Email}){(why is null ? "" : $" — {why}")}");
+
+            logger.LogWarning("Member {MemberId} banned by platform staff {StaffId}", member.Id, actorId);
+            return new object().ToOkApiResponse("Member banned");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error banning member {MemberId}", id);
+            return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to ban the member");
+        }
+    }
+
+    public async Task<IApiResponse<object>> UnbanMemberAsync(string id, string actorId, string actorName)
+    {
+        try
+        {
+            var (member, institution) = await LoadAsync(id);
+            if (member is null) return ApiResponseExtensions.ToNotFoundApiResponse<object>("Member not found");
+            if (member.Status != "Banned") return ApiResponseExtensions.ToBadRequestApiResponse<object>("This member is not banned.");
+
+            member.Status = "Active";
+            member.BanReason = null;
+            member.UpdatedAt = DateTime.UtcNow;
+            member.UpdatedBy = actorId;
+            await memberRepo.UpdateAsync(member);
+            await sessionGuard.AllowAsync(member.Id);
+
+            await temporalProvider.EnqueueNotificationAsync(NotificationRequest.MemberStatusChanged(member.InstitutionId, member.Id, member.FirstName, "Reinstated", null), logger);
+            await platformAudit.LogAsync(actorId, actorName, "reinstated member", Label(member, institution));
+            await TellInstitutionAsync(member, actorId, actorName, "Member Unbanned", $"{member.FirstName} {member.LastName} ({member.Email})");
+
+            logger.LogInformation("Member {MemberId} reinstated by platform staff {StaffId}", member.Id, actorId);
+            return new object().ToOkApiResponse("Member reinstated");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error reinstating member {MemberId}", id);
+            return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to reinstate the member");
+        }
+    }
+
+    public async Task<IApiResponse<object>> DeleteMemberAsync(string id, string confirmation, string actorId, string actorName)
+    {
+        try
+        {
+            var (member, institution) = await LoadAsync(id);
+            if (member is null) return ApiResponseExtensions.ToNotFoundApiResponse<object>("Member not found");
+            if (member.Status == "Deleted") return ApiResponseExtensions.ToBadRequestApiResponse<object>("This account has already been deleted.");
+
+            // The member's own email, typed back: a guard on the server as well as in the modal, so a wrong row or a stray request cannot delete anyone.
+            if (!string.Equals((confirmation ?? "").Trim(), member.Email, StringComparison.OrdinalIgnoreCase))
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Type the member's email address exactly to confirm.");
+
+            // What is recorded about someone who is being erased is the minimum that still says who did what: their name and id, not their email.
+            var recorded = $"{member.FirstName} {member.LastName} (member {member.Id}) at {institution?.Name ?? "an institution"}";
+            var institutionId = member.InstitutionId;
+
+            await erasure.EraseAsync(member, actorId, anyInstitution: true);
+
+            await platformAudit.LogAsync(actorId, actorName, "deleted member", recorded);
+            await institutionAuditRepo.AddAsync(new InstitutionAuditLogEntry
+            {
+                InstitutionId = institutionId, ActorId = actorId, Actor = $"{actorName} (AlumUnion platform)", Action = "Member Deleted", Target = recorded,
+            });
+
+            logger.LogWarning("Member {MemberId} deleted by platform staff {StaffId}", id, actorId);
+            return new object().ToOkApiResponse("Member deleted");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error deleting member {MemberId}", id);
+            return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to delete the member");
         }
     }
 }

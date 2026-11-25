@@ -1077,6 +1077,20 @@ export async function getPlatformMember(id: string) {
   return res.data.data!;
 }
 
+/** Bars a member from signing in. Reversible; nothing is deleted. */
+export async function banPlatformMember(id: string, reason?: string) {
+  await platformClient.post(`/members/${id}/ban`, { reason: reason?.trim() || null });
+}
+
+export async function unbanPlatformMember(id: string) {
+  await platformClient.post(`/members/${id}/unban`);
+}
+
+/** Removes the member's personal data and closes the account. Cannot be undone. The member's email must be passed back as confirmation. */
+export async function deletePlatformMember(id: string, confirmation: string) {
+  await platformClient.post(`/members/${id}/delete`, { confirmation });
+}
+
 export async function getPlatformMembers(params: {
   page?: number; pageSize?: number; search?: string; institutionId?: string; status?: string; activeOnly?: boolean;
 }) {
