@@ -28,16 +28,48 @@ const item = (fields: Record<string, string>, links: Record<string, SiteLink> = 
 const sec = (type: SectionType, variant: string, props: Record<string, string>, bg: Background = "plain", extra: Partial<SiteSection> = {}, space: Spacing = "n") =>
   newSection(type, variant, props, { bg, space, ...extra });
 
+// Words that name the association rather than the school: "KNUST Alumni Association" is about KNUST.
+const ORG = String.raw`(?:alumni|alumnae|association|society|union|portal|network|community|club|foundation|chapter|old\s+(?:students|boys|girls)'?)`;
+
+/**
+ * The school's own name inside the association's name, for "Once a … graduate". Only words at either end are taken off, so
+ * "Demo Alumni Portal" gives "Demo" and "Alumni Association of the University of Ghana" gives "University of Ghana". If the
+ * name is only such words, or they sit in the middle where taking them out would leave nonsense, it gives null and the line
+ * is written without a name.
+ */
+export function schoolName(name: string): string | null {
+  const original = name.replace(/\s+/g, " ").trim();
+  let s = original;
+  const tail = new RegExp(String.raw`(?:[\s,&-]+(?:and\s+)?${ORG})$`, "i");
+  const head = new RegExp(String.raw`^(?:the\s+)?(?:${ORG}[\s,&-]+(?:and\s+)?)+(?:of|for)\s+`, "i");
+  for (let prev = ""; prev !== s;) { prev = s; s = s.replace(tail, "").replace(/[\s,&-]+$/, "").trim(); }
+  s = s.replace(head, "").replace(/^the\s+/i, "").trim();
+  if (!s || new RegExp(String.raw`^${ORG}$`, "i").test(s)) return null;
+  // An association word still in the middle ("Old Students Union of Accra Academy" style) means we cannot tell where the school's name is.
+  if (new RegExp(String.raw`\b${ORG}\b`, "i").test(s)) return null;
+  return s;
+}
+
+/** "a" or "an" for the name that follows, by how it sounds: "a KNUST", "a UMaT", "an MIT", "an Accra Academy", "a University". */
+export function article(word: string): "a" | "an" {
+  const first = word.split(/\s/)[0];
+  // Two or more capitals reads as letters (KNUST, UMaT, MIT), so it goes by the sound of the first letter's name.
+  if (/[A-Z].*[A-Z]/.test(first)) return /^[AEFHILMNORSX]/.test(first) ? "an" : "a";
+  if (/^(uni|use|usu|eu|one|once)/i.test(first)) return "a";
+  if (/^(hour|honou?r|heir)/i.test(first)) return "an";
+  return /^[aeiou]/i.test(first) ? "an" : "a";
+}
+
 /** A starting page for an institution. Every word is plain and honest, nothing here invents a person, a number or a quote. */
 export function buildTemplate(key: string, ctx: TemplateContext): SiteDocument {
   const info = TEMPLATES.find((t) => t.key === key) ?? TEMPLATES[0];
   if (info.key === "journal") return buildSimple(info, ctx);
   if (info.key === "campus") return buildInstitution(info, ctx);
   const community = ctx.kind === "community";
-  const short = ctx.brand.name.replace(/\b(alumni|association|society|union)\b/gi, "").trim() || ctx.brand.name;
+  const school = schoolName(ctx.brand.name);
 
   const hero = sec("hero", "split", {
-    heading: community ? `A community that looks out for its own,` : `Once a ${short} graduate,`,
+    heading: community ? `A community that looks out for its own,` : school ? `Once ${article(school)} ${school} graduate,` : "Once a graduate,",
     heading2: community ? "and for each other." : "always part of the family.",
     body: ctx.brand.tagline?.trim() || (community ? "Meet members, find events near you and give back together." : "Reconnect with your classmates, find events near you and give back to the place that shaped you."),
     b1: community ? "Join us" : "Join the community", b2: "See what is on",
@@ -104,12 +136,12 @@ export function applyLook(doc: SiteDocument, key: string): SiteDocument {
 /** The Simple look: a plain opening, three clear things to do, then stories. Nothing here invents a person, a number or a quote. */
 function buildSimple(info: TemplateInfo, ctx: TemplateContext): SiteDocument {
   const community = ctx.kind === "community";
-  const short = ctx.brand.name.replace(/\b(alumni|association|society|union)\b/gi, "").trim() || ctx.brand.name;
+  const school = schoolName(ctx.brand.name);
   const hero = sec("hero", "intro", {
     heading: community ? "A community that looks out for its own" : "A lifelong community",
     body: ctx.brand.tagline?.trim() || (community
       ? "This page is your home. Meet members, find events near you and give back together."
-      : `As a ${short} graduate you are part of a community shaping the world. This page is your home: reconnect, ask for help, or help advance our work.`),
+      : `As ${school ? `${article(school)} ${school}` : "a"} graduate you are part of a community shaping the world. This page is your home: reconnect, ask for help, or help advance our work.`),
     b1: community ? "Join us" : "Join the community", b2: "Member sign in",
   }, "tint", { imgs: { bg: STOCK.campus }, links: { b1: { t: "join" }, b2: { t: "signin" } }, menu: { on: false, label: "" } }, "r");
 

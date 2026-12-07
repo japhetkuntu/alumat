@@ -3,6 +3,7 @@ import type { SiteCtx } from "./context";
 import { dateOf, dayOf, group, money, monthOf, pct, plainOf } from "./format";
 import { facebookEmbed, SOCIAL_NAMES, videoEmbed } from "./embed";
 import { Photo } from "./Photo";
+import { FacebookFeed } from "./FacebookFeed";
 import { sized } from "./photos";
 import { Slides } from "./Slides";
 import { Ed, Rich } from "./Text";
@@ -107,7 +108,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
     }
     case "text":
       return (
-        <div className={`wrap ${v === "one" ? "narrow" : ""}`}>
+        <div className={`wrap textsec ${v === "one" ? "narrow" : ""}`}>
           <Eyebrow sec={sec} ctx={ctx} />
           <h2 className="h-lg" style={{ marginBottom: 20 }}><Ed value={sec.props.heading} edit={edit} sectionId={sec.id} field="heading" /></h2>
           <div className={v === "two" ? "cols2" : ""}>
@@ -305,7 +306,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
                 : edit && <div className="calm"><b>No social links yet</b><span>Add them under Header and footer. They show here and in the footer.</span></div>}
             </div>
             {feed
-              ? <div className="socfeed">{edit ? <div className="calm"><b>Your Facebook page shows here</b><span>Visitors see your latest posts. It does not load inside the editor.</span></div> : <iframe src={feed} title="Facebook page" loading="lazy" scrolling="no" allow="encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />}</div>
+              ? <div className="socfeed">{edit ? <div className="calm"><b>Your Facebook page shows here</b><span>Visitors see your latest posts. It does not load inside the editor.</span></div> : <FacebookFeed page={sec.props.fb!} />}</div>
               : edit && <div className="calm"><b>No Facebook page yet</b><span>Add your page address in the panel to show your latest posts.</span></div>}
           </div>
         </div>

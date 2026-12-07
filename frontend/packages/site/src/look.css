@@ -361,3 +361,46 @@
 .alsite .dlget svg{width:16px;height:16px;vertical-align:-3px;margin-left:4px}
 .alsite .dl .itx{position:absolute;right:6px;top:6px}
 @container site (max-width:520px){.alsite .dlget{display:none}}
+
+/* ── Text: line breaks, legibility and alignment ──────────────────────────────────────────────────── */
+/* Headings break into even lines instead of leaving one word alone; paragraphs avoid a lone last word. */
+.alsite :is(h1,h2,h3,.h-xl,.h-lg){text-wrap:balance}
+.alsite :is(p,.lead,.rich,dd){text-wrap:pretty}
+
+/* Words on a rotating banner stay readable over a bright photo. */
+.alsite .scap{background:linear-gradient(to top,rgba(8,10,9,.86),rgba(8,10,9,.5) 55%,rgba(8,10,9,0))}
+.alsite .scap :is(h2,p){text-shadow:0 1px 2px rgba(0,0,0,.35)}
+
+/* Every section heading starts on the same line down the page. The video and the file list keep their narrower width underneath. */
+.alsite .vidwrap,.alsite .dlwrap{max-width:1120px}
+.alsite .vidwrap>:not(.shead){max-width:1000px}
+.alsite .dlwrap>:not(.shead){max-width:860px}
+
+/* A Facebook feed holds its height while it measures its column, so nothing below it jumps. */
+.alsite .fbbox{min-height:560px}
+.alsite .fbbox iframe{display:block;height:560px;border:0;margin:0 auto}
+
+@container site (max-width:640px){
+  /* On a phone the banner is taller, so the words sit below the faces, and the arrows move down beside the dots, off the words. */
+  .alsite .slides{aspect-ratio:4/5}
+  .alsite .scap{padding-bottom:64px}
+  .alsite .snav{top:auto;bottom:4px;translate:none;width:40px;height:40px;background:none;color:#fff;font-size:30px}
+  .alsite .snav:hover{background:none}
+  /* "View all" sits just under a heading that wraps, instead of floating far below it on the right. */
+  .alsite .shead{flex-direction:column;align-items:flex-start;gap:4px}
+  .alsite .shead .viewall{margin-left:0}
+  /* A long website name wraps onto a second line rather than being cut off with dots. */
+  .alsite .hdr .lname{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.15}
+}
+
+/* Text alignment, chosen per section in the builder. al-c centres a section that starts on the left; al-l puts a centred one on the left. */
+.alsite .sec.al-c .shead{flex-direction:column;align-items:center;text-align:center;gap:6px}
+.alsite .sec.al-c .shead .viewall{margin:0}
+.alsite .sec.al-c :is(.hcopy,.content .wrap,.introhero,.slidesintro,.textsec,.split>div:not(.img),.vidtext,.faq>h2,.contact>div:first-child){text-align:center}
+.alsite .sec.al-c :is(.hcopy,.content .wrap,.introhero,.slidesintro,.textsec,.split>div:not(.img)) :is(h1,.lead){margin-left:auto;margin-right:auto}
+.alsite .sec.al-c .introhero>*{margin-left:auto;margin-right:auto}
+.alsite .sec.al-c :is(.hcopy,.content .wrap,.introhero,.slidesintro,.split>div:not(.img)) .btns{justify-content:center}
+.alsite .sec.al-c .contact dl{justify-items:center}
+.alsite .sec.al-l:is(.hero-center),.alsite .sec.al-l .cta{text-align:left}
+.alsite .sec.al-l:is(.hero-center) .lead,.alsite .sec.al-l .cta .lead{margin-left:0!important;margin-right:0!important}
+.alsite .sec.al-l:is(.hero-center) .btns,.alsite .sec.al-l .cta .btns{justify-content:flex-start}

@@ -20,8 +20,8 @@ interface PhotoProps {
 }
 
 /**
- * A photo slot. Visitors get a normal lazy image over a soft shimmer. In the editor the same slot is a button: click to add or replace,
- * and a small control removes it. An empty slot is only drawn in the editor, so a live page never shows a hole.
+ * A photo slot. Visitors get a normal lazy image over a soft shimmer. In the editor an empty slot is a button to add one, and a filled
+ * one has small Replace and Remove buttons. An empty slot is only drawn in the editor, so a live page never shows a hole.
  */
 export function Photo({ src, alt = "", className = "", width = 900, priority, position, edit, sectionId, slot, prompt, children }: PhotoProps) {
   const url = sized(src, width);
@@ -36,19 +36,31 @@ export function Photo({ src, alt = "", className = "", width = 900, priority, po
     );
   }
   const has = !!url;
+  const pick = () => { edit.select(sectionId!); edit.pickPhoto(sectionId!, slot!); };
+  // An empty slot is one big "add a photo" button. A filled one is part of the section: clicking it selects the section like any
+  // other click on the page, and the photo is changed with its own "Replace photo" button, so a click never opens a dialog by surprise.
+  if (!has) {
+    return (
+      <div
+        className={`img ${className} empty-slot`}
+        style={position ? ({ "--pos": position } as React.CSSProperties) : undefined}
+        role="button" tabIndex={0} aria-label="Add a photo" data-img={slot}
+        onClick={(e) => { e.stopPropagation(); pick(); }}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }}
+      >
+        <span className="slot-hint">{prompt ?? "Click to add a photo"}</span>
+        {children}
+      </div>
+    );
+  }
   return (
-    <div
-      className={`img ${className} ${has ? "has" : "empty-slot"}`}
-      style={position ? ({ "--pos": position } as React.CSSProperties) : undefined}
-      role="button" tabIndex={0} aria-label={has ? "Replace photo" : "Add a photo"}
-      data-img={slot}
-      onClick={(e) => { e.stopPropagation(); edit.pickPhoto(sectionId!, slot!); }}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edit.pickPhoto(sectionId!, slot!); } }}
-    >
+    <div className={`img ${className} has`} style={position ? ({ "--pos": position } as React.CSSProperties) : undefined} data-img={slot}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {has && <img src={url} alt={alt} loading="lazy" decoding="async" />}
-      <span className="slot-hint">{has ? "Replace photo" : prompt ?? "Click to add a photo"}</span>
-      {has && <button type="button" className="rm" onClick={(e) => { e.stopPropagation(); edit.removePhoto(sectionId!, slot!); }}>Remove photo</button>}
+      <img src={url} alt={alt} loading="lazy" decoding="async" />
+      <span className="photo-tools">
+        <button type="button" onClick={(e) => { e.stopPropagation(); pick(); }}>Replace photo</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); edit.select(sectionId!); edit.removePhoto(sectionId!, slot!); }}>Remove</button>
+      </span>
       {children}
     </div>
   );

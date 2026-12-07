@@ -6,17 +6,20 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import "@alumni/site/styles.css";
 import { SiteView, SAMPLE_DATA, BLOCKS, TEMPLATES, applyLook, siteDataFromRaw, type EditApi, type SectionType } from "@alumni/site";
-import { Button, ArrowLeft, ExternalLink, Redo, Search, Skeleton, Undo, compressImage, cn } from "@alumni/ui";
+import { Button, ArrowLeft, ExternalLink, Plus, Redo, Search, Settings2, Skeleton, Undo, compressImage, cn } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
 import { getInstitutionProfile, getWebsiteContent, uploadImage } from "@/lib/institution-api";
 import { sora } from "./site-font";
 import { AddSectionDialog, MemberPickerDialog, CommandPalette, PhotoDialog, PublishDialog, VersionsDialog, type Command } from "./dialogs";
 import { addItem, duplicateSection, insertSection, moveSection, removeItem, removePhoto, removeSection, sectionName, setItemField, setPhoto, setProp } from "./doc-ops";
-import { DesignPanel, LeftPanel, SectionPanel, SitePanel, type PanelCtx } from "./panels";
+import { DesignPanel, FeaturesPanel, LeftPanel, SectionPanel, SitePanel, type PanelCtx } from "./panels";
 import { Segmented } from "./fields";
 import { useWebsiteEditor } from "./use-website-editor";
 
-type Tab = "section" | "design" | "site";
+/** The right panel shows the selected section, or the settings for the whole site. */
+type View = "section" | "site";
+type SiteTab = "look" | "header" | "features";
+const SITE_TABS: { value: SiteTab; label: string }[] = [{ value: "look", label: "Look" }, { value: "header", label: "Header & footer" }, { value: "features", label: "Features" }];
 const WIDTHS = { desktop: "100%", tablet: "792px", phone: "414px" } as const;
 
 const SAVE_TEXT = { saved: "All changes saved", saving: "Saving…", unsaved: "Unsaved changes", error: "Could not save. Retrying when you change something", conflict: "Changed in another window" } as const;
@@ -30,7 +33,8 @@ export function WebsiteEditor() {
   const content = useQuery({ queryKey: ["website-content"], queryFn: getWebsiteContent, staleTime: 20_000, refetchOnWindowFocus: true });
   const realData = useMemo(() => (content.data ? siteDataFromRaw(content.data) : {}), [content.data]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("design");
+  const [view, setView] = useState<View>("section");
+  const [siteTab, setSiteTab] = useState<SiteTab>("look");
   const [device, setDevice] = useState<keyof typeof WIDTHS>("desktop");
   const [preview, setPreview] = useState(false);
   const [sheet, setSheet] = useState<"left" | "right" | null>(null);
@@ -44,7 +48,8 @@ export function WebsiteEditor() {
   const [versions, setVersions] = useState(false), [palette, setPalette] = useState(false);
 
   const doc = ed.doc, brand = ed.brand;
-  const select = useCallback((id: string | null) => { setSelectedId(id); if (id) setTab("section"); }, []);
+  const select = useCallback((id: string | null) => { setSelectedId(id); if (id) setView("section"); }, []);
+  const openSite = useCallback((t?: SiteTab) => { setView("site"); if (t) setSiteTab(t); setSheet("right"); }, []);
   const scrollTo = useCallback((id: string) => { setSheet(null); setTimeout(() => document.getElementById("sec-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); }, []);
 
   // Choose a file, shrink it, upload it, give back its address.
@@ -100,6 +105,7 @@ export function WebsiteEditor() {
     { group: "Do", label: preview ? "Back to editing" : "Preview the site as a visitor", run: () => { setPreview((p) => !p); setSelectedId(null); } },
     { group: "Do", label: examples ? "Hide example content" : "Show example content", run: () => setExamples((e) => !e) },
     { group: "Do", label: "Publish…", run: () => setPublishing(true) },
+    ...SITE_TABS.map((t) => ({ group: "Site settings", label: t.label, run: () => openSite(t.value) })),
     { group: "Do", label: "Earlier versions or take the website down…", run: () => setVersions(true) },
     { group: "Do", label: "Undo", hint: "Ctrl Z", run: ed.undo }, { group: "Do", label: "Redo", hint: "Ctrl Shift Z", run: ed.redo },
     ...(["desktop", "tablet", "phone"] as const).map((d) => ({ group: "View", label: `Show on ${d}`, run: () => setDevice(d) })),
@@ -109,7 +115,6 @@ export function WebsiteEditor() {
   ];
   const section = doc.sections.find((s) => s.id === selectedId) ?? null;
   const ctx: PanelCtx = { doc, brand, disabled: ed.disabledFeatures, change: ed.change, selectedId, select, openAdd: (at) => setAdding({ at }), upload, scrollTo, pickMembers: (id) => setPicking(id) };
-  const panelTab: Tab = tab === "section" && !section ? "design" : tab;
   const status = ed.status;
 
   return (
@@ -125,6 +130,7 @@ export function WebsiteEditor() {
         <Button variant="ghost" size="sm" onClick={ed.redo} disabled={!ed.canRedo} aria-label="Redo"><Redo size={14} /> <span className="hidden xl:inline">Redo</span></Button>
         <span className={cn("hidden text-[12px] xl:inline", ed.saveState === "conflict" || ed.saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">{SAVE_TEXT[ed.saveState]}</span>
         <Button variant={examples ? "default" : "ghost"} size="sm" onClick={() => setExamples((e) => !e)} aria-pressed={examples} title="Show made-up items in the sections that fill themselves, to preview a layout. Never published.">{examples ? "Hide example content" : "Show example content"}</Button>
+        <Button variant={view === "site" ? "default" : "ghost"} size="sm" aria-pressed={view === "site"} onClick={() => (view === "site" ? setView("section") : openSite())}><Settings2 size={14} /> <span className="hidden sm:inline">Site settings</span></Button>
         <Button variant={preview ? "default" : "secondary"} size="sm" onClick={() => { setPreview((p) => !p); setSelectedId(null); }} aria-pressed={preview}>{preview ? "Back to editing" : "Preview"}</Button>
         {status?.isLive && liveUrl && <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="hidden h-9 items-center gap-1 px-2 text-[13px] font-medium text-primary hover:underline xl:flex"><ExternalLink size={13} /> View live</a>}
         <Button size="sm" onClick={() => setPublishing(true)}>{status?.isLive ? (status.hasUnpublishedChanges ? "Publish changes" : "Published") : "Publish"}</Button>
@@ -163,21 +169,41 @@ export function WebsiteEditor() {
 
         {/* right */}
         <aside className={cn("w-[320px] shrink-0 overflow-y-auto border-l border-border bg-background", "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-14 max-lg:z-40 max-lg:max-h-[70vh] max-lg:w-auto max-lg:border-t max-lg:shadow-2xl", sheet === "right" ? "max-lg:block" : "max-lg:hidden")} aria-label="Settings">
-          <div role="tablist" className="sticky top-0 z-10 flex gap-1 border-b border-border bg-background p-2">
-            {([["section", "Section", !!section], ["design", "Design", true], ["site", "Header & footer", true]] as const).map(([k, label, enabled]) => (
-              <button key={k} role="tab" aria-selected={panelTab === k} disabled={!enabled} onClick={() => setTab(k)} className={cn("min-h-9 flex-1 px-1 text-[12.5px] font-semibold transition-colors disabled:opacity-40", panelTab === k ? "bg-foreground text-background" : "hover:bg-muted")}>{label}</button>
-            ))}
-          </div>
-          <div className="p-3.5">
-            {panelTab === "section" && section ? <SectionPanel ctx={ctx} section={section} /> : panelTab === "site" ? <SitePanel ctx={ctx} /> : <DesignPanel ctx={ctx} />}
-          </div>
+          {view === "site" ? (
+            <>
+              <div className="sticky top-0 z-10 space-y-2 border-b border-border bg-background p-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="m-0 mr-auto text-[15px] font-bold">Site settings</h2>
+                  {section && <Button variant="ghost" size="sm" onClick={() => setView("section")}><ArrowLeft size={13} /> {sectionName(section)}</Button>}
+                </div>
+                <Segmented label="Site settings" value={siteTab} onChange={setSiteTab} options={SITE_TABS} />
+              </div>
+              <div className="p-3.5">
+                {siteTab === "look" ? <DesignPanel ctx={ctx} /> : siteTab === "header" ? <SitePanel ctx={ctx} /> : <FeaturesPanel ctx={ctx} />}
+              </div>
+            </>
+          ) : section ? (
+            <div className="p-3.5"><SectionPanel ctx={ctx} section={section} /></div>
+          ) : (
+            <div className="space-y-4 p-4">
+              <div>
+                <h2 className="m-0 text-[15px] font-bold">Click any part of the page to change it</h2>
+                <p className="m-0 mt-1.5 text-[13px] leading-relaxed text-muted-foreground">Words change right where they sit. Photos have a Replace button. The settings for that section open here.</p>
+              </div>
+              <div className="grid gap-2">
+                <Button variant="secondary" onClick={() => setAdding({})}><Plus size={14} /> Add a section</Button>
+                <Button variant="secondary" onClick={() => openSite("look")}>Colours, look and layout</Button>
+                <Button variant="secondary" onClick={() => openSite("header")}>Header, footer and contact details</Button>
+              </div>
+            </div>
+          )}
         </aside>
       </div>
 
       {/* small screens: panels open from a bar */}
       <nav className="fixed inset-x-0 bottom-0 z-50 grid h-14 grid-cols-2 border-t border-border bg-background lg:hidden" aria-label="Panels">
         <button className={cn("text-[13px] font-semibold", sheet === "left" && "bg-foreground text-background")} onClick={() => setSheet(sheet === "left" ? null : "left")}>Sections</button>
-        <button className={cn("text-[13px] font-semibold", sheet === "right" && "bg-foreground text-background")} onClick={() => setSheet(sheet === "right" ? null : "right")}>Edit and design{selectedId ? " •" : ""}</button>
+        <button className={cn("text-[13px] font-semibold", sheet === "right" && "bg-foreground text-background")} onClick={() => setSheet(sheet === "right" ? null : "right")}>{view === "site" ? "Site settings" : selectedId ? "Edit this section" : "Settings"}</button>
       </nav>
 
       <MemberPickerDialog open={!!picking} onClose={() => setPicking(null)} onPick={(people) => {

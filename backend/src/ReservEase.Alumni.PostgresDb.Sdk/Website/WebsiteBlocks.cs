@@ -46,6 +46,7 @@ public static class WebsiteBlocks
     public static readonly string[] Corners = ["0px", "6px", "14px", "26px"];
     public static readonly string[] Backgrounds = ["plain", "tint", "brand"];
     public static readonly string[] Spacings = ["c", "n", "r"];
+    public static readonly string[] Alignments = ["left", "center"];
     public static readonly string[] LinkKinds = ["none", "anchor", "join", "signin", "external", "email", "phone", "portal"];
 
     /// <summary>The member portal pages a button may open, by name. The site package turns each into its address.</summary>

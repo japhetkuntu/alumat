@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getInstitutionThemeStatus } from "@/lib/theme";
 import LandingPage from "./landing-page";
 import { WebsitePage } from "./_site/website-page";
+import { SiteLoading } from "./_site/site-loading";
 import { brandFromTheme, getPublishedSite, getSiteData } from "@/lib/site";
 import PlatformMarketingPage from "./platform-marketing-page";
 import { getShowcase } from "@/lib/showcase";
@@ -18,9 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
   // Mirrors RootPage's own branch below exactly: only "not-found" (the bare
   // marketing domain) renders PlatformMarketingPage. A transient backend
-  // "error" still renders LandingPage (degrading to generic placeholder
-  // branding), so its metadata must match that — not claim marketing copy
-  // for a page that isn't actually showing it.
+  // "error" renders SiteLoading (the institution's page, still on its way),
+  // so its metadata stays generic — not marketing copy for a page that isn't
+  // actually showing it.
   if (status === "not-found") {
     return {
       title: { absolute: MARKETING_TITLE },
@@ -123,15 +124,15 @@ function StructuredData({ isMarketing, theme, origin }: { isMarketing: boolean; 
 // Root route only — decides, per request, whether the Host header resolved to
 // a real institution (render its branded landing page, same as always) or to
 // nothing at all (the bare/main domain — render the platform's own marketing
-// site instead). A transient backend error is deliberately treated the same
-// as "resolved" here: it falls through to LandingPage, which already
-// degrades gracefully to generic placeholder branding on its own client-side
-// fetch — an outage must never misclassify a real institution visitor as a
-// marketing-site visitor.
+// site instead). A transient backend error is never treated as "no
+// institution": an outage must never misclassify a real institution visitor
+// as a marketing-site visitor. Instead it shows SiteLoading, which shows no
+// generic name, colours or copy, checks again until the branding answers, and
+// then renders this page again with the real landing page or website.
 export default async function RootPage() {
   const [{ status, theme }, origin] = await Promise.all([getInstitutionThemeStatus(), getRequestOrigin()]);
 
-var state = process.env.NODE_ENV === "development"? true: status === "not-found" || status === "error"
+const state = process.env.NODE_ENV === "development"? true: status === "not-found"
   if (state) {
     const showcase = await getShowcase();
     return (
@@ -141,9 +142,11 @@ var state = process.env.NODE_ENV === "development"? true: status === "not-found"
       </>
     );
   }
+  if (status === "error" || !theme) return <SiteLoading />;
+
   // The institution's own website, when it has published one from the builder. Otherwise the standard landing page below, unchanged.
-  const site = theme ? await getPublishedSite() : null;
-  if (site && theme) {
+  const site = await getPublishedSite();
+  if (site) {
     const data = await getSiteData();
     return (
       <>

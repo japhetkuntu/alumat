@@ -41,6 +41,14 @@ public class WebsiteDocumentValidatorTests
     }
 
     [Fact]
+    public void Text_alignment_is_kept_when_it_is_left_or_center_and_dropped_otherwise()
+    {
+        object WithAlign(string id, string? align) => new { id, type = "text", variant = "", bg = "plain", space = "n", align, hidden = false, count = 3, menu = new { on = false, label = "" }, props = new { }, imgs = new { }, links = new { } };
+        var doc = Ok(Page(WithAlign("a", "center"), WithAlign("b", "left"), WithAlign("c", "justify"), WithAlign("d", null)));
+        Assert.Equal(["center", "left", null, null], doc.Sections.Select(x => x.Align).ToArray());
+    }
+
+    [Fact]
     public void Every_kind_of_section_the_builder_offers_is_accepted_including_member_spotlights()
     {
         foreach (var type in WebsiteBlocks.All.Keys)

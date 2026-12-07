@@ -52,6 +52,8 @@ public sealed class WebsiteSection
     public string Variant { get; set; } = string.Empty;
     public string Bg { get; set; } = "plain";
     public string Space { get; set; } = "n";
+    /// <summary>"left" or "center". Null on pages saved before it existed: the site then uses each section's own default.</summary>
+    public string? Align { get; set; }
     public bool Hidden { get; set; }
     public int Count { get; set; } = 3;
     public WebsiteMenuEntry Menu { get; set; } = new();

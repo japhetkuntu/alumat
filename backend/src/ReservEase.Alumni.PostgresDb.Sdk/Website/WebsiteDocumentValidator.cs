@@ -102,6 +102,7 @@ public static class WebsiteDocumentValidator
             Variant = Pick(s.Variant, block.Variants, block.Variants[0]),
             Bg = Pick(s.Bg, WebsiteBlocks.Backgrounds, "plain"),
             Space = Pick(s.Space, WebsiteBlocks.Spacings, "n"),
+            Align = s.Align is { } align && WebsiteBlocks.Alignments.Contains(align) ? align : null,
             Hidden = s.Hidden,
             Count = Math.Clamp(s.Count, 1, 12),
             Menu = new WebsiteMenuEntry { On = s.Menu?.On ?? false, Label = Plain(s.Menu?.Label, 22) },

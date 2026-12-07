@@ -85,6 +85,8 @@ const fetchTheme = cache(async (): Promise<{ status: TenantThemeStatus; theme: I
     const res = await fetch(`${API_URL}/public/institution/theme`, {
       headers: Object.keys(fetchHeaders).length ? fetchHeaders : undefined,
       cache: "no-store",
+      // A slow API must not hold the page blank: past this, the home page shows its loader and keeps checking from the browser.
+      signal: AbortSignal.timeout(5000),
     });
     if (res.status === 404) {
       return { status: "not-found", theme: null };

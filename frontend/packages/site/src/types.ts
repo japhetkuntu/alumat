@@ -19,6 +19,12 @@ export type SectionType =
 
 export type Background = "plain" | "tint" | "brand";
 export type Spacing = "c" | "n" | "r";
+/** How a section's heading and words line up. Left out on older pages: see `alignOf`. */
+export type TextAlign = "left" | "center";
+
+/** A call to action and the centred hero are centred by design; everything else starts on the left. */
+export const defaultAlign = (s: Pick<SiteSection, "type" | "variant">): TextAlign => (s.type === "cta" || (s.type === "hero" && s.variant === "center") ? "center" : "left");
+export const alignOf = (s: Pick<SiteSection, "type" | "variant" | "align">): TextAlign => s.align ?? defaultAlign(s);
 
 export interface SiteSection {
   id: string;
@@ -26,6 +32,8 @@ export interface SiteSection {
   variant: string;
   bg: Background;
   space: Spacing;
+  /** Optional so pages saved before it existed still read the same. */
+  align?: TextAlign;
   hidden: boolean;
   count: number;
   menu: SiteMenuEntry;

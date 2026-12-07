@@ -6,6 +6,7 @@ import type { Member } from "@/types";
 import { BLOCKS, STOCK, checkBeforePublish, sized, type SectionType, type SiteDocument } from "@alumni/site";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Check as CheckIcon, AlertTriangle, Info, Loader2, cn } from "@alumni/ui";
 import { inputCls } from "./fields";
+import { SECTION_GROUPS, SectionSketch } from "./section-sketches";
 
 // ── Pick a photo ──────────────────────────────────────────────────────────────────────────────────
 
@@ -49,21 +50,43 @@ export function PhotoDialog({ open, current, onClose, onPick, onUpload, onRemove
 // ── Add a section ─────────────────────────────────────────────────────────────────────────────────
 
 export function AddSectionDialog({ open, disabled, doc, onClose, onAdd }: { open: boolean; disabled: string[]; doc: SiteDocument; onClose: () => void; onAdd: (t: SectionType) => void }) {
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
+  const matches = (t: SectionType) => !query || `${BLOCKS[t].name} ${BLOCKS[t].description}`.toLowerCase().includes(query);
+  // A section kind added to the site package later still shows up here, at the end, until it is given a group.
+  const grouped = new Set(SECTION_GROUPS.flatMap((g) => g.types));
+  const rest = (Object.keys(BLOCKS) as SectionType[]).filter((t) => !grouped.has(t));
+  const groups = [...SECTION_GROUPS, ...(rest.length ? [{ title: "More", hint: "", types: rest }] : [])].map((g) => ({ ...g, types: g.types.filter(matches) })).filter((g) => g.types.length);
+  const close = () => { setQ(""); onClose(); };
+  const card = (type: SectionType) => {
+    const b = BLOCKS[type];
+    const off = !!b.platformFeature && disabled.includes(b.platformFeature);
+    const hidden = !!b.feature && doc.features[b.feature] === false;
+    return (
+      <button key={type} type="button" disabled={off} onClick={() => { setQ(""); onAdd(type); }}
+        className="group flex flex-col border border-border bg-background p-2 text-left transition-colors hover:border-foreground focus-visible:border-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50">
+        <SectionSketch type={type} />
+        <span className="mt-2 flex items-center gap-1.5 text-[13.5px] font-semibold">{b.name}</span>
+        <span className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{off ? `${b.feature ?? b.name} is not available for your institution.` : hidden ? `${b.description} Switched off for the website right now, so visitors will not see it.` : b.description}</span>
+      </button>
+    );
+  };
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-3xl">
+    <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
+      <DialogContent className="sm:max-w-[960px]">
         <DialogHeader><DialogTitle>Add a section</DialogTitle><DialogDescription>Pick one. You can change its layout, photos and words afterwards.</DialogDescription></DialogHeader>
-        <div className="grid max-h-[60vh] grid-cols-1 gap-2 overflow-auto sm:grid-cols-2 lg:grid-cols-3">
-          {(Object.entries(BLOCKS) as [SectionType, (typeof BLOCKS)[SectionType]][]).map(([type, b]) => {
-            const off = !!b.platformFeature && disabled.includes(b.platformFeature);
-            const hidden = !!b.feature && doc.features[b.feature] === false;
-            return (
-              <button key={type} type="button" disabled={off} onClick={() => onAdd(type)} className="border border-border p-3 text-left transition-colors hover:border-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">
-                <div className="text-[14px] font-semibold">{b.name}{b.live && <span className="ml-1.5 border border-primary/40 bg-primary/5 px-1 text-[11px] font-medium text-primary">live</span>}</div>
-                <div className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{off ? `${b.feature ?? b.name} is not available for your institution.` : hidden ? `${b.description} ${b.feature} is switched off for the website right now.` : b.description}</div>
-              </button>
-            );
-          })}
+        <input className={inputCls} type="search" autoFocus placeholder="Search, for example “photos” or “events”" aria-label="Search sections" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="max-h-[60vh] space-y-6 overflow-auto pr-1 pt-1">
+          {groups.map((g) => (
+            <section key={g.title} aria-labelledby={`grp-${g.title}`}>
+              <div className="mb-2 flex items-baseline gap-2">
+                <h3 id={`grp-${g.title}`} className="m-0 text-[13px] font-bold">{g.title}</h3>
+                <span className="text-[12px] text-muted-foreground">{g.hint}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{g.types.map(card)}</div>
+            </section>
+          ))}
+          {!groups.length && <p className="m-0 py-8 text-center text-[13px] text-muted-foreground">No section matches “{q.trim()}”.</p>}
         </div>
       </DialogContent>
     </Dialog>

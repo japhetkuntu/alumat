@@ -1,0 +1,101 @@
+/* The institution home page while its branding loads (see site-loading.tsx). Neutral on purpose: no colour or name until the real ones arrive. */
+.site-loading {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.site-loading-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  /* A fast answer swaps the page in before this shows, so a quick load never blinks. */
+  opacity: 0;
+  animation: site-loading-in 600ms ease-out 350ms forwards;
+}
+
+.site-loading-line {
+  position: relative;
+  display: block;
+  width: 168px;
+  height: 1px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+
+.site-loading-line > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background: var(--foreground);
+  animation: site-loading-travel 1.9s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.site-loading-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.site-loading-message {
+  max-width: 400px;
+  text-align: center;
+}
+
+.site-loading-message h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.site-loading-message p {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.site-loading-message button {
+  margin-top: 22px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--foreground);
+  border-radius: 0;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.site-loading-message button:hover {
+  background: transparent;
+  color: var(--foreground);
+}
+
+.site-loading-message button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+@keyframes site-loading-in {
+  to { opacity: 1; }
+}
+
+@keyframes site-loading-travel {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(280%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-loading-mark { opacity: 1; animation: none; }
+  .site-loading-line > span { animation: none; left: 32%; }
+}

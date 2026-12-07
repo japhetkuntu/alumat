@@ -35,8 +35,9 @@ export function Ed({ value = "", edit, sectionId, itemId, field, as = "span", cl
       className={`${className ?? ""} ed`}
       contentEditable suppressContentEditableWarning spellCheck={false}
       data-placeholder={placeholder ?? "Type here"}
-      onClick={(e) => e.stopPropagation()}
-      onFocus={() => { /* selecting the section is handled by the click on its wrapper */ }}
+      // Clicking or tabbing into text selects its section too, so the settings on the right always match what is being edited.
+      onClick={(e) => { e.stopPropagation(); if (sectionId) edit.select(sectionId); }}
+      onFocus={() => { if (sectionId && edit.selectedId !== sectionId) edit.select(sectionId); }}
       onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, plain(e.clipboardData.getData("text/plain"))); }}
       onInput={(e) => { const v = (e.currentTarget as HTMLElement).innerText.replace(/\n+/g, " "); itemId ? edit.setItemField(sectionId!, itemId, field, v) : edit.setProp(sectionId!, field, v); }}
       onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
@@ -59,7 +60,8 @@ export function Rich({ value = "", edit, sectionId, itemId, field, className }: 
       ref={ref}
       className={`rich ed ${className ?? ""}`}
       contentEditable suppressContentEditableWarning spellCheck={false} data-placeholder="Type here"
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); if (sectionId) edit.select(sectionId); }}
+      onFocus={() => { if (sectionId && edit.selectedId !== sectionId) edit.select(sectionId); }}
       onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
       onInput={(e) => { const html = (e.currentTarget as HTMLElement).innerHTML; itemId ? edit.setItemField(sectionId!, itemId, field, html) : edit.setProp(sectionId!, field, html); }}
     />

@@ -16,7 +16,7 @@
 /* photos are real images inside their frame, over a soft shimmer */
 .alsite .img{background:var(--shim,var(--tint));overflow:hidden}
 .alsite .img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos,center);display:block;border-radius:inherit}
-.alsite .img>span:not(.slot-hint):not(.quick):not(.badge2){position:relative;z-index:1}
+.alsite .img>span:not(.slot-hint):not(.quick):not(.badge2):not(.photo-tools){position:relative;z-index:1}
 .alsite .pimg{display:block;position:relative;overflow:hidden;aspect-ratio:1;border-radius:calc(var(--r) - 8px);background:var(--shim,var(--tint))}
 .alsite .pimg>.img{position:absolute;inset:0;border-radius:0;min-height:0;cursor:inherit}
 .alsite .pimg>.img>img{transition:transform .6s var(--ease)}
@@ -47,3 +47,9 @@
 .alsite .pimg .noimg{position:absolute;inset:0;display:grid;place-items:center;font:600 clamp(36px,6cqw,64px) var(--fd);letter-spacing:-.03em;color:var(--p);background:color-mix(in srgb,var(--p) 10%,var(--card))}
 .alsite .clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .alsite .emptylive{display:grid;gap:6px;justify-items:start;padding:28px 26px;border:2px dashed color-mix(in srgb,currentColor 28%,transparent);border-radius:var(--r);color:var(--mut);font:400 15px/1.5 var(--fb)}.alsite .emptylive b{color:var(--ink);font-weight:600;font-size:16px}.alsite .sec.bg-brand .emptylive b{color:var(--on-p)}.alsite .emptylive small{font-size:13px;opacity:.85}
+/* Editor: Replace and Remove on a filled photo. Shown on hover, on keyboard focus, and whenever its section is selected. */
+.alsite .img>.photo-tools{position:absolute;inset:auto auto 8px 8px;padding:0;background:none;z-index:4;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.alsite .img:hover>.photo-tools,.alsite .photo-tools:focus-within,.alsite .sec.selected .photo-tools{opacity:1}
+.alsite .photo-tools button{border:0;border-radius:0;background:rgba(20,20,20,.78);color:#fff;font:500 12px system-ui,-apple-system,"Segoe UI",sans-serif;padding:6px 10px;min-height:30px;cursor:pointer}
+.alsite .photo-tools button:hover{background:rgba(20,20,20,.92)}
+.alsite .photo-tools button:focus-visible{outline:2px solid #fff;outline-offset:-4px}

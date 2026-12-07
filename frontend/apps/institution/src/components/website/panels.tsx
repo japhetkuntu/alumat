@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BLOCKS, TEMPLATES, WEBSITE_FEATURES, applyLook, buildTemplate, type SectionType, type SiteBrand, type SiteDocument, type SiteSection } from "@alumni/site";
+import { BLOCKS, TEMPLATES, WEBSITE_FEATURES, alignOf, applyLook, buildTemplate, type SectionType, type TextAlign, type SiteBrand, type SiteDocument, type SiteSection } from "@alumni/site";
 import { Button, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Plus, Trash2, X, cn } from "@alumni/ui";
 import { setItemField as setItemFieldOp, addItem, duplicateSection, moveItem, moveSection, removeItem, removeSection, reorderSection, sectionName, setDesign, setFeature, setFooter, setLink, setSection, setSeo, setSocial } from "./doc-ops";
 import { Check, Field, Group, PanelTitle, Segmented, inputCls } from "./fields";
@@ -24,34 +24,13 @@ export interface PanelCtx {
 
 const PLATFORM_KEY: Record<string, string> = { Services: "Services", Store: "Store", Fundraisers: "Contributions", Jobs: "Jobs", Businesses: "BusinessDirectory", Communities: "Communities" };
 
-// ── Left: what is on the page ─────────────────────────────────────────────────────────────────────
+// ── Left: the sections on the page, in order ─────────────────────────────────────────────────────────
 
 export function LeftPanel({ ctx }: { ctx: PanelCtx }) {
   const { doc } = ctx;
   const [dragId, setDragId] = useState<string | null>(null), [overId, setOverId] = useState<string | null>(null);
   return (
     <div className="space-y-6">
-      <section>
-        <PanelTitle>Features on your website</PanelTitle>
-        <ul className="m-0 grid list-none gap-2 p-0">
-          {WEBSITE_FEATURES.map((f) => {
-            const platformOff = ctx.disabled.includes(PLATFORM_KEY[f.key]);
-            const count = doc.sections.filter((s) => BLOCKS[s.type].feature === f.key).length;
-            const on = doc.features[f.key] !== false;
-            return (
-              <li key={f.key} className="border border-border bg-card p-2.5">
-                <Check checked={on && !platformOff} disabled={platformOff} onChange={(v) => ctx.change(setFeature(doc, f.key, v))}
-                  hint={platformOff ? "Not available for your institution. Ask the platform team to switch it on." : `${f.description}${on ? "" : " Hidden from visitors."}`}>
-                  {f.label}
-                </Check>
-                {!platformOff && <p className="m-0 mt-1 pl-6 text-[12px] text-primary">{count} section{count === 1 ? "" : "s"} on your page</p>}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-2 text-[12px] leading-snug text-muted-foreground">Only items you mark “Show on website” in each feature appear to visitors. Buying and signing in always happen in the member portal.</p>
-      </section>
-
       <section>
         <PanelTitle>Sections on your page</PanelTitle>
         <p className="mb-2 text-[12px] leading-snug text-muted-foreground">One page that visitors scroll. Tick “In menu” on a section to give it a tab at the top.</p>
@@ -91,6 +70,37 @@ export function LeftPanel({ ctx }: { ctx: PanelCtx }) {
   );
 }
 
+// ── Site settings: which portal features the website shows ───────────────────────────────────────
+
+export function FeaturesPanel({ ctx }: { ctx: PanelCtx }) {
+  const { doc } = ctx;
+  return (
+    <div>
+      <section>
+        <p className="m-0 mb-3 text-[12px] leading-snug text-muted-foreground">Switch a whole feature off and every section that shows it is hidden from visitors.</p>
+        <ul className="m-0 grid list-none gap-2 p-0">
+          {WEBSITE_FEATURES.map((f) => {
+            const platformOff = ctx.disabled.includes(PLATFORM_KEY[f.key]);
+            const count = doc.sections.filter((s) => BLOCKS[s.type].feature === f.key).length;
+            const on = doc.features[f.key] !== false;
+            return (
+              <li key={f.key} className="border border-border bg-card p-2.5">
+                <Check checked={on && !platformOff} disabled={platformOff} onChange={(v) => ctx.change(setFeature(doc, f.key, v))}
+                  hint={platformOff ? "Not available for your institution. Ask the platform team to switch it on." : `${f.description}${on ? "" : " Hidden from visitors."}`}>
+                  {f.label}
+                </Check>
+                {!platformOff && <p className="m-0 mt-1 pl-6 text-[12px] text-primary">{count} section{count === 1 ? "" : "s"} on your page</p>}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-[12px] leading-snug text-muted-foreground">Only items you mark “Show on website” in each feature appear to visitors. Buying and signing in always happen in the member portal.</p>
+      </section>
+
+    </div>
+  );
+}
+
 // ── Right, tab 1: the selected section ────────────────────────────────────────────────────────────
 
 export function SectionPanel({ ctx, section: s }: { ctx: PanelCtx; section: SiteSection }) {
@@ -106,6 +116,12 @@ export function SectionPanel({ ctx, section: s }: { ctx: PanelCtx; section: Site
       </div>
       {b.live && <p className="m-0 border-l-[3px] border-primary bg-primary/5 px-2.5 py-1.5 text-[12px]">Fills itself from your {b.live.toLowerCase()}. In the editor the items are samples; visitors only ever see your own.{b.feature ? ` Items appear once you mark them “Show on website”.` : ""}</p>}
       {!isOn && <p className="m-0 border-l-[3px] border-amber-500 bg-amber-50 px-2.5 py-1.5 text-[12px]">{b.feature ?? b.name} is not available for your institution, so visitors will not see this section.</p>}
+      {isOn && b.feature && doc.features[b.feature] === false && (
+        <div className="flex flex-wrap items-center gap-2 border-l-[3px] border-amber-500 bg-amber-50 px-2.5 py-1.5 text-[12px]">
+          <span className="min-w-0 flex-1">{WEBSITE_FEATURES.find((f) => f.key === b.feature)?.label ?? b.feature} is switched off for the website, so visitors will not see this section.</span>
+          <Button variant="secondary" size="sm" onClick={() => up(setFeature(doc, b.feature!, true))}>Switch it on</Button>
+        </div>
+      )}
 
       {Object.keys(b.variants).length > 1 && (
         <Field label="Layout"><Segmented label="Layout" value={s.variant} onChange={(v) => { const next = setSection(doc, s.id, "variant", v); up(s.type === "hero" && v === "slides" && !(s.items ?? []).length ? addItem(next, s.id).doc : next); }} options={Object.entries(b.variants).map(([value, label]) => ({ value, label }))} /></Field>
@@ -219,6 +235,11 @@ export function SectionPanel({ ctx, section: s }: { ctx: PanelCtx; section: Site
         )}
       </Group>
 
+      {!NO_ALIGN.has(s.type) && (
+        <Field label="Text alignment" hint={s.type === "faq" ? "Lines up the heading. Questions stay on the left so they are easy to scan." : undefined}>
+          <Segmented<TextAlign> label="Text alignment" value={alignOf(s)} onChange={(v) => up({ ...doc, sections: doc.sections.map((x) => (x.id === s.id ? { ...x, align: v } : x)) })} options={[{ value: "left", label: "Left" }, { value: "center", label: "Centre" }]} />
+        </Field>
+      )}
       <Field label="Background"><Segmented label="Background" value={s.bg} onChange={(v) => up(setSection(doc, s.id, "bg", v))} options={[{ value: "plain", label: "Plain" }, { value: "tint", label: "Tinted" }, { value: "brand", label: "Colour" }]} /></Field>
       <Field label="Spacing"><Segmented label="Spacing" value={s.space} onChange={(v) => up(setSection(doc, s.id, "space", v))} options={[{ value: "c", label: "Tight" }, { value: "n", label: "Normal" }, { value: "r", label: "Roomy" }]} /></Field>
 
@@ -232,6 +253,9 @@ export function SectionPanel({ ctx, section: s }: { ctx: PanelCtx; section: Site
     </div>
   );
 }
+
+/** Sections with no heading or words of their own to line up. */
+const NO_ALIGN = new Set<SectionType>(["actions", "stats"]);
 
 function setProp2(doc: SiteDocument, id: string, key: string, value: string): SiteDocument {
   return { ...doc, sections: doc.sections.map((s) => (s.id === id ? { ...s, props: { ...s.props, [key]: value } } : s)) };

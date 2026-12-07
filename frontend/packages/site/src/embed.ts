@@ -20,14 +20,15 @@ export function videoEmbed(url?: string | null): { src: string; watch: string } 
 }
 
 /** The Facebook Page plugin address for a saved page link, or null. */
-export function facebookEmbed(page?: string | null, height = 560): string | null {
+/** Facebook draws its page box at a fixed width between 180 and 500 pixels, so the caller passes the width it actually has. */
+export function facebookEmbed(page?: string | null, height = 560, width = 500): string | null {
   if (!page) return null;
   try {
     const u = new URL(page);
     if (u.protocol !== "https:" || !/^(www\.|m\.|web\.)?facebook\.com$/.test(u.hostname)) return null;
     const name = u.pathname.replace(/^\/|\/$/g, "").split("/")[0];
     if (!/^[\w.-]{3,80}$/.test(name)) return null;
-    return `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(`https://www.facebook.com/${name}`)}&tabs=timeline&width=500&height=${height}&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true`;
+    return `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(`https://www.facebook.com/${name}`)}&tabs=timeline&width=${Math.round(Math.min(500, Math.max(180, width)))}&height=${height}&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true`;
   } catch { return null; }
 }
 
