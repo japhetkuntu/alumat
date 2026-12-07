@@ -658,6 +658,58 @@ export interface MemberListParams {
   locationContains?: string;
   /** Members whose answer to any of the community's own questions contains this text. */
   answerContains?: string;
+  /** A grouping key from getGroupDimensions: the roster comes back in group order, each member carrying `groupKey`. */
+  groupBy?: string;
+  /** With groupBy: only this group. MEMBER_GROUP_NONE is members who did not give it, MEMBER_GROUP_OTHER the folded tail. */
+  groupValue?: string;
+}
+
+export const MEMBER_GROUP_NONE = "__none";
+export const MEMBER_GROUP_OTHER = "__other";
+
+/** Something members can be grouped by: a profile field, or one of the community's own questions (isCustom). */
+export interface MemberDimension {
+  key: string;
+  label: string;
+  kind: "year" | "choice" | "text";
+  isCustom: boolean;
+}
+
+export interface MemberGroup {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface MemberGroups {
+  dimension: string;
+  label: string;
+  kind: MemberDimension["kind"];
+  total: number;
+  groups: MemberGroup[];
+}
+
+export async function getGroupDimensions() {
+  const res = await institutionClient.get<ApiResponse<MemberDimension[]>>("/members/groups/dimensions");
+  return res.data.data ?? [];
+}
+
+/** One count per group, worked out by the database. Takes the same filters as getMembers. */
+export async function getMemberGroups(params: MemberListParams & { groupBy: string }) {
+  const res = await institutionClient.get<ApiResponse<MemberGroups>>("/members/groups", { params });
+  return res.data.data!;
+}
+
+/** Every member matching the filters, read 200 at a time (the most the API returns per page). For exports. */
+export async function getAllMembers(params: Omit<MemberListParams, "page" | "pageSize"> = {}, onProgress?: (loaded: number, total: number) => void) {
+  const all: Member[] = [];
+  for (let page = 1; ; page++) {
+    const result = await getMembers({ ...params, page, pageSize: 200 });
+    all.push(...(result.results ?? []));
+    onProgress?.(all.length, result.totalCount);
+    if (page >= result.totalPages || (result.results ?? []).length === 0) break;
+  }
+  return all;
 }
 
 export async function getMembers(params: MemberListParams = {}) {

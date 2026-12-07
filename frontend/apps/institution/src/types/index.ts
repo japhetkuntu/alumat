@@ -121,6 +121,8 @@ export interface Member {
   banReason?: string;
   /** Answers to the community's own registration questions, keyed by question id. */
   customFields?: Record<string, string> | null;
+  /** The member's group when the roster was asked for grouped (MemberListParams.groupBy). */
+  groupKey?: string | null;
   // membership fields
   isMembershipActive?: boolean;
   membershipExpiry?: string;

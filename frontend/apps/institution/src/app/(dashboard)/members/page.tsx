@@ -22,7 +22,9 @@ import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { PhoneInput } from "@alumni/ui";
 import { formatDate, cn } from "@alumni/ui";
-import { getMembers, approveMember, rejectMember, banMember, unbanMember, importMembers, getInstitutionProfile, type ImportMemberItem } from "@/lib/institution-api";
+import { getMembers, getAllMembers, getGroupDimensions, approveMember, rejectMember, banMember, unbanMember, importMembers, getInstitutionProfile, type ImportMemberItem } from "@/lib/institution-api";
+import { MemberGroups } from "@/components/institution/member-groups";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
 import { TableSkeleton } from "@alumni/ui";
 import type { MemberStatus } from "@/types";
@@ -188,6 +190,8 @@ export default function AdminMembersPage() {
   const searchParams = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<MemberStatus | "">(() => (searchParams.get("status") as MemberStatus | null) ?? "");
   const [page, setPage] = useState(1);
+  // Group by any datapoint the community has: a profile field or one of its own questions. "" is the plain roster.
+  const [groupBy, setGroupBy] = useState(() => searchParams.get("groupBy") ?? "");
   // The dashboard scrolls inside <main>, so a new page has to take the reader back to the top of the list itself.
   const firstPage = useRef(true);
   useEffect(() => {
@@ -211,6 +215,8 @@ export default function AdminMembersPage() {
   // A year is only demanded when the community made it a requirement; Optional accepts rows without one.
   const { data: institutionProfile } = useQuery({ queryKey: ["institution-profile"], queryFn: getInstitutionProfile });
   const questions = institutionProfile?.registrationFields ?? [];
+  const { data: dimensions = [] } = useQuery({ queryKey: ["member-group-dimensions"], queryFn: getGroupDimensions, staleTime: 5 * 60_000 });
+  const activeDimension = dimensions.find((d) => d.key === groupBy) ?? null;
   const yearRequired = (navTheme?.graduationYearMode ?? (isCommunity ? "Off" : "Required")) === "Required";
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -233,6 +239,7 @@ export default function AdminMembersPage() {
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["admin-members"] });
     qc.invalidateQueries({ queryKey: ["admin-members-count"] });
+    qc.invalidateQueries({ queryKey: ["admin-member-groups"] });
   };
 
   const approveMut = useMutation({
@@ -321,8 +328,8 @@ export default function AdminMembersPage() {
   const handleExportCsv = async () => {
     setExportLoading(true);
     try {
-      const result = await getMembers({ search: search || undefined, answerContains: answer || undefined, status: statusFilter || undefined, page: 1, pageSize: 5000 });
-      const rows = result.results ?? [];
+      // Read page by page: the API returns at most 200 members per request.
+      const rows = await getAllMembers({ search: search || undefined, answerContains: answer || undefined, status: statusFilter || undefined });
       if (!rows.length) { toast.error("No members to export"); return; }
       const headers = ["id", "firstName", "lastName", "email", "phone", "graduationYear", "department", "status", "memberNumber"];
       const csv = [headers.join(","), ...rows.map((m) =>
@@ -400,7 +407,40 @@ export default function AdminMembersPage() {
           );
         })}
         </ChipRow>
+        {dimensions.length > 0 && (
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <span className="text-[12.5px] text-muted-foreground whitespace-nowrap" id="group-by-label">Group by</span>
+            <Select value={groupBy || "none"} onValueChange={(v) => setGroupBy(v === "none" ? "" : v)}>
+              <SelectTrigger aria-labelledby="group-by-label" className="h-9 w-full sm:w-[200px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No grouping</SelectItem>
+                <SelectSeparator />
+                <SelectGroup>
+                  <SelectLabel>Profile</SelectLabel>
+                  {dimensions.filter((d) => !d.isCustom).map((d) => <SelectItem key={d.key} value={d.key}>{d.label}</SelectItem>)}
+                </SelectGroup>
+                {dimensions.some((d) => d.isCustom) && (
+                  <SelectGroup>
+                    <SelectLabel>Your questions</SelectLabel>
+                    {dimensions.filter((d) => d.isCustom).map((d) => <SelectItem key={d.key} value={d.key}>{d.label}</SelectItem>)}
+                  </SelectGroup>
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
+
+      {activeDimension ? (
+        <MemberGroups
+          dimension={activeDimension}
+          filters={{ search: search || undefined, answerContains: answer || undefined, status: statusFilter || undefined }}
+          questions={questions}
+          isCommunity={isCommunity}
+        />
+      ) : (<>
 
       <Card className="overflow-hidden">
         <div className="px-4 py-3.5 border-b border-border flex items-center justify-between">
@@ -599,6 +639,7 @@ export default function AdminMembersPage() {
       <div className="mt-3">
         <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
       </div>
+      </>)}
 
       {/* Confirm modals */}
       <ConfirmModal

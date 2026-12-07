@@ -13,6 +13,12 @@ public class MemberListFilter : BaseFilter
 
     /// <summary>Matches members whose answer to any of the community's own questions contains this text (case-insensitive).</summary>
     public string? AnswerContains { get; set; }
+
+    /// <summary>A grouping key from <c>GET members/groups/dimensions</c> (e.g. "yearGroup", "location", "q:chapter"). Puts the roster in group order and gives each member their group key.</summary>
+    public string? GroupBy { get; set; }
+
+    /// <summary>With <see cref="GroupBy"/>: only members in this group. "__none" is members who did not give it, "__other" the folded tail.</summary>
+    public string? GroupValue { get; set; }
 }
 
 public class CampaignFilter : BaseFilter

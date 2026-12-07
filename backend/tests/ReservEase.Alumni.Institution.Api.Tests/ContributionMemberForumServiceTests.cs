@@ -270,7 +270,7 @@ public class ContributionMemberForumServiceTests
         var mockInstitutionRepoForMembers = new Mock<IAlumniPgRepository<InstitutionEntity>>();
         var mockMembershipRepoForMembers = new Mock<IAlumniPgRepository<CommunityMembership>>();
         var mockCurrentTenantForMembers = new Mock<ICurrentTenantService>();
-        var service = new MemberManagementService(mockMemberRepo.Object, mockCampaignRepo.Object, mockContributionRepo.Object, mockInstitutionRepoForMembers.Object, mockMembershipRepoForMembers.Object, new Mock<IAlumniPgRepository<Referral>>().Object, mockCurrentTenantForMembers.Object, Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
+        var service = new MemberManagementService(mockMemberRepo.Object, mockCampaignRepo.Object, mockContributionRepo.Object, mockInstitutionRepoForMembers.Object, mockMembershipRepoForMembers.Object, new Mock<IAlumniPgRepository<Referral>>().Object, Mock.Of<IAlumniPgRepository<Department>>(), mockCurrentTenantForMembers.Object, Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
         var admin = new AuthData { Id = "admin1", Role = "ScopedAdmin", YearGroups = new List<int> { 2026 } };
 
         var listResponse = await service.GetMembersAsync(new MemberListFilter { Page = 1, PageSize = 10 }, admin);
@@ -295,7 +295,7 @@ public class ContributionMemberForumServiceTests
         var memberRepo = new Mock<IAlumniPgRepository<DbMember>>();
         memberRepo.Setup(r => r.GetAllAsync(It.IsAny<System.Linq.Expressions.Expression<Func<DbMember, bool>>>(), It.IsAny<bool>()))
             .ReturnsAsync((System.Linq.Expressions.Expression<Func<DbMember, bool>> p, bool _) => members.Where(p.Compile()).ToList());
-        var service = new MemberManagementService(memberRepo.Object, Mock.Of<IAlumniPgRepository<Campaign>>(), Mock.Of<IAlumniPgRepository<Contribution>>(), Mock.Of<IAlumniPgRepository<InstitutionEntity>>(), Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), Mock.Of<ICurrentTenantService>(), Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
+        var service = new MemberManagementService(memberRepo.Object, Mock.Of<IAlumniPgRepository<Campaign>>(), Mock.Of<IAlumniPgRepository<Contribution>>(), Mock.Of<IAlumniPgRepository<InstitutionEntity>>(), Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), Mock.Of<IAlumniPgRepository<Department>>(), Mock.Of<ICurrentTenantService>(), Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
 
         var response = await service.GetMembersAsync(new MemberListFilter { Page = 1, PageSize = 10, AnswerContains = "KUMA" }, new AuthData { Id = "a", Role = "SuperAdmin" });
 
@@ -323,7 +323,7 @@ public class ContributionMemberForumServiceTests
         institutionRepo.Setup(r => r.GetByIdAsync("inst1", It.IsAny<bool>())).ReturnsAsync(institution);
         var tenant = new Mock<ICurrentTenantService>();
         tenant.SetupGet(t => t.InstitutionId).Returns("inst1");
-        var service = new MemberManagementService(memberRepo.Object, Mock.Of<IAlumniPgRepository<Campaign>>(), Mock.Of<IAlumniPgRepository<Contribution>>(), institutionRepo.Object, Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), tenant.Object, Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
+        var service = new MemberManagementService(memberRepo.Object, Mock.Of<IAlumniPgRepository<Campaign>>(), Mock.Of<IAlumniPgRepository<Contribution>>(), institutionRepo.Object, Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), Mock.Of<IAlumniPgRepository<Department>>(), tenant.Object, Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
         var admin = new AuthData { Id = "admin1", Role = "SuperAdmin" };
 
         var bad = await service.UpdateMemberCustomFieldsAsync("m1", new UpdateMemberCustomFieldsRequest(new() { ["chapter"] = "Tamale" }), admin);
@@ -351,7 +351,7 @@ public class ContributionMemberForumServiceTests
         institutionRepo.Setup(r => r.GetByIdAsync("inst1", It.IsAny<bool>())).ReturnsAsync(institution);
         var tenant = new Mock<ICurrentTenantService>();
         tenant.SetupGet(t => t.InstitutionId).Returns("inst1");
-        var service = new MemberManagementService(memberRepo.Object, Mock.Of<IAlumniPgRepository<Campaign>>(), Mock.Of<IAlumniPgRepository<Contribution>>(), institutionRepo.Object, Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), tenant.Object, Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
+        var service = new MemberManagementService(memberRepo.Object, Mock.Of<IAlumniPgRepository<Campaign>>(), Mock.Of<IAlumniPgRepository<Contribution>>(), institutionRepo.Object, Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), Mock.Of<IAlumniPgRepository<Department>>(), tenant.Object, Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), Mock.Of<IInstitutionAuditLogService>(), new NullLogger<MemberManagementService>());
         var boss = new AuthData { Id = "a", Role = "SuperAdmin" };
 
         Assert.Equal(400, (await service.UpdateMemberYearGroupAsync("m1", new UpdateMemberYearGroupRequest(1800), boss)).Code);   // not a real year

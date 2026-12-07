@@ -29,6 +29,32 @@ public class MembersController(IMemberManagementService memberService) : Default
     }
 
     /// <summary>
+    /// What members can be grouped by: the profile fields this community collects and its own registration questions.
+    /// </summary>
+    [HttpGet("groups/dimensions")]
+    [SwaggerOperation(Summary = "List grouping options")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<List<MemberDimensionItem>>))]
+    public async Task<IActionResult> GetGroupDimensions()
+    {
+        var result = await memberService.GetGroupDimensionsAsync(User.GetAccount());
+        return result.ToActionResult();
+    }
+
+    /// <summary>
+    /// Members grouped by one datapoint, with a count per group. Takes the same filters as the member list; open a group with
+    /// the list's groupBy and groupValue to page through its members.
+    /// </summary>
+    [HttpGet("groups")]
+    [SwaggerOperation(Summary = "Group members", Description = "Count members per value of one field (year group, location, a custom question…).")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<MemberGroupsResponse>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> GetMemberGroups([FromQuery] MemberListFilter filter)
+    {
+        var result = await memberService.GetMemberGroupsAsync(filter, User.GetAccount());
+        return result.ToActionResult();
+    }
+
+    /// <summary>
     /// Get a member by ID.
     /// </summary>
     [HttpGet("{memberId}")]

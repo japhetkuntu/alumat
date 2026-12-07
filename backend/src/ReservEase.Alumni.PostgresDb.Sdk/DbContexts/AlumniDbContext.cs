@@ -116,6 +116,13 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.HasDefaultSchema("alumni");
+
+        // AnswerOf(m.CustomFields, key) → jsonb_extract_path_text("CustomFields", key): lets member grouping and filtering
+        // read one answer in the database. The jsonb store type keeps EF from looking for a CLR mapping for the dictionary.
+        var answerOf = modelBuilder.HasDbFunction(AlumniDbFunctions.AnswerOfMethod)
+            .HasTranslation(args => new Microsoft.EntityFrameworkCore.Query.SqlExpressions.SqlFunctionExpression(
+                "jsonb_extract_path_text", args, nullable: true, argumentsPropagateNullability: [true, true], typeof(string), null));
+        answerOf.HasParameter("answers").HasStoreType("jsonb");
         modelBuilder.Entity<MarketingPost>().HasIndex(x => x.CampaignId);
         modelBuilder.Entity<MarketingAsset>().HasIndex(x => x.CampaignId);
         modelBuilder.Entity<MarketingShare>().HasIndex(x => x.CampaignId);

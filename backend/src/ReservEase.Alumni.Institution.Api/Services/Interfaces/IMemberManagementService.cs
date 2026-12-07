@@ -7,6 +7,8 @@ namespace ReservEase.Alumni.Institution.Api.Services.Interfaces;
 public interface IMemberManagementService
 {
     Task<IApiResponse<PgPagedResult<MemberListItem>>> GetMembersAsync(MemberListFilter filter, AuthData admin);
+    Task<IApiResponse<List<MemberDimensionItem>>> GetGroupDimensionsAsync(AuthData admin);
+    Task<IApiResponse<MemberGroupsResponse>> GetMemberGroupsAsync(MemberListFilter filter, AuthData admin);
     Task<IApiResponse<MemberDetailItem>> GetMemberByIdAsync(string memberId, AuthData admin);
     Task<IApiResponse<object>> ApproveMemberAsync(string memberId, AuthData admin);
     Task<IApiResponse<object>> RejectMemberAsync(string memberId, string? reason, AuthData admin);
@@ -25,7 +27,18 @@ public record MemberListItem(
     string? Phone, int GraduationYear, string DepartmentId,
     string Status, string? Company, DateTime CreatedAt,
     string? MemberNumber, bool IsEmailVerified, int RejectionCount, string? ProfilePictureUrl,
-    bool IsMembershipActive, DateTime? MembershipExpiry, string? JobTitle, string? Location);
+    bool IsMembershipActive, DateTime? MembershipExpiry, string? JobTitle, string? Location,
+    string? Program = null,
+    /// <summary>The member's group when the roster is grouped (see MemberListFilter.GroupBy); null otherwise.</summary>
+    string? GroupKey = null,
+    /// <summary>Answers to the community's own questions, keyed by question id.</summary>
+    Dictionary<string, string>? CustomFields = null);
+
+/// <summary>Something members can be grouped by. <c>Kind</c> is "year", "choice" or "text".</summary>
+public record MemberDimensionItem(string Key, string Label, string Kind, bool IsCustom);
+
+/// <summary>Every group of one dimension with how many members are in it. <c>Total</c> is the members counted (a group can be "Not provided").</summary>
+public record MemberGroupsResponse(string Dimension, string Label, string Kind, int Total, List<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberGroupCount> Groups);
 
 public record MemberDetailItem(
     string Id, string FirstName, string LastName, string Email,

@@ -29,7 +29,7 @@ public class MemberBanSessionTests
         var guard = new MemberSessionGuard(new InMemoryRedisService<PublicContentCacheConfig>());
         var service = new MemberManagementService(
             memberRepo.Object, Mock.Of<IAlumniPgRepository<Campaign>>(), Mock.Of<IAlumniPgRepository<Contribution>>(), Mock.Of<IAlumniPgRepository<InstitutionEntity>>(),
-            Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), Mock.Of<ReservEase.Alumni.PostgresDb.Sdk.Services.ICurrentTenantService>(),
+            Mock.Of<IAlumniPgRepository<CommunityMembership>>(), Mock.Of<IAlumniPgRepository<Referral>>(), Mock.Of<IAlumniPgRepository<Department>>(), Mock.Of<ReservEase.Alumni.PostgresDb.Sdk.Services.ICurrentTenantService>(),
             Mock.Of<IConfiguration>(), Microsoft.Extensions.Options.Options.Create(new MailtrapConfig()), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false),
             Mock.Of<IInstitutionAuditLogService>(), NullLogger<MemberManagementService>.Instance, guard);
         return (service, guard, member);

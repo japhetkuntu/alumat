@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ReservEase.Alumni.PostgresDb.Sdk.Extensions;
 using Microsoft.Extensions.Options;
 using ReservEase.Alumni.Institution.Api.Extensions;
@@ -25,6 +26,7 @@ public class MemberManagementService(
     IAlumniPgRepository<InstitutionEntity> institutionRepo,
     IAlumniPgRepository<CommunityMembership> membershipRepo,
     IAlumniPgRepository<Referral> referralRepo,
+    IAlumniPgRepository<Department> departmentRepo,
     ICurrentTenantService currentTenant,
     IConfiguration config,
     IOptions<MailtrapConfig> mailtrapConfigOptions,
@@ -167,72 +169,116 @@ public class MemberManagementService(
         return MemberNumbers.Prefix(institution?.Slug, institution?.OrganizationType == OrganizationTypes.Community, graduationYear);
     }
 
+    /// <summary>
+    /// The filter every roster view shares: who this administrator may see (a scoped admin only their year groups and the
+    /// approved members of their groups), then status, department, years, job title, location and the name search.
+    /// </summary>
+    private async Task<System.Linq.Expressions.Expression<Func<Member, bool>>> RosterPredicateAsync(MemberListFilter filter, AuthData admin)
+    {
+        var isSuper = admin.Role != StaffRoles.ScopedAdmin;
+        var yearGroups = admin.YearGroups ?? new List<int>();
+        List<string>? communityMemberIds = null;
+        if (!isSuper)
+        {
+            var communityIds = admin.CommunityIds ?? new List<string>();
+            communityMemberIds = communityIds.Count == 0
+                ? new List<string>()
+                : (await membershipRepo.GetAllAsync(m => communityIds.Contains(m.CommunityId) && m.Status == "Approved"))
+                    .Select(m => m.MemberId).Distinct().ToList();
+        }
+
+        var search = filter.Search is null ? null : string.Join(" ", filter.Search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLower();
+        var jobTitleContains = filter.JobTitleContains?.ToLower();
+        var locationContains = filter.LocationContains?.ToLower();
+        var status = filter.Status;
+        var departmentId = filter.DepartmentId;
+        var yearFrom = filter.GraduationYearFrom;
+        var yearTo = filter.GraduationYearTo;
+        return f => (isSuper || yearGroups.Contains(f.GraduationYear) || communityMemberIds!.Contains(f.Id))
+              && (string.IsNullOrEmpty(status) ? f.Status != "Deleted" : f.Status == status)
+              && (string.IsNullOrEmpty(departmentId) || f.DepartmentId == departmentId)
+              && (!yearFrom.HasValue || f.GraduationYear >= yearFrom.Value)
+              && (!yearTo.HasValue || f.GraduationYear <= yearTo.Value)
+              && (string.IsNullOrEmpty(jobTitleContains) || (f.JobTitle != null && f.JobTitle.ToLower().Contains(jobTitleContains)))
+              && (string.IsNullOrEmpty(locationContains) || (f.Location != null && f.Location.ToLower().Contains(locationContains)))
+              && TextSearch.Matches(search, f.FirstName, f.LastName, (f.FirstName + " " + f.LastName), (f.LastName + " " + f.FirstName), f.MemberNumber, f.Email);
+    }
+
+    /// <summary>What this community's members can be grouped by: profile fields it collects and its own questions.</summary>
+    private async Task<List<MemberDimension>> DimensionsAsync()
+    {
+        var institution = string.IsNullOrEmpty(currentTenant.InstitutionId) ? null : await institutionRepo.GetByIdAsync(currentTenant.InstitutionId);
+        if (institution is null) return [];
+        var hasDepartments = await departmentRepo.CountAsync() > 0;
+        return MemberGrouping.For(institution, hasDepartments);
+    }
+
+    private static bool AnswerMatches(Member m, string answerContains) =>
+        m.CustomFields is not null && m.CustomFields.Values.Any(v => v.ToLower().Contains(answerContains));
+
     public async Task<IApiResponse<PgPagedResult<MemberListItem>>> GetMembersAsync(MemberListFilter filter, AuthData admin)
     {
         try
         {
             logger.LogInformation("GetMembers request with filter: {Filter} (admin: {AdminId})", filter.Serialize(), admin.Id);
 
-            var isSuper = admin.Role != StaffRoles.ScopedAdmin;
-            var yearGroups = admin.YearGroups ?? new List<int>();
-            List<string>? communityMemberIds = null;
-            if (!isSuper)
+            var predicate = await RosterPredicateAsync(filter, admin);
+
+            // Grouping: the roster can be put in group order (each member then carries their group key), or narrowed to one group.
+            MemberDimension? dimension = null;
+            if (!string.IsNullOrWhiteSpace(filter.GroupBy))
             {
-                var communityIds = admin.CommunityIds ?? new List<string>();
-                communityMemberIds = communityIds.Count == 0
-                    ? new List<string>()
-                    : (await membershipRepo.GetAllAsync(m => communityIds.Contains(m.CommunityId) && m.Status == "Approved"))
-                        .Select(m => m.MemberId).Distinct().ToList();
+                dimension = MemberGrouping.Find(await DimensionsAsync(), filter.GroupBy);
+                if (dimension is null)
+                    return ApiResponseExtensions.ToBadRequestApiResponse<PgPagedResult<MemberListItem>>("Members cannot be grouped by that.");
+                if (!string.IsNullOrEmpty(filter.GroupValue))
+                {
+                    IReadOnlyCollection<string>? shown = null;
+                    if (filter.GroupValue == MemberGrouping.OtherKey)
+                        shown = (await MemberGrouping.CountAsync(memberRepo.GetQueryable(predicate), dimension)).Select(g => g.Key).ToList();
+                    predicate = MemberGrouping.And(predicate, MemberGrouping.InGroup(dimension, filter.GroupValue, shown));
+                }
             }
 
-            var search = filter.Search is null ? null : string.Join(" ", filter.Search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLower();
-            var jobTitleContains = filter.JobTitleContains?.ToLower();
-            var locationContains = filter.LocationContains?.ToLower();
-            System.Linq.Expressions.Expression<Func<Member, bool>> predicate =
-                f => (isSuper || yearGroups.Contains(f.GraduationYear) || communityMemberIds!.Contains(f.Id))
-                  && (string.IsNullOrEmpty(filter.Status) ? f.Status != "Deleted" : f.Status == filter.Status)
-                  && (string.IsNullOrEmpty(filter.DepartmentId) || f.DepartmentId == filter.DepartmentId)
-                  && (!filter.GraduationYearFrom.HasValue || f.GraduationYear >= filter.GraduationYearFrom.Value)
-                  && (!filter.GraduationYearTo.HasValue || f.GraduationYear <= filter.GraduationYearTo.Value)
-                  && (string.IsNullOrEmpty(jobTitleContains) || (f.JobTitle != null && f.JobTitle.ToLower().Contains(jobTitleContains)))
-                  && (string.IsNullOrEmpty(locationContains) || (f.Location != null && f.Location.ToLower().Contains(locationContains)))
-                  && TextSearch.Matches(search, f.FirstName, f.LastName, (f.FirstName + " " + f.LastName), (f.LastName + " " + f.FirstName), f.MemberNumber, f.Email);
-
+            var pageSize = Math.Clamp(filter.PageSize, 1, 200);
+            var page = Math.Max(1, filter.Page);
             PgPagedResult<Member> result;
             var answerContains = filter.AnswerContains?.Trim().ToLower();
-            if (string.IsNullOrEmpty(answerContains))
+            if (string.IsNullOrEmpty(answerContains) && dimension is null)
             {
                 result = await memberRepo.GetPagedAsync(
                     filter.Page, filter.PageSize,
                     sortColumn: filter.SortColumn ?? "CreatedAt", sortDir: filter.SortDir ?? "desc",
                     predicate);
             }
+            else if (string.IsNullOrEmpty(answerContains))
+            {
+                // Grouped: the database sorts by the group key, then by name, and returns one page.
+                var query = memberRepo.GetQueryable(predicate);
+                var total = await query.CountAsync();
+                var slice = await MemberGrouping.OrderByGroup(query, dimension!).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+                result = Page(slice, total, page, pageSize);
+            }
             else
             {
                 // Answers are stored as a JSON document, which the database cannot search by value here, so the members that
                 // match every other filter are narrowed in memory and paged by hand. Fine at the size of one community.
-                var all = (await memberRepo.GetAllAsync(predicate))
-                    .Where(m => m.CustomFields is not null && m.CustomFields.Values.Any(v => v.ToLower().Contains(answerContains)))
-                    .ToList();
-                var ordered = (filter.SortDir ?? "desc") == "asc" ? all.OrderBy(m => m.CreatedAt) : all.OrderByDescending(m => m.CreatedAt);
-                var pageSize = Math.Max(1, filter.PageSize);
-                var page = Math.Max(1, filter.Page);
-                var slice = ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-                result = new PgPagedResult<Member>
-                {
-                    PageIndex = page, PageSize = pageSize, Count = slice.Count, TotalCount = all.Count,
-                    TotalPages = Math.Max(1, (int)Math.Ceiling(all.Count / (double)pageSize)),
-                    LowerBoundSize = all.Count == 0 ? 0 : (page - 1) * pageSize + 1,
-                    UpperBoundSize = (page - 1) * pageSize + slice.Count,
-                    Results = slice,
-                };
+                var all = (await memberRepo.GetAllAsync(predicate)).Where(m => AnswerMatches(m, answerContains)).ToList();
+                IEnumerable<Member> ordered = dimension is not null
+                    ? dimension.Kind == MemberDimensionKinds.Year
+                        ? all.OrderByDescending(m => MemberGrouping.KeyOf(dimension, m)).ThenBy(m => m.LastName).ThenBy(m => m.FirstName)
+                        : all.OrderBy(m => MemberGrouping.KeyOf(dimension, m), StringComparer.Ordinal).ThenBy(m => m.LastName).ThenBy(m => m.FirstName)
+                    : (filter.SortDir ?? "desc") == "asc" ? all.OrderBy(m => m.CreatedAt) : all.OrderByDescending(m => m.CreatedAt);
+                result = Page(ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList(), all.Count, page, pageSize);
             }
 
             var items = result.Results.Select(m => new MemberListItem(
                 m.Id, m.FirstName, m.LastName, m.Email, m.Phone,
                 m.GraduationYear, m.DepartmentId, m.Status, m.Company, m.CreatedAt,
                 m.MemberNumber, m.IsEmailVerified, m.RejectionCount, m.ProfilePictureUrl,
-                m.IsMembershipActive, m.MembershipExpiry, m.JobTitle, m.Location));
+                m.IsMembershipActive, m.MembershipExpiry, m.JobTitle, m.Location,
+                m.Program, dimension is null ? null : MemberGrouping.KeyOf(dimension, m),
+                m.CustomFields));
 
             return new PgPagedResult<MemberListItem>
             {
@@ -250,6 +296,68 @@ public class MemberManagementService(
         {
             logger.LogError(e, "Error retrieving members with filter: {Filter}", filter.Serialize());
             return ApiResponseExtensions.ToServerErrorApiResponse<PgPagedResult<MemberListItem>>("Failed to retrieve members");
+        }
+    }
+
+    private static PgPagedResult<Member> Page(List<Member> slice, int total, int page, int pageSize) => new()
+    {
+        PageIndex = page, PageSize = pageSize, Count = slice.Count, TotalCount = total,
+        TotalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)),
+        LowerBoundSize = total == 0 ? 0 : (page - 1) * pageSize + 1,
+        UpperBoundSize = (page - 1) * pageSize + slice.Count,
+        Results = slice,
+    };
+
+    public async Task<IApiResponse<List<MemberDimensionItem>>> GetGroupDimensionsAsync(AuthData admin)
+    {
+        try
+        {
+            var dimensions = await DimensionsAsync();
+            return dimensions.Select(d => new MemberDimensionItem(d.Key, d.Label, d.Kind, d.IsCustom)).ToList().ToOkApiResponse();
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error listing member group dimensions (admin: {AdminId})", admin.Id);
+            return ApiResponseExtensions.ToServerErrorApiResponse<List<MemberDimensionItem>>("Failed to load grouping options");
+        }
+    }
+
+    public async Task<IApiResponse<MemberGroupsResponse>> GetMemberGroupsAsync(MemberListFilter filter, AuthData admin)
+    {
+        try
+        {
+            logger.LogInformation("GetMemberGroups request with filter: {Filter} (admin: {AdminId})", filter.Serialize(), admin.Id);
+            var dimension = MemberGrouping.Find(await DimensionsAsync(), filter.GroupBy);
+            if (dimension is null)
+                return ApiResponseExtensions.ToBadRequestApiResponse<MemberGroupsResponse>("Members cannot be grouped by that.");
+
+            var predicate = await RosterPredicateAsync(filter, admin);
+            List<MemberGroupCount> groups;
+            var answerContains = filter.AnswerContains?.Trim().ToLower();
+            if (string.IsNullOrEmpty(answerContains))
+            {
+                // One GROUP BY in the database; no member rows are read.
+                groups = await MemberGrouping.CountAsync(memberRepo.GetQueryable(predicate), dimension);
+            }
+            else
+            {
+                // The answer search can only be judged in memory (see GetMembersAsync), so these are counted from the same rows.
+                var rows = (await memberRepo.GetAllAsync(predicate)).Where(m => AnswerMatches(m, answerContains));
+                groups = MemberGrouping.CountInMemory(rows, dimension);
+            }
+
+            if (dimension.Key == "department")
+            {
+                var names = (await departmentRepo.GetAllAsync()).ToDictionary(d => d.Id, d => d.Name);
+                groups = groups.Select(g => names.TryGetValue(g.Key, out var n) ? g with { Label = n } : g).ToList();
+            }
+
+            return new MemberGroupsResponse(dimension.Key, dimension.Label, dimension.Kind, groups.Sum(g => g.Count), groups).ToOkApiResponse();
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error grouping members with filter: {Filter}", filter.Serialize());
+            return ApiResponseExtensions.ToServerErrorApiResponse<MemberGroupsResponse>("Failed to group members");
         }
     }
 
