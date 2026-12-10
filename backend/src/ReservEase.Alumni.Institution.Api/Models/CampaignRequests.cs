@@ -17,6 +17,8 @@ public class CreateCampaignRequest
     public bool AllowManualPayments { get; set; } = false;
     /// <summary>Lets members pledge to this fundraiser. Ignored for membership campaigns.</summary>
     public bool AllowPledges { get; set; } = false;
+    /// <summary>List it on the institution's public website. Honoured for a SuperAdmin only, and never for a community's own fundraiser.</summary>
+    public bool ShowOnWebsite { get; set; } = false;
     public bool IsMembershipCampaign { get; set; } = false;
     public int? MembershipYear { get; set; }
 
@@ -48,6 +50,8 @@ public class UpdateCampaignRequest
     public bool AllowManualPayments { get; set; } = false;
     /// <summary>Lets members pledge to this fundraiser. Null leaves the current setting alone. Ignored for membership campaigns.</summary>
     public bool? AllowPledges { get; set; }
+    /// <summary>List it on the institution's public website. Null leaves it alone; a SuperAdmin only.</summary>
+    public bool? ShowOnWebsite { get; set; }
     public bool IsMembershipCampaign { get; set; } = false;
     public int? MembershipYear { get; set; }
 
@@ -66,6 +70,11 @@ public class CreateCampaignUpdateRequest
 {
     public string Body { get; set; } = "";
     public IFormFile? Image { get; set; }
+}
+
+public class UpdateCampaignWebsiteRequest
+{
+    public bool ShowOnWebsite { get; set; }
 }
 
 public class UpdateCampaignPublicPageRequest

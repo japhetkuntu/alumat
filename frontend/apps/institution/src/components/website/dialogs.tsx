@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { getMembers } from "@/lib/institution-api";
 import type { Member } from "@/types";
-import { BLOCKS, STOCK, checkBeforePublish, sized, type SectionType, type SiteDocument } from "@alumni/site";
+import { BLOCKS, STOCK, checkBeforePublish, photoPosition, sized, type PhotoFit, type SectionType, type SiteDocument } from "@alumni/site";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Check as CheckIcon, AlertTriangle, Info, Loader2, cn } from "@alumni/ui";
 import { inputCls } from "./fields";
 import { SECTION_GROUPS, SectionSketch } from "./section-sketches";
@@ -41,6 +41,110 @@ export function PhotoDialog({ open, current, onClose, onPick, onUpload, onRemove
               <Button variant="secondary" size="sm" disabled={!ok} onClick={() => { onPick(address.trim()); setAddress(""); }}>Use</Button>
             </div>
           </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── How a photo sits in its frame ─────────────────────────────────────────────────────────────────
+
+const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
+/**
+ * Fill the frame around a chosen point, or show the whole photo. Each change is applied to the page at once (the page is visible
+ * around the dialog on wide screens), and the preview here uses the frame's real shape.
+ */
+export function PhotoFitDialog({ open, src, fit, frame, allowWhole, onChange, onClose }: { open: boolean; src?: string; fit?: PhotoFit; frame?: number; allowWhole: boolean; onChange: (fit: PhotoFit) => void; onClose: () => void }) {
+  const whole = allowWhole && fit?.fit === "whole";
+  const x = fit?.x ?? 50, y = fit?.y ?? 50;
+  const area = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const url = sized(src, 900);
+  const ratio = frame && Number.isFinite(frame) ? Math.min(3, Math.max(0.5, frame)) : 4 / 3;
+
+  const pointAt = (e: React.PointerEvent) => {
+    // The photo is drawn whole inside the area; measure against the drawn photo, not the area around it.
+    const img = area.current?.querySelector("img");
+    const box = img?.getBoundingClientRect();
+    if (!box || !box.width || !box.height) return;
+    onChange({ fit: "fill", x: clamp(((e.clientX - box.left) / box.width) * 100), y: clamp(((e.clientY - box.top) / box.height) * 100) });
+  };
+  const nudge = (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 10 : 2;
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const m = moves[e.key];
+    if (!m) return;
+    e.preventDefault();
+    onChange({ fit: "fill", x: clamp(x + m[0]), y: clamp(y + m[1]) });
+  };
+
+  const option = (value: "fill" | "whole", title: string, hint: string) => {
+    const on = (value === "whole") === whole;
+    return (
+      <button type="button" role="radio" aria-checked={on} onClick={() => onChange({ fit: value, x, y })}
+        className={cn("flex-1 border p-3 text-left transition-colors", on ? "border-foreground bg-muted/60" : "border-border hover:border-foreground/50")}>
+        <span className="flex items-center gap-2 text-[13.5px] font-semibold">
+          <span aria-hidden="true" className={cn("grid size-3.5 place-items-center rounded-full border", on ? "border-foreground" : "border-muted-foreground/60")}>{on && <span className="size-1.5 rounded-full bg-foreground" />}</span>
+          {title}
+        </span>
+        <span className="mt-1 block text-[12px] leading-snug text-muted-foreground">{hint}</span>
+      </button>
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="sm:max-w-[760px]">
+        <DialogHeader>
+          <DialogTitle>Adjust this photo</DialogTitle>
+          <DialogDescription>{allowWhole ? "Choose how it sits in its frame. The page changes as you go." : "This photo sits behind the words, so it always fills the space. Pick the part that must stay in view."}</DialogDescription>
+        </DialogHeader>
+        {allowWhole && (
+          <div role="radiogroup" aria-label="How the photo fits" className="flex flex-col gap-2 sm:flex-row">
+            {option("fill", "Fill the frame", "Covers the whole space. Edges that do not fit are trimmed.")}
+            {option("whole", "Show the whole photo", "Nothing is cut off. Best for posters, flyers, logos and group photos.")}
+          </div>
+        )}
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div>
+            <div className="mb-1.5 text-[12px] font-semibold text-muted-foreground">{whole ? "Your photo" : "Click the part that must stay in view"}</div>
+            <div
+              ref={area}
+              className={cn("relative grid h-[260px] place-items-center border border-border bg-muted/40 sm:h-[300px]", !whole && "cursor-crosshair touch-none")}
+              {...(!whole ? {
+                role: "slider", tabIndex: 0, "aria-label": "Part of the photo to keep in view", "aria-valuetext": `${Math.round(x)}% across, ${Math.round(y)}% down`,
+                onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); pointAt(e); },
+                onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => { if (dragging.current) pointAt(e); },
+                onPointerUp: () => { dragging.current = false; },
+                onKeyDown: nudge,
+              } : {})}
+            >
+              {url && (
+                <span className="relative inline-block max-h-full max-w-full">
+                  <img src={url} alt="" draggable={false} className="block max-h-[258px] max-w-full select-none object-contain sm:max-h-[298px]" />
+                  {!whole && (
+                    <span aria-hidden="true" className="pointer-events-none absolute size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,.45),0_1px_6px_rgba(0,0,0,.35)]" style={{ left: `${x}%`, top: `${y}%` }}>
+                      <span className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
+            {!whole && <p className="mt-1.5 text-[12px] text-muted-foreground">Drag the circle, or use the arrow keys.</p>}
+          </div>
+          <div>
+            <div className="mb-1.5 text-[12px] font-semibold text-muted-foreground">How it looks on the page</div>
+            <div className="relative w-full overflow-hidden border border-border bg-muted" style={{ aspectRatio: String(ratio) }}>
+              {url && whole && <img src={url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl saturate-[1.15]" />}
+              {url && <img src={url} alt="" className={cn("absolute inset-0 h-full w-full", whole ? "object-contain" : "object-cover")} style={{ objectPosition: whole ? undefined : photoPosition({ x, y }) ?? "50% 50%" }} />}
+            </div>
+            <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground">On phones the frame can be a different shape. {whole ? "The whole photo still shows." : "The part you picked stays in view."}</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <Button variant="ghost" size="sm" onClick={() => onChange({ fit: "fill", x: 50, y: 50 })} disabled={!whole && x === 50 && y === 50}>Reset</Button>
+          <Button onClick={onClose}>Done</Button>
         </div>
       </DialogContent>
     </Dialog>

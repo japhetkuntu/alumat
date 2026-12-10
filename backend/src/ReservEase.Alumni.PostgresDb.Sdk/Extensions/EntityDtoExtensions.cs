@@ -100,6 +100,7 @@ public static class EntityDtoExtensions
         YoutubeVideoUrl = c.YoutubeVideoUrl,
         AllowManualPayments = c.AllowManualPayments,
         AllowPledges = c.AllowPledges,
+        ShowOnWebsite = c.ShowOnWebsite,
         PublicPage = new CampaignPublicPageSettingsDto
         {
             IsPublished = c.PublicPage?.IsPublished ?? false,

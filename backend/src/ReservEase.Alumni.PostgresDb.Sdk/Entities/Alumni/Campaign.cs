@@ -100,6 +100,13 @@ public class Campaign : BaseEntity, ITenantScoped
     /// <summary>Null = never configured (page not published).</summary>
     public CampaignPublicPage? PublicPage { get; set; }
 
+    /// <summary>
+    /// Lists this fundraiser or year of dues on the institution's public website, where members sign in to pay
+    /// and guests give without an account (dues always need a member). Set by an institution SuperAdmin only;
+    /// never applies to a community's own fundraiser, which stays private to that community.
+    /// </summary>
+    public bool ShowOnWebsite { get; set; }
+
     public ManualPaymentBankAccount? BankAccount { get; set; }
     public ManualPaymentMobileMoneyAccount? MobileMoneyAccount { get; set; }
 }

@@ -26,6 +26,7 @@ import { CardSkeleton } from "@alumni/ui";
 import { ImageUpload } from "@alumni/ui";
 import type { Campaign } from "@/types";
 import { MemberShareButton } from "@/components/institution/member-share-button";
+import { ShowOnWebsiteToggle } from "@/components/institution/show-on-website-toggle";
 
 export default function AdminMembershipPage() {
   const { user } = useAuth();
@@ -272,7 +273,7 @@ export default function AdminMembershipPage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {currentYearCampaigns.map((c) => (
-              <MembershipCampaignCard key={c.id} campaign={c} totalMembers={totalMembers} isCurrent />
+              <MembershipCampaignCard key={c.id} campaign={c} totalMembers={totalMembers} isCurrent isSuperAdmin={isSuperAdmin} />
             ))}
           </div>
         )}
@@ -305,7 +306,7 @@ export default function AdminMembershipPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {futureYearCampaigns.map((c) => (
-                <MembershipCampaignCard key={c.id} campaign={c} totalMembers={totalMembers} isCurrent={false} />
+                <MembershipCampaignCard key={c.id} campaign={c} totalMembers={totalMembers} isCurrent={false} isSuperAdmin={isSuperAdmin} />
               ))}
             </div>
           )}
@@ -327,7 +328,7 @@ export default function AdminMembershipPage() {
   );
 }
 
-function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCurrent, compact }: { campaign: Campaign; totalMembers: number; isCurrent: boolean; compact?: boolean }) {
+function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCurrent, compact, isSuperAdmin = false }: { campaign: Campaign; totalMembers: number; isCurrent: boolean; compact?: boolean; isSuperAdmin?: boolean }) {
   const totalMembers = c.totalEligibleMembers ?? fallbackTotal;
   const paidPct = totalMembers > 0 ? Math.round((c.paidCount / totalMembers) * 100) : 0;
   const unpaid = Math.max(0, totalMembers - c.paidCount);
@@ -419,6 +420,12 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
         {!isCurrent && (c.membershipYear ?? 0) > new Date().getFullYear() && (
           <div className="rounded-lg bg-info/10 border border-info/30 p-3 text-xs text-info font-medium">
             <strong>Optional:</strong> Members can pay early, but skipping this won&apos;t affect their current active status.
+          </div>
+        )}
+
+        {c.status === "Active" && (
+          <div className="border-t border-border/40 pt-4">
+            <ShowOnWebsiteToggle campaign={c} isSuperAdmin={isSuperAdmin} compact />
           </div>
         )}
 

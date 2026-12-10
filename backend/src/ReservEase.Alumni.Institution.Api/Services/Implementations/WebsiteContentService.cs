@@ -1,3 +1,4 @@
+using ReservEase.Alumni.PostgresDb.Sdk.Extensions;
 using Microsoft.EntityFrameworkCore;
 using ReservEase.Alumni.Common.Sdk.Extensions;
 using ReservEase.Alumni.Common.Sdk.Models;
@@ -76,10 +77,10 @@ public class WebsiteContentService(
                     .OrderByDescending(p => p.CreatedAt).Take(Take).ToListAsync())
                 .Select(p => new WebsiteProductItem(p.Id, p.Name, p.Price, p.ImageUrls?.FirstOrDefault())).ToList();
 
-            var fundraisers = !On(InstitutionFeatures.Contributions) ? [] : (await campaignRepo.GetQueryable(c => c.Status == CampaignStatus.Active && !c.IsMembershipCampaign && c.CommunityId == null
-                        && c.PublicPage != null && c.PublicPage.IsPublished && (c.YearGroups == null || c.YearGroups.Count == 0) && c.Deadline >= now)
-                    .OrderBy(c => c.Deadline).Take(Take).ToListAsync())
-                .Select(c => new WebsiteFundraiserItem(c.Id, c.Title, RichText.Excerpt(c.Description, 140), c.PublicPage!.ShowTotalRaised ? c.CollectedAmount : 0, c.PublicPage.ShowTarget ? c.TargetAmount : 0, c.BannerImageUrl)).ToList();
+            // Same rule and order as the live site (CampaignWebsite), so the preview never shows something visitors won't see.
+            var fundraisers = !On(InstitutionFeatures.Contributions) ? [] : (await campaignRepo.GetQueryable(CampaignWebsite.Listed(now))
+                    .OrderByDescending(c => c.IsMembershipCampaign).ThenByDescending(c => c.MembershipYear).ThenBy(c => c.Deadline).Take(Take).ToListAsync())
+                .Select(c => new WebsiteFundraiserItem(c.Id, c.Title, RichText.Excerpt(c.Description, 140), CampaignWebsite.ShownRaised(c), CampaignWebsite.ShownGoal(c), c.BannerImageUrl, c.IsMembershipCampaign, c.AmountPerMember)).ToList();
 
             var jobs = !On(InstitutionFeatures.Jobs) ? [] : (await jobRepo.GetQueryable(j => j.Status == "Active" && j.IsPublic && j.CommunityId == null && (j.YearGroups == null || j.YearGroups.Count == 0)
                         && (j.Deadline == null || j.Deadline >= now))

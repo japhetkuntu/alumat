@@ -1,86 +1,83 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { RichText } from "@alumni/ui";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@alumni/ui";
-import { Input } from "@alumni/ui";
-import { Card, CardContent } from "@alumni/ui";
-import { Badge } from "@alumni/ui";
-import { Progress } from "@alumni/ui";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@alumni/ui";
 import {
-  Copy, Check, Share2, Twitter, Facebook, Send, Linkedin, Mail, MessageSquare,
-  Users, Target, Calendar, ChevronDown, ChevronUp,
-  Loader2, Lock, ArrowRight, ExternalLink, RefreshCcw, CheckCircle2, XCircle,
+  Button, buttonVariants, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  RichText, ShareLinkButton, YouTubeEmbed, ZoomableImage, cn, formatCurrency, formatDate,
+  ArrowRight, Check, CheckCircle2, Loader2, Lock, RefreshCcw, XCircle,
 } from "@alumni/ui";
 import { getCampaignById, getPaystackPaymentStatus, initiatePaystackPayment, initiatePaystackPaymentGuest } from "@/lib/member-api";
 import { useAuth } from "@/hooks/use-auth";
 import { PledgeCard } from "@/components/member/pledge-card";
 import { useDisabledFeatures } from "@/components/member/member-layout";
 import { handleApiError } from "@/lib/api-client";
-import { formatCurrency, formatDate, cn } from "@alumni/ui";
-import { YouTubeEmbed } from "@alumni/ui";
-import { ZoomableImage } from "@alumni/ui";
+import type { Campaign } from "@/types";
 
-// Hydration-safe read of the current page URL (see useHostname()): server and
-// the first client render both see "", avoiding a mismatch, then React syncs
-// to the real value right after mount.
-function useShareUrl() {
-  return useSyncExternalStore(
-    () => () => {},
-    () => window.location.href,
-    () => ""
-  );
+/** What the page shows of the institution, read on the server (there is no client-side theme). */
+export interface GiveBrand {
+  name: string;
+  logoUrl?: string | null;
 }
 
-export default function PublicCampaignContributionPage() {
+// Hydration-safe read of the page's own URL: "" on the server and the first client render, then the real one.
+function useShareUrl() {
+  return useSyncExternalStore(() => () => {}, () => window.location.href.split("?")[0], () => "");
+}
+
+/** Three suggested amounts that start at the smallest gift, rounded to amounts people actually give. */
+function suggestedAmounts(smallest: number) {
+  const nice = (v: number) => (v < 50 ? Math.ceil(v / 5) * 5 : v < 500 ? Math.ceil(v / 10) * 10 : Math.ceil(v / 50) * 50);
+  const base = Math.max(1, smallest);
+  return Array.from(new Set([nice(base), nice(base * 2.5), nice(base * 5)]));
+}
+
+function isNotFound(err: unknown) {
+  return (err as { response?: { status?: number } } | null)?.response?.status === 404;
+}
+
+function daysLeft(deadline: string) {
+  return Math.ceil((new Date(deadline).getTime() - Date.now()) / 86_400_000);
+}
+
+/**
+ * The page a fundraiser or a year of dues opens on, from the institution's website or a shared link. Anyone can read it.
+ * A signed-in member pays as themselves; a visitor can give to a fundraiser without an account, or sign in and come back
+ * here. Dues are a member's, so a visitor is asked to sign in or join instead.
+ */
+export default function PublicCampaignContributionPage({ brand }: { brand?: GiveBrand }) {
   const { campaignId } = useParams() as { campaignId: string };
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
   const qc = useQueryClient();
   const sharedByMemberId = searchParams.get("ref") || undefined;
-  const { user, isMember } = useAuth();
+  const { user, isMember, isLoading: authLoading } = useAuth();
   const disabledFeatures = useDisabledFeatures();
   const recurringGivingEnabled = !disabledFeatures.has("RecurringGiving");
-  const [email, setEmail] = useState("");
-  const [amount, setAmount] = useState("");
-  const [showEmail, setShowEmail] = useState(false);
-  const [makeMonthly, setMakeMonthly] = useState(false);
   const rawShareUrl = useShareUrl();
-  // Carries the current viewer's own member id as `?ref=` on shared links, so
-  // a guest who pays through a shared link can be attributed back to whoever
-  // shared it (see the payment mutation below) — logged-out viewers just
-  // share the plain URL, since they have no id to attach.
-  const shareUrl = rawShareUrl && user?.id
-    ? `${rawShareUrl}${rawShareUrl.includes("?") ? "&" : "?"}ref=${user.id}`
-    : rawShareUrl;
-  const [copied, setCopied] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [statusModalOpen, setStatusModalOpen] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState("Ready to initiate payment");
+  // A member's shared link carries their id, so a guest who gives through it is credited to them.
+  const shareUrl = rawShareUrl && user?.id ? `${rawShareUrl}?ref=${user.id}` : rawShareUrl;
 
-  const copyShareUrl = async () => {
-    if (!shareUrl) return;
-    await navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    toast.success("Link copied!");
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const [amount, setAmount] = useState("");
+  const [email, setEmail] = useState("");
+  const [makeMonthly, setMakeMonthly] = useState(false);
+  const [showName, setShowName] = useState(false);
 
-  const { data: campaign, isLoading } = useQuery({
+  const signInHref = `/login?redirect=${encodeURIComponent(pathname)}`;
+  const joinHref = `/register?redirect=${encodeURIComponent(pathname)}`;
+
+  const { data: campaign, isPending, error } = useQuery({
     queryKey: ["pub-campaign", campaignId],
     queryFn: () => getCampaignById(campaignId),
     enabled: Boolean(campaignId),
+    retry: (count, err) => count < 2 && !isNotFound(err),
   });
 
-  // Paystack appends these to whatever callbackUrl the payment was initiated
-  // with — since that now points back to this same page (see payMutation
-  // below), a returning payer's status is checked and shown right here
-  // instead of bouncing them to a separate page. Guests in particular have
-  // no account to land anywhere else useful.
+  // Paystack sends the payer back here with the reference; check it and show the result in place.
   const paymentReference = searchParams.get("reference") || searchParams.get("trxref") || undefined;
   const { data: paymentStatusResult } = useQuery({
     queryKey: ["campaign-payment-status", paymentReference],
@@ -91,68 +88,61 @@ export default function PublicCampaignContributionPage() {
       return s && s !== "pending" && s !== "unknown" ? false : 4000;
     },
   });
-  const returnedPaymentStatus = paymentReference
-    ? (paymentStatusResult?.status?.toLowerCase() ?? "loading")
-    : null;
-  const returnedPaymentIsFinal = returnedPaymentStatus
-    ? !["loading", "pending", "unknown"].includes(returnedPaymentStatus)
-    : false;
-  const returnedPaymentSucceeded = ["confirmed", "success", "successful"].includes(returnedPaymentStatus ?? "");
+  const returnedStatus = paymentReference ? (paymentStatusResult?.status?.toLowerCase() ?? "loading") : null;
+  const returnedIsFinal = returnedStatus ? !["loading", "pending", "unknown"].includes(returnedStatus) : false;
+  const returnedSucceeded = ["confirmed", "success", "successful"].includes(returnedStatus ?? "");
   const [creditedThisVisit, setCreditedThisVisit] = useState(false);
-  if (returnedPaymentSucceeded && !creditedThisVisit) {
+  if (returnedSucceeded && !creditedThisVisit) {
     setCreditedThisVisit(true);
     qc.invalidateQueries({ queryKey: ["pub-campaign", campaignId] });
   }
 
-  // Prefill the amount field when the campaign loads — done during render
-  // (React's documented alternative to an effect for this case) rather than
-  // in a useEffect, guarded so it only fires once per distinct `campaign`
-  // reference.
-  const [syncedCampaign, setSyncedCampaign] = useState(campaign);
-  if (campaign && campaign !== syncedCampaign) {
-    setSyncedCampaign(campaign);
-    setAmount(campaign.isMembershipCampaign ? String(campaign.amountPerMember) : "");
-  }
-
   const payMutation = useMutation({
-    mutationFn: () => {
-      setPaymentStatus("Initializing payment…");
-      setStatusModalOpen(true);
-      const amountToPay = campaign?.isMembershipCampaign
-        ? campaign.amountPerMember
-        : Number(amount || campaign?.amountPerMember || 0);
-      // Built client-side so the Paystack redirect lands back on THIS
-      // institution's own subdomain, not the backend's shared fallback host —
-      // and back to this same campaign page (not /contributions, which a
-      // guest can't even reach) so they see their result right where they paid.
-      const callbackUrl = `${window.location.origin}/payment-campaign/${campaignId}`;
-      // A logged-in viewer pays as themselves, even on this public link —
-      // only a logged-out payer goes through the guest flow, which attributes
-      // the payment to whoever shared the link (via ?ref=) when present.
+    mutationFn: (c: Campaign) => {
+      const amountToPay = c.isMembershipCampaign ? c.amountPerMember : Number(amount);
+      // Back to this same page on this institution's own address, so the payer sees the result where they paid.
+      const callbackUrl = `${window.location.origin}${pathname}`;
       if (isMember) {
-        return initiatePaystackPayment({ campaignId, amount: amountToPay, callbackUrl, setupRecurringGiving: makeMonthly });
+        return initiatePaystackPayment({
+          campaignId, amount: amountToPay, callbackUrl,
+          showOnWallOfSupport: !c.isMembershipCampaign && showName,
+          setupRecurringGiving: !c.isMembershipCampaign && makeMonthly,
+        });
       }
-      return initiatePaystackPaymentGuest({ campaignId, amount: amountToPay, email, callbackUrl, sharedByMemberId });
+      return initiatePaystackPaymentGuest({ campaignId, amount: amountToPay, email: email.trim(), callbackUrl, sharedByMemberId });
     },
-    onSuccess: (result: { authorizationUrl: string; reference: string }) => {
-      setPaymentStatus("Payment initiated, redirecting…");
-      toast.success("Redirecting to secure payment…");
-      setTimeout(() => { window.location.href = result.authorizationUrl; }, 400);
-    },
-    onError: (error) => {
-      const err = handleApiError(error);
-      setPaymentStatus(`Failed: ${err}`);
-      toast.error("Payment failed", { description: err });
-      setStatusModalOpen(false);
-    },
+    onSuccess: (result: { authorizationUrl: string }) => { window.location.href = result.authorizationUrl; },
+    onError: (error) => toast.error("We couldn't start the payment", { description: handleApiError(error) }),
   });
 
-  if (isLoading) {
+  const header = (
+    <header className="border-b border-border/60">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5">
+          {brand?.logoUrl && <img src={brand.logoUrl} alt="" className="h-8 w-auto shrink-0" />}
+          <span className="truncate text-[15px] font-semibold">{brand?.name ?? "Home"}</span>
+        </Link>
+        {!authLoading && (user ? (
+          <Link href="/dashboard" className="shrink-0 text-[13px] font-medium text-muted-foreground hover:text-foreground">My portal</Link>
+        ) : (
+          <nav className="flex shrink-0 items-center gap-4 text-[13px]">
+            <Link href={signInHref} className="text-muted-foreground hover:text-foreground">Sign in</Link>
+            <Link href={joinHref} className="font-semibold text-primary hover:underline">Join</Link>
+          </nav>
+        ))}
+      </div>
+    </header>
+  );
+
+  // Pending (not "loading"): the server render and the first browser render both have no data yet, so both draw this.
+  if (isPending) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4 text-muted-foreground">
-          <div className="w-10 h-10 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-          <p className="text-sm font-medium">Loading…</p>
+      <div className="min-h-dvh bg-background text-foreground">
+        {header}
+        <div className="mx-auto max-w-5xl px-5 py-10" aria-busy="true" aria-label="Loading">
+          <div className="h-8 w-2/3 max-w-md animate-pulse bg-muted motion-reduce:animate-none" />
+          <div className="mt-4 h-4 w-full max-w-xl animate-pulse bg-muted motion-reduce:animate-none" />
+          <div className="mt-2 h-4 w-4/5 max-w-lg animate-pulse bg-muted motion-reduce:animate-none" />
         </div>
       </div>
     );
@@ -160,451 +150,237 @@ export default function PublicCampaignContributionPage() {
 
   if (!campaign) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-3 p-8">
-          <div className="text-5xl mb-4">🔍</div>
-          <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold">Not found</h1>
-          <p className="text-muted-foreground max-w-sm mx-auto">This may have ended or the link might be incorrect. Check with the organiser for the correct link.</p>
-        </div>
+      <div className="min-h-dvh bg-background text-foreground">
+        {header}
+        <main className="mx-auto max-w-md px-5 py-20 text-center">
+          <h1 className="text-2xl font-semibold tracking-tight">{isNotFound(error) ? "Nothing to see here." : "This page could not load."}</h1>
+          <p className="mt-3 text-[14px] text-muted-foreground text-pretty">
+            {isNotFound(error) ? "It may have ended, or the link may be wrong. Ask whoever sent it for the current link." : "Check your connection and try again in a moment."}
+          </p>
+          <Link href="/" className="mt-6 inline-block text-[14px] font-semibold text-primary hover:underline">Go to the homepage</Link>
+        </main>
       </div>
     );
   }
 
-  // No target: the fundraiser just keeps collecting, so there is no goal tile, no percentage and no bar.
-  const openEnded = !campaign.isMembershipCampaign && campaign.targetAmount <= 0;
-  const pct = campaign.targetAmount > 0 ? Math.min(Math.round((campaign.collectedAmount / campaign.targetAmount) * 100), 100) : 0;
-  const numericAmount = Number(amount || campaign.amountPerMember);
-  const isValidAmount = numericAmount > 0;
+  const isDues = campaign.isMembershipCampaign;
   const isClosed = campaign.status !== "Active";
-  const isMembershipFixed = campaign.isMembershipCampaign;
-  const encodedShare = encodeURIComponent(shareUrl);
-  const shareText = encodeURIComponent(`Support "${campaign.title}": every contribution counts!`);
-  const shareTextPlain = `Support "${campaign.title}": every contribution counts!`;
+  const openEnded = !isDues && campaign.targetAmount <= 0;
+  const pct = campaign.targetAmount > 0 ? Math.min(Math.round((campaign.collectedAmount / campaign.targetAmount) * 100), 100) : 0;
+  const remaining = !isDues ? daysLeft(campaign.deadline) : null;
+  const smallest = Math.max(0, campaign.amountPerMember);
+  const numericAmount = Number(amount);
+  const amountTooSmall = !isDues && amount !== "" && numericAmount > 0 && numericAmount < smallest;
+  const canPay = isDues ? isMember : numericAmount > 0 && !amountTooSmall;
+  const presets = isDues ? [] : suggestedAmounts(smallest || 50);
+  const emailInvalid = email.trim() !== "" && !/^\S+@\S+\.\S+$/.test(email.trim());
 
-  const sharePlatforms = [
-    {
-      name: "Telegram",
-      icon: Send,
-      href: `https://t.me/share/url?url=${encodedShare}&text=${shareText}`,
-      hover: "hover:bg-[#26A5E4]/10 hover:border-[#26A5E4]/30 hover:text-[#26A5E4]",
-    },
-    {
-      name: "X / Twitter",
-      icon: Twitter,
-      href: `https://twitter.com/intent/tweet?text=${shareText}&url=${encodedShare}`,
-      hover: "hover:bg-foreground/5 hover:border-foreground/20 hover:text-foreground",
-    },
-    {
-      name: "Facebook",
-      icon: Facebook,
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedShare}`,
-      hover: "hover:bg-[#1877F2]/10 hover:border-[#1877F2]/30 hover:text-[#1877F2]",
-    },
-    {
-      name: "LinkedIn",
-      icon: Linkedin,
-      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedShare}`,
-      hover: "hover:bg-[#0A66C2]/10 hover:border-[#0A66C2]/30 hover:text-[#0A66C2]",
-    },
-    {
-      name: "Email",
-      icon: Mail,
-      href: `mailto:?subject=${encodeURIComponent(`Support "${campaign.title}"`)}&body=${shareText}%20${encodedShare}`,
-      hover: "hover:bg-amber-500/10 hover:border-amber-500/30 hover:text-amber-600",
-    },
-    {
-      name: "SMS",
-      icon: MessageSquare,
-      href: `sms:?body=${shareText}%20${encodedShare}`,
-      hover: "hover:bg-emerald-500/10 hover:border-emerald-500/30 hover:text-emerald-600",
-    },
-  ];
+  const progress = isDues ? null : (
+    <section aria-label="Progress" className="border-y border-border/60 py-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-2xl font-bold tabular-nums">{formatCurrency(campaign.collectedAmount)}</p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{openEnded ? "raised so far" : `raised of ${formatCurrency(campaign.targetAmount)}`}</p>
+        </div>
+        {!openEnded && <p className="text-[15px] font-semibold tabular-nums">{pct}%</p>}
+      </div>
+      {!openEnded && (
+        <div className="mt-3 h-1.5 w-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% of the target`}>
+          <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      <p className="mt-3 text-[13px] text-muted-foreground tabular-nums">
+        {campaign.paidCount === 0 ? "Be the first to give" : `${campaign.paidCount.toLocaleString("en-GH")} ${campaign.paidCount === 1 ? "person has" : "people have"} given`}
+        {!isClosed && remaining != null && remaining >= 0 && ` · ${remaining === 0 ? "closes today" : `${remaining} ${remaining === 1 ? "day" : "days"} left`}`}
+      </p>
+    </section>
+  );
 
-  const shareGrid = (
-    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-      {sharePlatforms.map(({ name, icon: Icon, href, hover }) => (
-        <a
-          key={name}
-          href={href}
-          target="_blank"
-          rel="noreferrer"
-          className={cn(
-            "flex flex-col items-center justify-center gap-1.5 rounded-xl border border-border/40 py-3 text-muted-foreground transition-all",
-            hover
-          )}
+  const payPanel = (
+    <section aria-labelledby="pay-heading" className="border border-border bg-card p-5 sm:p-6">
+      <h2 id="pay-heading" className="text-[17px] font-semibold">{isDues ? "Pay your dues" : "Give to this fundraiser"}</h2>
+
+      {isClosed ? (
+        <p className="mt-3 text-[14px] text-muted-foreground">
+          {isDues ? "These dues are no longer being collected." : "This fundraiser has closed."} Thank you to everyone who took part.
+        </p>
+      ) : isDues && !isMember ? (
+        <div className="mt-4 space-y-4">
+          <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-4">
+            <span className="text-[13px] text-muted-foreground">Amount</span>
+            <span className="text-2xl font-bold tabular-nums">{formatCurrency(campaign.amountPerMember)}</span>
+          </div>
+          <p className="text-[14px] text-muted-foreground text-pretty">Dues are paid by members, so they are kept on your record. Sign in and you will come straight back here to pay.</p>
+          <Link href={signInHref} className={cn(buttonVariants({ size: "lg" }), "w-full")}>Sign in to pay <ArrowRight size={16} /></Link>
+          <p className="text-center text-[13px] text-muted-foreground">
+            Not a member yet? <Link href={joinHref} className="font-semibold text-foreground underline underline-offset-2">Join {brand?.name ?? "us"}</Link>
+          </p>
+        </div>
+      ) : (
+        <form
+          className="mt-4 space-y-4"
+          onSubmit={(e) => { e.preventDefault(); if (canPay && !emailInvalid) payMutation.mutate(campaign); }}
         >
-          <Icon size={18} />
-          <span className="text-[11.5px] font-bold leading-tight text-center">{name}</span>
-        </a>
-      ))}
-      <button
-        type="button"
-        onClick={copyShareUrl}
-        className={cn(
-          "flex flex-col items-center justify-center gap-1.5 rounded-xl border border-border/40 py-3 text-muted-foreground transition-all",
-          copied ? "bg-success/10 border-success/30 text-success" : "hover:bg-primary/5 hover:border-primary/30 hover:text-primary"
-        )}
-      >
-        {copied ? <Check size={18} /> : <Copy size={18} />}
-        <span className="text-[11.5px] font-bold leading-tight text-center">{copied ? "Copied!" : "Copy link"}</span>
-      </button>
-    </div>
+          {isMember && user && (
+            <p className="text-[13px] text-muted-foreground">Paying as <span className="font-semibold text-foreground">{user.firstName} {user.lastName}</span></p>
+          )}
+
+          {isDues ? (
+            <div className="flex items-center justify-between gap-3 border border-border bg-muted/30 px-4 py-3">
+              <span className="flex items-center gap-2 text-[13px] text-muted-foreground"><Lock size={14} /> Set by {brand?.name ?? "your association"}</span>
+              <span className="text-xl font-bold tabular-nums">{formatCurrency(campaign.amountPerMember)}</span>
+            </div>
+          ) : (
+            <fieldset className="space-y-2.5">
+              <legend className="mb-2 text-[13px] font-medium">Amount (GHS)</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {presets.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={numericAmount === v}
+                    onClick={() => setAmount(String(v))}
+                    className={cn(
+                      "h-11 border text-[14px] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                      numericAmount === v ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-foreground/40",
+                    )}
+                  >
+                    {formatCurrency(v).replace(/\.00$/, "")}
+                  </button>
+                ))}
+              </div>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">GHS</span>
+                <Input
+                  type="number" inputMode="decimal" min={smallest || 0.01} step={0.01}
+                  aria-label="Another amount, in Ghana cedis"
+                  placeholder="Another amount"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className="h-11 pl-12 text-[15px] tabular-nums"
+                />
+              </div>
+              {smallest > 0 && (
+                <p className={cn("text-[12px]", amountTooSmall ? "text-destructive" : "text-muted-foreground")}>The smallest gift is {formatCurrency(smallest)}.</p>
+              )}
+            </fieldset>
+          )}
+
+          {!isMember && !isDues && (
+            <div className="space-y-1.5">
+              <label htmlFor="give-email" className="block text-[13px] font-medium">Email for your receipt <span className="font-normal text-muted-foreground">(optional)</span></label>
+              <Input id="give-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="h-11" aria-invalid={emailInvalid || undefined} />
+              {emailInvalid && <p className="text-[12px] text-destructive">Check this email address.</p>}
+            </div>
+          )}
+
+          {isMember && !isDues && (
+            <div className="space-y-2.5">
+              {recurringGivingEnabled && (
+                <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]" checked={makeMonthly} onChange={(e) => setMakeMonthly(e.target.checked)} />
+                  <span><span className="flex items-center gap-1.5 font-medium"><RefreshCcw size={13} /> Give this every month</span><span className="text-muted-foreground">Stop any time from your contributions.</span></span>
+                </label>
+              )}
+              <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]" checked={showName} onChange={(e) => setShowName(e.target.checked)} />
+                <span><span className="font-medium">Show my name among the supporters</span><span className="block text-muted-foreground">Your amount is never shown.</span></span>
+              </label>
+            </div>
+          )}
+
+          <Button type="submit" size="lg" className="w-full" disabled={!canPay || emailInvalid || payMutation.isPending}>
+            {payMutation.isPending ? (
+              <><Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> Opening secure checkout…</>
+            ) : (
+              <>
+                {isDues ? `Pay ${formatCurrency(campaign.amountPerMember)}` : canPay ? `Give ${formatCurrency(numericAmount)}${makeMonthly && isMember ? " a month" : ""}` : amountTooSmall ? `Give at least ${formatCurrency(smallest)}` : "Choose an amount"}
+                <ArrowRight size={16} />
+              </>
+            )}
+          </Button>
+          <p className="text-center text-[12px] text-muted-foreground">Card or mobile money, through Paystack.</p>
+
+          {!isMember && !authLoading && (
+            <p className="border-t border-border/60 pt-4 text-center text-[13px] text-muted-foreground text-pretty">
+              Already a member? <Link href={signInHref} className="font-semibold text-foreground underline underline-offset-2">Sign in</Link> so this gift is kept on your record.
+            </p>
+          )}
+
+          {isMember && !isDues && (
+            <PledgeCard campaignId={campaign.id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={!!campaign.allowPledges} />
+          )}
+        </form>
+      )}
+    </section>
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top accent bar */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-primary via-primary/70 to-primary/40" />
+    <div className="min-h-dvh bg-background text-foreground">
+      {header}
 
-      <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-5 lg:gap-8 items-start">
-
-          {/* ═══════════════ LEFT: campaign story ═══════════════ */}
-          <div className="space-y-5 lg:order-1 order-2">
-
-            {/* Compact hero */}
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-              {campaign.bannerImageUrl && (
-                <div className="rounded-2xl overflow-hidden shadow-xl mb-4">
-                  <ZoomableImage src={campaign.bannerImageUrl} alt={campaign.title} className="w-full max-h-48 object-cover" />
-                </div>
-              )}
-              <div className="flex items-center gap-2 mb-2">
-                <Badge variant={campaign.status === "Active" ? "success" : "secondary"} className="text-[10px] font-black uppercase tracking-widest">
-                  {campaign.status}
-                </Badge>
-                {campaign.isMembershipCampaign && (
-                  <Badge variant="accent" className="text-[10px] font-black uppercase tracking-widest">Membership</Badge>
-                )}
-              </div>
-              <h1 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl font-bold tracking-tight leading-tight">{campaign.title}</h1>
-              {campaign.description && (
-                <RichText className="mt-2.5 text-muted-foreground text-[14.5px]" content={campaign.description} />
-              )}
-            </div>
-
-            {/* Progress card */}
-            <Card className="border-border/40 shadow-md shadow-black/5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
-              <CardContent className="p-5 space-y-4">
-                <div className={openEnded ? "grid grid-cols-2 gap-3" : "grid grid-cols-3 gap-3"}>
-                  <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-primary/5">
-                    <span className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Raised</span>
-                    <span className="text-base font-black text-primary">{formatCurrency(campaign.collectedAmount)}</span>
-                  </div>
-                  {!openEnded && (
-                    <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-muted/30">
-                      <span className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Target</span>
-                      <span className="text-base font-black">{formatCurrency(campaign.targetAmount)}</span>
-                    </div>
-                  )}
-                  <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-muted/30">
-                    <span className="text-[10.5px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Backers</span>
-                    <span className="text-base font-black">{campaign.paidCount}</span>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-bold text-primary">{openEnded ? "Open to every gift" : `${pct}% funded`}</span>
-                    <span className="text-muted-foreground text-[12px]">
-                      <Calendar size={12} className="inline mr-1 -mt-0.5" />
-                      Ends {formatDate(campaign.deadline)}
-                    </span>
-                  </div>
-                  {!openEnded && <Progress value={pct} className="h-3" />}
-                </div>
-                <div className="flex items-center gap-2 text-[12px] text-muted-foreground pt-1">
-                  <Users size={13} className="shrink-0" />
-                  <span>{campaign.paidCount} contributor{campaign.paidCount === 1 ? "" : "s"} have supported this campaign</span>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Video */}
-            {campaign.youtubeVideoUrl && (
-              <div className="rounded-2xl overflow-hidden shadow-lg animate-in fade-in duration-700 delay-150">
-                <YouTubeEmbed url={campaign.youtubeVideoUrl} />
-              </div>
+      <main className="mx-auto max-w-5xl px-5 pb-16">
+        {/* One copy of everything. On a phone the way to give comes right after the title; on a wide screen it sits beside the story. */}
+        <div className="grid grid-cols-1 gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-0 lg:pt-10">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            {campaign.bannerImageUrl && (
+              <ZoomableImage src={campaign.bannerImageUrl} alt="" wrapperClassName="mb-6 aspect-[16/7] bg-muted" className="h-full w-full object-cover" />
             )}
-
-            {/* Share — full card, desktop only (mobile gets the compact bar below the pay card) */}
-            <Card className="hidden lg:block border-border/40 shadow-md shadow-black/5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-success/10 flex items-center justify-center">
-                    <Share2 size={15} className="text-success" />
-                  </div>
-                  <div>
-                    <p className="font-black text-[15px]">Share {isMembershipFixed ? "these dues" : "this fundraiser"}</p>
-                    <p className="text-[12px] text-muted-foreground">Help spread the word, every share counts</p>
-                  </div>
-                </div>
-                {shareGrid}
-              </CardContent>
-            </Card>
-
-            {/* Footer (desktop only, mobile footer is at the very end) */}
-            <p className="hidden lg:block text-center text-[11px] text-muted-foreground pb-2">
-              Powered by AlumUnion · Payments secured online
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              {isDues ? `Membership dues${campaign.membershipYear ? ` · ${campaign.membershipYear}` : ""}` : isClosed ? "Closed fundraiser" : `Fundraiser · closes ${formatDate(campaign.deadline)}`}
             </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{campaign.title}</h1>
           </div>
 
-          {/* ═══════════════ RIGHT: sticky payment card ═══════════════ */}
-          <div className="lg:order-2 order-1 lg:sticky lg:top-6">
-            <Card className="border-border/40 shadow-xl shadow-black/10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <CardContent className="p-5 sm:p-6 space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <Target size={16} className="text-primary" />
-                  </div>
-                  <h2 className="text-lg font-black">Make a contribution</h2>
-                </div>
+          <aside className="space-y-6 self-start lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            {progress}
+            {payPanel}
+          </aside>
 
-                {isClosed ? (
-                  <div className="rounded-xl bg-muted/40 border border-border/40 p-5 text-center space-y-2">
-                    <p className="font-bold text-muted-foreground">{isMembershipFixed ? "These dues are" : "This fundraiser is"} no longer accepting contributions.</p>
-                    <p className="text-sm text-muted-foreground">Thank you to everyone who supported!</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {/* Amount */}
-                    <div className="space-y-2">
-                      <label className="block text-[13px] font-bold">
-                        Amount <span className="text-muted-foreground font-normal">(GHS)</span>
-                      </label>
-                      {isMembershipFixed ? (
-                        <div>
-                          <div className="flex items-center h-14 rounded-xl border border-border/60 bg-muted/30 px-4 gap-3">
-                            <Lock size={15} className="text-muted-foreground shrink-0" />
-                            <span className="text-xl font-black text-foreground">{formatCurrency(campaign.amountPerMember)}</span>
-                          </div>
-                          <p className="mt-1.5 text-[11px] text-muted-foreground">Fixed dues amount set by the association.</p>
-                        </div>
-                      ) : (
-                        <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-sm">GHS</span>
-                          <Input
-                            type="number"
-                            min={0.01}
-                            step={0.01}
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
-                            placeholder={String(campaign.amountPerMember)}
-                            className="h-14 pl-14 text-lg font-bold rounded-xl"
-                            inputMode="decimal"
-                          />
-                        </div>
-                      )}
-                    </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+            {campaign.description && <RichText className="text-[15px] leading-relaxed text-foreground/85 lg:mt-6" content={campaign.description} />}
+            {campaign.youtubeVideoUrl && <div className="mt-8"><YouTubeEmbed url={campaign.youtubeVideoUrl} /></div>}
 
-                    {/* Make it monthly — logged-in members only; recurring needs an
-                        identity to re-charge later, guests have none. */}
-                    {isMember && !isMembershipFixed && recurringGivingEnabled && (
-                      <button
-                        type="button"
-                        onClick={() => setMakeMonthly((v) => !v)}
-                        className={cn(
-                          "w-full flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-colors",
-                          makeMonthly ? "border-accent bg-accent/10" : "border-border/60 hover:border-accent/40"
-                        )}
-                      >
-                        <div className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
-                          makeMonthly ? "border-accent bg-accent" : "border-border"
-                        )}>
-                          {makeMonthly && <Check size={13} className="text-white" strokeWidth={3} />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
-                            <RefreshCcw size={13} className="text-accent" />
-                            Make this monthly
-                          </p>
-                          <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                            Automatically give {isValidAmount ? formatCurrency(numericAmount) : "this amount"} every month. Cancel anytime from your contributions.
-                          </p>
-                        </div>
-                      </button>
-                    )}
-
-                    {/* Email — collapsible */}
-                    <div className="space-y-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowEmail((v) => !v)}
-                        className="flex items-center gap-2 text-[13px] text-muted-foreground hover:text-foreground transition-colors group"
-                      >
-                        {showEmail ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                        <span className="font-medium group-hover:underline underline-offset-2">
-                          {showEmail ? "Hide email field" : "Add your email (optional)"}
-                        </span>
-                      </button>
-                      {showEmail && (
-                        <div className="animate-in slide-in-from-top-2 duration-200 space-y-1.5">
-                          <Input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="your@email.com"
-                            className="h-12 rounded-xl"
-                            autoComplete="email"
-                          />
-                          <p className="text-[11px] text-muted-foreground">
-                            Optional. Used only to send you a payment receipt.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Pay button */}
-                    <Button
-                      size="lg"
-                      className="w-full h-14 text-base font-black rounded-xl shadow-lg shadow-primary/20 gap-2"
-                      disabled={payMutation.isPending || !isValidAmount}
-                      onClick={() => payMutation.mutate()}
-                    >
-                      {payMutation.isPending ? (
-                        <><Loader2 size={18} className="animate-spin" /> Processing…</>
-                      ) : (
-                        <>
-                          {makeMonthly && !isMembershipFixed ? "Set up" : "Pay"} {isValidAmount ? formatCurrency(numericAmount) : ""}
-                          {makeMonthly && !isMembershipFixed ? "/month" : " online"} <ArrowRight size={18} />
-                        </>
-                      )}
-                    </Button>
-
-                    {isMember && !isMembershipFixed && (
-                      <PledgeCard campaignId={campaign.id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={!!campaign.allowPledges} />
-                    )}
-
-                    {/* Sign-in nudge */}
-                    <p className="text-center text-[12px] text-muted-foreground">
-                      Are you a member?{" "}
-                      <a href="/login" className="text-primary font-semibold hover:underline underline-offset-2">
-                        Sign in for full credit
-                      </a>
-                    </p>
-                  </div>
-                )}
-
-                {/* Compact share row — visible on all sizes under the pay card;
-                    opens the full share dialog for the richer platform grid. */}
-                <div className="pt-3 border-t border-border/40 flex items-center gap-2">
-                  <div className="flex-1 flex items-center h-10 rounded-xl border border-border/60 bg-muted/20 px-3 gap-2 min-w-0">
-                    <ExternalLink size={13} className="text-muted-foreground shrink-0" />
-                    <span className="text-[12px] text-muted-foreground truncate font-mono">{shareUrl}</span>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-10 px-3.5 rounded-xl font-bold gap-1.5 shrink-0"
-                    onClick={() => setShareOpen(true)}
-                  >
-                    <Share2 size={14} /> Share
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Mobile-only share section (desktop has the full card in the left column) */}
-            <Card className="lg:hidden mt-5 border-border/40 shadow-md shadow-black/5 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-success/10 flex items-center justify-center">
-                    <Share2 size={15} className="text-success" />
-                  </div>
-                  <div>
-                    <p className="font-black text-[15px]">Share {isMembershipFixed ? "these dues" : "this fundraiser"}</p>
-                    <p className="text-[12px] text-muted-foreground">Help spread the word, every share counts</p>
-                  </div>
-                </div>
-                {shareGrid}
-              </CardContent>
-            </Card>
-
-            <p className="lg:hidden text-center text-[11px] text-muted-foreground pt-5 pb-2">
-              Powered by AlumUnion · Payments secured online
-            </p>
+            <div className="mt-8 flex items-center gap-3 border-t border-border/60 pt-6">
+              <ShareLinkButton url={shareUrl} title={campaign.title} shareLabel="Share this page" onSuccess={(r) => r === "copied" && toast.success("Link copied")} />
+              <span className="text-[13px] text-muted-foreground">{isDues ? "Remind a classmate." : "Every share helps."}</span>
+            </div>
           </div>
         </div>
-      </div>
+      </main>
 
-      {/* ── Share dialog (triggered from the compact "Share" button next to the pay card) ── */}
-      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
-        <DialogContent size="default">
-          <DialogHeader>
-            <DialogTitle>Share {isMembershipFixed ? "these dues" : "this fundraiser"}</DialogTitle>
-            <DialogDescription>{shareTextPlain}</DialogDescription>
-          </DialogHeader>
-          <div className="mt-1">{shareGrid}</div>
-        </DialogContent>
-      </Dialog>
+      <footer className="border-t border-border/60">
+        <p className="mx-auto max-w-5xl px-5 py-6 text-center text-[12px] text-muted-foreground">
+          {brand?.name ?? "This community"} runs on <a href="https://alumunion.com" className="font-medium text-foreground/80 hover:underline">AlumUnion</a>. Payments are processed securely by Paystack.
+        </p>
+      </footer>
 
-      {/* ── Payment status modal ──────────────────────────────── */}
-      <Dialog open={statusModalOpen} onOpenChange={setStatusModalOpen}>
-        <DialogContent size="default">
-          <DialogHeader>
-            <DialogTitle>Processing payment</DialogTitle>
-            <DialogDescription>Please wait while we redirect you to the payment page.</DialogDescription>
-          </DialogHeader>
-          <div className="mt-2 space-y-4">
-            <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <Loader2 size={18} className="animate-spin text-primary shrink-0" />
-              <p className="text-sm font-semibold text-primary">{paymentStatus}</p>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              If your browser doesn&apos;t redirect automatically, complete the payment in the payment window and return here.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setStatusModalOpen(false)}>Dismiss</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Returning from Paystack: show the result right here, no redirect ──────────── */}
+      {/* Back from Paystack: the result, right here. */}
       <Dialog open={Boolean(paymentReference)} onOpenChange={() => {}}>
         <DialogContent size="default">
           <DialogHeader>
-            <DialogTitle>
-              {!returnedPaymentIsFinal ? "Verifying your payment" : returnedPaymentSucceeded ? "Payment successful" : "We couldn't confirm this payment"}
-            </DialogTitle>
+            <DialogTitle>{!returnedIsFinal ? "Checking your payment" : returnedSucceeded ? "Thank you" : "We couldn't confirm this payment"}</DialogTitle>
             <DialogDescription>
-              {!returnedPaymentIsFinal
+              {!returnedIsFinal
                 ? "This only takes a moment."
-                : returnedPaymentSucceeded
-                  ? (paymentStatusResult?.message ?? "Thank you — your contribution has been recorded.")
-                  : (paymentStatusResult?.message ?? "We're not able to confirm this payment yet. If money left your account, it will be reflected shortly.")}
+                : returnedSucceeded
+                  ? (paymentStatusResult?.message ?? "Your payment has been received.")
+                  : (paymentStatusResult?.message ?? "If money left your account, it will show here shortly. You don't need to pay again.")}
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-2 space-y-4">
-            <div
-              className={cn(
-                "flex items-center gap-3 rounded-xl border p-4",
-                !returnedPaymentIsFinal ? "border-primary/20 bg-primary/5"
-                  : returnedPaymentSucceeded ? "border-success/20 bg-success/5" : "border-warning/20 bg-warning/5",
-              )}
-            >
-              {!returnedPaymentIsFinal ? (
-                <Loader2 size={18} className="animate-spin text-primary shrink-0" />
-              ) : returnedPaymentSucceeded ? (
-                <CheckCircle2 size={18} className="text-success shrink-0" />
-              ) : (
-                <XCircle size={18} className="text-warning shrink-0" />
-              )}
-              <p
-                className={cn(
-                  "text-sm font-semibold",
-                  !returnedPaymentIsFinal ? "text-primary" : returnedPaymentSucceeded ? "text-success" : "text-warning",
-                )}
-              >
-                {!returnedPaymentIsFinal ? "Checking payment status…" : returnedPaymentSucceeded ? "You're all set!" : "Status unclear"}
-              </p>
-            </div>
+          <div className={cn(
+            "mt-2 flex items-center gap-3 border p-4 text-sm font-medium",
+            !returnedIsFinal ? "border-border" : returnedSucceeded ? "border-success/30 text-success" : "border-warning/30 text-warning",
+          )}>
+            {!returnedIsFinal ? <Loader2 size={18} className="shrink-0 animate-spin motion-reduce:animate-none" /> : returnedSucceeded ? <CheckCircle2 size={18} className="shrink-0" /> : <XCircle size={18} className="shrink-0" />}
+            {!returnedIsFinal ? "Confirming with Paystack…" : returnedSucceeded ? (isDues ? "Your dues are paid." : "Your gift is in.") : "Status not confirmed yet"}
           </div>
-          {returnedPaymentIsFinal && (
+          {returnedIsFinal && (
             <DialogFooter>
-              <Button onClick={() => router.replace(`/payment-campaign/${campaignId}`)}>
-                {returnedPaymentSucceeded ? "Done" : "Close"}
-              </Button>
+              {returnedSucceeded && !user && !isDues && (
+                <Link href={joinHref} className={buttonVariants({ variant: "outline" })}>Join {brand?.name ?? "us"}</Link>
+              )}
+              <Button onClick={() => router.replace(pathname)}>{returnedSucceeded ? <><Check size={16} /> Done</> : "Close"}</Button>
             </DialogFooter>
           )}
         </DialogContent>

@@ -33,7 +33,7 @@ public class PaidEventsPlatformTests
             new AlumniPgRepository<Contribution>(ctx), new AlumniPgRepository<StoreOrder>(ctx), new AlumniPgRepository<ServiceRequest>(ctx),
             new AlumniPgRepository<EventRsvp>(ctx), new AlumniPgRepository<AlumniEvent>(ctx),
             new AlumniPgRepository<PaymentTransaction>(ctx), new AlumniPgRepository<Campaign>(ctx), new AlumniPgRepository<Batch>(ctx),
-            new AlumniPgRepository<ForumCategory>(ctx), new AlumniPgRepository<PlatformStaff>(ctx), Mock.Of<IAuditLogService>(), Mock.Of<IPaystackService>(),
+            new AlumniPgRepository<ForumCategory>(ctx), new AlumniPgRepository<PlatformStaff>(ctx), new AlumniPgRepository<PushSubscription>(ctx), new AlumniPgRepository<AdminNotificationPreference>(ctx), Mock.Of<IAuditLogService>(), Mock.Of<IPaystackService>(),
             new ConfigurationBuilder().Build(), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false),
             MsOptions.Create(new MailtrapConfig()), Mock.Of<IRedisService<PlatformRedisConfig>>(), new FixedScope(), NullLogger<InstitutionManagementService>.Instance);
         return (service, name);

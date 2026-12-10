@@ -13,6 +13,8 @@ using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 using ReservEase.Alumni.PostgresDb.Sdk.Services;
 using ReservEase.Alumni.Storage.Sdk.Services;
 using ReservEase.Alumni.Temporal.Sdk;
+using ReservEase.Alumni.Redis.Sdk.Services;
+using ReservEase.Alumni.Common.Sdk.Options;
 using MemberEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member;
 
 namespace ReservEase.Alumni.Institution.Api.Services.Implementations;
@@ -26,8 +28,15 @@ public class CampaignService(
     ITemporalClientProvider temporalProvider,
     ICurrentTenantService currentTenant,
     IInstitutionAuditLogService auditLog,
-    ILogger<CampaignService> logger) : ICampaignService
+    ILogger<CampaignService> logger,
+    IRedisService<PublicContentCacheConfig>? publicCache = null) : ICampaignService
 {
+    /// <summary>The public website only changes what it lists by an institution SuperAdmin's hand, never a scoped admin's.</summary>
+    private static bool CanChangeWebsite(AuthData admin) => admin.Role == StaffRoles.SuperAdmin;
+
+    private Task ClearWebsiteCacheAsync()
+        => publicCache is not null && currentTenant.InstitutionId is { } id ? publicCache.RemoveAsync(PublicContentCacheKeys.SiteFundraisers(id)) : Task.CompletedTask;
+
     public async Task<IApiResponse<PgPagedResult<CampaignDto>>> GetCampaignsAsync(CampaignFilter filter, AuthData admin)
     {
         try
@@ -161,6 +170,7 @@ public class CampaignService(
                 YoutubeVideoUrl = request.YoutubeVideoUrl,
                 AllowManualPayments = request.AllowManualPayments,
                 AllowPledges = request.AllowPledges && !request.IsMembershipCampaign,
+                ShowOnWebsite = request.ShowOnWebsite && CanChangeWebsite(admin) && resolvedCommunityId is null,
                 IsMembershipCampaign = request.IsMembershipCampaign,
                 MembershipYear = request.MembershipYear,
                 CreatedBy = admin.Id,
@@ -281,6 +291,11 @@ public class CampaignService(
             campaign.AllowManualPayments = request.AllowManualPayments;
             if (request.AllowPledges.HasValue || campaign.IsMembershipCampaign)
                 campaign.AllowPledges = request.AllowPledges == true && !campaign.IsMembershipCampaign;
+            if (request.ShowOnWebsite is { } showOnWebsite && CanChangeWebsite(admin))
+                campaign.ShowOnWebsite = showOnWebsite;
+            // A community's own fundraiser is private to it, so moving one into a community takes it off the website.
+            if (campaign.CommunityId is not null)
+                campaign.ShowOnWebsite = false;
 
             if (!string.IsNullOrWhiteSpace(request.BankAccountNumber) && !string.IsNullOrWhiteSpace(request.BankAccountName) && !string.IsNullOrWhiteSpace(request.BankName))
             {
@@ -339,6 +354,7 @@ public class CampaignService(
             if (changes.Count > 0)
                 await auditLog.LogAsync(admin, "Campaign Updated", $"{campaign.Title}: {string.Join("; ", changes)}");
 
+            await ClearWebsiteCacheAsync();
             logger.LogInformation("Campaign {CampaignId} updated by admin {AdminId}", campaign.Id, admin.Id);
             return campaign.ToDto().ToOkApiResponse();
         }
@@ -479,6 +495,39 @@ public class CampaignService(
         }
     }
 
+    public async Task<IApiResponse<CampaignDto>> UpdateWebsiteAsync(string campaignId, UpdateCampaignWebsiteRequest request, AuthData admin)
+    {
+        try
+        {
+            if (!CanChangeWebsite(admin))
+                return ApiResponseExtensions.ToForbiddenApiResponse<CampaignDto>("Only a super admin can change what the website shows.");
+
+            var campaign = await campaignRepo.GetByIdAsync(campaignId);
+            if (campaign is null)
+                return ApiResponseExtensions.ToNotFoundApiResponse<CampaignDto>("Campaign not found");
+
+            if (request.ShowOnWebsite && campaign.CommunityId is not null)
+                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("A community's own fundraiser stays private to that community, so it can't go on the website.");
+
+            if (campaign.ShowOnWebsite != request.ShowOnWebsite)
+            {
+                campaign.ShowOnWebsite = request.ShowOnWebsite;
+                campaign.UpdatedAt = DateTime.UtcNow;
+                campaign.UpdatedBy = admin.Id;
+                await campaignRepo.UpdateAsync(campaign);
+                await auditLog.LogAsync(admin, request.ShowOnWebsite ? "Campaign Shown On Website" : "Campaign Taken Off Website", campaign.Title);
+                await ClearWebsiteCacheAsync();
+            }
+
+            return campaign.ToDto().ToOkApiResponse(request.ShowOnWebsite ? "Shown on the website" : "Taken off the website");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error changing website listing for campaign {CampaignId}", campaignId);
+            return ApiResponseExtensions.ToServerErrorApiResponse<CampaignDto>("Failed to update the website listing");
+        }
+    }
+
     public async Task<IApiResponse<CampaignDto>> UpdatePublicPageAsync(string campaignId, UpdateCampaignPublicPageRequest request, AuthData admin)
     {
         try
@@ -517,6 +566,7 @@ public class CampaignService(
             campaign.UpdatedAt = DateTime.UtcNow;
             await campaignRepo.UpdateAsync(campaign);
 
+            await ClearWebsiteCacheAsync();
             return campaign.ToDto().ToOkApiResponse(request.IsPublished ? "Public page published" : "Public page saved");
         }
         catch (Exception e)

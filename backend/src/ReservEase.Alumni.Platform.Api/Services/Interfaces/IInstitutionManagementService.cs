@@ -36,4 +36,6 @@ public interface IInstitutionManagementService
     Task<IApiResponse<List<InstitutionStaffDto>>> GetInstitutionStaffAsync(string institutionId);
     Task<IApiResponse<InstitutionStaffDto>> InviteInstitutionStaffAsync(string institutionId, InviteInstitutionStaffRequest request, string createdBy, string actorName, string callerPlatformRole);
     Task<IApiResponse<InstitutionStaffDto>> SetInstitutionStaffDisabledAsync(string institutionId, string staffId, bool isDisabled, string updatedBy, string actorName);
+    /// <summary>Permanently removes an institution admin. Refused when it would leave the institution with no active SuperAdmin.</summary>
+    Task<IApiResponse<object>> DeleteInstitutionStaffAsync(string institutionId, string staffId, string deletedBy, string actorName);
 }

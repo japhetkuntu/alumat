@@ -60,8 +60,18 @@ public sealed class WebsiteSection
     public Dictionary<string, string> Props { get; set; } = [];
     /// <summary>Photos by slot name ("main", "bg", "i{itemId}"…). Values are https addresses.</summary>
     public Dictionary<string, string> Imgs { get; set; } = [];
+    /// <summary>How each photo sits in its frame, by the same slot names. Null when every photo fills its frame from the centre.</summary>
+    public Dictionary<string, WebsitePhotoFit>? ImgFit { get; set; }
     public List<WebsiteItem>? Items { get; set; }
     public Dictionary<string, WebsiteLink> Links { get; set; } = [];
+}
+
+/// <summary>"fill" (null) covers the frame and keeps the point X,Y (percent from the left and top) in view; "whole" shows all of the photo.</summary>
+public sealed class WebsitePhotoFit
+{
+    public string? Fit { get; set; }
+    public int? X { get; set; }
+    public int? Y { get; set; }
 }
 
 public sealed class WebsiteMenuEntry

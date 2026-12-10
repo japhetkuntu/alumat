@@ -51,6 +51,8 @@ public class InstitutionManagementService(
     IAlumniPgRepository<Batch> batchRepo,
     IAlumniPgRepository<ForumCategory> forumCategoryRepo,
     IAlumniPgRepository<PlatformStaff> platformStaffRepo,
+    IAlumniPgRepository<PushSubscription> pushSubscriptionRepo,
+    IAlumniPgRepository<AdminNotificationPreference> adminNotificationPreferenceRepo,
     IAuditLogService auditLog, IPaystackService paystackService,
     IConfiguration config, ITemporalClientProvider temporalProvider, IOptions<MailtrapConfig> mailtrapConfigOptions,
     IRedisService<PlatformRedisConfig> cache, IStaffScope staffScope, ILogger<InstitutionManagementService> logger,
@@ -1354,6 +1356,51 @@ public class InstitutionManagementService(
         {
             logger.LogError(e, "SetInstitutionStaffDisabledAsync failed");
             return ApiResponseExtensions.ToServerErrorApiResponse<InstitutionStaffDto>("Failed to setinstitutionstaffdisabled");
+        }}
+
+    public async Task<IApiResponse<object>> DeleteInstitutionStaffAsync(
+        string institutionId, string staffId, string deletedBy, string actorName)
+    {
+        try
+        {
+        var staff = await staffRepo.GetOneAsync(s => s.Id == staffId && s.InstitutionId == institutionId, ignoreQueryFilters: true);
+        if (staff is null)
+            return ApiResponseExtensions.ToNotFoundApiResponse<object>("Admin not found");
+
+        // An institution with no active SuperAdmin can't manage its own staff,
+        // so the last one stays until another SuperAdmin has been invited.
+        if (staff.Role == "SuperAdmin")
+        {
+            var otherActiveSuperAdmins = await staffRepo.CountAsync(
+                s => s.InstitutionId == institutionId && s.Id != staffId && s.Role == "SuperAdmin" && !s.IsDisabled,
+                ignoreQueryFilters: true);
+            if (otherActiveSuperAdmins == 0)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>(
+                    "This is the institution's only active SuperAdmin. Invite another SuperAdmin before removing this one.");
+        }
+
+        var pushSubscriptions = (await pushSubscriptionRepo.GetAllAsync(
+            p => p.OwnerId == staffId && p.OwnerType == PushSubscriptionOwnerTypes.InstitutionStaff, ignoreQueryFilters: true)).ToList();
+        var preferences = (await adminNotificationPreferenceRepo.GetAllAsync(
+            p => p.StaffId == staffId, ignoreQueryFilters: true)).ToList();
+
+        // Their own leftovers go first and the account last, so a failure part-way
+        // leaves the admin in place and the request can simply be retried.
+        foreach (var p in pushSubscriptions) await pushSubscriptionRepo.RemoveAsync(p);
+        foreach (var p in preferences) await adminNotificationPreferenceRepo.RemoveAsync(p);
+        await staffRepo.RemoveAsync(staff);
+
+        var institution = await institutionRepo.GetOneAsync(i => i.Id == institutionId);
+        logger.LogInformation("Removed staff {StaffId} from institution {InstitutionId}", staffId, institutionId);
+        await auditLog.LogAsync(deletedBy, actorName, $"removed admin {staff.Email}", institution?.Name ?? institutionId);
+
+        return ApiResponseExtensions.ToOkApiResponse<object>(new { id = staffId });
+
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "DeleteInstitutionStaffAsync failed");
+            return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to remove the admin");
         }}
 
     /// <summary>

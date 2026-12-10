@@ -9,7 +9,10 @@ export interface EditApi {
   select(id: string | null): void;
   setProp(sectionId: string, key: string, value: string): void;
   setItemField(sectionId: string, itemId: string, key: string, value: string): void;
-  pickPhoto(sectionId: string, slot: string): void;
+  /** frame = the slot's width ÷ height on the page, so a new photo that would be cut badly can be shown whole instead. */
+  pickPhoto(sectionId: string, slot: string, frame?: number): void;
+  /** Opens the settings for how a photo sits in its frame. whole = whether "show the whole photo" makes sense for this slot. */
+  adjustPhoto(sectionId: string, slot: string, opts: { frame?: number; whole: boolean }): void;
   removePhoto(sectionId: string, slot: string): void;
   addItem(sectionId: string): void;
   removeItem(sectionId: string, itemId: string): void;

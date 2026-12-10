@@ -24,6 +24,7 @@ import { formatCurrency, formatCurrencyFit, formatDate, cn } from "@alumni/ui";
 import { useFeatureEnabled } from "@/hooks/use-institution-features";
 import { PledgesPanel } from "@/components/institution/pledges-panel";
 import { PublicPagePanel } from "@/components/institution/public-page-panel";
+import { ShowOnWebsiteToggle } from "@/components/institution/show-on-website-toggle";
 import {
   getCampaign, getCampaignPaystackSummary, getContributions, confirmContribution, rejectContribution, updateCampaign, paymentMethodLabel,
   getCampaignUpdates, createCampaignUpdate, deleteCampaignUpdate, getInstitutionProfile,
@@ -140,7 +141,7 @@ export default function CampaignDetailPage() {
   const contributions = contribs?.results ?? [];
   const totalPages = contribs?.totalPages ?? 1;
   const backLink = campaign.isMembershipCampaign ? "/membership" : "/campaigns";
-  const shareUrl = buildMemberPortalShareUrl(campaign.isMembershipCampaign ? `/contributions/${id}` : `/payment-campaign/${id}`, institution?.memberPortalUrl);
+  const shareUrl = buildMemberPortalShareUrl(campaign.isMembershipCampaign ? `/contributions/${id}` : `/give/${id}`, institution?.memberPortalUrl);
   const daysUntilDeadline = Math.ceil((new Date(campaign.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
   // A quiet nudge, not an alert: only for an active, not-yet-met goal within reach of its deadline.
   const showDeadlineReminder = campaign.status === "Active" && (openEnded || pct < 100) && daysUntilDeadline >= 0 && daysUntilDeadline <= 14;
@@ -338,6 +339,8 @@ export default function CampaignDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      <ShowOnWebsiteToggle campaign={campaign} isSuperAdmin={isSuperAdmin} />
 
       {/* Public page — shareable thank-you page listing givers' names, never amounts. Institution-wide fundraisers only. */}
       {!campaign.isMembershipCampaign && !campaign.communityId && (

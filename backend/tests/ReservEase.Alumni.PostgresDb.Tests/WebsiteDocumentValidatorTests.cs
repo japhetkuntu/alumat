@@ -49,6 +49,37 @@ public class WebsiteDocumentValidatorTests
     }
 
     [Fact]
+    public void Photo_fits_are_kept_for_photos_the_section_has_with_points_clamped_and_the_default_dropped()
+    {
+        var section = new
+        {
+            id = "g", type = "gallery", variant = "", bg = "plain", space = "n", hidden = false, count = 3, menu = new { on = false, label = "" }, props = new { }, links = new { },
+            items = new[] { new { id = "one", fields = new { }, links = new { } }, new { id = "two", fields = new { }, links = new { } } },
+            imgs = new Dictionary<string, string> { ["main"] = "https://example.com/a.jpg", ["ione"] = "https://example.com/b.jpg", ["itwo"] = "https://example.com/c.jpg" },
+            imgFit = new Dictionary<string, object>
+            {
+                ["main"] = new { fit = "whole", x = 10 },
+                ["ione"] = new { x = 140, y = -5 },
+                ["itwo"] = new { fit = "stretch" },
+                ["nophoto"] = new { fit = "whole" },
+            },
+        };
+        var fits = Ok(Page(section)).Sections[0].ImgFit!;
+        Assert.Equal(["ione", "main"], fits.Keys.Order().ToArray());
+        Assert.Equal("whole", fits["main"].Fit);
+        Assert.Equal((10, 50), (fits["main"].X!.Value, fits["main"].Y!.Value));
+        Assert.Equal((100, 0), (fits["ione"].X!.Value, fits["ione"].Y!.Value));
+    }
+
+    [Fact]
+    public void A_section_whose_photos_all_fill_from_the_centre_stores_no_fits()
+    {
+        object WithFit(object fit) => new { id = "h", type = "text", variant = "", bg = "plain", space = "n", hidden = false, count = 3, menu = new { on = false, label = "" }, props = new { }, links = new { }, imgs = new { main = "https://example.com/a.jpg" }, imgFit = new { main = fit } };
+        Assert.Null(Ok(Page(WithFit(new { x = 50, y = 50 }))).Sections[0].ImgFit);
+        Assert.Null(Ok(Page(WithFit(new { fit = "fill" }))).Sections[0].ImgFit);
+    }
+
+    [Fact]
     public void Every_kind_of_section_the_builder_offers_is_accepted_including_member_spotlights()
     {
         foreach (var type in WebsiteBlocks.All.Keys)

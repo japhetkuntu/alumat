@@ -691,6 +691,9 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                     b.Property<string>("PublicPage")
                         .HasColumnType("jsonb");
 
+                    b.Property<bool>("ShowOnWebsite")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");

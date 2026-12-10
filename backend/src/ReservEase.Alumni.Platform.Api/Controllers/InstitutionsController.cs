@@ -284,6 +284,20 @@ public class InstitutionsController(IInstitutionManagementService institutionSer
         return result.ToActionResult();
     }
 
+    /// <summary>Permanently remove an institution admin. Platform SuperAdmin only — Support can disable an admin but not delete one.</summary>
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpDelete("{id}/admins/{staffId}")]
+    [SwaggerOperation(Summary = "Remove an institution admin")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> DeleteInstitutionStaff(string id, string staffId)
+    {
+        var acct = User.GetAccount();
+        var result = await institutionService.DeleteInstitutionStaffAsync(id, staffId, acct.Id, $"{acct.FirstName} {acct.LastName}".Trim());
+        return result.ToActionResult();
+    }
+
     /// <summary>How money moved for this institution — gross collected, the platform's cut, and what settled to them.</summary>
     [Authorize(Roles = "SuperAdmin,Billing,Support")]
     [HttpGet("{id}/revenue")]

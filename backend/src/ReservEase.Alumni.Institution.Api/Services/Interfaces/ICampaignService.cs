@@ -15,6 +15,8 @@ public interface ICampaignService
     Task<IApiResponse<CampaignDto>> ArchiveCampaignAsync(string campaignId, AuthData admin);
     Task<IApiResponse<CampaignDto>> UnarchiveCampaignAsync(string campaignId, AuthData admin);
     Task<IApiResponse<CampaignDto>> ActivateCampaignAsync(string campaignId, AuthData admin);
+    /// <summary>Lists a fundraiser or year of dues on the public website, or takes it off. SuperAdmin only; never a community's own fundraiser.</summary>
+    Task<IApiResponse<CampaignDto>> UpdateWebsiteAsync(string campaignId, UpdateCampaignWebsiteRequest request, AuthData admin);
     Task<IApiResponse<CampaignDto>> UpdatePublicPageAsync(string campaignId, UpdateCampaignPublicPageRequest request, AuthData admin);
     Task<IApiResponse<PaystackDisbursementSummaryDto>> GetCampaignPaystackSummaryAsync(string campaignId, AuthData admin);
     Task<IApiResponse<object>> MarkCampaignPaystackDisbursedAsync(string campaignId, AuthData admin);

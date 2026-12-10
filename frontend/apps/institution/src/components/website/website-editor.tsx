@@ -10,8 +10,8 @@ import { Button, ArrowLeft, ExternalLink, Plus, Redo, Search, Settings2, Skeleto
 import { handleApiError } from "@/lib/api-client";
 import { getInstitutionProfile, getWebsiteContent, uploadImage } from "@/lib/institution-api";
 import { sora } from "./site-font";
-import { AddSectionDialog, MemberPickerDialog, CommandPalette, PhotoDialog, PublishDialog, VersionsDialog, type Command } from "./dialogs";
-import { addItem, duplicateSection, insertSection, moveSection, removeItem, removePhoto, removeSection, sectionName, setItemField, setPhoto, setProp } from "./doc-ops";
+import { AddSectionDialog, MemberPickerDialog, CommandPalette, PhotoDialog, PhotoFitDialog, PublishDialog, VersionsDialog, type Command } from "./dialogs";
+import { addItem, duplicateSection, insertSection, moveSection, removeItem, removePhoto, removeSection, sectionName, setItemField, setPhoto, setPhotoFit, setProp } from "./doc-ops";
 import { DesignPanel, FeaturesPanel, LeftPanel, SectionPanel, SitePanel, type PanelCtx } from "./panels";
 import { Segmented } from "./fields";
 import { useWebsiteEditor } from "./use-website-editor";
@@ -40,7 +40,8 @@ export function WebsiteEditor() {
   const [sheet, setSheet] = useState<"left" | "right" | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ at?: number } | null>(null);
-  const [photo, setPhoto_] = useState<{ id: string; slot: string } | null>(null);
+  const [photo, setPhoto_] = useState<{ id: string; slot: string; frame?: number } | null>(null);
+  const [adjusting, setAdjusting] = useState<{ id: string; slot: string; frame?: number; whole: boolean } | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [welcomeGone, setWelcomeGone] = useState(false);
   // Off: live sections show what they would show to visitors (nothing, until the institution has its own items). On: made-up examples, only to preview a layout.
@@ -66,13 +67,25 @@ export function WebsiteEditor() {
     input.click();
   }), []);
 
+  // A photo much taller or wider than its frame (a flyer in a wide card, a banner in a tall one) would lose most of itself to
+  // trimming, so it goes in whole, and the admin is told how to change that.
+  const place = useCallback(async (p: { id: string; slot: string; frame?: number }, url: string) => {
+    const aspect = p.frame ? await aspectOf(url) : undefined;
+    const off = aspect && p.frame ? Math.max(aspect / p.frame, p.frame / aspect) : 1;
+    const whole = off >= 1.6;
+    if (!doc) return;
+    ed.change(setPhoto(doc, p.id, p.slot, url, whole ? { fit: "whole" } : undefined));
+    if (whole) toast("Shown whole, so nothing is cut off.", { action: { label: "Adjust", onClick: () => setAdjusting({ id: p.id, slot: p.slot, frame: p.frame, whole: true }) } });
+  }, [doc, ed]);
+
   const api: EditApi | undefined = useMemo(() => {
     if (!doc || preview) return undefined;
     return {
       selectedId, select,
       setProp: (id, k, v) => ed.change(setProp(doc, id, k, v), `p:${id}:${k}`),
       setItemField: (id, itemId, k, v) => ed.change(setItemField(doc, id, itemId, k, v), `i:${id}:${itemId}:${k}`),
-      pickPhoto: (id, slot) => setPhoto_({ id, slot }),
+      pickPhoto: (id, slot, frame) => setPhoto_({ id, slot, frame }),
+      adjustPhoto: (id, slot, opts) => setAdjusting({ id, slot, ...opts }),
       removePhoto: (id, slot) => ed.change(removePhoto(doc, id, slot)),
       addItem: (id) => { const r = addItem(doc, id); ed.change(r.doc); if (r.item && doc.sections.find((s) => s.id === id)?.type === "gallery") setPhoto_({ id, slot: "i" + r.item.id }); },
       removeItem: (id, itemId) => ed.change(removeItem(doc, id, itemId)),
@@ -225,9 +238,18 @@ export function WebsiteEditor() {
       }} />
 
       <PhotoDialog open={!!photo} current={photo ? doc.sections.find((s) => s.id === photo.id)?.imgs[photo.slot] : undefined} onClose={() => setPhoto_(null)}
-        onPick={(url) => { if (photo) ed.change(setPhoto(doc, photo.id, photo.slot, url)); setPhoto_(null); }}
+        onPick={(url) => { if (photo) void place(photo, url); setPhoto_(null); }}
         onRemove={() => { if (photo) ed.change(removePhoto(doc, photo.id, photo.slot)); setPhoto_(null); }}
-        onUpload={async () => { const p = photo; const u = await upload(); if (u && p) ed.change(setPhoto(doc, p.id, p.slot, u)); setPhoto_(null); }} />
+        onUpload={async () => { const p = photo; const u = await upload(); if (u && p) void place(p, u); setPhoto_(null); }} />
+
+      {adjusting && (() => {
+        const sec = doc.sections.find((s) => s.id === adjusting.id);
+        return (
+          <PhotoFitDialog open src={sec?.imgs[adjusting.slot]} fit={sec?.imgFit?.[adjusting.slot]} frame={adjusting.frame} allowWhole={adjusting.whole}
+            onChange={(fit) => ed.change(setPhotoFit(doc, adjusting.id, adjusting.slot, fit), `fit:${adjusting.id}:${adjusting.slot}`)}
+            onClose={() => setAdjusting(null)} />
+        );
+      })()}
 
       <CommandPalette open={palette} commands={commands} onClose={() => setPalette(false)} />
       <VersionsDialog open={versions} onClose={() => setVersions(false)} onTakeDown={async () => { await ed.unpublish(); toast.success("The website is down. Visitors see your standard landing page."); }} onRestored={() => { toast.success("Put back in the editor. Publish when you are happy."); void ed.reload(); }} />
@@ -235,6 +257,17 @@ export function WebsiteEditor() {
         onPublish={async () => { await ed.publish(); }} onFix={(id) => { select(id); scrollTo(id); }} />
     </div>
   );
+}
+
+/** A photo's width ÷ height, or undefined when it cannot be read in a few seconds. */
+function aspectOf(url: string): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = window.setTimeout(() => resolve(undefined), 4000);
+    img.onload = () => { window.clearTimeout(timer); resolve(img.naturalHeight ? img.naturalWidth / img.naturalHeight : undefined); };
+    img.onerror = () => { window.clearTimeout(timer); resolve(undefined); };
+    img.src = url;
+  });
 }
 
 function Centered({ children }: { children: React.ReactNode }) {

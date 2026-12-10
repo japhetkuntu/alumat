@@ -33,7 +33,7 @@ import {
   getPaymentDetail, type PaymentDetail,
   updateInstitutionLandingContent, STORY_ICON_OPTIONS, type LandingPageStory, type NewsBanner,
   uploadPlatformImage,
-  getInstitutionStaff, inviteInstitutionStaff, setInstitutionStaffDisabled,
+  getInstitutionStaff, inviteInstitutionStaff, setInstitutionStaffDisabled, deleteInstitutionStaff, type InstitutionStaffMember,
 } from "@/lib/platform-api";
 import { handleApiError } from "@/lib/api-client";
 import { SettlementAccountFields } from "@alumni/ui";
@@ -427,6 +427,17 @@ export default function InstitutionDetailPage() {
       setInstitutionStaffDisabled(id, staffId, isDisabled),
     onSuccess: (updated) => {
       toast.success(updated.isDisabled ? `${updated.email} disabled` : `${updated.email} re-enabled`);
+      queryClient.invalidateQueries({ queryKey: ["institution-staff", id] });
+    },
+    onError: (e) => toast.error(handleApiError(e)),
+  });
+
+  const [removeStaff, setRemoveStaff] = useState<InstitutionStaffMember | null>(null);
+  const removeStaffMutation = useMutation({
+    mutationFn: (staffId: string) => deleteInstitutionStaff(id, staffId),
+    onSuccess: () => {
+      toast.success(`${removeStaff?.email ?? "Admin"} removed`);
+      setRemoveStaff(null);
       queryClient.invalidateQueries({ queryKey: ["institution-staff", id] });
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -1214,6 +1225,17 @@ export default function InstitutionDetailPage() {
                     >
                       {s.isDisabled ? "Re-enable" : "Disable"}
                     </Button>
+                    {isSuperAdmin && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        aria-label={`Remove ${s.firstName} ${s.lastName}`}
+                        onClick={() => setRemoveStaff(s)}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))
@@ -1519,6 +1541,28 @@ export default function InstitutionDetailPage() {
               onClick={() => deleteMutation.mutate()}
             >
               {deleteMutation.isPending ? "Deleting…" : "Delete permanently"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={removeStaff !== null} onOpenChange={(o) => { if (!o) setRemoveStaff(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Remove admin</DialogTitle></DialogHeader>
+          {removeStaff && (
+            <p className="text-[13px] text-muted-foreground">
+              <strong className="text-foreground">{removeStaff.firstName} {removeStaff.lastName}</strong> ({removeStaff.email}) will no longer be able to sign in to {inst.name}&apos;s admin portal. This can&apos;t be undone; to give them access again, invite them as a new admin.
+              {!removeStaff.isDisabled && " To block them for now and keep the account, disable them instead."}
+            </p>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRemoveStaff(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={removeStaffMutation.isPending}
+              onClick={() => removeStaff && removeStaffMutation.mutate(removeStaff.id)}
+            >
+              {removeStaffMutation.isPending ? "Removing…" : "Remove admin"}
             </Button>
           </DialogFooter>
         </DialogContent>

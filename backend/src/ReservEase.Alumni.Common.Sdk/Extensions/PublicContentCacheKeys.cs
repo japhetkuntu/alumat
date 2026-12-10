@@ -18,5 +18,7 @@ public static class PublicContentCacheKeys
     /// <summary>What the website shows from the institution's own services and store. Cleared whenever a service or product is created, changed or removed, so ticking "Show on website" is seen at once.</summary>
     public static string SiteServices(string institutionId) => $"public-content:site-services:{institutionId}";
     public static string SiteStore(string institutionId) => $"public-content:site-store:{institutionId}";
+    /// <summary>The fundraisers and dues the website lists. Cleared when an admin switches "Show on website" or edits a campaign.</summary>
+    public static string SiteFundraisers(string institutionId) => $"public-content:site-fundraisers:{institutionId}";
     public static string Site(string institutionId) => $"public-content:site:{institutionId}";
 }

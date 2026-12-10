@@ -215,6 +215,8 @@ export interface Campaign {
   allowPledges: boolean;
   /** Settings for the fundraiser's public, shareable page. */
   publicPage?: CampaignPublicPage;
+  /** Listed on the institution's website, where members sign in to pay and guests give to a fundraiser. */
+  showOnWebsite?: boolean;
   membershipYear?: number;
   bankAccount?: {
     accountNumber: string;

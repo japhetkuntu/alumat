@@ -114,6 +114,7 @@ public class CampaignDto
     public bool AllowManualPayments { get; set; }
     public bool AllowPledges { get; set; }
     public CampaignPublicPageSettingsDto PublicPage { get; set; } = new();
+    public bool ShowOnWebsite { get; set; }
     public bool IsMembershipCampaign { get; set; }
     public int? MembershipYear { get; set; }
     public int? TotalEligibleMembers { get; set; }

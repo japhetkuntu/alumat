@@ -651,6 +651,11 @@ export async function setInstitutionStaffDisabled(id: string, staffId: string, i
   return res.data.data!;
 }
 
+/** Platform SuperAdmin only. The API refuses to remove an institution's last active SuperAdmin. */
+export async function deleteInstitutionStaff(id: string, staffId: string) {
+  await platformClient.delete<ApiResponse<{ id: string }>>(`/institutions/${id}/admins/${staffId}`);
+}
+
 // ─── Feature catalog ────────────────────────────────────────────────────────
 
 export interface FeatureCatalogItem {

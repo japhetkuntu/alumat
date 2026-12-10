@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { photoPosition } from "./photos";
+import type { PhotoFit } from "./types";
 
-export interface Slide { id: string; img?: string; title?: string; text?: string; href?: string; external?: boolean }
+export interface Slide { id: string; img?: string; fit?: PhotoFit; title?: string; text?: string; href?: string; external?: boolean }
 
 const EVERY = 6500;
 
@@ -32,7 +34,8 @@ export function Slides({ slides, label }: { slides: Slide[]; label: string }) {
       onKeyDown={(e) => { if (e.key === "ArrowRight") go(i + 1); else if (e.key === "ArrowLeft") go(i - 1); }}>
       {slides.map((s, k) => (
         <div key={s.id} className={`slide${k === i ? " on" : ""}`} role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${n}`} aria-hidden={k !== i}>
-          {s.img && /* eslint-disable-next-line @next/next/no-img-element */ <img src={s.img} alt="" loading={k === 0 ? "eager" : "lazy"} decoding="async" />}
+          {s.img && s.fit?.fit === "whole" && /* eslint-disable-next-line @next/next/no-img-element */ <img className="bd" src={s.img} alt="" aria-hidden="true" loading={k === 0 ? "eager" : "lazy"} decoding="async" />}
+          {s.img && /* eslint-disable-next-line @next/next/no-img-element */ <img src={s.img} alt="" className={s.fit?.fit === "whole" ? "whole" : undefined} style={photoPosition(s.fit) ? { objectPosition: photoPosition(s.fit) } : undefined} loading={k === 0 ? "eager" : "lazy"} decoding="async" />}
           {(s.title || s.text || s.href) && (
             <div className="scap">
               {s.title && <h2>{s.title}</h2>}

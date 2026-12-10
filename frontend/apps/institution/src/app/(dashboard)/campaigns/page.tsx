@@ -57,6 +57,7 @@ interface FormState {
   youtubeVideoUrl: string;
   allowManualPayments: boolean;
   allowPledges: boolean;
+  showOnWebsite: boolean;
   bankAccountNumber: string;
   bankAccountName: string;
   bankName: string;
@@ -72,6 +73,7 @@ const emptyForm: FormState = {
   bannerImage: null, existingBannerUrl: "", youtubeVideoUrl: "",
   allowManualPayments: false,
   allowPledges: false,
+  showOnWebsite: false,
   bankAccountNumber: "",
   bankAccountName: "",
   bankName: "",
@@ -163,6 +165,21 @@ function CampaignForm({ id, init, onSave, isSuperAdmin }: { id: string; init: Fo
             </div>
           </FormSection>
 
+          {isSuperAdmin && (
+            <FormSection title="On your website">
+              <CheckOption
+                id="show-on-website"
+                checked={form.showOnWebsite && form.audienceMode !== "community"}
+                disabled={form.audienceMode === "community"}
+                onChange={(v) => f("showOnWebsite", v)}
+                label="Show this fundraiser on your website"
+                hint={form.audienceMode === "community"
+                  ? "A community's own fundraiser stays private to that community."
+                  : "It appears in your website's Fundraisers and dues section. Members sign in to give; anyone else can give without an account."}
+              />
+            </FormSection>
+          )}
+
           <FormSection title="How members give">
             <CheckOption
               id="allow-pledges"
@@ -236,6 +253,7 @@ export default function AdminCampaignsPage() {
       youtubeVideoUrl: f.youtubeVideoUrl || undefined,
       allowManualPayments: f.allowManualPayments,
       allowPledges: f.allowPledges,
+      showOnWebsite: isSuperAdmin ? f.showOnWebsite && f.audienceMode !== "community" : undefined,
       bankAccountNumber: f.bankAccountNumber || undefined,
       bankAccountName: f.bankAccountName || undefined,
       bankName: f.bankName || undefined,
@@ -257,6 +275,7 @@ export default function AdminCampaignsPage() {
       bannerImage: f.bannerImage || undefined, youtubeVideoUrl: f.youtubeVideoUrl || undefined,
       allowManualPayments: f.allowManualPayments,
       allowPledges: f.allowPledges,
+      showOnWebsite: isSuperAdmin ? f.showOnWebsite && f.audienceMode !== "community" : undefined,
       bankAccountNumber: f.bankAccountNumber || undefined,
       bankAccountName: f.bankAccountName || undefined,
       bankName: f.bankName || undefined,
@@ -336,6 +355,7 @@ export default function AdminCampaignsPage() {
             youtubeVideoUrl: editCampaign.youtubeVideoUrl ?? "",
             allowManualPayments: editCampaign.allowManualPayments,
             allowPledges: editCampaign.allowPledges ?? false,
+            showOnWebsite: editCampaign.showOnWebsite ?? false,
             bankAccountNumber: editCampaign.bankAccount?.accountNumber ?? "",
             bankAccountName: editCampaign.bankAccount?.accountName ?? "",
             bankName: editCampaign.bankAccount?.bankName ?? "",
@@ -450,7 +470,7 @@ export default function AdminCampaignsPage() {
                       </DropdownMenu>
                     </div>
                     {c.status === "Active" && (
-                      <MemberShareButton fill memberPath={c.isMembershipCampaign ? `/contributions/${c.id}` : `/payment-campaign/${c.id}`} title={c.title} message={c.isMembershipCampaign ? shareMessages.dues({ title: c.title, amount: c.amountPerMember, deadline: c.deadline }) : shareMessages.fundraiser({ title: c.title, target: c.targetAmount, raised: c.collectedAmount, contributors: c.paidCount, description: c.description })} />
+                      <MemberShareButton fill memberPath={c.isMembershipCampaign ? `/contributions/${c.id}` : `/give/${c.id}`} title={c.title} message={c.isMembershipCampaign ? shareMessages.dues({ title: c.title, amount: c.amountPerMember, deadline: c.deadline }) : shareMessages.fundraiser({ title: c.title, target: c.targetAmount, raised: c.collectedAmount, contributors: c.paidCount, description: c.description })} />
                     )}
                   </div>
                 </CardContent>

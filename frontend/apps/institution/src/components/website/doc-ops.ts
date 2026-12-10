@@ -1,4 +1,4 @@
-import { BLOCKS, createItem, createSection, type SectionType, type SiteDocument, type SiteItem, type SiteLink, type SiteSection, uid } from "@alumni/site";
+import { BLOCKS, createItem, createSection, type SectionType, type SiteDocument, type PhotoFit, type SiteItem, type SiteLink, type SiteSection, uid } from "@alumni/site";
 
 /** Pure changes to a page. Each takes a page and returns a new one, so history and autosave stay simple. */
 type Doc = SiteDocument;
@@ -14,8 +14,19 @@ const withSection = (doc: Doc, id: string, fn: (s: SiteSection) => void): Doc =>
 export const setProp = (doc: Doc, id: string, key: string, value: string) => withSection(doc, id, (s) => { s.props[key] = value; });
 export const setItemField = (doc: Doc, id: string, itemId: string, key: string, value: string) => withSection(doc, id, (s) => { const it = s.items?.find((i) => i.id === itemId); if (it) it.fields[key] = value; });
 export const setSection = <K extends keyof SiteSection>(doc: Doc, id: string, key: K, value: SiteSection[K]) => withSection(doc, id, (s) => { s[key] = value; });
-export const setPhoto = (doc: Doc, id: string, slot: string, url: string) => withSection(doc, id, (s) => { s.imgs[slot] = url; });
-export const removePhoto = (doc: Doc, id: string, slot: string) => withSection(doc, id, (s) => { delete s.imgs[slot]; });
+// A new photo starts from the default fit: the old photo's chosen point means nothing for it.
+const clearFit = (s: SiteSection, slot: string) => { if (s.imgFit) { delete s.imgFit[slot]; if (!Object.keys(s.imgFit).length) delete s.imgFit; } };
+export const setPhoto = (doc: Doc, id: string, slot: string, url: string, fit?: PhotoFit) => withSection(doc, id, (s) => { s.imgs[slot] = url; clearFit(s, slot); if (fit) (s.imgFit ??= {})[slot] = fit; });
+export const removePhoto = (doc: Doc, id: string, slot: string) => withSection(doc, id, (s) => { delete s.imgs[slot]; clearFit(s, slot); });
+/** Filling from the centre is the default, so it is stored as nothing. The chosen point is kept with "whole", so switching back keeps it. */
+export const setPhotoFit = (doc: Doc, id: string, slot: string, fit: PhotoFit) => withSection(doc, id, (s) => {
+  const plain = fit.fit !== "whole" && (fit.x ?? 50) === 50 && (fit.y ?? 50) === 50;
+  if (plain) clearFit(s, slot);
+  else {
+    const point = (fit.x ?? 50) === 50 && (fit.y ?? 50) === 50 ? {} : { x: Math.round(fit.x ?? 50), y: Math.round(fit.y ?? 50) };
+    (s.imgFit ??= {})[slot] = fit.fit === "whole" ? { fit: "whole", ...point } : point;
+  }
+});
 export const setLink = (doc: Doc, id: string, key: string, link: SiteLink, itemId?: string) => withSection(doc, id, (s) => { if (itemId) { const it = s.items?.find((i) => i.id === itemId); if (it) it.links[key] = link; } else s.links[key] = link; });
 
 export function addItem(doc: Doc, id: string): { doc: Doc; item?: SiteItem } {
@@ -23,7 +34,7 @@ export function addItem(doc: Doc, id: string): { doc: Doc; item?: SiteItem } {
   const next = withSection(doc, id, (s) => { made = createItem(s.type); (s.items ??= []).push(made); });
   return { doc: next, item: made };
 }
-export const removeItem = (doc: Doc, id: string, itemId: string) => withSection(doc, id, (s) => { s.items = (s.items ?? []).filter((i) => i.id !== itemId); delete s.imgs["i" + itemId]; });
+export const removeItem = (doc: Doc, id: string, itemId: string) => withSection(doc, id, (s) => { s.items = (s.items ?? []).filter((i) => i.id !== itemId); delete s.imgs["i" + itemId]; clearFit(s, "i" + itemId); });
 export const moveItem = (doc: Doc, id: string, itemId: string, dir: -1 | 1) => withSection(doc, id, (s) => {
   const list = s.items ?? []; const i = list.findIndex((x) => x.id === itemId), j = i + dir;
   if (i >= 0 && j >= 0 && j < list.length) { const [m] = list.splice(i, 1); list.splice(j, 0, m); }
@@ -57,8 +68,14 @@ export function duplicateSection(doc: Doc, id: string): { doc: Doc; section?: Si
   // Every item gets its own identifier, and its photo moves with it.
   const imgs: Record<string, string> = {};
   for (const [k, v] of Object.entries(copy.imgs)) if (!k.startsWith("i") || k.length < 2) imgs[k] = v;
-  copy.items?.forEach((it) => { const old = it.id; it.id = uid(); const url = next.sections[i].imgs["i" + old]; if (url) imgs["i" + it.id] = url; });
+  const fits = Object.fromEntries(Object.entries(copy.imgFit ?? {}).filter(([k]) => !k.startsWith("i") || k.length < 2));
+  copy.items?.forEach((it) => {
+    const old = it.id; it.id = uid();
+    const url = next.sections[i].imgs["i" + old]; if (url) imgs["i" + it.id] = url;
+    const fit = next.sections[i].imgFit?.["i" + old]; if (fit) fits["i" + it.id] = fit;
+  });
   copy.imgs = imgs;
+  if (Object.keys(fits).length) copy.imgFit = fits; else delete copy.imgFit;
   next.sections.splice(i + 1, 0, copy);
   return { doc: next, section: copy };
 }

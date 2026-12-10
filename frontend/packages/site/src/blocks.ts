@@ -38,7 +38,7 @@ export const BLOCKS: Record<SectionType, BlockInfo> = {
   contact: { name: "Contact", description: "Address, email, phone and a photo.", variants: { split: "Details and photo" } },
   services: { name: "Services", description: "Services members can request or buy, filled in from your Services.", variants: { cards: "Cards", list: "List" }, live: "Services", feature: "Services", platformFeature: "Services", counted: true, allHref: "/services" },
   store: { name: "Store", description: "Products from your store, filled in for you.", variants: { grid: "Grid" }, live: "Store products", feature: "Store", platformFeature: "Store", counted: true, allHref: "/store" },
-  fundraisers: { name: "Fundraisers", description: "Your fundraisers with how much has been raised.", variants: { cards: "Cards" }, live: "Fundraisers", feature: "Fundraisers", platformFeature: "Contributions", counted: true },
+  fundraisers: { name: "Fundraisers and dues", description: "Fundraisers and dues you chose to show, with a way to give or pay.", variants: { cards: "Cards" }, live: "Fundraisers", feature: "Fundraisers", platformFeature: "Contributions", counted: true },
   jobs: { name: "Jobs", description: "Opportunities members have posted.", variants: { list: "List" }, live: "Job posts", feature: "Jobs", platformFeature: "Jobs", counted: true, allHref: "/jobs" },
   businesses: { name: "Member businesses", description: "Businesses run by your members.", variants: { cards: "Cards" }, live: "Member businesses", feature: "Businesses", platformFeature: "BusinessDirectory", counted: true, allHref: "/business-directory" },
   spotlights: { name: "Member spotlights", description: "Members your community is proud of, filled in from your Spotlights.", variants: { cards: "Cards" }, live: "Spotlights", platformFeature: "Spotlights", counted: true, allHref: "/spotlights" },
@@ -90,7 +90,8 @@ export const portalPath = {
   events: (id: string) => `/read/event/${id}`,
   services: (id: string) => `/services/${id}`,
   store: (id: string) => `/store/${id}`,
-  fundraisers: (id: string) => `/fundraiser/${id}`,
+  // The give page: anyone can read it, members sign in to pay, guests give to a fundraiser without an account.
+  fundraisers: (id: string) => `/give/${id}`,
   jobs: (id: string) => `/read/job/${id}`,
   businesses: (id: string) => `/business-directory/${id}`,
   communities: (id: string) => `/read/community/${id}`,

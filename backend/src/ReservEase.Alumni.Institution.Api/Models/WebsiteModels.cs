@@ -33,7 +33,8 @@ public record WebsiteCommunityItem(string Id, string Name, int MemberCount, stri
 public record WebsiteBusinessItem(string Id, string BusinessName, string Location, string? LogoUrl, string? BannerUrl);
 public record WebsiteServiceItem(string Id, string Name, string? Description, decimal Price, string? ImageUrl = null);
 public record WebsiteProductItem(string Id, string Name, decimal Price, string? ImageUrl);
-public record WebsiteFundraiserItem(string Id, string Title, string? Summary, decimal Raised, decimal Goal, string? ImageUrl);
+/// <summary>A fundraiser or (IsDues) a year of membership dues. Dues show their per-member amount, never a total.</summary>
+public record WebsiteFundraiserItem(string Id, string Title, string? Summary, decimal Raised, decimal Goal, string? ImageUrl, bool IsDues = false, decimal AmountPerMember = 0);
 public record WebsiteJobItem(string Id, string Title, string? Company, string? Location);
 public record WebsiteSpotlightItem(string Id, string Title, string Story, string? ImageUrl, string MemberName);
 public record WebsiteStats(int Members, int JoinedLast30Days, int? EventsNext30Days, int? OpenJobs, int? Businesses, int Communities);

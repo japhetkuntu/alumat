@@ -36,7 +36,8 @@ public record PublicCommunityItemResponse(string Id, string Name, string? Kind, 
 
 public record PublicServiceItemResponse(string Id, string Name, string? Description, decimal Price, string? ImageUrl = null);
 public record PublicProductItemResponse(string Id, string Name, decimal Price, string? ImageUrl);
-public record PublicFundraiserItemResponse(string Id, string Title, string? Summary, decimal Raised, decimal Goal, string? ImageUrl);
+/// <summary>A fundraiser or (IsDues) a year of membership dues. Dues show their per-member amount, never a total.</summary>
+public record PublicFundraiserItemResponse(string Id, string Title, string? Summary, decimal Raised, decimal Goal, string? ImageUrl, bool IsDues = false, decimal AmountPerMember = 0);
 public record PublicJobItemResponse(string Id, string Title, string? Company, string? Location);
 public record PublicSiteStatsResponse(int Members, int JoinedLast30Days, int? EventsNext30Days, int? OpenJobs, int? Businesses, int Communities);
 

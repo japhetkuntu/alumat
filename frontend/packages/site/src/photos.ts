@@ -1,3 +1,5 @@
+import type { PhotoFit } from "./types";
+
 /**
  * Starting photos (Unsplash, free to use) so a new website looks finished before the institution adds its own. Each is just an address a
  * section's photo slot holds, so the admin replaces any of them by uploading, and nothing here is special-cased once replaced.
@@ -15,6 +17,12 @@ export const STOCK = {
   strip: [u("1594750852517-f37738fa2384"), u("1540575467063-178a50c2df87"), u("1683319598210-d70486f2f996")],
   gallery: [u("1594750852517-f37738fa2384"), u("1645263012710-35e2fc89cb5c"), u("1627556704290-2b1f5853ff78"), u("1587825140708-dfaf72ae4b04"), u("1670528148572-9270351b95bd"), u("1741707596397-efaae09503b5")],
 };
+
+/** The CSS position that keeps a photo's chosen point in view, or undefined for the centre. */
+export function photoPosition(fit?: PhotoFit | null): string | undefined {
+  if (!fit || (fit.x == null && fit.y == null)) return undefined;
+  return `${Math.round(fit.x ?? 50)}% ${Math.round(fit.y ?? 50)}%`;
+}
 
 /** Ask the image service for the width a slot needs. Only Unsplash addresses are resized this way; any other address is used as is. */
 export function sized(url: string | undefined | null, width: number): string | undefined {

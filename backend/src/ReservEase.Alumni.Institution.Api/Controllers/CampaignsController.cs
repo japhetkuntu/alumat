@@ -122,6 +122,18 @@ public class CampaignsController(ICampaignService campaignService) : DefaultCont
         return result.ToActionResult();
     }
 
+    [HttpPut("{campaignId}/website")]
+    [Authorize(Roles = "SuperAdmin")]
+    [SwaggerOperation(Summary = "Show a fundraiser or dues on the public website, or take it off")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<CampaignDto>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> UpdateWebsite(string campaignId, [FromBody] UpdateCampaignWebsiteRequest request)
+    {
+        var admin = User.GetAccount();
+        var result = await campaignService.UpdateWebsiteAsync(campaignId, request, admin);
+        return result.ToActionResult();
+    }
+
     [HttpPut("{campaignId}/public-page")]
     [SwaggerOperation(Summary = "Publish, unpublish or configure the fundraiser's public page")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<CampaignDto>))]

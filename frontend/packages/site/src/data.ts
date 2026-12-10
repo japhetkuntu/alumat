@@ -8,7 +8,7 @@ export interface RawSiteData {
   businesses?: { id: string; businessName: string; description?: string; logoUrl?: string | null; bannerUrl?: string | null; location?: string }[];
   services?: { id: string; name: string; description?: string | null; price: number; imageUrl?: string | null }[];
   store?: { id: string; name: string; price: number; imageUrl?: string | null }[];
-  fundraisers?: { id: string; title: string; summary?: string | null; raised: number; goal: number; imageUrl?: string | null }[];
+  fundraisers?: { id: string; title: string; summary?: string | null; raised: number; goal: number; imageUrl?: string | null; isDues?: boolean; amountPerMember?: number }[];
   jobs?: { id: string; title: string; company?: string | null; location?: string | null }[];
   spotlights?: { id: string; title: string; story?: string | null; imageUrl?: string | null; memberName?: string | null }[];
   stats?: { members: number; joinedLast30Days: number; eventsNext30Days?: number | null; openJobs?: number | null; businesses?: number | null; communities: number };
@@ -25,7 +25,7 @@ export function siteDataFromRaw(d: RawSiteData): SiteData {
     businesses: (d.businesses ?? []).map((b) => ({ id: b.id, name: b.businessName, category: b.location, imageUrl: b.logoUrl ?? b.bannerUrl })),
     services: (d.services ?? []).map((s) => ({ id: s.id, name: s.name, description: s.description, price: s.price, imageUrl: s.imageUrl })),
     store: (d.store ?? []).map((p) => ({ id: p.id, name: p.name, price: p.price, imageUrl: p.imageUrl })),
-    fundraisers: (d.fundraisers ?? []).map((f) => ({ id: f.id, title: f.title, summary: f.summary, raised: f.raised, goal: f.goal, imageUrl: f.imageUrl })),
+    fundraisers: (d.fundraisers ?? []).map((f) => ({ id: f.id, title: f.title, summary: f.summary, raised: f.raised, goal: f.goal, imageUrl: f.imageUrl, isDues: f.isDues ?? false, amountPerMember: f.amountPerMember ?? 0 })),
     jobs: d.jobs ?? [],
     spotlights: (d.spotlights ?? []).map((s) => ({ id: s.id, title: s.title, story: plain(s.story), imageUrl: s.imageUrl, memberName: s.memberName })),
     stats: d.stats ? { members: d.stats.members, joinedLast30Days: d.stats.joinedLast30Days, eventsNext30Days: d.stats.eventsNext30Days, openJobs: d.stats.openJobs, businesses: d.stats.businesses, communities: d.stats.communities } : undefined,

@@ -1,3 +1,4 @@
+using ReservEase.Alumni.PostgresDb.Sdk.Extensions;
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
@@ -138,7 +139,7 @@ public class PublicController(
 
     private static T? Unwrap<T>(IActionResult result) where T : class => (result as OkObjectResult)?.Value is ApiResponse<T> r ? r.Data : null;
 
-    /// <summary>The slice of an institution's website that is made of its own items. Reuses the landing page's cached lists for news, events, groups and businesses, and adds the four a website can also show. Services and products appear only when the institution ticked "Show on website"; fundraisers only when their public page is published; jobs only when public.</summary>
+    /// <summary>The slice of an institution's website that is made of its own items. Reuses the landing page's cached lists for news, events, groups and businesses, and adds the four a website can also show. Services and products appear only when the institution ticked "Show on website"; fundraisers and dues only when an admin switched on "Show on website" (or, for older fundraisers, published their public page); jobs only when public.</summary>
     [HttpGet("site-data")]
     [SwaggerOperation(Summary = "Get what the institution's website shows from its own items")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<PublicSiteDataResponse>))]
@@ -168,12 +169,12 @@ public class PublicController(
             (await storeProductRepo.GetQueryable(p => p.Status == "Active" && p.ShowOnWebsite).OrderByDescending(p => p.CreatedAt).Take(MaxCacheableItems).ToListAsync())
             .Select(p => new PublicProductItemResponse(p.Id, p.Name, p.Price, p.ImageUrls?.FirstOrDefault())).ToList());
 
-        var fundraisers = !On(InstitutionFeatures.Contributions) ? [] : await GetOrCacheShortAsync($"public-content:site-fundraisers:{institution.Id}", async () =>
-            (await campaignRepo.GetQueryable(c => c.Status == CampaignStatus.Active && !c.IsMembershipCampaign && c.CommunityId == null && c.PublicPage != null && c.PublicPage.IsPublished
-                    && (c.YearGroups == null || c.YearGroups.Count == 0) && c.Deadline >= DateTime.UtcNow)
-                .OrderBy(c => c.Deadline).Take(MaxCacheableItems).ToListAsync())
+        // Dues first (the thing every member owes), then fundraisers closing soonest.
+        var fundraisers = !On(InstitutionFeatures.Contributions) ? [] : await GetOrCacheShortAsync(PublicContentCacheKeys.SiteFundraisers(institution.Id), async () =>
+            (await campaignRepo.GetQueryable(CampaignWebsite.Listed(DateTime.UtcNow))
+                .OrderByDescending(c => c.IsMembershipCampaign).ThenByDescending(c => c.MembershipYear).ThenBy(c => c.Deadline).Take(MaxCacheableItems).ToListAsync())
             .Select(c => new PublicFundraiserItemResponse(c.Id, c.Title, ExcerptFromHtml(c.Description, 140),
-                c.PublicPage!.ShowTotalRaised ? c.CollectedAmount : 0, c.PublicPage.ShowTarget ? c.TargetAmount : 0, c.BannerImageUrl)).ToList());
+                CampaignWebsite.ShownRaised(c), CampaignWebsite.ShownGoal(c), c.BannerImageUrl, c.IsMembershipCampaign, c.AmountPerMember)).ToList());
 
         var jobs = !On(InstitutionFeatures.Jobs) ? [] : await GetOrCacheShortAsync($"public-content:site-jobs:{institution.Id}", async () =>
             (await jobRepo.GetQueryable(j => j.Status == "Active" && j.IsPublic && j.CommunityId == null && (j.YearGroups == null || j.YearGroups.Count == 0)

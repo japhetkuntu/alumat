@@ -6,6 +6,7 @@ import { Providers } from "@/components/shared/providers";
 import { GoogleAnalytics } from "@/components/shared/google-analytics";
 import { getInstitutionTheme, themeStyleVars } from "@/lib/theme";
 import { getRequestOrigin, SITE_NAME } from "@/lib/seo";
+import { RememberBrand } from "./_site/brand-memory";
 
 // IBM Plex Sans is the platform's single, permanent typeface — every portal,
 // every tenant. Assigned to both --font-sans and (via globals.css's @theme
@@ -115,6 +116,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <GoogleAnalytics measurementId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         )}
+        {theme && <RememberBrand name={theme.displayName || theme.portalName} logoUrl={theme.logoUrl} color={theme.primaryColorHex || null} />}
         <Providers><MarketingAttribution />{children}</Providers>
       </body>
     </html>

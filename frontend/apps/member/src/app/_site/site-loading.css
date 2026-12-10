@@ -1,4 +1,4 @@
-/* The institution home page while its branding loads (see site-loading.tsx). Neutral on purpose: no colour or name until the real ones arrive. */
+/* The institution home page while its branding loads (see site-loading.tsx). Its logo and colour when known (--site-brand), neutral otherwise. */
 .site-loading {
   min-height: 100vh;
   min-height: 100dvh;
@@ -32,8 +32,42 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 36%;
-  background: var(--foreground);
+  background: var(--site-brand, var(--foreground));
   animation: site-loading-travel 1.9s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.site-loading-logo {
+  display: grid;
+  place-items: center;
+  height: 88px;
+  margin-bottom: 10px;
+  animation: site-loading-breathe 2.6s ease-in-out infinite;
+}
+
+.site-loading-logo.is-still {
+  animation: none;
+  margin: 0 auto 22px;
+}
+
+.site-loading-logo img {
+  display: block;
+  max-height: 88px;
+  max-width: 220px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.site-loading-initials {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: var(--site-brand, var(--foreground));
+  color: #fff;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .site-loading-label {
@@ -42,6 +76,15 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted-foreground);
+}
+
+.site-loading-label.is-named {
+  max-width: 280px;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .site-loading-message {
@@ -90,6 +133,11 @@
   to { opacity: 1; }
 }
 
+@keyframes site-loading-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.62; transform: scale(0.97); }
+}
+
 @keyframes site-loading-travel {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(280%); }
@@ -98,4 +146,5 @@
 @media (prefers-reduced-motion: reduce) {
   .site-loading-mark { opacity: 1; animation: none; }
   .site-loading-line > span { animation: none; left: 32%; }
+  .site-loading-logo { animation: none; }
 }

@@ -825,6 +825,8 @@ export interface CreateCampaignBody {
   youtubeVideoUrl?: string;
   allowManualPayments?: boolean;
   allowPledges?: boolean;
+  /** List it on the website. Honoured for a SuperAdmin only. */
+  showOnWebsite?: boolean;
   bankAccountNumber?: string;
   bankAccountName?: string;
   bankName?: string;
@@ -857,6 +859,8 @@ export interface UpdateCampaignBody {
   youtubeVideoUrl?: string;
   allowManualPayments?: boolean;
   allowPledges?: boolean;
+  /** List it on the website. Honoured for a SuperAdmin only. */
+  showOnWebsite?: boolean;
   bankAccountNumber?: string;
   bankAccountName?: string;
   bankName?: string;
@@ -892,6 +896,12 @@ export async function unarchiveCampaign(id: string) {
 
 export async function activateCampaign(id: string) {
   const res = await institutionClient.put<ApiResponse<Campaign>>(`/campaigns/${id}/activate`);
+  return res.data.data!;
+}
+
+/** SuperAdmin only. Lists the fundraiser or dues on the institution's website, or takes it off. */
+export async function updateCampaignWebsite(id: string, showOnWebsite: boolean) {
+  const res = await institutionClient.put<ApiResponse<Campaign>>(`/campaigns/${id}/website`, { showOnWebsite });
   return res.data.data!;
 }
 

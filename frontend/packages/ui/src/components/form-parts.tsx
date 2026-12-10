@@ -20,14 +20,15 @@ export function FormSection({
 
 /** One yes/no choice: the whole row is the tap target, with the effect spelled out underneath. */
 export function CheckOption({
-  id, checked, onChange, label, hint,
-}: { id: string; checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+  id, checked, onChange, label, hint, disabled,
+}: { id: string; checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
   return (
-    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 border border-border bg-card p-3 transition-colors hover:bg-muted/40 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
+    <label htmlFor={id} aria-disabled={disabled || undefined} className="flex cursor-pointer items-start gap-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 border border-border bg-card p-3 transition-colors hover:bg-muted/40 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
       <input
         id={id}
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
       />

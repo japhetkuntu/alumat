@@ -47,6 +47,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/calendar",
         "/activate-membership",
         "/payment-campaign",
+        "/give",
         "/google-auth",
         "/api/",
       ],

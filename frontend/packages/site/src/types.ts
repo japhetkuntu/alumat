@@ -26,6 +26,16 @@ export type TextAlign = "left" | "center";
 export const defaultAlign = (s: Pick<SiteSection, "type" | "variant">): TextAlign => (s.type === "cta" || (s.type === "hero" && s.variant === "center") ? "center" : "left");
 export const alignOf = (s: Pick<SiteSection, "type" | "variant" | "align">): TextAlign => s.align ?? defaultAlign(s);
 
+/**
+ * How a photo sits in its frame. "fill" (the default) covers the frame and trims what does not fit, keeping the point x,y (percent
+ * from the left and top) in view. "whole" shows all of the photo, with a soft wash of its own colours around it.
+ */
+export interface PhotoFit {
+  fit?: "fill" | "whole";
+  x?: number;
+  y?: number;
+}
+
 export interface SiteSection {
   id: string;
   type: SectionType;
@@ -40,6 +50,8 @@ export interface SiteSection {
   props: Record<string, string>;
   /** Photos by slot: "main", "bg", "map", "a"/"b"/"c", or "i{itemId}". Values are https addresses. */
   imgs: Record<string, string>;
+  /** How each photo sits in its frame, by the same slot names. A slot with no entry fills its frame from the centre. */
+  imgFit?: Record<string, PhotoFit>;
   items?: SiteItem[];
   links: Record<string, SiteLink>;
 }
@@ -105,7 +117,8 @@ export interface CommunityItem { id: string; name: string; memberCount?: number 
 export interface BusinessItem { id: string; name: string; category?: string | null; imageUrl?: string | null }
 export interface ServiceItem { id: string; name: string; description?: string | null; price: number; imageUrl?: string | null }
 export interface ProductItem { id: string; name: string; price: number; imageUrl?: string | null; category?: string | null }
-export interface FundraiserItem { id: string; title: string; summary?: string | null; raised: number; goal: number; imageUrl?: string | null }
+/** A fundraiser, or (isDues) a year of membership dues, which shows its per-member amount instead of a total. */
+export interface FundraiserItem { id: string; title: string; summary?: string | null; raised: number; goal: number; imageUrl?: string | null; isDues?: boolean; amountPerMember?: number }
 export interface JobItem { id: string; title: string; company?: string | null; location?: string | null }
 export interface SpotlightItem { id: string; title: string; story?: string | null; imageUrl?: string | null; memberName?: string | null }
 export interface StatsData { members?: number | null; joinedLast30Days?: number | null; eventsNext30Days?: number | null; openJobs?: number | null; businesses?: number | null; communities?: number | null }
