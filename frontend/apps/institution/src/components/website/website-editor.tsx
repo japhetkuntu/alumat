@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import "@alumni/site/styles.css";
-import { SiteView, SAMPLE_DATA, BLOCKS, TEMPLATES, applyLook, siteDataFromRaw, type EditApi, type SectionType } from "@alumni/site";
+import { SiteView, fitOf, SAMPLE_DATA, BLOCKS, TEMPLATES, applyLook, siteDataFromRaw, type EditApi, type SectionType } from "@alumni/site";
 import { Button, ArrowLeft, ExternalLink, Plus, Redo, Search, Settings2, Skeleton, Undo, compressImage, cn } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
 import { getInstitutionProfile, getWebsiteContent, uploadImage } from "@/lib/institution-api";
@@ -245,7 +245,7 @@ export function WebsiteEditor() {
       {adjusting && (() => {
         const sec = doc.sections.find((s) => s.id === adjusting.id);
         return (
-          <PhotoFitDialog open src={sec?.imgs[adjusting.slot]} fit={sec?.imgFit?.[adjusting.slot]} frame={adjusting.frame} allowWhole={adjusting.whole}
+          <PhotoFitDialog open src={sec?.imgs[adjusting.slot]} fit={sec ? fitOf(sec, adjusting.slot) : undefined} frame={adjusting.frame} allowWhole={adjusting.whole}
             onChange={(fit) => ed.change(setPhotoFit(doc, adjusting.id, adjusting.slot, fit), `fit:${adjusting.id}:${adjusting.slot}`)}
             onClose={() => setAdjusting(null)} />
         );

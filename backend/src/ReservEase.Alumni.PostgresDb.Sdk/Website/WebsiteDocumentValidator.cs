@@ -120,13 +120,18 @@ public static class WebsiteDocumentValidator
         if (s.Type == "social") { o.Props.Remove("fb"); if (FacebookPageUrl(s.Props?.GetValueOrDefault("fb")) is { } page) o.Props["fb"] = page; }
         foreach (var (slot, url) in s.Imgs ?? [])
             if (SlotKey.IsMatch(slot) && Url(url) is { } clean) o.Imgs[slot] = clean;
-        // Only for photos the section still has, and only the two known fits. Filling from the centre is the default, so it is not stored.
+        // "*" is the section's choice for all its photos, those filled in from the portal included; only "whole" is worth storing.
+        // Each other entry is one photo the section still has: its own fit only where it differs from the section's, and its point
+        // (kept with "whole" too, so switching back to "fill" keeps it). Whatever matches the default is not stored.
+        var sectionWhole = s.ImgFit?.GetValueOrDefault(WebsitePhotoFit.AllPhotos)?.Fit == "whole";
+        if (sectionWhole) (o.ImgFit ??= [])[WebsitePhotoFit.AllPhotos] = new WebsitePhotoFit { Fit = "whole" };
         foreach (var (slot, fit) in s.ImgFit ?? [])
         {
-            if (fit is null || !o.Imgs.ContainsKey(slot)) continue;
-            // The point is kept with "whole" too, so switching back to "fill" in the editor keeps it.
-            var clean = new WebsitePhotoFit { Fit = fit.Fit == "whole" ? "whole" : null, X = Math.Clamp(fit.X ?? 50, 0, 100), Y = Math.Clamp(fit.Y ?? 50, 0, 100) };
-            if (clean.X == 50 && clean.Y == 50) { if (clean.Fit is null) continue; clean.X = null; clean.Y = null; }
+            if (fit is null || slot == WebsitePhotoFit.AllPhotos || !o.Imgs.ContainsKey(slot)) continue;
+            var whole = fit.Fit == "whole" || (sectionWhole && fit.Fit != "fill");
+            var clean = new WebsitePhotoFit { Fit = whole == sectionWhole ? null : whole ? "whole" : "fill", X = Math.Clamp(fit.X ?? 50, 0, 100), Y = Math.Clamp(fit.Y ?? 50, 0, 100) };
+            if (clean.X == 50 && clean.Y == 50) { clean.X = null; clean.Y = null; }
+            if (clean.Fit is null && clean.X is null) continue;
             (o.ImgFit ??= [])[slot] = clean;
         }
         foreach (var key in block.LinkKeys)

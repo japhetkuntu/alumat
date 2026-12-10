@@ -1,4 +1,4 @@
-import type { PhotoFit } from "./types";
+import type { PhotoFit, SiteSection } from "./types";
 
 /**
  * Starting photos (Unsplash, free to use) so a new website looks finished before the institution adds its own. Each is just an address a
@@ -17,6 +17,29 @@ export const STOCK = {
   strip: [u("1594750852517-f37738fa2384"), u("1540575467063-178a50c2df87"), u("1683319598210-d70486f2f996")],
   gallery: [u("1594750852517-f37738fa2384"), u("1645263012710-35e2fc89cb5c"), u("1627556704290-2b1f5853ff78"), u("1587825140708-dfaf72ae4b04"), u("1670528148572-9270351b95bd"), u("1741707596397-efaae09503b5")],
 };
+
+/** The imgFit key that holds the section's own choice for all of its photos, including those filled in from the portal (news, store…). */
+export const ALL_PHOTOS = "*";
+
+/** How a photo sits: its own setting when it has one, else the section's choice for all its photos. Without a slot, the section's choice. */
+export function fitOf(sec: Pick<SiteSection, "imgFit">, slot?: string): PhotoFit | undefined {
+  const own = slot ? sec.imgFit?.[slot] : undefined;
+  const all = sec.imgFit?.[ALL_PHOTOS];
+  if (!own) return all;
+  return own.fit ? own : { ...own, fit: all?.fit };
+}
+
+/** Sections that can show photos, so the builder offers the "fill or show whole" choice for them. Backgrounds behind text always fill. */
+export function showsPhotos(sec: Pick<SiteSection, "type" | "variant">): boolean {
+  switch (sec.type) {
+    case "hero": return sec.variant === "split" || sec.variant === "center" || sec.variant === "slides";
+    case "cards": return sec.variant === "photo" || sec.variant === "steps";
+    case "imagetext": case "news": case "events": case "gallery": case "leaders": case "partners": case "contact":
+    case "services": case "store": case "fundraisers": case "jobs": case "businesses": case "spotlights":
+      return true;
+    default: return false;
+  }
+}
 
 /** The CSS position that keeps a photo's chosen point in view, or undefined for the centre. */
 export function photoPosition(fit?: PhotoFit | null): string | undefined {

@@ -72,6 +72,19 @@ public class WebsiteDocumentValidatorTests
     }
 
     [Fact]
+    public void A_section_can_show_all_its_photos_whole_and_one_photo_can_still_fill()
+    {
+        object WithFits(object fits) => new { id = "n", type = "news", variant = "grid", bg = "plain", space = "n", hidden = false, count = 3, menu = new { on = false, label = "" }, props = new { }, links = new { }, imgs = new { main = "https://example.com/a.jpg", b = "https://example.com/b.jpg" }, imgFit = fits };
+        var fits = Ok(Page(WithFits(new Dictionary<string, object> { ["*"] = new { fit = "whole" }, ["main"] = new { fit = "fill", x = 30 }, ["b"] = new { fit = "whole" } }))).Sections[0].ImgFit!;
+        Assert.Equal("whole", fits["*"].Fit);
+        Assert.Equal(("fill", 30), (fits["main"].Fit, fits["main"].X!.Value));
+        Assert.False(fits.ContainsKey("b")); // same as the section's choice, so it simply follows it
+
+        // "fill" for the whole section is the default and is not stored; a lone "fill" on a photo then means nothing either.
+        Assert.Null(Ok(Page(WithFits(new Dictionary<string, object> { ["*"] = new { fit = "fill" }, ["main"] = new { fit = "fill" } }))).Sections[0].ImgFit);
+    }
+
+    [Fact]
     public void A_section_whose_photos_all_fill_from_the_centre_stores_no_fits()
     {
         object WithFit(object fit) => new { id = "h", type = "text", variant = "", bg = "plain", space = "n", hidden = false, count = 3, menu = new { on = false, label = "" }, props = new { }, links = new { }, imgs = new { main = "https://example.com/a.jpg" }, imgFit = new { main = fit } };

@@ -60,15 +60,18 @@ public sealed class WebsiteSection
     public Dictionary<string, string> Props { get; set; } = [];
     /// <summary>Photos by slot name ("main", "bg", "i{itemId}"…). Values are https addresses.</summary>
     public Dictionary<string, string> Imgs { get; set; } = [];
-    /// <summary>How each photo sits in its frame, by the same slot names. Null when every photo fills its frame from the centre.</summary>
+    /// <summary>How each photo sits in its frame, by the same slot names, plus "*" for the whole section. Null when every photo fills its frame from the centre.</summary>
     public Dictionary<string, WebsitePhotoFit>? ImgFit { get; set; }
     public List<WebsiteItem>? Items { get; set; }
     public Dictionary<string, WebsiteLink> Links { get; set; } = [];
 }
 
-/// <summary>"fill" (null) covers the frame and keeps the point X,Y (percent from the left and top) in view; "whole" shows all of the photo.</summary>
+/// <summary>"fill" covers the frame and keeps the point X,Y (percent from the left and top) in view; "whole" shows all of the photo.</summary>
 public sealed class WebsitePhotoFit
 {
+    /// <summary>The slot name that holds the section's choice for all of its photos, including those filled in from the portal.</summary>
+    public const string AllPhotos = "*";
+
     public string? Fit { get; set; }
     public int? X { get; set; }
     public int? Y { get; set; }

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { BLOCKS, TEMPLATES, WEBSITE_FEATURES, alignOf, applyLook, buildTemplate, type SectionType, type TextAlign, type SiteBrand, type SiteDocument, type SiteSection } from "@alumni/site";
+import { ALL_PHOTOS, BLOCKS, TEMPLATES, WEBSITE_FEATURES, alignOf, showsPhotos, applyLook, buildTemplate, type SectionType, type TextAlign, type SiteBrand, type SiteDocument, type SiteSection } from "@alumni/site";
 import { Button, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Plus, Trash2, X, cn } from "@alumni/ui";
-import { setItemField as setItemFieldOp, addItem, duplicateSection, moveItem, moveSection, removeItem, removeSection, reorderSection, sectionName, setDesign, setFeature, setFooter, setLink, setSection, setSeo, setSocial } from "./doc-ops";
+import { setItemField as setItemFieldOp, addItem, duplicateSection, moveItem, moveSection, removeItem, removeSection, reorderSection, sectionName, setDesign, setFeature, setFooter, setLink, setSection, setSectionPhotoFit, setSeo, setSocial } from "./doc-ops";
 import { Check, Field, Group, PanelTitle, Segmented, inputCls } from "./fields";
 import { LinkEditor } from "./link-editor";
 
@@ -125,6 +125,15 @@ export function SectionPanel({ ctx, section: s }: { ctx: PanelCtx; section: Site
 
       {Object.keys(b.variants).length > 1 && (
         <Field label="Layout"><Segmented label="Layout" value={s.variant} onChange={(v) => { const next = setSection(doc, s.id, "variant", v); up(s.type === "hero" && v === "slides" && !(s.items ?? []).length ? addItem(next, s.id).doc : next); }} options={Object.entries(b.variants).map(([value, label]) => ({ value, label }))} /></Field>
+      )}
+      {showsPhotos(s) && (
+        <Field label="Photos in this section"
+          hint={s.imgFit?.[ALL_PHOTOS]?.fit === "whole"
+            ? "Every photo shows in full, with a soft wash of its own colours around it. Good for flyers, posters and logos."
+            : "Photos cover their space, so edges may be trimmed. To fix one photo only, use Adjust on it."}>
+          <Segmented label="Photos in this section" value={s.imgFit?.[ALL_PHOTOS]?.fit === "whole" ? "whole" : "fill"} onChange={(v) => up(setSectionPhotoFit(doc, s.id, v === "whole"))}
+            options={[{ value: "fill", label: "Fill the space" }, { value: "whole", label: "Show in full" }]} />
+        </Field>
       )}
       {b.counted && (
         <Field label="How many to show"><Segmented label="How many" value={String(s.count)} onChange={(v) => up(setSection(doc, s.id, "count", Number(v)))} options={["3", "4", "6"].map((n) => ({ value: n, label: n }))} /></Field>

@@ -4,7 +4,7 @@ import { dateOf, dayOf, group, money, monthOf, pct, plainOf } from "./format";
 import { facebookEmbed, SOCIAL_NAMES, videoEmbed } from "./embed";
 import { Photo } from "./Photo";
 import { FacebookFeed } from "./FacebookFeed";
-import { photoPosition, sized } from "./photos";
+import { fitOf, photoPosition, sized } from "./photos";
 import { Slides } from "./Slides";
 import { Ed, Rich } from "./Text";
 import { initials } from "./color";
@@ -126,7 +126,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
     case "imagetext":
       return (
         <div className="wrap"><div className={`split ${v === "right" ? "flip" : ""}`}>
-          <Photo src={sec.imgs.main} alt="" className="" width={900} edit={edit} sectionId={sec.id} slot="main" fit={sec.imgFit?.["main"]} />
+          <Photo src={sec.imgs.main} alt="" className="" width={900} edit={edit} sectionId={sec.id} slot="main" fit={fitOf(sec, "main")} />
           <div>
             <Eyebrow sec={sec} ctx={ctx} />
             <h2 className="h-lg"><Ed value={sec.props.heading} edit={edit} sectionId={sec.id} field="heading" /></h2>
@@ -144,7 +144,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
             <div className="bal cards" style={{ ["--n" as string]: list.length }}>
               {list.map((x) => (
                 <article className="card link" key={x.id}>
-                  <Photo src={x.imageUrl} width={700} className="newsimg" />
+                  <Photo src={x.imageUrl} width={700} className="newsimg" fit={fitOf(sec)} />
                   <div className="b">
                     <time dateTime={x.publishedAt ?? undefined}>{dateOf(x.publishedAt)}</time>
                     <h3>{x.title}</h3>{x.excerpt && <p>{x.excerpt}</p>}
@@ -156,7 +156,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
           ) : (
             <div className="news-list">{list.map((x) => (
               <article className={`link ${anyPic ? "withthumb" : ""}`} key={x.id}><time dateTime={x.publishedAt ?? undefined}>{dateOf(x.publishedAt)}</time>
-                {x.imageUrl ? <Photo src={x.imageUrl} width={300} className="thumb" /> : anyPic ? <span className="thumb ph" aria-hidden="true" /> : null}
+                {x.imageUrl ? <Photo src={x.imageUrl} width={300} className="thumb" fit={fitOf(sec)} /> : anyPic ? <span className="thumb ph" aria-hidden="true" /> : null}
                 <div><h3><Go ctx={ctx} href={portalPath.news(x.id)}>{x.title}</Go></h3>{x.excerpt && <p>{x.excerpt}</p>}</div></article>
             ))}</div>
           )}
@@ -177,7 +177,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
           ) : v === "cards" ? (
             <div className="bal cards" style={{ ["--n" as string]: list.length }}>{list.map((x) => (
               <article className="card link" key={x.id}>
-                {x.bannerImageUrl && <Photo src={x.bannerImageUrl} width={700} className="newsimg" />}
+                {x.bannerImageUrl && <Photo src={x.bannerImageUrl} width={700} className="newsimg" fit={fitOf(sec)} />}
                 <div className="b">
                 <div className="date" style={{ display: "inline-block", padding: "8px 14px", marginBottom: 12 }}><b>{dayOf(x.startDate)}</b><small>{monthOf(x.startDate)}</small></div>
                 <h3>{x.title}</h3>{x.venue && <p>{x.venue}</p>}
@@ -188,7 +188,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
             <div className="ev-list">{list.map((x) => (
               <article className={`link ${anyPic ? "withthumb" : ""}`} key={x.id}>
                 <div className="date"><b>{dayOf(x.startDate)}</b><small>{monthOf(x.startDate)}</small></div>
-                {x.bannerImageUrl ? <Photo src={x.bannerImageUrl} width={300} className="thumb" /> : anyPic ? <span className="thumb ph" aria-hidden="true" /> : null}
+                {x.bannerImageUrl ? <Photo src={x.bannerImageUrl} width={300} className="thumb" fit={fitOf(sec)} /> : anyPic ? <span className="thumb ph" aria-hidden="true" /> : null}
                 <div><h3>{x.title}</h3>{x.venue && <p>{x.venue}</p>}</div>
                 <Go ctx={ctx} href={portalPath.events(x.id)} className="btn sm ghost">Details{ARW}</Go>
               </article>
@@ -212,7 +212,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
             <div className={`gal ${mos ? "mosaic" : "bal"}`} style={{ ["--n" as string]: its.length, ["--span" as string]: Math.ceil((its.length - 1) / 2) }}>
               {its.map((it) => (
                 <div className="cell" key={it.id}>
-                  <Photo src={sec.imgs["i" + it.id]} alt={it.fields.alt ?? ""} width={700} edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={sec.imgFit?.["i" + it.id]} />
+                  <Photo src={sec.imgs["i" + it.id]} alt={it.fields.alt ?? ""} width={700} edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={fitOf(sec, "i" + it.id)} />
                   {edit && <button type="button" className="itx" onClick={(e) => { e.stopPropagation(); edit.removeItem(sec.id, it.id); }}>Remove</button>}
                 </div>
               ))}
@@ -235,7 +235,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
               <div className="bal ppl" style={{ ["--n" as string]: g.people.length }}>
               {g.people.map((it) => (
                 <div className="pcell" key={it.id}>
-                  {sec.imgs["i" + it.id] || edit ? <Photo src={sec.imgs["i" + it.id]} alt={it.fields.name} width={500} edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={sec.imgFit?.["i" + it.id]} prompt="Add photo" className={sec.imgs["i" + it.id] ? "" : "mono"} /> : <div className="img mono" data-mono={initials(it.fields.name)} />}
+                  {sec.imgs["i" + it.id] || edit ? <Photo src={sec.imgs["i" + it.id]} alt={it.fields.name} width={500} edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={fitOf(sec, "i" + it.id)} prompt="Add photo" className={sec.imgs["i" + it.id] ? "" : "mono"} /> : <div className="img mono" data-mono={initials(it.fields.name)} />}
                   <h3><Ed value={it.fields.name} edit={edit} sectionId={sec.id} itemId={it.id} field="name" placeholder="Name" /></h3>
                   <p><Ed value={it.fields.role} edit={edit} sectionId={sec.id} itemId={it.id} field="role" placeholder="Role" /></p>
                   {edit && <button type="button" className="itx" onClick={(e) => { e.stopPropagation(); edit.removeItem(sec.id, it.id); }}>Remove</button>}
@@ -350,7 +350,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
           {its.length ? (
             <ul className="logos">{its.map((it) => {
               const href = linkHref(it.links.go, ctx.sections);
-              const pic = !edit && !sec.imgs["i" + it.id] ? null : <Photo src={sec.imgs["i" + it.id]} alt={it.fields.name ?? ""} width={400} className="logoimg" edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={sec.imgFit?.["i" + it.id]} prompt="Add logo" />;
+              const pic = !edit && !sec.imgs["i" + it.id] ? null : <Photo src={sec.imgs["i" + it.id]} alt={it.fields.name ?? ""} width={400} className="logoimg" edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={fitOf(sec, "i" + it.id)} prompt="Add logo" />;
               return (
                 <li key={it.id}>
                   {!edit && href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={it.fields.name}>{pic}</a> : pic}
@@ -397,7 +397,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
               {(sec.props.mail || edit) && <div><dt>Email</dt><dd>{edit ? <Ed value={sec.props.mail} edit={edit} sectionId={sec.id} field="mail" /> : <a href={`mailto:${sec.props.mail}`}>{sec.props.mail}</a>}</dd></div>}
               {(sec.props.tel || edit) && <div><dt>Phone</dt><dd>{edit ? <Ed value={sec.props.tel} edit={edit} sectionId={sec.id} field="tel" /> : <a href={`tel:${(sec.props.tel ?? "").replace(/[^\d+]/g, "")}`}>{sec.props.tel}</a>}</dd></div>}
             </dl></div>
-          <Photo src={sec.imgs.map} width={900} edit={edit} sectionId={sec.id} slot="map" fit={sec.imgFit?.["map"]} />
+          <Photo src={sec.imgs.map} width={900} edit={edit} sectionId={sec.id} slot="map" fit={fitOf(sec, "map")} />
         </div></div>
       );
     case "services": {
@@ -408,13 +408,13 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
         <div className="wrap"><SecHead sec={sec} ctx={ctx} />
           {rows ? (
             <div className="rowlist">{list.map((x) => (
-              <article className={`link ${anyPic ? "withthumb" : ""}`} key={x.id}>{x.imageUrl ? <Photo src={x.imageUrl} alt="" width={300} className="thumb" /> : anyPic ? <span className="thumb ph" aria-hidden="true" /> : null}<div><h3>{x.name}</h3>{x.description && <p>{x.description}</p>}</div><Price v={x.price > 0 ? money(x.price, cur) : "Free"} />
+              <article className={`link ${anyPic ? "withthumb" : ""}`} key={x.id}>{x.imageUrl ? <Photo src={x.imageUrl} alt="" width={300} className="thumb" fit={fitOf(sec)} /> : anyPic ? <span className="thumb ph" aria-hidden="true" /> : null}<div><h3>{x.name}</h3>{x.description && <p>{x.description}</p>}</div><Price v={x.price > 0 ? money(x.price, cur) : "Free"} />
                 <Go ctx={ctx} href={portalPath.services(x.id)} className="btn sm">Get this{ARW}</Go></article>
             ))}</div>
           ) : (
             <div className="bal cards" style={{ ["--n" as string]: list.length }}>{list.map((x, i) => (
               <article className="card link" key={x.id}>
-                {x.imageUrl && <Photo src={x.imageUrl} alt={x.name} width={700} className="newsimg" />}
+                {x.imageUrl && <Photo src={x.imageUrl} alt={x.name} width={700} className="newsimg" fit={fitOf(sec)} />}
                 <div className="b">{!x.imageUrl && icon(i)}<h3>{x.name}</h3>{x.description && <p>{x.description}</p>}
                 <div className="cfoot"><Price v={x.price > 0 ? money(x.price, cur) : "Free"} /><Go ctx={ctx} href={portalPath.services(x.id)} className="btn sm">Get this{ARW}</Go></div></div></article>
             ))}</div>
@@ -429,7 +429,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
           <div className="bal cards prod" style={{ ["--n" as string]: list.length }}>{list.map((x) => (
             <article className="card link" key={x.id}>
               <Go ctx={ctx} href={portalPath.store(x.id)} className="pimg" title={`View ${x.name}`}>
-                {x.imageUrl ? <Photo src={x.imageUrl} alt={x.name} width={700} className="" /> : <span className="noimg" aria-hidden="true">{initials(x.name)}</span>}
+                {x.imageUrl ? <Photo src={x.imageUrl} alt={x.name} width={700} className="" fit={fitOf(sec)} /> : <span className="noimg" aria-hidden="true">{initials(x.name)}</span>}
                 <span className="quick">View details{ARW}</span>
               </Go>
               <div className="b">{x.category && <span className="cat">{x.category}</span>}<h3>{x.name}</h3>
@@ -447,7 +447,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
             // Dues: the amount each member pays and a way to pay it. Never a total.
             if (x.isDues) return (
               <article className="card link dues" key={x.id}>
-                {x.imageUrl && <Photo src={x.imageUrl} width={700} className="newsimg" />}
+                {x.imageUrl && <Photo src={x.imageUrl} width={700} className="newsimg" fit={fitOf(sec)} />}
                 <div className="b"><span className="cat">Membership dues</span><h3>{x.title}</h3>{x.summary && <p>{x.summary}</p>}
                 {(x.amountPerMember ?? 0) > 0 && <div className="fmeta"><span><b>{money(x.amountPerMember!, cur)}</b> <small>per member</small></span></div>}
                 <div className="cfoot"><Go ctx={ctx} href={portalPath.fundraisers(x.id)} className="btn sm block">Pay dues{ARW}</Go></div></div></article>
@@ -457,7 +457,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
             const open = !(x.goal > 0);
             return (
               <article className="card link" key={x.id}>
-                {x.imageUrl && <Photo src={x.imageUrl} width={700} className="newsimg" />}
+                {x.imageUrl && <Photo src={x.imageUrl} width={700} className="newsimg" fit={fitOf(sec)} />}
                 <div className="b"><h3>{x.title}</h3>{x.summary && <p>{x.summary}</p>}
                 {!open && <div className="bar" role="img" aria-label={`${p}% raised`}><i style={{ width: `${p}%` }} /></div>}
                 <div className="fmeta"><span><b>{money(x.raised, cur)}</b> <small>{open ? "raised so far" : `raised of ${money(x.goal, cur)}`}</small></span>{!open && <em>{p}%</em>}</div>
@@ -484,7 +484,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
         <div className="wrap"><SecHead sec={sec} ctx={ctx} />
           <div className="bal cards" style={{ ["--n" as string]: list.length }}>{list.map((x, i) => (
             <article className="card link" key={x.id}>
-              {x.imageUrl && <Photo src={x.imageUrl} alt={x.name} width={700} className="newsimg bizimg" />}
+              {x.imageUrl && <Photo src={x.imageUrl} alt={x.name} width={700} className="newsimg bizimg" fit={fitOf(sec)} />}
               <div className="b">{!x.imageUrl && icon(i + 2)}<h3>{x.name}</h3>
               <div className="cfoot">{x.category ? <span className="chip">{x.category}</span> : <span />}<Go ctx={ctx} href={portalPath.businesses(x.id)} className="btn sm ghost">Visit{ARW}</Go></div></div></article>
           ))}</div>
@@ -497,7 +497,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
         <div className="wrap"><SecHead sec={sec} ctx={ctx} />
           <div className="bal cards" style={{ ["--n" as string]: list.length }}>{list.map((x) => (
             <article className="card link" key={x.id}>
-              {x.imageUrl ? <Photo src={x.imageUrl} alt={x.memberName ?? ""} width={700} className="newsimg" /> : <div className="img newsimg"><span className="noimg" aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", font: "600 48px var(--fd)", color: "var(--p)" }}>{initials(x.memberName ?? x.title)}</span></div>}
+              {x.imageUrl ? <Photo src={x.imageUrl} alt={x.memberName ?? ""} width={700} className="newsimg" fit={fitOf(sec)} /> : <div className="img newsimg"><span className="noimg" aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", font: "600 48px var(--fd)", color: "var(--p)" }}>{initials(x.memberName ?? x.title)}</span></div>}
               <div className="b">
                 {x.memberName && <span className="cat">{x.memberName}</span>}
                 <h3>{x.title}</h3>{x.story && <p className="clamp3">{plainOf(x.story)}</p>}
@@ -514,7 +514,7 @@ export function SectionBody({ sec, ctx }: P): React.ReactNode {
         <div className="wrap"><SecHead sec={sec} ctx={ctx} />
           <div className="bal cards" style={{ ["--n" as string]: list.length }}>{list.map((x) => (
             <article className="card link" key={x.id}>
-              {x.imageUrl && <Photo src={x.imageUrl} alt={x.name} width={700} className="newsimg" />}
+              {x.imageUrl && <Photo src={x.imageUrl} alt={x.name} width={700} className="newsimg" fit={fitOf(sec)} />}
               <div className="b">{!x.imageUrl && icon(4)}<h3>{x.name}</h3>
               <div className="cfoot">{x.memberCount != null ? <Price v={group(x.memberCount)} small="Members" /> : <span />}<Go ctx={ctx} href={portalPath.communities(x.id)} className="btn sm ghost">Join{ARW}</Go></div></div></article>
           ))}</div>
@@ -546,7 +546,7 @@ function Cards({ sec, ctx }: P) {
       {its.length ? v === "steps" ? (
         <ol className="steps" style={{ ["--n" as string]: its.length }}>{its.map((it, i) => (
           <li className="step" key={it.id}>
-            <Photo src={sec.imgs["i" + it.id]} width={700} className="stepfig" edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={sec.imgFit?.["i" + it.id]} />
+            <Photo src={sec.imgs["i" + it.id]} width={700} className="stepfig" edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={fitOf(sec, "i" + it.id)} />
             <span className="stepno" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
             <div className="stepbody">{body(it, i)}{remove(it.id, "Remove this step")}</div>
           </li>
@@ -554,7 +554,7 @@ function Cards({ sec, ctx }: P) {
       ) : (
         <div className="bal cards" style={{ ["--n" as string]: its.length }}>{its.map((it, i) => (
           <article className="card" key={it.id}>
-            {v === "photo" && <Photo src={sec.imgs["i" + it.id]} width={700} className="cardimg" edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={sec.imgFit?.["i" + it.id]} />}
+            {v === "photo" && <Photo src={sec.imgs["i" + it.id]} width={700} className="cardimg" edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={fitOf(sec, "i" + it.id)} />}
             <div className="b">{body(it, i)}{remove(it.id, "Remove this card")}</div>
           </article>
         ))}</div>
@@ -606,7 +606,7 @@ function Hero({ sec, ctx }: P) {
           <div className="wrap slidesedit">
             {its.map((it) => (
               <div key={it.id} className="slideedit">
-                <Photo src={sec.imgs["i" + it.id]} width={1400} edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={sec.imgFit?.["i" + it.id]} prompt="Add the banner photo" />
+                <Photo src={sec.imgs["i" + it.id]} width={1400} edit={edit} sectionId={sec.id} slot={"i" + it.id} fit={fitOf(sec, "i" + it.id)} prompt="Add the banner photo" />
                 <div className="scap">
                   <h2><Ed value={it.fields.title} edit={edit} sectionId={sec.id} itemId={it.id} field="title" placeholder="Slide heading (optional)" /></h2>
                   <p><Ed value={it.fields.text} edit={edit} sectionId={sec.id} itemId={it.id} field="text" placeholder="A line about it (optional)" /></p>
@@ -622,7 +622,7 @@ function Hero({ sec, ctx }: P) {
     }
     const slides = its.filter((it) => sec.imgs["i" + it.id]).map((it) => {
       const l = it.links.go;
-      return { id: it.id, img: sized(sec.imgs["i" + it.id], 1800), fit: sec.imgFit?.["i" + it.id], title: it.fields.title, text: it.fields.text, href: linkHref(l, ctx.sections), external: isExternal(l) };
+      return { id: it.id, img: sized(sec.imgs["i" + it.id], 1800), fit: fitOf(sec, "i" + it.id), title: it.fields.title, text: it.fields.text, href: linkHref(l, ctx.sections), external: isExternal(l) };
     });
     return <>{slides.length > 0 && <Slides slides={slides} label={sec.props.heading || "Highlights"} />}{intro}</>;
   }
@@ -646,7 +646,7 @@ function Hero({ sec, ctx }: P) {
     return (
       <>
         <div className="wrap narrow">{head()}<div className="lead"><Rich value={sec.props.body} edit={edit} sectionId={sec.id} field="body" /></div>{btns}</div>
-        {(sec.imgs.a || sec.imgs.b || sec.imgs.c || edit) && <div className="wrap"><div className="strip">{(["a", "b", "c"] as const).map((k) => <Photo key={k} src={sec.imgs[k]} width={600} edit={edit} sectionId={sec.id} slot={k} fit={sec.imgFit?.[k]} />)}</div></div>}
+        {(sec.imgs.a || sec.imgs.b || sec.imgs.c || edit) && <div className="wrap"><div className="strip">{(["a", "b", "c"] as const).map((k) => <Photo key={k} src={sec.imgs[k]} width={600} edit={edit} sectionId={sec.id} slot={k} fit={fitOf(sec, k)} />)}</div></div>}
       </>
     );
   }
@@ -656,7 +656,7 @@ function Hero({ sec, ctx }: P) {
         <div className="hcopy">{head()}<div className="lead"><Rich value={sec.props.body} edit={edit} sectionId={sec.id} field="body" /></div>{btns}</div>
         {(sec.imgs.main || edit) && (
           <div className="hmedia">
-            <Photo src={sec.imgs.main} width={900} priority className="herophoto" edit={edit} sectionId={sec.id} slot="main" fit={sec.imgFit?.["main"]} />
+            <Photo src={sec.imgs.main} width={900} priority className="herophoto" edit={edit} sectionId={sec.id} slot="main" fit={fitOf(sec, "main")} />
           </div>
         )}
       </div>

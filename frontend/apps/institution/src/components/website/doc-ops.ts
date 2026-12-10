@@ -1,4 +1,4 @@
-import { BLOCKS, createItem, createSection, type SectionType, type SiteDocument, type PhotoFit, type SiteItem, type SiteLink, type SiteSection, uid } from "@alumni/site";
+import { ALL_PHOTOS, BLOCKS, createItem, createSection, type SectionType, type SiteDocument, type PhotoFit, type SiteItem, type SiteLink, type SiteSection, uid } from "@alumni/site";
 
 /** Pure changes to a page. Each takes a page and returns a new one, so history and autosave stay simple. */
 type Doc = SiteDocument;
@@ -18,14 +18,29 @@ export const setSection = <K extends keyof SiteSection>(doc: Doc, id: string, ke
 const clearFit = (s: SiteSection, slot: string) => { if (s.imgFit) { delete s.imgFit[slot]; if (!Object.keys(s.imgFit).length) delete s.imgFit; } };
 export const setPhoto = (doc: Doc, id: string, slot: string, url: string, fit?: PhotoFit) => withSection(doc, id, (s) => { s.imgs[slot] = url; clearFit(s, slot); if (fit) (s.imgFit ??= {})[slot] = fit; });
 export const removePhoto = (doc: Doc, id: string, slot: string) => withSection(doc, id, (s) => { delete s.imgs[slot]; clearFit(s, slot); });
-/** Filling from the centre is the default, so it is stored as nothing. The chosen point is kept with "whole", so switching back keeps it. */
+/**
+ * One photo's own setting. Whatever matches the section's choice for all its photos is not stored, so the photo keeps following the
+ * section. The chosen point is kept with "whole", so switching back to "fill" keeps it.
+ */
 export const setPhotoFit = (doc: Doc, id: string, slot: string, fit: PhotoFit) => withSection(doc, id, (s) => {
-  const plain = fit.fit !== "whole" && (fit.x ?? 50) === 50 && (fit.y ?? 50) === 50;
-  if (plain) clearFit(s, slot);
-  else {
-    const point = (fit.x ?? 50) === 50 && (fit.y ?? 50) === 50 ? {} : { x: Math.round(fit.x ?? 50), y: Math.round(fit.y ?? 50) };
-    (s.imgFit ??= {})[slot] = fit.fit === "whole" ? { fit: "whole", ...point } : point;
+  const sectionWhole = s.imgFit?.[ALL_PHOTOS]?.fit === "whole";
+  const whole = fit.fit === "whole";
+  const centred = (fit.x ?? 50) === 50 && (fit.y ?? 50) === 50;
+  const point = centred ? {} : { x: Math.round(fit.x ?? 50), y: Math.round(fit.y ?? 50) };
+  const own: PhotoFit = whole === sectionWhole ? point : { fit: whole ? "whole" : "fill", ...point };
+  if (!Object.keys(own).length) clearFit(s, slot);
+  else (s.imgFit ??= {})[slot] = own;
+});
+
+/** The section's choice for all of its photos. Each photo's own fill-or-whole choice gives way to it; chosen points are kept. */
+export const setSectionPhotoFit = (doc: Doc, id: string, whole: boolean) => withSection(doc, id, (s) => {
+  const next: Record<string, PhotoFit> = {};
+  for (const [slot, f] of Object.entries(s.imgFit ?? {})) {
+    if (slot === ALL_PHOTOS) continue;
+    if (f.x != null || f.y != null) next[slot] = { ...(f.x != null ? { x: f.x } : {}), ...(f.y != null ? { y: f.y } : {}) };
   }
+  if (whole) next[ALL_PHOTOS] = { fit: "whole" };
+  if (Object.keys(next).length) s.imgFit = next; else delete s.imgFit;
 });
 export const setLink = (doc: Doc, id: string, key: string, link: SiteLink, itemId?: string) => withSection(doc, id, (s) => { if (itemId) { const it = s.items?.find((i) => i.id === itemId); if (it) it.links[key] = link; } else s.links[key] = link; });
 
