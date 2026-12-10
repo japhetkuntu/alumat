@@ -77,7 +77,8 @@ public class ContributionService : IContributionService
     /// platform fee percentage is always the institution's: groups and year groups never have their own.
     /// </summary>
     private async Task<string?> ResolveSubaccountAsync(Campaign? campaign, Institution? institution) =>
-        await SettlementAccounts.ForAudienceAsync(batchRepo, communityRepo, currentTenant.InstitutionId, campaign?.YearGroups, campaign?.CommunityId)
+        SettlementAccounts.OfCampaign(campaign)
+        ?? await SettlementAccounts.ForAudienceAsync(batchRepo, communityRepo, currentTenant.InstitutionId, campaign?.YearGroups, campaign?.CommunityId)
         ?? institution?.PaystackSubaccountCode;
 
     private async Task<Institution?> GetCurrentInstitutionAsync() =>

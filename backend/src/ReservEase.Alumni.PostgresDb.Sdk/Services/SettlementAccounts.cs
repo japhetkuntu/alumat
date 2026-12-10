@@ -17,6 +17,14 @@ public static class SettlementAccounts
 
     public const string InstitutionTarget = "institution";
 
+    /// <summary>A fundraiser's own live account, or null. Dues never have one. It comes before its group's, year group's or the institution's.</summary>
+    public static string? OfCampaign(Campaign? campaign) =>
+        campaign is { IsMembershipCampaign: false, PayoutStatus: "Approved" } && !string.IsNullOrEmpty(campaign.PaystackSubaccountCode)
+            ? campaign.PaystackSubaccountCode : null;
+
+    /// <summary>The key a fundraiser's own account goes by in the payout figures; it never collides with a group's or a year group's.</summary>
+    public static string FundraiserKey(string campaignId) => "fundraiser:" + campaignId;
+
     /// <summary>What a service's settlement choice means: pay the institution, or the audience (a group, or one year group) it names.</summary>
     public static (string? CommunityId, int? Year) AudienceOfService(string? settlementTarget, string? serviceCommunityId)
     {

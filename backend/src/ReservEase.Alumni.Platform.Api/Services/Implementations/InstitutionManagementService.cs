@@ -628,6 +628,31 @@ public class InstitutionManagementService(
         }
     }
 
+    public async Task<IApiResponse<InstitutionDetailResponse>> UpdateFundraiserAccountsAsync(string id, UpdateFundraiserAccountsRequest request, string updatedBy, string actorName)
+    {
+        try
+        {
+            var institution = await institutionRepo.GetOneAsync(i => i.Id == id);
+            if (institution is null)
+                return ApiResponseExtensions.ToNotFoundApiResponse<InstitutionDetailResponse>("Institution not found");
+
+            // A permission only. Each fundraiser's account still needs approving, and accounts already approved keep working when
+            // this is turned off, so no payment ever changes account under a fundraiser that was promised one.
+            institution.FundraiserAccountsEnabled = request.Enabled;
+            institution.UpdatedAt = DateTime.UtcNow;
+            institution.UpdatedBy = updatedBy;
+            await institutionRepo.UpdateAsync(institution);
+            await auditLog.LogAsync(updatedBy, actorName, request.Enabled ? "allowed own accounts for single fundraisers" : "turned off own accounts for single fundraisers", institution.Name);
+
+            return (await ToDetailDtoAsync(institution)).ToOkApiResponse(request.Enabled ? "Fundraiser accounts turned on" : "Fundraiser accounts turned off");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "UpdateFundraiserAccountsAsync failed");
+            return ApiResponseExtensions.ToServerErrorApiResponse<InstitutionDetailResponse>("Failed to update fundraiser accounts");
+        }
+    }
+
     public async Task<IApiResponse<InstitutionDetailResponse>> UpdateInstitutionSlug(string id, UpdateInstitutionSlugRequest request, AuthData admin)
     {
         try
@@ -1488,6 +1513,6 @@ public class InstitutionManagementService(
             i.SettlementAccountNumber, i.SettlementAccountName, revenue,
             MemberPortalUrl(i.Slug, i.CustomDomain), InstitutionPortalUrl(i.Slug), i.GraduationYearMode, i.RegistrationFields,
             i.OwnerStaffId, i.OwnerStaffId is null ? null : (await platformStaffRepo.GetOneAsync(s => s.Id == i.OwnerStaffId))?.Name,
-            i.BroadcastEmailAllowed, i.BroadcastSmsAllowed, i.PaidEventsEnabled);
+            i.BroadcastEmailAllowed, i.BroadcastSmsAllowed, i.PaidEventsEnabled, i.FundraiserAccountsEnabled);
     }
 }

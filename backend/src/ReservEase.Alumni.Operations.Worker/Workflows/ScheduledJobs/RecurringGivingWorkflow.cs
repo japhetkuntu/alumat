@@ -201,8 +201,18 @@ public class RecurringGivingWorkflow
         BuildZeroDeductionChargeAsync(decimal schoolAmount, RecurringInstitutionInfo institution, RecurringCampaignInfo campaign)
     {
         string? subaccount = institution.PaystackSubaccountCode;
+        // A fundraiser's own approved account comes first. Patched, so gifts already in flight keep replaying exactly as they ran.
+        string? fundraiserSubaccount = null;
+        if (Workflow.Patched("fundraiser-subaccount"))
+            fundraiserSubaccount = await Workflow.ExecuteActivityAsync(
+                (ScheduledJobsActivities a) => a.ResolveFundraiserSubaccountAsync(campaign.InstitutionId, campaign.Id),
+                ScheduledJobsActivityOptions.DatabaseRead);
+        if (!string.IsNullOrEmpty(fundraiserSubaccount))
+        {
+            subaccount = fundraiserSubaccount;
+        }
         // Patched: gifts already in flight before groups could have accounts keep replaying exactly as they ran.
-        if (!string.IsNullOrEmpty(campaign.CommunityId) && Workflow.Patched("group-subaccount"))
+        else if (!string.IsNullOrEmpty(campaign.CommunityId) && Workflow.Patched("group-subaccount"))
         {
             var groupSubaccount = await Workflow.ExecuteActivityAsync(
                 (ScheduledJobsActivities a) => a.ResolveGroupSubaccountAsync(campaign.InstitutionId, campaign.CommunityId),

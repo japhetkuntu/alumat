@@ -127,6 +127,8 @@ export interface InstitutionDetail {
   broadcastSmsAllowed?: boolean;
   /** Whether this institution may charge for event tickets. Off until the platform allows it. */
   paidEventsEnabled?: boolean;
+  /** Whether this institution's fundraisers may each have an account of their own. Off until a platform SuperAdmin allows it. */
+  fundraiserAccountsEnabled?: boolean;
   name: string;
   slug: string;
   customDomain?: string | null;
@@ -390,7 +392,7 @@ export interface InstitutionPayoutForecast {
 }
 
 export interface AccountPayoutForecast {
-  kind: "Group" | "YearGroup";
+  kind: "Group" | "YearGroup" | "Fundraiser";
   name: string;
   lastPayout: PayoutWindow;
   nextPayout: PayoutWindow;
@@ -409,7 +411,7 @@ export async function getPayoutForecast(): Promise<PlatformPayoutForecast> {
 
 // ─── Payout accounts on record ─────────────────────────────────────────────
 
-export type PayoutAccountKind = "Institution" | "YearGroup" | "Group";
+export type PayoutAccountKind = "Institution" | "YearGroup" | "Group" | "Fundraiser";
 /** Live: its own account is active. SharesInstitution: approved to use the institution's. */
 export type PayoutAccountState = "Live" | "SharesInstitution" | "Pending" | "Rejected";
 
@@ -506,6 +508,33 @@ export async function approveGroupPayout(communityId: string): Promise<void> {
 
 export async function rejectGroupPayout(communityId: string, notes?: string): Promise<void> {
   await platformClient.put(`/group-payouts/${communityId}/reject`, { notes });
+}
+
+/** A fundraiser's own account awaiting review. replacesLive: it would replace an account already in use, which keeps working until then. */
+export interface PendingFundraiserPayout {
+  campaignId: string;
+  title: string;
+  institutionId: string;
+  institutionName: string;
+  institutionAllowsIt: boolean;
+  settlementBankName?: string | null;
+  settlementAccountNumber?: string | null;
+  settlementAccountName?: string | null;
+  replacesLive: boolean;
+  submittedAt: string;
+}
+
+export async function getPendingFundraiserPayouts(): Promise<PendingFundraiserPayout[]> {
+  const res = await platformClient.get<ApiResponse<PendingFundraiserPayout[]>>("/fundraiser-payouts/pending");
+  return res.data.data ?? [];
+}
+
+export async function approveFundraiserPayout(campaignId: string): Promise<void> {
+  await platformClient.put(`/fundraiser-payouts/${campaignId}/approve`);
+}
+
+export async function rejectFundraiserPayout(campaignId: string, notes?: string): Promise<void> {
+  await platformClient.put(`/fundraiser-payouts/${campaignId}/reject`, { notes });
 }
 
 /** An institution whose own payout setup (see Institution.Api's InstitutionController.SubmitPayoutSetup) is awaiting review. */
@@ -673,6 +702,11 @@ export async function getFeatureCatalog() {
 
 export async function updateInstitutionFeatures(id: string, disabledFeatures: string[]) {
   const res = await platformClient.patch<ApiResponse<InstitutionDetail>>(`/institutions/${id}/features`, { disabledFeatures });
+  return res.data.data!;
+}
+
+export async function updateFundraiserAccounts(id: string, enabled: boolean) {
+  const res = await platformClient.patch<ApiResponse<InstitutionDetail>>(`/institutions/${id}/fundraiser-accounts`, { enabled });
   return res.data.data!;
 }
 

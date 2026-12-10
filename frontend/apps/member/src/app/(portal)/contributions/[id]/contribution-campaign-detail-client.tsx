@@ -145,7 +145,10 @@ export default function CampaignDetailPage() {
     : campaign.targetAmount > 0
       ? Math.round((campaign.collectedAmount / campaign.targetAmount) * 100) : 0;
 
-  const displayAmount  = isMembership ? String(memberAmount) : (amount || String(campaign.amountPerMember ?? ""));
+  // A fundraiser with no set amount (0) leaves the box empty: the member must type what they want to give.
+  const suggested      = !isMembership && campaign.amountPerMember > 0 ? campaign.amountPerMember : 0;
+  const memberChooses  = !isMembership && suggested === 0;
+  const displayAmount  = isMembership ? String(memberAmount) : (amount || (suggested > 0 ? String(suggested) : ""));
   const numericAmount  = Number(displayAmount);
   const isValidAmount  = numericAmount > 0;
   const isActive       = campaign.status === "Active";
@@ -393,10 +396,10 @@ export default function CampaignDetailPage() {
                   </p>
                   <p
                     className="font-[family-name:var(--font-display)] font-bold tabular-nums"
-                    title={formatCurrency(memberAmount)}
+                    title={memberChooses ? undefined : formatCurrency(memberAmount)}
                     style={{ fontSize: "clamp(1rem, 5.4vw, 1.25rem)", color: "var(--foreground)", letterSpacing: "-0.02em", whiteSpace: "nowrap" }}
                   >
-                    {formatCurrencyFit(memberAmount)}
+                    {memberChooses ? "You choose" : formatCurrencyFit(memberAmount)}
                   </p>
                   {isPensioner && isMembership && (
                     <p className="text-[12px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>Pensioner rate</p>
@@ -455,8 +458,8 @@ export default function CampaignDetailPage() {
                   <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
                     Choose an amount (GHS)
                   </p>
-                  {/* Preset buttons */}
-                  <div className="grid grid-cols-3 gap-2">
+                  {/* Preset buttons — only when there is a set amount to multiply */}
+                  {suggested > 0 && <div className="grid grid-cols-3 gap-2">
                     {([1, 2, 5] as const).map((multiplier) => {
                       const val = multiplier * campaign.amountPerMember;
                       const active = preset === multiplier;
@@ -482,7 +485,7 @@ export default function CampaignDetailPage() {
                         </button>
                       );
                     })}
-                  </div>
+                  </div>}
                   <Input
                     type="number"
                     inputMode="decimal"
@@ -491,7 +494,7 @@ export default function CampaignDetailPage() {
                     value={displayAmount}
                     onChange={e => { setPreset(null); setAmount(e.target.value); }}
                     className="h-12 text-[16px] font-semibold"
-                    placeholder={`Min. ${formatCurrency(campaign.amountPerMember)}`}
+                    placeholder={suggested > 0 ? `Min. ${formatCurrency(suggested)}` : "Enter the amount you want to give"}
                   />
                 </div>
               )}
@@ -511,7 +514,7 @@ export default function CampaignDetailPage() {
                   <span className="text-[12.5px] leading-snug" style={{ color: "var(--muted-foreground)" }}>
                     Make this monthly
                     <span className="block text-[12px] mt-0.5 opacity-75">
-                      Automatically give {formatCurrency(numericAmount || campaign.amountPerMember)} every month. Cancel anytime from your contributions.
+                      Automatically give {numericAmount > 0 ? formatCurrency(numericAmount) : "this amount"} every month. Cancel anytime from your contributions.
                     </span>
                   </span>
                 </label>
@@ -549,9 +552,11 @@ export default function CampaignDetailPage() {
                     <><CreditCard size={16} />
                       {isMembership
                         ? `Pay ${formatCurrency(memberAmount)}`
+                        : !isValidAmount
+                        ? "Enter an amount"
                         : makeMonthly
-                        ? `Set up ${formatCurrency(numericAmount || campaign.amountPerMember)}/month`
-                        : hasPaid ? `Contribute again` : `Pay ${formatCurrency(numericAmount || campaign.amountPerMember)}`}
+                        ? `Set up ${formatCurrency(numericAmount)}/month`
+                        : hasPaid ? `Contribute again` : `Pay ${formatCurrency(numericAmount)}`}
                     </>
                   )}
                 </Button>

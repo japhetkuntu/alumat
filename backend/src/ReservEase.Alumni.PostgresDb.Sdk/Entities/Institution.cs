@@ -137,6 +137,13 @@ public class Institution : BaseEntity
     public bool PaidEventsEnabled { get; set; }
 
     /// <summary>
+    /// Whether this institution's fundraisers may each be paid into an account of their own (see Campaign.PayoutStatus). Set by a
+    /// platform SuperAdmin, off for new and existing institutions. Turning it off stops new submissions and approvals; accounts
+    /// already approved keep working, so money already promised to them never moves.
+    /// </summary>
+    public bool FundraiserAccountsEnabled { get; set; }
+
+    /// <summary>
     /// How "active member" status is determined for this institution.
     /// "ApprovedOnly" (default) — any approved member (Member.Status ==
     /// "Active") counts as active regardless of dues. "DuesRequired" — a

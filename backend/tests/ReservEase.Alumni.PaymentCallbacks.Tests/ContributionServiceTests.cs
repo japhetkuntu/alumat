@@ -369,6 +369,30 @@ public class ContributionServiceTests
         Assert.True(init.TransactionCharge > 0);
     }
 
+    [Fact]
+    public async Task A_fundraisers_own_approved_account_comes_before_its_groups_and_the_institutions()
+    {
+        var rig = new Rig(i => { i.PaystackSubaccountCode = "ACCT_INST"; i.PlatformFeePercentage = 2m; });
+        var campaign = Campaign(); campaign.CommunityId = "g1"; campaign.PayoutStatus = "Approved"; campaign.PaystackSubaccountCode = "ACCT_FUND";
+        await rig.Add(campaign, new Community { Id = "g1", Name = "Accra Chapter", PayoutStatus = "Approved", PaystackSubaccountCode = "ACCT_GROUP" });
+
+        await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 100), rig.Member);
+
+        Assert.Equal(("ACCT_FUND", "account"), (rig.Initialized.Single().Subaccount, rig.Initialized.Single().Bearer));
+    }
+
+    [Fact]
+    public async Task A_fundraiser_account_waiting_for_approval_is_not_used()
+    {
+        var rig = new Rig(i => i.PaystackSubaccountCode = "ACCT_INST");
+        var campaign = Campaign(); campaign.PayoutStatus = "Pending"; campaign.PaystackSubaccountCode = "ACCT_FUND";
+        await rig.Add(campaign);
+
+        await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 100), rig.Member);
+
+        Assert.Equal("ACCT_INST", rig.Initialized.Single().Subaccount);
+    }
+
     [Theory]
     [InlineData("Pending")]
     [InlineData("None")]

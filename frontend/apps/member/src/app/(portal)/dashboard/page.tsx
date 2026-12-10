@@ -946,10 +946,10 @@ export default function MemberDashboardPage() {
                       </p>
                       <div className="text-right shrink-0">
                         <p className="text-[14px] font-bold" style={{ color: "var(--primary)" }}>
-                          {formatCurrencyFit(c.amountPerMember)}
+                          {c.amountPerMember > 0 ? formatCurrencyFit(c.amountPerMember) : "Any amount"}
                         </p>
                         <p className="text-[12px] font-normal" style={{ color: "var(--muted-foreground)" }}>
-                          Per member
+                          {c.amountPerMember > 0 ? "Per member" : "You choose"}
                         </p>
                       </div>
                     </div>
@@ -1008,10 +1008,10 @@ export default function MemberDashboardPage() {
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-[14px] font-bold" style={{ color: "var(--primary)" }}>
-                            {formatCurrencyFit(c.amountPerMember)}
+                            {c.amountPerMember > 0 ? formatCurrencyFit(c.amountPerMember) : "Any amount"}
                           </p>
                           <p className="text-[12px] font-normal" style={{ color: "var(--muted-foreground)" }}>
-                            Per member
+                            {c.amountPerMember > 0 ? "Per member" : "You choose"}
                           </p>
                         </div>
                       </div>

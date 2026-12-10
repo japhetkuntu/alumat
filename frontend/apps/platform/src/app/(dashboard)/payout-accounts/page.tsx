@@ -22,8 +22,9 @@ const KINDS: { value: string; label: string }[] = [
   { value: "Institution", label: "Institutions" },
   { value: "YearGroup", label: "Year groups" },
   { value: "Group", label: "Groups" },
+  { value: "Fundraiser", label: "Fundraisers" },
 ];
-const KIND_LABEL: Record<PayoutAccountKind, string> = { Institution: "Institution", YearGroup: "Year group", Group: "Group" };
+const KIND_LABEL: Record<PayoutAccountKind, string> = { Institution: "Institution", YearGroup: "Year group", Group: "Group", Fundraiser: "Fundraiser" };
 
 type StateFilter = "all" | PayoutAccountState;
 
@@ -103,7 +104,7 @@ export default function PayoutAccountsPage() {
     <div className="max-w-[1200px] p-5 sm:p-7">
       <PageHeading
         title="Payout accounts"
-        description="Every account an institution, year group or group has given us to be paid into, as approved: the bank, the account holder, when and by whom."
+        description="Every account an institution, year group, group or fundraiser has given us to be paid into, as approved: the bank, the account holder, when and by whom."
       />
 
       {/* Who and what: the institution (typed to find), the kind of account, and a free search. */}

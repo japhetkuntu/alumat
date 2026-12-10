@@ -282,6 +282,7 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
         modelBuilder.Entity<Batch>().HasIndex(b => b.PayoutStatus);
         // Community: the same arrangement for a group's own payout account.
         modelBuilder.Entity<Community>().Property(c => c.PendingPayoutChanges).HasColumnType("jsonb").HasConversion(new JsonbConverter<BatchPayoutPendingChanges>(jsonOpts));
+        modelBuilder.Entity<Campaign>().Property(c => c.PendingPayoutChanges).HasColumnType("jsonb").HasConversion(new JsonbConverter<BatchPayoutPendingChanges>(jsonOpts));
         modelBuilder.Entity<Community>().HasIndex(c => c.PayoutStatus);
 
         // ── JSONB array columns ──────────────────────────────────────────────

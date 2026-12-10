@@ -679,17 +679,48 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                     b.Property<int>("PaidCount")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("PayoutDecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PayoutDecidedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PayoutDecisionNote")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PayoutStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("PaystackDisbursedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PaystackDisbursedBy")
                         .HasColumnType("text");
 
+                    b.Property<string>("PaystackSubaccountCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PendingPayoutChanges")
+                        .HasColumnType("jsonb");
+
                     b.Property<decimal?>("PensionerAmountPerMember")
                         .HasColumnType("numeric");
 
                     b.Property<string>("PublicPage")
                         .HasColumnType("jsonb");
+
+                    b.Property<string>("SettlementAccountName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SettlementAccountNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SettlementBankCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SettlementBankName")
+                        .HasColumnType("text");
 
                     b.Property<bool>("ShowOnWebsite")
                         .HasColumnType("boolean");
@@ -4625,6 +4656,9 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                     b.Property<string>("FeaturedStats")
                         .IsRequired()
                         .HasColumnType("jsonb");
+
+                    b.Property<bool>("FundraiserAccountsEnabled")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("GraduationYearMode")
                         .IsRequired()

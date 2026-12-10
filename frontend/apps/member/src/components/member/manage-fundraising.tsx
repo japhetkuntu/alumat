@@ -15,7 +15,7 @@ function CampaignForm({ id, initial, onSave }: { id: string; initial: GroupCampa
   const [target, setTarget] = useState(initial && initial.targetAmount > 0 ? String(initial.targetAmount) : "");
   // A fundraiser can have no goal at all and simply keep collecting. That is sent as a goal of 0.
   const [noGoal, setNoGoal] = useState(!!initial && initial.targetAmount <= 0);
-  const [each, setEach] = useState(initial ? String(initial.amountPerMember) : "");
+  const [each, setEach] = useState(initial && initial.amountPerMember > 0 ? String(initial.amountPerMember) : "");
   const [deadline, setDeadline] = useState(initial ? initial.deadline.slice(0, 10) : "");
   // Once someone has given, what each person was asked for is what they agreed to, so it no longer changes.
   const locked = !!initial && (initial.paidCount > 0 || initial.collectedAmount > 0);
@@ -23,7 +23,7 @@ function CampaignForm({ id, initial, onSave }: { id: string; initial: GroupCampa
   return (
     <form id={id} className="space-y-5" onSubmit={(e) => {
       e.preventDefault();
-      onSave({ title: title.trim(), description: description || undefined, targetAmount: noGoal ? 0 : Number(target), amountPerMember: Number(each), deadline: new Date(`${deadline}T23:59:00`).toISOString(), bannerImage: media.banner, removeBanner: media.input().removeBanner, youtubeVideoUrls: media.input().youtubeVideoUrls });
+      onSave({ title: title.trim(), description: description || undefined, targetAmount: noGoal ? 0 : Number(target), amountPerMember: Number(each) || 0, deadline: new Date(`${deadline}T23:59:00`).toISOString(), bannerImage: media.banner, removeBanner: media.input().removeBanner, youtubeVideoUrls: media.input().youtubeVideoUrls });
     }}>
       <FormSection title="The fundraiser">
         <Field id="fr-title" label="What is it for?"><Input id="fr-title" autoFocus required maxLength={200} placeholder="e.g. Library fund" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
@@ -36,8 +36,8 @@ function CampaignForm({ id, initial, onSave }: { id: string; initial: GroupCampa
               ? <p className="flex h-10 items-center rounded-md border border-dashed border-border px-3 text-[13px] text-muted-foreground">No goal, keeps collecting</p>
               : <Input id="fr-target" type="number" inputMode="decimal" required min={1} value={target} onChange={(e) => setTarget(e.target.value)} />}
           </Field>
-          <Field id="fr-each" label="Asked of each member" hint={locked ? "Someone has already given, so this can't change." : undefined}>
-            <Input id="fr-each" type="number" inputMode="decimal" required min={1} disabled={locked} value={each} onChange={(e) => setEach(e.target.value)} /></Field>
+          <Field id="fr-each" label="Asked of each member (optional)" hint={locked ? "Someone has already given, so this can't change." : "Leave blank and each member types their own amount."}>
+            <Input id="fr-each" type="number" inputMode="decimal" min={1} step="0.01" placeholder="Members choose" disabled={locked} value={each} onChange={(e) => setEach(e.target.value)} /></Field>
         </div>
         <CheckOption id="fr-no-goal" checked={noGoal} onChange={setNoGoal} label="No goal, keep it open" hint="The fundraiser just keeps collecting. Members see what has been raised, with no goal or progress bar. You can set a goal later." />
         <Field id="fr-dl" label="Closes on"><Input id="fr-dl" type="date" required value={deadline} onChange={(e) => setDeadline(e.target.value)} /></Field>

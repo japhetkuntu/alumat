@@ -108,7 +108,8 @@ public record InstitutionDetailResponse(
     // Who is responsible for onboarding it and helping it grow.
     string? OwnerStaffId = null, string? OwnerName = null,
     bool BroadcastEmailAllowed = false, bool BroadcastSmsAllowed = false,
-    bool PaidEventsEnabled = false);
+    bool PaidEventsEnabled = false,
+    bool FundraiserAccountsEnabled = false);
 
 /// <summary>Which broadcast channels this institution may use. In-app is free and always on, so it is not here.</summary>
 public class UpdateBroadcastChannelsRequest

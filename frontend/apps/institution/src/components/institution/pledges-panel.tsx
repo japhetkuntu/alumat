@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Card, CardContent, ConfirmModal, EmptyState, FormError, Input, Label, LoadError, formatCurrency, formatDate } from "@alumni/ui";
+import { Badge, Button, Card, CardContent, ConfirmModal, EmptyState, FormError, FormSheet, Input, Label, LoadError, Skeleton, formatCurrency, formatDate } from "@alumni/ui";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@alumni/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@alumni/ui";
-import { getCampaignPledges, remindPledge, updatePledge, type AdminPledge, type PledgeState } from "@/lib/institution-api";
+import { getCampaignPledges, getInstitutionProfile, getMember, remindPledge, updatePledge, type AdminPledge, type PledgeState } from "@/lib/institution-api";
+import { useCohortLabels, useInstitutionNavTheme } from "@/components/institution/institution-layout";
 import { handleApiError } from "@/lib/api-client";
 
 const STATE_LABEL: Record<PledgeState, string> = {
@@ -34,6 +36,7 @@ function Figure({ label, value, hint }: { label: string; value: string; hint?: s
 export function PledgesPanel({ campaignId, canManage }: { campaignId: string; canManage: boolean }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<AdminPledge | null>(null);
+  const [viewing, setViewing] = useState<AdminPledge | null>(null);
   const [closing, setClosing] = useState<{ pledge: AdminPledge; status: "Cancelled" | "WrittenOff" } | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -88,7 +91,11 @@ export function PledgesPanel({ campaignId, canManage }: { campaignId: string; ca
           <TableBody>
             {data.pledges.map((p) => (
               <TableRow key={p.id}>
-                <TableCell className="font-medium">{p.memberName}</TableCell>
+                <TableCell className="font-medium">
+                  <button type="button" onClick={() => setViewing(p)} className="text-left font-medium hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+                    {p.memberName}
+                  </button>
+                </TableCell>
                 <TableCell className="text-right tabular-nums">{formatCurrency(p.amount)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatCurrency(p.paid)}</TableCell>
                 <TableCell>{formatDate(p.dueDate)}</TableCell>
@@ -113,6 +120,15 @@ export function PledgesPanel({ campaignId, canManage }: { campaignId: string; ca
         </Table>
       </CardContent>
 
+      <PledgeDetailSheet
+        pledge={viewing ? (data.pledges.find((x) => x.id === viewing.id) ?? viewing) : null}
+        canManage={canManage}
+        reminding={remind.isPending}
+        onClose={() => setViewing(null)}
+        onRemind={(p) => remind.mutate(p.id)}
+        onEdit={(p) => { setViewing(null); setEditing(p); }}
+        onWriteOff={(p) => { setViewing(null); setClosing({ pledge: p, status: "WrittenOff" }); }}
+      />
       {editing && <EditPledgeDialog pledge={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />}
       <ConfirmModal
         open={!!closing}
@@ -124,6 +140,109 @@ export function PledgesPanel({ campaignId, canManage }: { campaignId: string; ca
         onCancel={() => setClosing(null)}
       />
     </Card>
+  );
+}
+
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-2.5 border-b border-border/50 last:border-0">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium m-0 break-words">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * One pledge with everything the institution knows about the member who made it: the standard profile details and
+ * the answers to the institution's own registration questions. The member's details come from the same endpoint as
+ * the member's page, so a scoped administrator sees exactly what that page would show them and nothing more.
+ */
+function PledgeDetailSheet({ pledge, canManage, reminding, onClose, onRemind, onEdit, onWriteOff }: {
+  pledge: AdminPledge | null;
+  canManage: boolean;
+  reminding: boolean;
+  onClose: () => void;
+  onRemind: (p: AdminPledge) => void;
+  onEdit: (p: AdminPledge) => void;
+  onWriteOff: (p: AdminPledge) => void;
+}) {
+  const memberId = pledge?.memberId;
+  const member = useQuery({
+    queryKey: ["admin-member", memberId],
+    queryFn: () => getMember(memberId!),
+    enabled: !!memberId,
+    retry: false,
+  });
+  const { data: institution } = useQuery({ queryKey: ["institution-profile"], queryFn: getInstitutionProfile, enabled: !!memberId });
+  const { data: navTheme } = useInstitutionNavTheme();
+  const cohort = useCohortLabels();
+  const yearMode = navTheme?.graduationYearMode ?? "Required";
+  const questions = institution?.registrationFields ?? [];
+  const m = member.data;
+  const notGiven = <span className="text-muted-foreground font-normal">Not given</span>;
+
+  return (
+    <FormSheet
+      open={!!pledge}
+      onClose={onClose}
+      title={pledge ? `${pledge.memberName}'s pledge` : "Pledge"}
+      formId="pledge-detail"
+      hideSubmit
+      noDiscardPrompt
+      cancelLabel="Close"
+    >
+      {pledge && (
+        <div className="space-y-6">
+          <section>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground m-0">Pledge</h3>
+              <Badge variant={STATE_VARIANT[pledge.state]}>{STATE_LABEL[pledge.state]}</Badge>
+            </div>
+            <dl className="mt-2 m-0">
+              <DetailRow label="Amount pledged"><span className="tabular-nums">{formatCurrency(pledge.amount)}</span></DetailRow>
+              <DetailRow label="Paid so far"><span className="tabular-nums">{formatCurrency(pledge.paid)}</span></DetailRow>
+              <DetailRow label="Still to come"><span className="tabular-nums">{formatCurrency(pledge.outstanding)}</span></DetailRow>
+              <DetailRow label="Will pay by">{formatDate(pledge.dueDate)}</DetailRow>
+              <DetailRow label="Pledged on">{formatDate(pledge.createdAt)}</DetailRow>
+              {pledge.note && <DetailRow label="Note">{pledge.note}</DetailRow>}
+            </dl>
+            {canManage && ACTIVE.includes(pledge.state) && (
+              <div className="flex flex-wrap gap-2 mt-3">
+                <Button size="sm" variant="outline" disabled={reminding} onClick={() => onRemind(pledge)}>Send a reminder</Button>
+                <Button size="sm" variant="outline" onClick={() => onEdit(pledge)}>Edit</Button>
+                <Button size="sm" variant="ghost" onClick={() => onWriteOff(pledge)}>Write off</Button>
+              </div>
+            )}
+          </section>
+
+          <section>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground m-0">Member</h3>
+              {m && <Link href={`/members/${m.id}`} className="text-[13px] font-semibold text-accent hover:underline">Open full profile</Link>}
+            </div>
+            {member.isLoading ? (
+              <div className="space-y-2 mt-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
+            ) : !m ? (
+              <p className="text-sm text-muted-foreground mt-2">
+                This member&apos;s details aren&apos;t available to you. They may be outside the year groups or communities you look after.
+              </p>
+            ) : (
+              <dl className="mt-2 m-0">
+                <DetailRow label="Name">{`${m.firstName} ${m.lastName}`.trim()}</DetailRow>
+                {m.memberNumber && <DetailRow label="Member number">{m.memberNumber}</DetailRow>}
+                {yearMode !== "Off" && <DetailRow label={cohort.singular}>{m.graduationYear > 0 ? m.graduationYear : notGiven}</DetailRow>}
+                {(m.program || institution?.programOfStudyEnabled) && <DetailRow label="Program">{m.program || notGiven}</DetailRow>}
+                <DetailRow label="Phone">{m.phone ? <a href={`tel:${m.phone}`} className="hover:underline">{m.phone}</a> : notGiven}</DetailRow>
+                <DetailRow label="Email"><a href={`mailto:${m.email}`} className="hover:underline">{m.email}</a></DetailRow>
+                {questions.map((q) => (
+                  <DetailRow key={q.id} label={q.label}>{m.customFields?.[q.id]?.trim() || notGiven}</DetailRow>
+                ))}
+              </dl>
+            )}
+          </section>
+        </div>
+      )}
+    </FormSheet>
   );
 }
 

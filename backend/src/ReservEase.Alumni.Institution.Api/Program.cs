@@ -83,6 +83,7 @@ builder.Services.AddScoped<ReservEase.Alumni.Institution.Api.Services.Implementa
 builder.Services.AddScoped<ReservEase.Alumni.Institution.Api.Services.Implementations.IStaffInstitutionsService, ReservEase.Alumni.Institution.Api.Services.Implementations.StaffInstitutionsService>();
 builder.Services.AddScoped<IMemberManagementService, MemberManagementService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
+builder.Services.AddScoped<ICampaignPayoutService, CampaignPayoutService>();
 builder.Services.AddScoped<IContributionService, ContributionService>();
 builder.Services.AddScoped<IPayoutService, PayoutService>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationService>();

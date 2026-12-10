@@ -5,6 +5,7 @@ using ReservEase.Alumni.PostgresDb.Sdk.Entities;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 using BatchEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Batch;
 using CommunityEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Community;
+using CampaignEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Campaign;
 
 namespace ReservEase.Alumni.Platform.Api.Services.Implementations;
 
@@ -15,11 +16,12 @@ namespace ReservEase.Alumni.Platform.Api.Services.Implementations;
 /// </summary>
 public class PayoutAccountService(
     IAlumniPgRepository<Institution> institutionRepo, IAlumniPgRepository<BatchEntity> batchRepo, IAlumniPgRepository<CommunityEntity> groupRepo,
-    IAuditLogService auditLog, ILogger<PayoutAccountService> logger) : IPayoutAccountService
+    IAuditLogService auditLog, ILogger<PayoutAccountService> logger, IAlumniPgRepository<CampaignEntity>? campaignRepo = null) : IPayoutAccountService
 {
     public const string KindInstitution = "Institution";
     public const string KindYearGroup = "YearGroup";
     public const string KindGroup = "Group";
+    public const string KindFundraiser = "Fundraiser";
     private const int MaxPageSize = 100;
 
     public async Task<IApiResponse<PayoutAccountsResponse>> GetAsync(string? institutionId, string? kind, string? state, string? search, int page, int pageSize)
@@ -87,6 +89,14 @@ public class PayoutAccountService(
                     institutionName = (await institutionRepo.GetOneAsync(x => x.Id == g.InstitutionId, ignoreQueryFilters: true))?.Name ?? g.InstitutionId;
                     break;
                 }
+                case KindFundraiser when campaignRepo is not null:
+                {
+                    var c = await campaignRepo.GetOneAsync(x => x.Id == id && !x.IsMembershipCampaign, ignoreQueryFilters: true);
+                    if (c is null) return ApiResponseExtensions.ToNotFoundApiResponse<RevealedAccountNumber>("Account not found");
+                    number = c.SettlementAccountNumber ?? c.PendingPayoutChanges?.SettlementAccountNumber; name = c.Title;
+                    institutionName = (await institutionRepo.GetOneAsync(x => x.Id == c.InstitutionId, ignoreQueryFilters: true))?.Name ?? c.InstitutionId;
+                    break;
+                }
                 default:
                     return ApiResponseExtensions.ToBadRequestApiResponse<RevealedAccountNumber>("Unknown account type");
             }
@@ -129,6 +139,15 @@ public class PayoutAccountService(
                 g.SettlementBankName, g.SettlementAccountName, g.SettlementAccountNumber, g.PaystackSubaccountCode, g.PayoutDecidedAt, g.PayoutDecidedBy, g.PayoutDecisionNote,
                 g.PendingPayoutChanges is null ? null : (g.PendingPayoutChanges.SettlementBankName, g.PendingPayoutChanges.SettlementAccountName, g.PendingPayoutChanges.SettlementAccountNumber)));
 
+        if (campaignRepo is not null)
+        {
+            var fundraisers = (await campaignRepo.GetAllAsync(c => !c.IsMembershipCampaign && c.PayoutStatus != "None" && (institutionId == null || c.InstitutionId == institutionId), ignoreQueryFilters: true)).ToList();
+            foreach (var c in fundraisers)
+                items.Add(Build(KindFundraiser, c.Id, c.Title, c.InstitutionId, names.GetValueOrDefault(c.InstitutionId) ?? "Unknown institution", c.PayoutStatus, false,
+                    c.SettlementBankName, c.SettlementAccountName, c.SettlementAccountNumber, c.PaystackSubaccountCode, c.PayoutDecidedAt, c.PayoutDecidedBy, c.PayoutDecisionNote,
+                    c.PendingPayoutChanges is null ? null : (c.PendingPayoutChanges.SettlementBankName, c.PendingPayoutChanges.SettlementAccountName, c.PendingPayoutChanges.SettlementAccountNumber)));
+        }
+
         return items;
     }
 
@@ -157,7 +176,7 @@ public class PayoutAccountService(
         new[] { a.Name, a.InstitutionName, a.BankName, a.AccountName, a.SubaccountCode }
             .Any(v => v is not null && v.Contains(term, StringComparison.OrdinalIgnoreCase));
 
-    private static int KindOrder(string kind) => kind switch { KindInstitution => 0, KindYearGroup => 1, _ => 2 };
+    private static int KindOrder(string kind) => kind switch { KindInstitution => 0, KindYearGroup => 1, KindGroup => 2, _ => 3 };
 
     /// <summary>Only the last four digits, so a glance at the page never gives away a whole account number.</summary>
     private static string? Mask(string? number)

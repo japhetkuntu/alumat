@@ -237,6 +237,21 @@ public class InstitutionsController(IInstitutionManagementService institutionSer
         return result.ToActionResult();
     }
 
+    /// <summary>
+    /// Whether this institution's fundraisers may each be paid into an account of their own. A platform SuperAdmin decides. Turning it
+    /// off stops new submissions and approvals; accounts already approved keep working, so money already promised to them never moves.
+    /// </summary>
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpPatch("{id}/fundraiser-accounts")]
+    [SwaggerOperation(Summary = "Allow or stop own accounts for single fundraisers")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<InstitutionDetailResponse>))]
+    public async Task<IActionResult> UpdateFundraiserAccounts(string id, [FromBody] UpdateFundraiserAccountsRequest request)
+    {
+        var acct = User.GetAccount();
+        var result = await institutionService.UpdateFundraiserAccountsAsync(id, request, acct.Id, $"{acct.FirstName} {acct.LastName}".Trim());
+        return result.ToActionResult();
+    }
+
     /// <summary>Update this institution's platform fee % and Paystack settlement banking details — keeps the Paystack subaccount in sync.</summary>
     [Authorize(Roles = "SuperAdmin,Billing")]
     [HttpPatch("{id}/payments")]

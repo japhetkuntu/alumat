@@ -32,7 +32,8 @@ public class ReportDataBuilder(
     IAlumniPgRepository<ServiceRequest> serviceRequestRepo,
     IAlumniPgRepository<Institution> institutionRepo,
     IAlumniPgRepository<AudienceSegment> segmentRepo,
-    IAlumniPgRepository<Community> communityRepo)
+    IAlumniPgRepository<Community> communityRepo,
+    IAlumniPgRepository<Pledge> pledgeRepo)
 {
     private const int PageSize = 500;
 
@@ -42,6 +43,7 @@ public class ReportDataBuilder(
         ReportTypes.DuesStanding => DuesStanding(job),
         ReportTypes.Payments => Payments(job),
         ReportTypes.Fundraisers => Fundraisers(job),
+        ReportTypes.Pledges => Pledges(job),
         ReportTypes.EventAttendance => EventAttendance(job),
         ReportTypes.StoreOrders => StoreOrders(job),
         ReportTypes.ServiceRequests => ServiceRequests(job),
@@ -223,23 +225,165 @@ public class ReportDataBuilder(
     private ReportData Fundraisers(ReportJob job) => new(
         [
             new("Title"), new("Kind"), new("Status"), new("Target", Money), new("Collected", Money), new("Percent of target", Number),
-            new("People who paid", Number), new("Amount per member", Money), new("Deadline", Date), new("Open to"), new("Created", Date),
+            new("People who paid", Number), new("Amount per member", Money),
+            new("Pledged", Money), new("Still to come", Money),
+            new("Deadline", Date), new("Open to"), new("Created", Date),
         ],
         FundraiserRows(job));
 
     private async IAsyncEnumerable<object?[]> FundraiserRows(ReportJob job, [EnumeratorCancellation] CancellationToken ct = default)
     {
+        var institutionId = job.InstitutionId!;
+        var now = DateTime.UtcNow;
         var campaigns = (await ScopedCampaignsAsync(job, ct)).OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id);
         await foreach (var page in PagesAsync(campaigns, ct))
+        {
+            // Pledged and still-to-come are kept apart from Collected: a pledge is a promise, never money in hand.
+            var outlook = await PledgeOutlookAsync(institutionId, page.Where(c => !c.IsMembershipCampaign).Select(c => c.Id).ToList(), now, ct);
             foreach (var c in page)
+            {
+                // Dues never take pledges, and a fundraiser that has never allowed them has nothing to report: blank, not zero.
+                var hasPledges = outlook.TryGetValue(c.Id, out var o);
+                var showsPledges = !c.IsMembershipCampaign && (c.AllowPledges || hasPledges);
                 yield return
                 [
                     c.Title, c.IsMembershipCampaign ? $"Dues {c.MembershipYear}" : "Fundraiser", c.Status.ToString(),
                     // A blank target is a fundraiser with no target (open-ended), not a target of zero.
                     c.TargetAmount > 0 ? c.TargetAmount : null, c.CollectedAmount, c.TargetAmount > 0 ? Math.Round(c.CollectedAmount / c.TargetAmount * 100, 1) : null,
-                    c.PaidCount, c.AmountPerMember, c.Deadline,
+                    c.PaidCount, c.AmountPerMember,
+                    showsPledges ? o.Pledged : null, showsPledges ? o.Outstanding : null,
+                    c.Deadline,
                     c.YearGroups is { Count: > 0 } ? string.Join(", ", c.YearGroups.Order()) : "Everyone", c.CreatedAt,
                 ];
+            }
+        }
+    }
+
+    /// <summary>
+    /// Per fundraiser, the total of its live pledges (pledged, part-paid or overdue) and how much of that is still unpaid.
+    /// The same figures as the fundraiser's own pledge list, worked out with <see cref="PledgeProgress"/>.
+    /// </summary>
+    private async Task<Dictionary<string, (decimal Pledged, decimal Outstanding)>> PledgeOutlookAsync(
+        string institutionId, List<string> campaignIds, DateTime now, CancellationToken ct)
+    {
+        if (campaignIds.Count == 0) return [];
+        var pledges = await pledgeRepo.GetQueryable(p => p.InstitutionId == institutionId && campaignIds.Contains(p.CampaignId), ignoreQueryFilters: true)
+            .AsNoTracking().ToListAsync(ct);
+        if (pledges.Count == 0) return [];
+        var payments = await PledgerPaymentsAsync(institutionId, pledges, ct);
+
+        return pledges
+            .Select(p => (Pledge: p, Progress: PledgeProgress.Compute(p, payments[(p.MemberId, p.CampaignId)], now)))
+            .Where(x => x.Progress.State is PledgeStates.Pledged or PledgeStates.PartPaid or PledgeStates.Overdue)
+            .GroupBy(x => x.Pledge.CampaignId)
+            .ToDictionary(g => g.Key, g => (g.Sum(x => x.Pledge.Amount), g.Sum(x => x.Progress.Outstanding)));
+    }
+
+    /// <summary>Successful payments by each pledger to each fundraiser they pledged to, the input to <see cref="PledgeProgress"/>.</summary>
+    private async Task<ILookup<(string MemberId, string CampaignId), Contribution>> PledgerPaymentsAsync(
+        string institutionId, List<Pledge> pledges, CancellationToken ct)
+    {
+        var memberIds = pledges.Select(p => p.MemberId).Distinct().ToList();
+        var campaignIds = pledges.Select(p => p.CampaignId).Distinct().ToList();
+        var contributions = await contributionRepo
+            .GetQueryable(c => c.InstitutionId == institutionId && c.Status == "Successful"
+                && memberIds.Contains(c.MemberId) && campaignIds.Contains(c.CampaignId), ignoreQueryFilters: true)
+            .AsNoTracking().ToListAsync(ct);
+        return contributions.ToLookup(c => (c.MemberId, c.CampaignId));
+    }
+
+    private static readonly Dictionary<string, string> PledgeStateWords = new()
+    {
+        [PledgeStates.Pledged] = "Pledged", [PledgeStates.PartPaid] = "Part-paid", [PledgeStates.Overdue] = "Overdue",
+        [PledgeStates.Fulfilled] = "Fulfilled", [PledgeStates.Cancelled] = "Cancelled", [PledgeStates.WrittenOff] = "Written off",
+    };
+
+    /// <summary>
+    /// One row per pledge, with who made it and how to reach them: the standard profile details and then one column for each of
+    /// the institution's own registration questions, the same way the member roster lays them out.
+    /// </summary>
+    private ReportData Pledges(ReportJob job)
+    {
+        var questions = RegistrationQuestions(job);
+        var columns = new List<ReportColumn>
+        {
+            new("Fundraiser"), new("Member number"), new("First name"), new("Last name"), new("Graduation year", Number),
+            new("Department"), new("Programme"), new("Phone"), new("Email"),
+            new("Amount pledged", Money), new("Paid so far", Money), new("Still to come", Money), new("Will pay by", Date),
+            new("Status"), new("Pledged on", Date), new("Note"),
+        };
+        columns.AddRange(questions.Select(q => new ReportColumn(q.Label)));
+        return new(columns, PledgeRows(job, questions));
+    }
+
+    private async IAsyncEnumerable<object?[]> PledgeRows(ReportJob job, List<RegistrationField> questions, [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        var institutionId = job.InstitutionId!;
+        var now = DateTime.UtcNow;
+        var (from, to) = DateRange(job);
+        var status = Param(job, ReportParameters.Status);
+        var fundraiserId = Param(job, ReportParameters.Fundraiser);
+
+        // Only fundraisers the requester can see, and a chosen fundraiser only narrows that, never widens it. Dues never take pledges.
+        var campaigns = await (await ScopedCampaignsAsync(job, ct))
+            .Where(c => !c.IsMembershipCampaign && (fundraiserId == null || c.Id == fundraiserId))
+            .Select(c => new { c.Id, c.Title }).ToDictionaryAsync(c => c.Id, c => c.Title, ct);
+        if (campaigns.Count == 0) yield break;
+        var campaignIds = campaigns.Keys.ToList();
+
+        var departments = await DepartmentNamesAsync(institutionId, ct);
+        var query = pledgeRepo
+            .GetQueryable(p => p.InstitutionId == institutionId && campaignIds.Contains(p.CampaignId)
+                && (from == null || p.DueDate >= from) && (to == null || p.DueDate < to), ignoreQueryFilters: true)
+            .AsNoTracking()
+            .OrderBy(p => p.DueDate).ThenBy(p => p.Id);
+
+        await foreach (var page in PagesAsync(query, ct))
+        {
+            var payments = await PledgerPaymentsAsync(institutionId, page, ct);
+            var people = await PeopleAsync(page.Select(p => p.MemberId), ct);
+            // A scoped administrator sees every pledge on a fundraiser they can see, but a pledger's profile details only when
+            // that member is someone they look after: the same rule as opening the member's page.
+            var visible = job.RequesterIsScoped ? await VisibleMemberIdsAsync(job, people.Keys, ct) : null;
+
+            foreach (var p in page)
+            {
+                var progress = PledgeProgress.Compute(p, payments[(p.MemberId, p.CampaignId)], now);
+                var word = PledgeStateWords[progress.State];
+                if (status is not null && status != word) continue;
+
+                var m = people.GetValueOrDefault(p.MemberId);
+                if (m is not null && visible is not null && !visible.Contains(m.Id)) m = null;
+                var (first, last) = m is not null ? (m.FirstName, m.LastName) : SplitName(p.MemberName);
+
+                var row = new List<object?>
+                {
+                    campaigns[p.CampaignId], m?.MemberNumber, first, last, m is null ? null : YearOrNull(m.GraduationYear),
+                    m is null ? null : departments.GetValueOrDefault(m.DepartmentId), m?.Program, m?.Phone, m?.Email,
+                    p.Amount, progress.Paid, progress.Outstanding, p.DueDate,
+                    word, p.CreatedAt, p.StatusNote,
+                };
+                foreach (var q in questions)
+                    row.Add(m?.CustomFields is not null && m.CustomFields.TryGetValue(q.Id, out var answer) ? answer : null);
+                yield return row.ToArray();
+            }
+        }
+    }
+
+    /// <summary>Which of these members the (scoped) requester may see, by the roster's own rule.</summary>
+    private async Task<HashSet<string>> VisibleMemberIdsAsync(ReportJob job, IEnumerable<string> memberIds, CancellationToken ct)
+    {
+        var ids = memberIds.ToList();
+        if (ids.Count == 0) return [];
+        return (await (await ScopedMembersAsync(job, ct)).Where(m => ids.Contains(m.Id)).Select(m => m.Id).ToListAsync(ct)).ToHashSet();
+    }
+
+    /// <summary>The name frozen on the pledge, split for the First/Last columns when the live profile can't be shown.</summary>
+    private static (string? First, string? Last) SplitName(string name)
+    {
+        var trimmed = name.Trim();
+        var space = trimmed.IndexOf(' ');
+        return space < 0 ? (trimmed, null) : (trimmed[..space], trimmed[(space + 1)..].Trim());
     }
 
     private ReportData EventAttendance(ReportJob job) => new(

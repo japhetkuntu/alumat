@@ -572,6 +572,34 @@ export interface CommunityListItem {
   settlementAccountName?: string | null;
 }
 
+/** Where a fundraiser's money goes. enabled: the platform allows fundraisers their own accounts. Pending*: what waits for approval. */
+export interface CampaignPayoutAccount {
+  enabled: boolean;
+  canSubmit: boolean;
+  payoutStatus: "None" | "Pending" | "Approved" | "Rejected";
+  settlementBankName?: string | null;
+  settlementAccountNumber?: string | null;
+  settlementAccountName?: string | null;
+  pendingBankName?: string | null;
+  pendingAccountNumber?: string | null;
+  pendingAccountName?: string | null;
+  decisionNote?: string | null;
+  decidedAt?: string | null;
+}
+
+export async function getCampaignPayoutAccount(campaignId: string): Promise<CampaignPayoutAccount> {
+  const res = await institutionClient.get<ApiResponse<CampaignPayoutAccount>>(`/campaigns/${campaignId}/payout-account`);
+  return res.data.data!;
+}
+
+/** Send a fundraiser's own account for platform review. SuperAdmin only; never takes effect at once. */
+export async function submitCampaignPayoutAccount(campaignId: string, body: {
+  settlementBankCode: string; settlementBankName: string; settlementAccountNumber: string; settlementAccountName: string;
+}): Promise<CampaignPayoutAccount> {
+  const res = await institutionClient.post<ApiResponse<CampaignPayoutAccount>>(`/campaigns/${campaignId}/payout-account`, body);
+  return res.data.data!;
+}
+
 /** Submit a group's own settlement details for platform review. Banks/account-resolve reuse the batch Paystack proxy. */
 export async function submitCommunityPayoutSetup(id: string, body: {
   useInstitutionAccount: boolean;
@@ -1038,6 +1066,9 @@ export const reportCenterApi: ReportCenterApi = {
   getJobs: async () => (await institutionClient.get<ApiResponse<PagedResult<ReportJobItem>>>('/reports/jobs', { params: { pageSize: 30 } })).data.data!.results,
   request: async (body) => (await institutionClient.post<ApiResponse<ReportJobItem>>('/reports/jobs', body)).data.data!,
   getSegments: async () => (await getSegments()).map((s) => ({ id: s.id, name: s.name })),
+  getFundraisers: async () => (await getCampaigns(1, 200)).results
+    .filter((c) => !c.isMembershipCampaign)
+    .map((c) => ({ id: c.id, title: c.title })),
   download: async (job) => {
     const res = await institutionClient.get(`/reports/jobs/${job.id}/download`, { responseType: "blob" });
     saveBlob(res.data as Blob, res.headers["content-disposition"] as string | undefined, job.fileName ?? `report.${job.format}`);

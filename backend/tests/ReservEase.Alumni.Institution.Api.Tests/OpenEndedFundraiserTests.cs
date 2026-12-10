@@ -94,13 +94,37 @@ public class OpenEndedFundraiserTests
     }
 
     [Fact]
-    public async Task What_each_member_is_asked_for_is_still_required()
+    public async Task A_fundraiser_can_leave_the_amount_blank_so_each_member_chooses()
     {
         var rig = new Rig();
         var request = Create(0);
         request.AmountPerMember = 0;
 
+        var result = await rig.Service.CreateCampaignAsync(request, Admin);
+
+        Assert.True(result.Code is 200 or 201, result.Message);
+        Assert.Equal(0m, (await rig.Db().Campaigns.SingleAsync()).AmountPerMember);
+    }
+
+    [Fact]
+    public async Task A_negative_amount_is_refused()
+    {
+        var rig = new Rig();
+        var request = Create(0);
+        request.AmountPerMember = -5;
+
         Assert.Equal(400, (await rig.Service.CreateCampaignAsync(request, Admin)).Code);
+    }
+
+    [Fact]
+    public async Task Membership_dues_still_need_an_amount()
+    {
+        var rig = new Rig();
+        var request = Create(0, membership: true);
+        request.AmountPerMember = 0;
+
+        Assert.Equal(400, (await rig.Service.CreateCampaignAsync(request, Admin)).Code);
+        Assert.Equal(0, await rig.Db().Campaigns.CountAsync());
     }
 
     [Fact]

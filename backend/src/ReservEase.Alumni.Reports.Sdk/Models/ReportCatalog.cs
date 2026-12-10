@@ -18,8 +18,10 @@ public static class ReportParameters
     public const string Year = "year";
     /// <summary>A saved audience (segment id) the report is restricted to.</summary>
     public const string Segment = "segment";
+    /// <summary>One fundraiser (campaign id) the report is restricted to. Never widens what the requester may see.</summary>
+    public const string Fundraiser = "fundraiser";
 
-    public static readonly IReadOnlyList<string> All = [From, To, Status, YearFrom, YearTo, Profession, Location, Year, Segment];
+    public static readonly IReadOnlyList<string> All = [From, To, Status, YearFrom, YearTo, Profession, Location, Year, Segment, Fundraiser];
 }
 
 public static class ReportFormats
@@ -36,6 +38,7 @@ public static class ReportTypes
     public const string DuesStanding = "dues-standing";
     public const string Payments = "payments";
     public const string Fundraisers = "fundraisers";
+    public const string Pledges = "pledges";
     public const string EventAttendance = "event-attendance";
     public const string StoreOrders = "store-orders";
     public const string ServiceRequests = "service-requests";
@@ -76,6 +79,8 @@ public static class ReportCatalog
     private static readonly string[] DateRange = [ReportParameters.From, ReportParameters.To];
     private static readonly string[] PaymentStatuses = ["Successful", "Pending", "Failed", "Rejected"];
     private static readonly string[] Finance = ["SuperAdmin", "Billing"];
+    /// <summary>How a pledge stands, in words. The worker maps each to the derived pledge state.</summary>
+    public static readonly string[] PledgeStatusOptions = ["Pledged", "Part-paid", "Overdue", "Fulfilled", "Cancelled", "Written off"];
 
     public static readonly IReadOnlyList<ReportDefinition> All =
     [
@@ -93,8 +98,12 @@ public static class ReportCatalog
             Feature: InstitutionFeatures.Contributions,
             Parameters: [.. DateRange, ReportParameters.Status], StatusOptions: PaymentStatuses),
         new(ReportTypes.Fundraisers, ReportAudiences.Institution, "Fundraiser performance",
-            "How is each fundraiser and dues period doing against its target?",
+            "How is each fundraiser and dues period doing against its target, and how much is pledged but not yet paid?",
             Feature: InstitutionFeatures.Contributions),
+        new(ReportTypes.Pledges, ReportAudiences.Institution, "Pledges",
+            "Who has pledged to give, how much, by when, and how much is still to come?",
+            Feature: InstitutionFeatures.Contributions,
+            Parameters: [ReportParameters.Fundraiser, .. DateRange, ReportParameters.Status], StatusOptions: PledgeStatusOptions),
         new(ReportTypes.EventAttendance, ReportAudiences.Institution, "Event attendance",
             "Who signed up for which event?",
             Feature: InstitutionFeatures.Events, Parameters: DateRange),

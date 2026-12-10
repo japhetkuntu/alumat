@@ -25,6 +25,7 @@ import { useFeatureEnabled } from "@/hooks/use-institution-features";
 import { PledgesPanel } from "@/components/institution/pledges-panel";
 import { PublicPagePanel } from "@/components/institution/public-page-panel";
 import { ShowOnWebsiteToggle } from "@/components/institution/show-on-website-toggle";
+import { FundraiserAccountPanel } from "@/components/institution/fundraiser-account-panel";
 import {
   getCampaign, getCampaignPaystackSummary, getContributions, confirmContribution, rejectContribution, updateCampaign, paymentMethodLabel,
   getCampaignUpdates, createCampaignUpdate, deleteCampaignUpdate, getInstitutionProfile,
@@ -342,6 +343,8 @@ export default function CampaignDetailPage() {
 
       <ShowOnWebsiteToggle campaign={campaign} isSuperAdmin={isSuperAdmin} />
 
+      <FundraiserAccountPanel campaign={campaign} />
+
       {/* Public page — shareable thank-you page listing givers' names, never amounts. Institution-wide fundraisers only. */}
       {!campaign.isMembershipCampaign && !campaign.communityId && (
         <PublicPagePanel
@@ -390,7 +393,7 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
   const [description, setDescription] = useState(campaign.description ?? "");
   const [targetAmount, setTargetAmount] = useState(campaign.targetAmount > 0 ? String(campaign.targetAmount) : "");
   const [noTarget, setNoTarget] = useState(!campaign.isMembershipCampaign && campaign.targetAmount <= 0);
-  const [amountPerMember, setAmountPerMember] = useState(String(campaign.amountPerMember));
+  const [amountPerMember, setAmountPerMember] = useState(campaign.amountPerMember > 0 ? String(campaign.amountPerMember) : "");
   const [pensionerAmountPerMember, setPensionerAmountPerMember] = useState(String(campaign.pensionerAmountPerMember ?? ""));
   const [deadline, setDeadline] = useState(campaign.deadline.split("T")[0]);
   const [yearGroupsAll, setYearGroupsAll] = useState(!campaign.yearGroups || campaign.yearGroups.length === 0);
@@ -415,7 +418,7 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
     onSave({
       title, description: description || undefined, deadline, status: campaign.status,
       // Zero is "no target": the fundraiser just keeps collecting. Membership dues always keep one.
-      targetAmount: noTarget && !isMembershipCampaign ? 0 : Number(targetAmount), amountPerMember: Number(amountPerMember),
+      targetAmount: noTarget && !isMembershipCampaign ? 0 : Number(targetAmount), amountPerMember: Number(amountPerMember) || 0,
       pensionerAmountPerMember: isMembershipCampaign && pensionerAmountPerMember ? Number(pensionerAmountPerMember) : undefined,
       yearGroups: isSuperAdmin ? (yearGroupsAll ? undefined : yearGroups) : undefined,
       bannerImage: bannerImage || undefined, youtubeVideoUrl: youtubeVideoUrl || undefined,
@@ -519,8 +522,9 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label>Smallest gift (GHS)</Label>
-                    <Input type="number" value={amountPerMember} onChange={(e) => setAmountPerMember(e.target.value)} required />
+                    <Label>Smallest gift (GHS) <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                    <Input type="number" min={1} step="0.01" placeholder="Members choose" value={amountPerMember} onChange={(e) => setAmountPerMember(e.target.value)} />
+                    <p className="text-[12px] text-muted-foreground">Leave blank and each member types their own amount.</p>
                   </div>
                 </div>
                 <div className="divide-y divide-border/50 -my-3">

@@ -1050,6 +1050,13 @@ public class ScheduledJobsActivities(
                 : null;
         }, "resolve batch subaccount", institutionId);
 
+    /// <summary>A fundraiser's own approved account for a recurring gift to it, or null when it has none.</summary>
+    [Activity("ScheduledJobs.ResolveFundraiserSubaccount")]
+    public virtual Task<string?> ResolveFundraiserSubaccountAsync(string institutionId, string campaignId) =>
+        Wrap(async () => SettlementAccounts.OfCampaign(
+                await campaignRepo.GetOneAsync(c => c.Id == campaignId && c.InstitutionId == institutionId, ignoreQueryFilters: true)),
+            "resolve fundraiser subaccount", institutionId);
+
     /// <summary>A group's own account for a recurring gift to a fundraiser aimed at that group, or null when it has no live account of its own.</summary>
     [Activity("ScheduledJobs.ResolveGroupSubaccount")]
     public virtual Task<string?> ResolveGroupSubaccountAsync(string institutionId, string communityId) =>

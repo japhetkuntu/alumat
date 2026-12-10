@@ -144,17 +144,19 @@ interface FormSelectProps {
   className?: string;
   /** Fill the field like a text input does, at every screen width. Without it a select is content-width from `sm` up, which suits filters but looks half-finished beside inputs in a form. */
   fullWidth?: boolean;
+  /** Lets a `<Label htmlFor>` name the select for screen readers. */
+  id?: string;
 }
 
 // The trigger is capped at 22rem so a lone filter does not stretch. A select that asks for full width (by prop, or by passing a
 // w-full class as many forms already do) is meant to match the inputs around it, so the cap is lifted for it.
 const WANTS_FULL_WIDTH = /(^|\s)(?:[a-z]+:)?w-full(\s|$)/;
 
-export function FormSelect({ value, onValueChange, placeholder, options, error, disabled, className, fullWidth }: FormSelectProps) {
+export function FormSelect({ value, onValueChange, placeholder, options, error, disabled, className, fullWidth, id }: FormSelectProps) {
   const full = fullWidth || (className ? WANTS_FULL_WIDTH.test(className) : false);
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger error={error} className={cn("w-full sm:w-auto", full && "max-w-none sm:w-full", className)}>
+      <SelectTrigger id={id} error={error} className={cn("w-full sm:w-auto", full && "max-w-none sm:w-full", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

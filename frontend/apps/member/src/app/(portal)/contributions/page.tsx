@@ -260,7 +260,10 @@ function CampaignCard({
   const [adjusting, setAdjusting] = useState(false);
   const [customAmount, setCustomAmount] = useState<string>("");
   const payAmount = !isMembership && customAmount && Number(customAmount) > 0 ? Number(customAmount) : amount;
-  const isBumped = !isMembership && payAmount > amount;
+  const isBumped = !isMembership && amount > 0 && payAmount > amount;
+  // A fundraiser with no set amount: the member must type one before the Pay button works.
+  const memberChooses = !isMembership && amount <= 0;
+  const hasAmount = payAmount > 0;
   const quickMultiples = [1.5, 2, 3];
 
   const pct = isMembership && c.totalEligibleMembers
@@ -341,10 +344,10 @@ function CampaignCard({
           <div className="flex items-start justify-between gap-3 py-3 px-4">
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--muted-foreground)" }}>
-                {isMembership ? "Your amount" : "Suggested"}
+                {isMembership ? "Your amount" : memberChooses ? "Amount" : "Suggested"}
               </p>
-              <p className="text-[17px] font-bold tabular-nums" title={formatCurrency(payAmount)} style={{ color: isBumped ? "var(--primary)" : "var(--foreground)" }}>
-                {formatCurrencyFit(payAmount)}
+              <p className="text-[17px] font-bold tabular-nums" title={hasAmount ? formatCurrency(payAmount) : undefined} style={{ color: isBumped ? "var(--primary)" : "var(--foreground)" }}>
+                {hasAmount ? formatCurrencyFit(payAmount) : "You choose"}
                 {isPensioner && isMembership && (
                   <span className="text-[12px] font-normal ml-1.5" style={{ color: "var(--muted-foreground)" }}>
                     pensioner rate
@@ -361,7 +364,7 @@ function CampaignCard({
               </p>
             </div>
           </div>
-          {!isMembership && !membershipPaid && (
+          {!isMembership && !membershipPaid && !memberChooses && (
             <button
               type="button"
               onClick={() => setAdjusting((v) => !v)}
@@ -374,9 +377,9 @@ function CampaignCard({
           )}
 
           {/* Quick amount picker — one extra tap to give more, never in the way of the default one-tap pay flow below. */}
-          {adjusting && !isMembership && !membershipPaid && (
+          {(adjusting || memberChooses) && !isMembership && !membershipPaid && (
             <div className="flex flex-wrap items-center gap-1.5 px-4 pb-3 pt-0.5 animate-in fade-in slide-in-from-top-1 duration-200">
-              {quickMultiples.map((mult) => {
+              {!memberChooses && quickMultiples.map((mult) => {
                 const value = Math.round(amount * mult);
                 const active = Number(customAmount) === value;
                 return (
@@ -398,11 +401,12 @@ function CampaignCard({
                 min={1}
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
-                placeholder="Custom"
-                className="w-20 px-2 py-1 text-[12px] font-semibold rounded-lg border tabular-nums"
+                placeholder={memberChooses ? "Enter an amount (GHS)" : "Custom"}
+                aria-label="Amount to give, in Ghana cedis"
+                className={`${memberChooses ? "w-full h-10 text-[16px]" : "w-20 text-[12px]"} px-2 py-1 font-semibold rounded-lg border tabular-nums`}
                 style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--foreground)" }}
               />
-              {customAmount && (
+              {customAmount && !memberChooses && (
                 <button
                   type="button"
                   onClick={() => { setCustomAmount(""); setAdjusting(false); }}
@@ -430,7 +434,7 @@ function CampaignCard({
             <span className="text-[12.5px] leading-snug" style={{ color: "var(--muted-foreground)" }}>
               Make this monthly
               <span className="block text-[12px] mt-0.5 opacity-75">
-                Automatically give {formatCurrency(payAmount)} every month. Cancel anytime from your contributions.
+                Automatically give {hasAmount ? formatCurrency(payAmount) : "this amount"} every month. Cancel anytime from your contributions.
               </span>
             </span>
           </label>
@@ -496,10 +500,12 @@ function CampaignCard({
               // Inline, because the page's touch-target rule (min-width: 44px on every button) outranks a class: the button must never be narrower than its text.
               style={{ height: 42, minWidth: "max-content" }}
               onClick={() => onPay(payAmount, makeMonthly)}
-              disabled={isPaying}
+              disabled={isPaying || !hasAmount}
             >
               {isPaying
                 ? <><Loader2 size={14} className="animate-spin" /> Processing…</>
+                : !hasAmount
+                ? <><CreditCard size={14} /> Enter an amount</>
                 : makeMonthly
                 ? <><CreditCard size={14} /> Set up {formatCurrency(payAmount)}/month</>
                 : <><CreditCard size={14} /> Pay {formatCurrency(payAmount)}</>}

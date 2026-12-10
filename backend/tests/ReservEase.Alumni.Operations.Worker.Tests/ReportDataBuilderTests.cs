@@ -283,6 +283,108 @@ public class ReportDataBuilderTests
         Assert.Equal(2, rows.Count);
     }
 
+    // ── Pledges ─────────────────────────────────────────────────────────────
+
+    private static readonly DateTime LongAgo = DateTime.UtcNow.AddDays(-30);
+
+    private static Campaign Fund(string id, string title = "Endowment fund", bool allowPledges = true, List<int>? yearGroups = null, string institution = Ours) => new()
+    {
+        Id = id, InstitutionId = institution, Title = title, AllowPledges = allowPledges, YearGroups = yearGroups, Deadline = DateTime.UtcNow.AddYears(3),
+    };
+
+    private static Pledge Promise(string memberId, string campaignId, decimal amount, DateTime? due = null, string status = PledgeStatuses.Open, string institution = Ours) => new()
+    {
+        InstitutionId = institution, MemberId = memberId, CampaignId = campaignId, MemberName = $"{memberId} Mensah",
+        Amount = amount, DueDate = due ?? DateTime.UtcNow.Date.AddMonths(6), Status = status, CreatedAt = LongAgo,
+    };
+
+    [Fact]
+    public async Task The_pledges_report_has_the_pledgers_details_and_the_institutions_own_questions()
+    {
+        var institution = new Institution
+        {
+            Id = Ours, Name = "UMaT", Slug = "umat",
+            RegistrationFields = [new() { Id = "chapter", Label = "Chapter" }, new() { Id = "profession", Label = "Profession" }],
+        };
+        var ama = Person("ama", year: 2009);
+        ama.Program = "BSc Mining Engineering"; ama.Phone = "+233200000001"; ama.MemberNumber = "UM-001";
+        ama.CustomFields = new() { ["chapter"] = "Tarkwa" };
+        var builder = await Create(institution, Fund("endow"), ama,
+            Promise("ama", "endow", 5000, due: new DateTime(2027, 6, 30, 0, 0, 0, DateTimeKind.Utc)), Paid("ama", "endow", 1500));
+
+        var (data, rows) = await Run(builder, Job(ReportTypes.Pledges));
+
+        var row = Assert.Single(rows);
+        Assert.Equal("Endowment fund", ReportRig.Column(data, rows, "Fundraiser")[0]);
+        Assert.Equal("UM-001", ReportRig.Column(data, rows, "Member number")[0]);
+        Assert.Equal("BSc Mining Engineering", ReportRig.Column(data, rows, "Programme")[0]);
+        Assert.Equal(2009, ReportRig.Column(data, rows, "Graduation year")[0]);
+        Assert.Equal("+233200000001", ReportRig.Column(data, rows, "Phone")[0]);
+        Assert.Equal("ama@x.com", ReportRig.Column(data, rows, "Email")[0]);
+        Assert.Equal(5000m, ReportRig.Column(data, rows, "Amount pledged")[0]);
+        Assert.Equal(1500m, ReportRig.Column(data, rows, "Paid so far")[0]);
+        Assert.Equal(3500m, ReportRig.Column(data, rows, "Still to come")[0]);
+        Assert.Equal(new DateTime(2027, 6, 30, 0, 0, 0, DateTimeKind.Utc), ReportRig.Column(data, rows, "Will pay by")[0]);
+        Assert.Equal("Part-paid", ReportRig.Column(data, rows, "Status")[0]);
+        Assert.Equal("Tarkwa", ReportRig.Column(data, rows, "Chapter")[0]);
+        Assert.Null(ReportRig.Column(data, rows, "Profession")[0]);
+    }
+
+    [Fact]
+    public async Task The_pledges_report_can_be_limited_to_one_fundraiser_a_status_and_a_pay_by_range()
+    {
+        DateTime Due(int month) => new(2027, month, 15, 0, 0, 0, DateTimeKind.Utc);
+        var builder = await Create(Fund("endow"), Fund("library", "Library appeal"), Person("ama"), Person("kofi"), Person("esi"),
+            Promise("ama", "endow", 1000, Due(3)), Promise("kofi", "endow", 2000, Due(6)), Promise("esi", "library", 3000, Due(6)),
+            Promise("esi", "endow", 400, Due(6), status: PledgeStatuses.WrittenOff));
+
+        var (data, rows) = await Run(builder, Job(ReportTypes.Pledges, new()
+        {
+            [ReportParameters.Fundraiser] = "endow", [ReportParameters.Status] = "Pledged",
+            [ReportParameters.From] = "2027-06-01", [ReportParameters.To] = "2027-06-30",
+        }));
+
+        Assert.Equal(["kofi"], ReportRig.Column(data, rows, "First name"));
+    }
+
+    [Fact]
+    public async Task The_pledges_report_never_shows_another_institutions_pledges_or_dues()
+    {
+        var builder = await Create(Fund("ours"), Fund("theirs", institution: Theirs), Dues("dues", ThisYear),
+            Person("ama"), Person("stranger", institution: Theirs),
+            Promise("ama", "ours", 100), Promise("stranger", "theirs", 300, institution: Theirs), Promise("ama", "dues", 50));
+
+        var (data, rows) = await Run(builder, Job(ReportTypes.Pledges));
+
+        Assert.Equal(["ama"], ReportRig.Column(data, rows, "First name"));
+        Assert.Equal([100m], ReportRig.Column(data, rows, "Amount pledged"));
+    }
+
+    // The scoped (year-group / community) cases use a Postgres array match the in-memory test database can't run, as with the
+    // other reports' scoped fundraiser filters; they are checked against Postgres instead.
+
+    [Fact]
+    public async Task Fundraiser_performance_keeps_pledged_and_still_to_come_apart_from_collected()
+    {
+        var endow = Fund("endow");
+        endow.CollectedAmount = 600;
+        var builder = await Create(endow, Fund("plain", "No pledges", allowPledges: false), Dues("dues", ThisYear),
+            Person("ama"), Person("kofi"), Person("esi"),
+            Promise("ama", "endow", 1000), Paid("ama", "endow", 600),
+            Promise("kofi", "endow", 500),
+            Promise("esi", "endow", 900, status: PledgeStatuses.Cancelled));
+
+        var (data, rows) = await Run(builder, Job(ReportTypes.Fundraisers));
+
+        var titles = ReportRig.Column(data, rows, "Title");
+        object? Cell(string header, string title) => ReportRig.Column(data, rows, header)[titles.IndexOf(title)];
+        Assert.Equal(600m, Cell("Collected", "Endowment fund"));
+        Assert.Equal(1500m, Cell("Pledged", "Endowment fund"));       // live pledges only; the cancelled one is left out
+        Assert.Equal(900m, Cell("Still to come", "Endowment fund"));  // 400 + 500
+        Assert.Null(Cell("Pledged", "No pledges"));
+        Assert.Null(Cell("Pledged", $"Dues {ThisYear}"));
+    }
+
     // ── Platform ────────────────────────────────────────────────────────────
 
     [Fact]

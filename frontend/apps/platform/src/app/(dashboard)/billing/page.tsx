@@ -17,6 +17,7 @@ import {
   getInstitutions, getRevenueTrend, getPayoutForecast,
   getPendingBatchPayouts, approveBatchPayout, rejectBatchPayout,
   getPendingGroupPayouts, approveGroupPayout, rejectGroupPayout,
+  getPendingFundraiserPayouts, approveFundraiserPayout, rejectFundraiserPayout,
   getPendingInstitutionPayouts, approveInstitutionPayout, rejectInstitutionPayout,
 } from "@/lib/platform-api";
 import { handleApiError } from "@/lib/api-client";
@@ -83,6 +84,24 @@ export default function BillingPage() {
   const rejectGroupMut = useMutation({
     mutationFn: (communityId: string) => rejectGroupPayout(communityId),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["platform-pending-group-payouts"] }); toast.success("Group payout rejected"); },
+    onError: (e) => toast.error(handleApiError(e)),
+  });
+
+  const { data: pendingFundraiserPayouts = [], isLoading: pendingFundraiserPayoutsLoading } = useQuery({
+    queryKey: ["platform-pending-fundraiser-payouts"],
+    queryFn: getPendingFundraiserPayouts,
+    staleTime: 60 * 1000,
+  });
+
+  const approveFundraiserMut = useMutation({
+    mutationFn: (campaignId: string) => approveFundraiserPayout(campaignId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["platform-pending-fundraiser-payouts"] }); toast.success("Fundraiser account approved"); },
+    onError: (e) => toast.error(handleApiError(e)),
+  });
+
+  const rejectFundraiserMut = useMutation({
+    mutationFn: (campaignId: string) => rejectFundraiserPayout(campaignId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["platform-pending-fundraiser-payouts"] }); toast.success("Fundraiser account rejected"); },
     onError: (e) => toast.error(handleApiError(e)),
   });
 
@@ -188,7 +207,7 @@ export default function BillingPage() {
                       {(f.accounts ?? []).map((a) => (
                         <TableRow key={`${f.institutionId}-${a.kind}-${a.name}`}>
                           <TableCell className="pl-8 text-muted-foreground">
-                            {a.name}<span className="ml-2 text-[12px]">{a.kind === "Group" ? "group" : "year group"} · own account</span>
+                            {a.name}<span className="ml-2 text-[12px]">{a.kind === "Group" ? "group" : a.kind === "Fundraiser" ? "fundraiser" : "year group"} · own account</span>
                           </TableCell>
                           <TableCell className="tabular-nums text-muted-foreground">{formatCurrency(a.lastPayout.amount, "GHS")}</TableCell>
                           <TableCell className="tabular-nums text-muted-foreground">{formatCurrency(a.nextPayout.amount, "GHS")}</TableCell>
@@ -290,6 +309,49 @@ export default function BillingPage() {
           </Table>
         </Card>
         <p className="text-[12px] text-muted-foreground mt-2">Approving creates (or links) the Paystack subaccount and switches the group over immediately. It covers the group's fundraisers and paid event tickets, same platform fee percentage as its institution.</p>
+      </div>
+
+      <div className="mb-5">
+        <p className="text-[14px] font-semibold mb-3">Fundraiser account approvals</p>
+        <Card>
+          <Table stackOnMobile>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Institution</TableHead>
+                <TableHead>Fundraiser</TableHead>
+                <TableHead>Account</TableHead>
+                <TableHead>Submitted</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pendingFundraiserPayoutsLoading ? (
+                <TableRow><TableCell colSpan={5}><Skeleton className="h-6 w-full" /></TableCell></TableRow>
+              ) : pendingFundraiserPayouts.length === 0 ? (
+                <TableEmpty title="No fundraiser accounts waiting" colSpan={5} />
+              ) : pendingFundraiserPayouts.map((p) => (
+                <TableRow key={p.campaignId}>
+                  <TableCell className="font-semibold">{p.institutionName}</TableCell>
+                  <TableCell>
+                    {p.title}
+                    {p.replacesLive && <span className="block text-[12px] text-muted-foreground">Replaces its current account</span>}
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-[13px]">{p.settlementBankName} · {p.settlementAccountNumber} · {p.settlementAccountName}</span>
+                  </TableCell>
+                  <TableCell className="text-[13px] text-muted-foreground">{formatDate(p.submittedAt)}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2 justify-end">
+                      <Button size="sm" variant="outline" isLoading={rejectFundraiserMut.isPending && rejectFundraiserMut.variables === p.campaignId} onClick={() => rejectFundraiserMut.mutate(p.campaignId)}>Reject</Button>
+                      <Button size="sm" disabled={!p.institutionAllowsIt} title={p.institutionAllowsIt ? undefined : "This institution no longer allows fundraiser accounts"} isLoading={approveFundraiserMut.isPending && approveFundraiserMut.variables === p.campaignId} onClick={() => approveFundraiserMut.mutate(p.campaignId)}>Approve</Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+        <p className="text-[12px] text-muted-foreground mt-2">Approving creates (or updates) the Paystack subaccount, and that fundraiser's payments go into it straight away, ahead of its group's or year group's account. Same platform fee percentage as its institution. A change to an account already in use leaves the current one working until you decide.</p>
       </div>
 
       <div className="mb-5">

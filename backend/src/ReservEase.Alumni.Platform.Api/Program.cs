@@ -87,6 +87,7 @@ builder.Services.AddScoped<IShowcaseService, ShowcaseService>();
 builder.Services.AddScoped<IInstitutionHealthService, InstitutionHealthService>();
 builder.Services.AddScoped<IBatchPayoutService, BatchPayoutService>();
 builder.Services.AddScoped<IGroupPayoutService, GroupPayoutService>();
+builder.Services.AddScoped<IFundraiserPayoutService, FundraiserPayoutService>();
 builder.Services.AddScoped<IPayoutAccountService, PayoutAccountService>();
 builder.Services.AddScoped<IInstitutionPayoutService, InstitutionPayoutService>();
 builder.Services.AddScoped<IStaffScope, StaffScope>();

@@ -58,7 +58,7 @@ function useCalendarItems() {
         title: c.title,
         date: c.deadline,
         href: "/contributions",
-        meta: `${formatCurrency(c.amountPerMember)} per member`,
+        meta: c.amountPerMember > 0 ? `${formatCurrency(c.amountPerMember)} per member` : "Give any amount",
         mine: !paidCampaignIds.has(c.id),
         done: paidCampaignIds.has(c.id),
         badge: paidCampaignIds.has(c.id) ? "Paid" : "Payment due",

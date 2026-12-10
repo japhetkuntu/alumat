@@ -161,7 +161,8 @@ public class ManageFundraisingService(
         if (title.Length > 200) return "Keep the title to 200 characters";
         // Zero is allowed on purpose: a fundraiser with no target, which just keeps collecting.
         if (r.TargetAmount < 0) return "A target cannot be negative. Leave it at zero for a fundraiser with no target";
-        if (r.AmountPerMember <= 0) return "Set an amount per member that is more than zero";
+        // Zero is allowed too: no suggested amount, so each member types what they want to give.
+        if (r.AmountPerMember < 0) return "The amount per member cannot be negative. Leave it blank to let members choose";
         if (r.TargetAmount > 100_000_000 || r.AmountPerMember > 10_000_000) return "That amount is too large";
         if (mustBeAhead && r.Deadline.ToUniversalTime() <= DateTime.UtcNow) return "Choose a closing date that is still ahead";
         description = RichText.Sanitize(r.Description);

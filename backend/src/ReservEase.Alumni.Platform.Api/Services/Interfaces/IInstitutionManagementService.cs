@@ -19,6 +19,7 @@ public interface IInstitutionManagementService
     Task<IApiResponse<InstitutionDetailResponse>> UpdateFeaturesAsync(string id, UpdateInstitutionFeaturesRequest request, string updatedBy, string actorName);
     Task<IApiResponse<InstitutionDetailResponse>> UpdateBroadcastChannelsAsync(string id, UpdateBroadcastChannelsRequest request, string updatedBy, string actorName);
     Task<IApiResponse<InstitutionDetailResponse>> UpdatePaidEventsAsync(string id, UpdatePaidEventsRequest request, string updatedBy, string actorName);
+    Task<IApiResponse<InstitutionDetailResponse>> UpdateFundraiserAccountsAsync(string id, UpdateFundraiserAccountsRequest request, string updatedBy, string actorName);
     Task<IApiResponse<InstitutionDetailResponse>> UpdateLandingContentAsync(string id, UpdateInstitutionLandingContentRequest request, string updatedBy, string actorName);
     Task<IApiResponse<InstitutionDetailResponse>> UpdatePaymentsAsync(string id, UpdateInstitutionPaymentsRequest request, string updatedBy, string actorName);
     Task<IApiResponse<InstitutionRevenueResponse>> GetRevenueAsync(string id);

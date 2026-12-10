@@ -17,8 +17,34 @@ namespace ReservEase.Alumni.Institution.Api.Controllers;
 /// </summary>
 [Authorize(Roles = "SuperAdmin,ScopedAdmin")]
 [RequireFeature(InstitutionFeatures.Contributions)]
-public class CampaignsController(ICampaignService campaignService) : DefaultController
+public class CampaignsController(ICampaignService campaignService, ICampaignPayoutService payoutService) : DefaultController
 {
+    /// <summary>Where this fundraiser's money goes, and whether it may have an account of its own (the platform decides that).</summary>
+    [HttpGet("{campaignId}/payout-account")]
+    [SwaggerOperation(Summary = "Get a fundraiser's own payout account")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<CampaignPayoutAccountDto>))]
+    public async Task<IActionResult> GetPayoutAccount(string campaignId)
+    {
+        var result = await payoutService.GetAsync(campaignId, User.GetAccount());
+        return result.ToActionResult();
+    }
+
+    /// <summary>
+    /// Send this fundraiser's own account for platform approval. Never takes effect at once. The bank list and account-name check are
+    /// the ones under batches/payout-setup.
+    /// </summary>
+    [HttpPost("{campaignId}/payout-account")]
+    [Authorize(Roles = "SuperAdmin")]
+    [SwaggerOperation(Summary = "Submit a fundraiser's own payout account for platform approval")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<CampaignPayoutAccountDto>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> SubmitPayoutAccount(string campaignId, [FromBody] SubmitCampaignPayoutAccountRequest request)
+    {
+        var result = await payoutService.SubmitAsync(campaignId, request, User.GetAccount());
+        return result.ToActionResult();
+    }
+
     /// <summary>
     /// Get a paginated list of campaigns.
     /// </summary>

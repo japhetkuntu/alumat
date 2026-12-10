@@ -336,6 +336,10 @@ public class PayoutService(
                 .Select(c => new { c.Id, c.Name, c.SettlementBankName, c.SettlementAccountNumber }).ToListAsync();
             accounts.AddRange(groups.Select(g => new PayoutAccountDto(GroupKey(g.Id), g.Name, BankLine(g.SettlementBankName, g.SettlementAccountNumber))));
         }
+        var fundraisers = await campaignRepo.GetQueryable(c => !c.IsMembershipCampaign && c.PayoutStatus == "Approved" && c.PaystackSubaccountCode != null)
+            .OrderBy(c => c.Title)
+            .Select(c => new { c.Id, c.Title, c.SettlementBankName, c.SettlementAccountNumber }).ToListAsync();
+        accounts.AddRange(fundraisers.Select(f => new PayoutAccountDto(SettlementAccounts.FundraiserKey(f.Id), f.Title, BankLine(f.SettlementBankName, f.SettlementAccountNumber))));
         return accounts;
     }
 
@@ -361,8 +365,14 @@ public class PayoutService(
     {
         if (campaignIds.Count == 0) return [];
 
-        var campaigns = await campaignRepo.GetQueryable(c => campaignIds.Contains(c.Id)).Select(c => new { c.Id, c.YearGroups, c.CommunityId }).ToListAsync();
+        var campaigns = await campaignRepo.GetQueryable(c => campaignIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.YearGroups, c.CommunityId, OwnAccount = !c.IsMembershipCampaign && c.PayoutStatus == "Approved" && c.PaystackSubaccountCode != null })
+            .ToListAsync();
         var result = new Dictionary<string, string?>();
+
+        // A fundraiser with its own approved account is paid into it, ahead of everything below (see SettlementAccounts.OfCampaign).
+        foreach (var c in campaigns.Where(c => c.OwnAccount)) result[c.Id] = SettlementAccounts.FundraiserKey(c.Id);
+        campaigns = campaigns.Where(c => !c.OwnAccount).ToList();
 
         // A fundraiser aimed at a group goes to the group's account when it has a live one. A group takes precedence over year groups,
         // as it does when the payment is charged (see SettlementAccounts).

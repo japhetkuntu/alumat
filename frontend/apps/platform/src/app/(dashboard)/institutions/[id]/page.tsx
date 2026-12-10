@@ -28,7 +28,7 @@ import {
   getInstitution, updateInstitutionBranding, updateInstitutionStatus, updateInstitutionName, updateInstitutionSlug, deleteInstitution, updateInstitutionMemberPolicy,
   updateInstitutionAutoApproveMembers,
   updateInstitutionOrganizationType,
-  updateInstitutionFeatures, getFeatureCatalog, updateBroadcastChannels, updatePaidEvents,
+  updateInstitutionFeatures, getFeatureCatalog, updateBroadcastChannels, updatePaidEvents, updateFundraiserAccounts,
   updateInstitutionPayments, getInstitutionRevenue, getInstitutionPayments, type PlatformPayment,
   getPaymentDetail, type PaymentDetail,
   updateInstitutionLandingContent, STORY_ICON_OPTIONS, type LandingPageStory, type NewsBanner,
@@ -189,6 +189,50 @@ function BroadcastChannelsCard({ institutionId, email, sms }: { institutionId: s
 }
 
 /** Whether this institution may charge to RSVP to events. The money goes to the institution's payout account, so that has to exist first. */
+/** Whether each fundraiser may be paid into an account of its own. Only a platform SuperAdmin can change it; Billing sees it. */
+function FundraiserAccountsCard({ institutionId, enabled, canChange }: { institutionId: string; enabled: boolean; canChange: boolean }) {
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: (next: boolean) => updateFundraiserAccounts(institutionId, next),
+    onSuccess: (_d, next) => { toast.success(next ? "Fundraiser accounts turned on" : "Fundraiser accounts turned off"); qc.invalidateQueries({ queryKey: ["institution", institutionId] }); },
+    onError: (e) => toast.error(handleApiError(e)),
+  });
+  return (
+    <Card className="max-w-[1100px] mb-5">
+      <div className="px-5 py-4 border-b border-border">
+        <p className="text-[14px] font-semibold">Accounts for single fundraisers</p>
+        <p className="text-[12px] text-muted-foreground mt-0.5">
+          Lets this institution&apos;s super admins give a fundraiser its own bank or mobile money account. Each account still needs approving under Billing. Off by default.
+        </p>
+      </div>
+      <CardContent className="p-5 space-y-3">
+        <label className={`flex items-start justify-between gap-4 border border-border px-4 py-3 ${canChange ? "cursor-pointer" : ""}`}>
+          <span className="min-w-0">
+            <span className="block text-[13.5px] font-semibold">Allow a fundraiser its own account</span>
+            <span className="block text-[12.5px] text-muted-foreground">
+              Its payments go into that account instead of its group&apos;s, its year group&apos;s or the institution&apos;s. Membership dues never change account.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={enabled}
+            disabled={!canChange || save.isPending}
+            onChange={(e) => save.mutate(e.target.checked)}
+            className="mt-1 size-4 shrink-0 accent-[var(--primary)]"
+            aria-label="Allow a fundraiser its own account"
+          />
+        </label>
+        {!canChange && <p className="text-[12.5px] text-muted-foreground">Only a platform super admin can change this.</p>}
+        {enabled && (
+          <p className="text-[12.5px] text-muted-foreground">
+            Turning this off stops new accounts being sent or approved. Accounts already approved keep receiving their fundraiser&apos;s payments.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function PaidEventsCard({ institutionId, enabled, payoutReady }: { institutionId: string; enabled: boolean; payoutReady: boolean }) {
   const qc = useQueryClient();
   const save = useMutation({
@@ -1003,6 +1047,9 @@ export default function InstitutionDetailPage() {
         )}
         {(isSuperAdmin || signedIn?.role === "Billing") && (
           <PaidEventsCard institutionId={id} enabled={!!inst.paidEventsEnabled} payoutReady={!!inst.paystackSubaccountCode} />
+        )}
+        {(isSuperAdmin || signedIn?.role === "Billing") && (
+          <FundraiserAccountsCard institutionId={id} enabled={!!inst.fundraiserAccountsEnabled} canChange={isSuperAdmin} />
         )}
         <Card className="max-w-[1100px]">
           <div className="px-5 py-4 border-b border-border">

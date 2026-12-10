@@ -145,8 +145,11 @@ public class CampaignService(
             // one whatever is sent, because it is worked out below from how many members owe them.
             if (request.TargetAmount < 0)
                 return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Target amount cannot be negative. Leave it at zero for a fundraiser with no target.");
-            if (request.AmountPerMember <= 0)
-                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Amount per member must be greater than zero.");
+            // Dues always cost a set amount. A fundraiser may leave it at zero: then each member types what they want to give.
+            if (request.AmountPerMember < 0 || (request.IsMembershipCampaign && request.AmountPerMember == 0))
+                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>(request.IsMembershipCampaign
+                    ? "Amount per member must be greater than zero."
+                    : "The suggested amount cannot be negative. Leave it blank to let members enter their own.");
             if (!request.IsMembershipCampaign && request.Deadline <= DateTime.UtcNow)
                 return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Deadline must be a future date/time.");
             var resolvedCommunityId = admin.ResolveCommunityForCreation(request.CommunityId);
@@ -281,8 +284,10 @@ public class CampaignService(
             }
             if (request.AmountPerMember.HasValue)
             {
-                if (request.AmountPerMember.Value <= 0)
-                    return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Amount per member must be greater than zero.");
+                if (request.AmountPerMember.Value < 0 || (campaign.IsMembershipCampaign && request.AmountPerMember.Value == 0))
+                    return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>(campaign.IsMembershipCampaign
+                        ? "Amount per member must be greater than zero."
+                        : "The suggested amount cannot be negative. Leave it blank to let members enter their own.");
                 campaign.AmountPerMember = request.AmountPerMember.Value;
             }
 

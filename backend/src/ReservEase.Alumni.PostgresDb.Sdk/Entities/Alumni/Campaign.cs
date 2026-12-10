@@ -109,4 +109,26 @@ public class Campaign : BaseEntity, ITenantScoped
 
     public ManualPaymentBankAccount? BankAccount { get; set; }
     public ManualPaymentMobileMoneyAccount? MobileMoneyAccount { get; set; }
+
+    // ── Own payout account ───────────────────────────────────────────────────
+    // A fundraiser (never dues) can be paid into a Paystack account of its own, ahead of its group's, its year group's or the
+    // institution's. Only when the platform has allowed it for the institution (Institution.FundraiserAccountsEnabled). What an admin
+    // submits waits in PendingPayoutChanges until platform staff approve it; only approval writes the live fields, as for a group.
+
+    /// <summary>None (never set up), Pending (awaiting platform review), Approved (live), or Rejected (the usual account is used).</summary>
+    public string PayoutStatus { get; set; } = "None";
+
+    /// <summary>The live Paystack subaccount, only set once Approved. The platform fee percentage is always the institution's.</summary>
+    public string? PaystackSubaccountCode { get; set; }
+    public string? SettlementBankCode { get; set; }
+    public string? SettlementBankName { get; set; }
+    public string? SettlementAccountNumber { get; set; }
+    public string? SettlementAccountName { get; set; }
+
+    /// <summary>The latest submission, held until platform staff approve or reject it. Cleared by either. UseInstitutionAccount is always false here.</summary>
+    public BatchPayoutPendingChanges? PendingPayoutChanges { get; set; }
+
+    public DateTime? PayoutDecidedAt { get; set; }
+    public string? PayoutDecidedBy { get; set; }
+    public string? PayoutDecisionNote { get; set; }
 }

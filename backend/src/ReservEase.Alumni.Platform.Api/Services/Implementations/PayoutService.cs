@@ -177,7 +177,8 @@ private async Task<AccountLabeller> LoadLabelsAsync(IEnumerable<ContributionEnti
         var eventIds = tickets.Select(t => t.EventId).Distinct().ToList();
 
         var campaigns = campaignIds.Count == 0 ? new() : await campaignRepo.GetQueryable(c => campaignIds.Contains(c.Id), ignoreQueryFilters: true)
-            .Select(c => new { c.Id, c.CommunityId, c.InstitutionId, c.YearGroups }).ToDictionaryAsync(c => c.Id);
+            .Select(c => new { c.Id, c.Title, c.CommunityId, c.InstitutionId, c.YearGroups, OwnAccount = !c.IsMembershipCampaign && c.PayoutStatus == "Approved" && c.PaystackSubaccountCode != null })
+            .ToDictionaryAsync(c => c.Id);
         var services = serviceIds.Count == 0 ? new() : await serviceTypeRepo.GetQueryable(x => serviceIds.Contains(x.Id), ignoreQueryFilters: true)
             .Select(x => new { x.Id, x.InstitutionId, x.CommunityId, x.SettlementTarget }).ToDictionaryAsync(x => x.Id);
         var events = eventIds.Count == 0 ? new() : await eventRepo.GetQueryable(e => eventIds.Contains(e.Id), ignoreQueryFilters: true)
@@ -193,6 +194,7 @@ private async Task<AccountLabeller> LoadLabelsAsync(IEnumerable<ContributionEnti
         return new AccountLabeller
         {
             Contribution = c => !campaigns.TryGetValue(c.CampaignId, out var gc) ? null
+                : gc.OwnAccount ? ("Fundraiser", gc.Title)
                 : gc.CommunityId != null ? Group(gc.CommunityId)
                 : gc.YearGroups is { Count: 1 } yg ? Year(gc.InstitutionId, yg[0]) : null,
             Request = r =>
@@ -241,6 +243,12 @@ private async Task<AccountLabeller> LoadLabelsAsync(IEnumerable<ContributionEnti
         var campaignIds = contributions.Select(c => c.CampaignId).Distinct().ToList();
         var campaigns = await campaignRepo.GetQueryable(c => campaignIds.Contains(c.Id), ignoreQueryFilters: true)
             .ToDictionaryAsync(c => c.Id);
+
+        // A fundraiser with its own approved account is paid into it, never the institution's (see SettlementAccounts.OfCampaign).
+        contributions = contributions
+            .Where(c => !(campaigns.TryGetValue(c.CampaignId, out var own) && SettlementAccounts.OfCampaign(own) is not null))
+            .ToList();
+        campaigns = campaigns.Where(kv => SettlementAccounts.OfCampaign(kv.Value) is null).ToDictionary(kv => kv.Key, kv => kv.Value);
 
         var liveGroups = await LiveGroupIdsAsync();
         if (liveGroups.Count > 0)

@@ -160,7 +160,7 @@ public class ManageFundraisingServiceTests
 
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(title: " "))).Code);
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(target: -5))).Code);
-        Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(each: 0))).Code);
+        Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(each: -1))).Code);
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(target: 999_999_999))).Code);
         Assert.Equal(400, (await s.CreateCampaignAsync("ama", "Batch", "b2015", Req(deadline: DateTime.UtcNow.AddDays(-1)))).Code);
         Assert.Equal(4, await rig.Db().Set<Campaign>().CountAsync());
@@ -196,11 +196,15 @@ public class ManageFundraisingServiceTests
     }
 
     [Fact]
-    public async Task What_each_member_is_asked_for_is_still_required_without_a_target()
+    public async Task A_fundraiser_can_leave_the_amount_blank_so_each_member_chooses()
     {
         var rig = await Seeded();
 
-        Assert.Equal(400, (await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req(target: 0, each: 0))).Code);
+        var result = await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req("Any amount", target: 0, each: 0));
+
+        Assert.Equal(201, result.Code);
+        Assert.Equal(0m, (await rig.Db().Set<Campaign>().SingleAsync(x => x.Title == "Any amount")).AmountPerMember);
+        Assert.Equal(400, (await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req(each: -1))).Code);
         Assert.Equal(400, (await rig.Service().CreateCampaignAsync("ama", "Batch", "b2015", Req(target: -1))).Code);
     }
 

@@ -115,8 +115,8 @@ function CampaignForm({ id, init, onSave, isSuperAdmin }: { id: string; init: Fo
                 )}
               </div>
               <div className="space-y-2">
-                <Label className="inline-flex items-center gap-1.5">Smallest gift (GHS)<InfoTip text="The smallest amount a member can give." /></Label>
-                <Input type="number" min={1} placeholder="200" value={form.minContribution} onChange={(e) => f("minContribution", e.target.value)} required />
+                <Label className="inline-flex items-center gap-1.5">Smallest gift (GHS) <span className="font-normal text-muted-foreground">(optional)</span><InfoTip text="Members see this amount filled in and can't give less. Leave it blank and each member types the amount they want to give." /></Label>
+                <Input type="number" min={1} step="0.01" placeholder="Members choose" value={form.minContribution} onChange={(e) => f("minContribution", e.target.value)} />
               </div>
             </div>
             <CheckOption
@@ -246,7 +246,7 @@ export default function AdminCampaignsPage() {
     mutationFn: (f: FormState) => createCampaign({
       communityId: isSuperAdmin && f.audienceMode === "community" ? f.communityId || undefined : undefined,
       title: f.title, description: f.description,
-      targetAmount: f.noTarget ? 0 : Number(f.targetAmount), amountPerMember: Number(f.minContribution),
+      targetAmount: f.noTarget ? 0 : Number(f.targetAmount), amountPerMember: Number(f.minContribution) || 0,
       deadline: f.deadline,
       yearGroups: isSuperAdmin && f.audienceMode === "yearGroups" ? f.yearGroups : undefined,
       bannerImage: f.bannerImage || undefined,
@@ -270,7 +270,7 @@ export default function AdminCampaignsPage() {
     mutationFn: ({ id, f, status }: { id: string; f: FormState; status: string }) => updateCampaign(id, {
       communityId: isSuperAdmin && f.audienceMode === "community" ? f.communityId || undefined : undefined,
       title: f.title, description: f.description || undefined, deadline: f.deadline, status,
-      targetAmount: f.noTarget ? 0 : Number(f.targetAmount), amountPerMember: Number(f.minContribution),
+      targetAmount: f.noTarget ? 0 : Number(f.targetAmount), amountPerMember: Number(f.minContribution) || 0,
       yearGroups: isSuperAdmin && f.audienceMode === "yearGroups" ? f.yearGroups : undefined,
       bannerImage: f.bannerImage || undefined, youtubeVideoUrl: f.youtubeVideoUrl || undefined,
       allowManualPayments: f.allowManualPayments,
@@ -346,7 +346,7 @@ export default function AdminCampaignsPage() {
             description: editCampaign.description ?? "",
             targetAmount: editCampaign.targetAmount > 0 ? String(editCampaign.targetAmount) : "",
             noTarget: editCampaign.targetAmount <= 0 && !editCampaign.isMembershipCampaign,
-            minContribution: String(editCampaign.amountPerMember),
+            minContribution: editCampaign.amountPerMember > 0 ? String(editCampaign.amountPerMember) : "",
             deadline: editCampaign.deadline.split("T")[0],
             audienceMode: inferAudienceMode(editCampaign.communityId, editCampaign.yearGroups),
             yearGroups: editCampaign.yearGroups ?? [],
