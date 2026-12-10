@@ -15,7 +15,7 @@ import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { handleApiError } from "@/lib/api-client";
-import { isSafeRedirectPath, withRedirect } from "@/lib/redirect";
+import { isSafeRedirectPath, rememberRedirect, withRedirect } from "@/lib/redirect";
 import { buildGoogleBridgeUrl, useGoogleBridgeTheme } from "@/lib/google-bridge-theme";
 
 const schema = z.object({
@@ -85,6 +85,7 @@ function GoogleSignInButton({ portal }: { portal: "member" | "institution" | "pl
     <div className="space-y-6">
     <a
       href={href}
+      onClick={rememberRedirect}
       className="flex items-center justify-center gap-2.5 w-full h-12 border text-[14px] font-semibold transition-colors hover:bg-muted/50"
       style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
     >

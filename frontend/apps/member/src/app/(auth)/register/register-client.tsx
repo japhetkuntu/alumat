@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { withRedirect } from "@/lib/redirect";
+import { pendingRedirect, rememberRedirect, withRedirect } from "@/lib/redirect";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import {
@@ -339,7 +339,8 @@ function RegisterForm() {
   // referral emails generate actually gets used for — previously this page never read the
   // param at all, so no referral tracking or gamification ever recorded a single link-based signup.
   // Where the member was headed (e.g. an event link opened from a message); carried back to sign-in after registering.
-  const destination = searchParams.get("redirect");
+  // A Google sign-up comes back here without the query string, so fall back to the destination remembered before leaving.
+  const [destination] = useState(() => searchParams.get("redirect") || pendingRedirect());
   const [referralCode] = useState(() => searchParams.get("ref")?.trim() || "");
   // A community invitation (from a leader sharing into their group): the group and where it was shared.
   // The server checks both; they only add context, never trust.
@@ -830,6 +831,7 @@ function RegisterForm() {
                   <>
                     <a
                       href={buildGoogleBridgeUrl(GOOGLE_AUTH_URL, { portal: "member", mode: "register", return: typeof window !== "undefined" ? window.location.origin : "", theme: googleBridgeTheme })}
+                      onClick={rememberRedirect}
                       className="flex items-center justify-center gap-2.5 w-full h-11 border text-[13.5px] font-semibold transition-colors hover:bg-muted/50"
                       style={{ borderColor: "var(--border)", color: "var(--foreground)" }}
                     >

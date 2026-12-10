@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { isSafeRedirectPath } from "@/lib/redirect";
+import { pendingRedirect, REMEMBERED_REDIRECT_KEY } from "@/lib/redirect";
 
 export function RedirectIfAuthenticated({ children }: { children: React.ReactNode }) {
   const { isLoading, isMember } = useAuth();
@@ -12,8 +12,10 @@ export function RedirectIfAuthenticated({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!isLoading && isMember) {
       // Someone who signs in on this page (or just registered) goes where they were headed, not always the dashboard.
-      const wanted = new URLSearchParams(window.location.search).get("redirect");
-      router.replace(isSafeRedirectPath(wanted) ? wanted : "/dashboard");
+      // A Google sign-up comes back without the address's ?redirect=, so the one remembered before leaving counts too.
+      const wanted = pendingRedirect();
+      localStorage.removeItem(REMEMBERED_REDIRECT_KEY);
+      router.replace(wanted ?? "/dashboard");
     }
   }, [isLoading, isMember, router]);
 

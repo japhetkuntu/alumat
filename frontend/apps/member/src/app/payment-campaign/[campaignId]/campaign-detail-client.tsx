@@ -69,6 +69,15 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
 
   const signInHref = `/login?redirect=${encodeURIComponent(pathname)}`;
   const joinHref = `/register?redirect=${encodeURIComponent(pathname)}`;
+  // Pledging needs an account, so a visitor signs in (or registers) and comes back here with the pledge form open.
+  const pledgeSignInHref = `/login?redirect=${encodeURIComponent(`${pathname}?pledge=1`)}`;
+  const arrivedToPledge = searchParams.get("pledge") === "1";
+  const clearPledgeMarker = () => {
+    const rest = new URLSearchParams(searchParams.toString());
+    rest.delete("pledge");
+    const query = rest.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
 
   const { data: campaign, isPending, error } = useQuery({
     queryKey: ["pub-campaign", campaignId],
@@ -301,6 +310,12 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
           </Button>
           <p className="text-center text-[12px] text-muted-foreground">Card or mobile money, through Paystack.</p>
 
+          {!user && !authLoading && !isDues && !isClosed && campaign.allowPledges && (
+            <Link href={pledgeSignInHref} className="block text-center text-[13px] font-semibold text-primary underline-offset-2 hover:underline">
+              Can&apos;t give right now? Sign in to pledge for later
+            </Link>
+          )}
+
           {!isMember && !authLoading && (
             <p className="border-t border-border/60 pt-4 text-center text-[13px] text-muted-foreground text-pretty">
               Already a member? <Link href={signInHref} className="font-semibold text-foreground underline underline-offset-2">Sign in</Link> so this gift is kept on your record.
@@ -308,7 +323,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
           )}
 
           {isMember && !isDues && (
-            <PledgeCard campaignId={campaign.id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={!!campaign.allowPledges} />
+            <PledgeCard campaignId={campaign.id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={!!campaign.allowPledges} openOnArrival={arrivedToPledge} onArrivalHandled={clearPledgeMarker} />
           )}
         </form>
       )}

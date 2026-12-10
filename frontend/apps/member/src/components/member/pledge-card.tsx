@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@alumni/ui";
@@ -22,7 +22,13 @@ function toDateInput(d: Date) {
  * Pledging is switched on per fundraiser by its administrators. When it is off ({@link allowNew} false) nobody can start
  * a pledge, but a member who already has one still sees it here and can cancel it.
  */
-export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew }: { campaignId: string; campaignTitle: string; closesOn?: string; allowNew: boolean }) {
+export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew, openOnArrival = false, onArrivalHandled }: {
+  campaignId: string; campaignTitle: string; closesOn?: string; allowNew: boolean;
+  /** Open the pledge form straight away: the member has just signed in from "Sign in to pledge for later". */
+  openOnArrival?: boolean;
+  /** Called once the arrival has been dealt with, so the page can drop the marker from its address. */
+  onArrivalHandled?: () => void;
+}) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -32,14 +38,24 @@ export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew }: { 
   const { data: pledges } = useQuery({ queryKey: ["m-pledges"], queryFn: getMyPledges, staleTime: 60 * 1000 });
   const mine: MemberPledge | undefined = pledges?.find((p) => p.campaignId === campaignId && OPEN_STATES.includes(p.state));
 
+  // Remembered from the first render, so dropping the marker from the address doesn't close the form again.
+  const [arrived] = useState(openOnArrival);
+  const [arrivalDone, setArrivalDone] = useState(false);
+  // Wait for their pledges first: someone who already has an open pledge here sees it instead of a second form.
+  const formOpen = open || (arrived && !arrivalDone && !!pledges && allowNew && !mine);
+  const closeForm = () => { setOpen(false); setArrivalDone(true); setError(null); };
+
+  useEffect(() => {
+    if (openOnArrival && pledges) onArrivalHandled?.();
+  }, [openOnArrival, pledges]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const create = useMutation({
     mutationFn: () => createPledge({ campaignId, amount: Number(amount), dueDate }),
     onSuccess: () => {
       toast.success("Pledge saved. We'll remind you as your date gets close.");
       qc.invalidateQueries({ queryKey: ["m-pledges"] });
-      setOpen(false);
+      closeForm();
       setAmount("");
-      setError(null);
     },
     onError: (e) => setError(handleApiError(e)),
   });
@@ -92,7 +108,7 @@ export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew }: { 
         Can&apos;t give right now? Pledge for later
       </button>
 
-      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(null); }}>
+      <Dialog open={formOpen} onOpenChange={(v) => { if (v) setOpen(true); else closeForm(); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Pledge to {campaignTitle}</DialogTitle>
@@ -123,7 +139,7 @@ export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew }: { 
 
           <FormError message={error} className="mt-3" />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={closeForm}>Cancel</Button>
             <Button onClick={() => { setError(null); create.mutate(); }} disabled={!valid} isLoading={create.isPending} loadingText="Saving…">Save pledge</Button>
           </DialogFooter>
         </DialogContent>
