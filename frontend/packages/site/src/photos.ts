@@ -29,10 +29,10 @@ export function fitOf(sec: Pick<SiteSection, "imgFit">, slot?: string): PhotoFit
   return own.fit ? own : { ...own, fit: all?.fit };
 }
 
-/** Sections that can show photos, so the builder offers the "fill or show whole" choice for them. Backgrounds behind text always fill. */
+/** Sections that can show photos, so the builder offers the "fill or show whole" choice for them, backgrounds behind words included. */
 export function showsPhotos(sec: Pick<SiteSection, "type" | "variant">): boolean {
   switch (sec.type) {
-    case "hero": return sec.variant === "split" || sec.variant === "center" || sec.variant === "slides";
+    case "hero": return true;
     case "cards": return sec.variant === "photo" || sec.variant === "steps";
     case "imagetext": case "news": case "events": case "gallery": case "leaders": case "partners": case "contact":
     case "services": case "store": case "fundraisers": case "jobs": case "businesses": case "spotlights":

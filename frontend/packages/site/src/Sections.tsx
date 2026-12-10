@@ -9,9 +9,24 @@ import { Slides } from "./Slides";
 import { Ed, Rich } from "./Text";
 import { initials } from "./color";
 import { isExternal, linkHref, linkOk } from "./links";
-import type { SectionType, SiteItem, SiteSection } from "./types";
+import type { PhotoFit, SectionType, SiteItem, SiteSection } from "./types";
 import { SECTION_ICONS } from "./icons";
 import { hasContent } from "./visibility";
+
+/**
+ * A photo behind a section's words. Filling, it covers the section around the chosen point. Shown in full, the whole photo sits over a
+ * blurred copy of itself, so nothing is cut off and the section never shows bare bars.
+ */
+function BackgroundPhoto({ cls, url, fit }: { cls: string; url: string; fit?: PhotoFit }) {
+  const whole = fit?.fit === "whole";
+  const image = `url('${url}')`;
+  return (
+    <>
+      {whole && <div className={`${cls} bgwash`} aria-hidden="true" style={{ backgroundImage: image }} />}
+      <div className={`${cls}${whole ? " bgwhole" : ""}`} aria-hidden="true" style={{ backgroundImage: image, backgroundPosition: whole ? undefined : photoPosition(fit) }} />
+    </>
+  );
+}
 
 /** The width ÷ height of the section a background-photo button sits in. */
 const frameOfSection = (e: React.MouseEvent) => {
@@ -584,11 +599,11 @@ function Hero({ sec, ctx }: P) {
     const bg = sec.imgs.bg;
     return (
       <div className="img" data-img="bg">
-        {bg && <div className="bgl" style={{ backgroundImage: `url('${bg}')`, backgroundPosition: photoPosition(sec.imgFit?.bg) }} />}
+        {bg && <BackgroundPhoto cls="bgl" url={bg} fit={fitOf(sec, "bg")} />}
         {edit && (
           <span className="picks">
             <button type="button" className="pick" onClick={(e) => { e.stopPropagation(); edit.pickPhoto(sec.id, "bg"); }}>{bg ? "Replace photo" : "Add a photo"}</button>
-            {bg && <button type="button" className="pick" onClick={(e) => { e.stopPropagation(); edit.adjustPhoto(sec.id, "bg", { frame: frameOfSection(e), whole: false }); }}>Adjust</button>}
+            {bg && <button type="button" className="pick" onClick={(e) => { e.stopPropagation(); edit.adjustPhoto(sec.id, "bg", { frame: frameOfSection(e), whole: true }); }}>Adjust</button>}
           </span>
         )}
         <div className="content"><div className="wrap">{head({ maxWidth: "16ch" })}<div className="lead"><Rich value={sec.props.body} edit={edit} sectionId={sec.id} field="body" /></div>{btns}</div></div>
@@ -630,11 +645,11 @@ function Hero({ sec, ctx }: P) {
     const bg = sec.imgs.bg;
     return (
       <>
-        {bg && <div className="introbg" aria-hidden="true" style={{ backgroundImage: `url('${bg}')`, backgroundPosition: photoPosition(sec.imgFit?.bg) }} />}
+        {bg && <BackgroundPhoto cls="introbg" url={bg} fit={fitOf(sec, "bg")} />}
         {edit && (
           <div className="introtools">
             <button type="button" className="pick" onClick={(e) => { e.stopPropagation(); edit.pickPhoto(sec.id, "bg"); }}>{bg ? "Replace photo" : "Add a photo"}</button>
-            {bg && <button type="button" className="pick" onClick={(e) => { e.stopPropagation(); edit.adjustPhoto(sec.id, "bg", { frame: frameOfSection(e), whole: false }); }}>Adjust</button>}
+            {bg && <button type="button" className="pick" onClick={(e) => { e.stopPropagation(); edit.adjustPhoto(sec.id, "bg", { frame: frameOfSection(e), whole: true }); }}>Adjust</button>}
             {bg && <button type="button" className="pick" onClick={(e) => { e.stopPropagation(); edit.removePhoto(sec.id, "bg"); }}>Remove photo</button>}
           </div>
         )}

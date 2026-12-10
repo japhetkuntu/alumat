@@ -64,3 +64,8 @@
 .alsite .picks{position:absolute;right:14px;top:14px;z-index:3;display:flex;gap:6px}
 .alsite .picks .pick,.alsite .hero-full .picks .pick{position:static}
 .alsite .hdr.overlay ~ .hero-full .picks{top:84px}
+
+/* A background photo shown in full (BackgroundPhoto): the photo uncut, over a blurred, dimmed copy that fills the section. */
+.alsite .bgwhole{background-size:contain!important;background-repeat:no-repeat;background-position:center!important;animation:none}
+.alsite .bgwash{background-size:cover;background-position:center;filter:blur(32px) saturate(1.1) brightness(.8);transform:scale(1.15);animation:none}
+.alsite .introbg.bgwash::after{display:none}
