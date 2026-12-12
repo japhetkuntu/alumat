@@ -345,4 +345,28 @@ public class PlatformMemberModerationTests
         // The class-level list also lets Support view members, and a method's roles are required on top of it: so this action must narrow to SuperAdmin.
         Assert.All(roles.Where(r => r != "SuperAdmin,Support"), r => Assert.Equal("SuperAdmin", r));
     }
+
+    // ── Sign-up answers ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Detail_lists_the_institutions_signup_questions_with_the_members_answers()
+    {
+        var rig = new Rig();
+        var inst = Umat();
+        inst.RegistrationFields =
+        [
+            new RegistrationField { Id = "hall", Label = "Hall of residence (renamed)", Type = RegistrationFieldTypes.Select, Options = ["Unity", "Republic"] },
+            new RegistrationField { Id = "nickname", Label = "Nickname on campus" },
+        ];
+        var member = Person();
+        member.InstitutionId = Inst;
+        member.CustomFields = new() { ["hall"] = "Unity", ["old-question"] = "kept but no longer asked" };
+        await rig.Seed(inst, member);
+
+        var answers = (await rig.Service.GetMemberAsync("m1")).Data!.SignupAnswers;
+
+        Assert.Equal(
+            [("Hall of residence (renamed)", (string?)"Unity"), ("Nickname on campus", null)],
+            answers.Select(a => (a.Question, a.Answer)).ToList());
+    }
 }

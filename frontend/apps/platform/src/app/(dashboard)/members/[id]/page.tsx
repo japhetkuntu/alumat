@@ -88,6 +88,21 @@ export default function PlatformMemberDetailPage() {
             <Field label="House">{m.house}</Field>
           </Section>
 
+          {(m.signupAnswers?.length ?? 0) > 0 && (
+            <Card className="p-5">
+              <h2 className="text-[15px] font-semibold">Sign-up questions</h2>
+              <p className="mt-0.5 mb-4 text-[13px] text-muted-foreground">Asked by {m.institutionName} when this member joined.</p>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                {m.signupAnswers!.map((a, i) => (
+                  <div key={i} className="min-w-0">
+                    <dt className="text-[13px] text-muted-foreground">{a.question}</dt>
+                    <dd className="mt-1 break-words text-[14px]">{a.answer ? a.answer : <span className="text-muted-foreground">Not answered</span>}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          )}
+
           <Section title="Work and profile">
             <Field label="Employment">{m.employmentStatus}</Field>
             <Field label="Company">{m.company}</Field>

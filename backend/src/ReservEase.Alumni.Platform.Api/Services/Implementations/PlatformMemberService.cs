@@ -99,7 +99,9 @@ public class PlatformMemberService(
                 m.Status, m.BanReason, m.Company, m.JobTitle, m.Location, m.EmploymentStatus,
                 m.LinkedInUrl, m.Bio, m.ProfilePictureUrl, m.Skills, m.Interests,
                 m.IsMembershipActive, m.MembershipExpiry, m.MembershipYearsPaid, m.LastMembershipPaidAt,
-                m.LastLoginAt, active, m.CreatedAt, m.TermsAcceptedAt).ToOkApiResponse();
+                m.LastLoginAt, active, m.CreatedAt, m.TermsAcceptedAt,
+                (inst?.RegistrationFields ?? []).Select(f => new PlatformMemberSignupAnswer(f.Label,
+                    m.CustomFields?.GetValueOrDefault(f.Id) is { Length: > 0 } a ? a : null)).ToList()).ToOkApiResponse();
         }
         catch (Exception e)
         {

@@ -113,6 +113,14 @@ public class CampaignDto
     public string? PaystackDisbursedBy { get; set; }
     public bool AllowManualPayments { get; set; }
     public bool AllowPledges { get; set; }
+    /// <summary>Pledge first, then pay: only members with an open pledge can pay.</summary>
+    public bool PledgeOnly { get; set; }
+    /// <summary>Who may still pay after the deadline: Everyone, PledgersOnly or Nobody.</summary>
+    public string AfterDeadline { get; set; } = "Everyone";
+    /// <summary>Who may pay right now (Anyone, PledgersOnly or Nobody), worked out when the response was built.</summary>
+    public string GivingAccess { get; set; } = "Anyone";
+    /// <summary>Whether new pledges are being taken right now.</summary>
+    public bool TakesPledges { get; set; }
     public CampaignPublicPageSettingsDto PublicPage { get; set; } = new();
     public bool ShowOnWebsite { get; set; }
     public bool IsMembershipCampaign { get; set; }
@@ -122,6 +130,8 @@ public class CampaignDto
     public ManualPaymentMobileMoneyAccountDto? MobileMoneyAccount { get; set; }
     public List<int>? YearGroups { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>Institution portal only: true while a fundraiser has no payments, pledges or monthly gifts, so an admin may delete it.</summary>
+    public bool CanDelete { get; set; }
 }
 
 public class PhotoAlbumDto

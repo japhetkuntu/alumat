@@ -61,7 +61,7 @@ public class ContributionServiceTests
                 TestDb.Tenant(Tenant, "umat"), Paystack.Object, new PaystackConfig { GatewayFeePercentage = 1.95m, GatewayFeeSafetyBufferSubunit = 2 },
                 Redis, Temporal.Object,
                 new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["PaystackConfig:CallbackUrl"] = "https://app.test/pay" }).Build(),
-                NullLogger<ContributionService>.Instance, new AlumniPgRepository<Community>(db));
+                NullLogger<ContributionService>.Instance, new AlumniPgRepository<Community>(db), new AlumniPgRepository<Pledge>(db));
         }
 
         public AlumniDbContext Db() => TestDb.Create(DbName, Tenant);
@@ -1048,5 +1048,147 @@ public class ContributionServiceTests
         Assert.Equal(404, (await rig.Service.CancelRecurringGivingAsync("r1", "m1")).Code);
         Assert.Equal("Active", (await rig.Db().RecurringContributions.SingleAsync()).Status);
         Assert.Equal(404, (await rig.Service.CancelRecurringGivingAsync("ghost", "m1")).Code);
+    }
+
+    // ── Fundraiser giving rules: pledge first, then pay; who may pay after the deadline ──
+
+    private static Campaign PledgeFirst(string id = "c1", string afterDeadline = AfterDeadlineRules.PledgersOnly, bool pastDeadline = false)
+    {
+        var c = Campaign(id);
+        c.AllowPledges = true;
+        c.PledgeOnly = true;
+        c.AfterDeadline = afterDeadline;
+        if (pastDeadline) c.Deadline = DateTime.UtcNow.AddDays(-1);
+        return c;
+    }
+
+    private static Pledge OpenPledge(string memberId = "m1", decimal amount = 500m, string campaignId = "c1") => new()
+    {
+        Id = $"p-{memberId}-{campaignId}", CampaignId = campaignId, MemberId = memberId, MemberName = "Ama Mensah", Amount = amount,
+        DueDate = DateTime.UtcNow.AddDays(20), CreatedAt = DateTime.UtcNow.AddDays(-5),
+    };
+
+    private static Contribution Paid(decimal amount, string memberId = "m1", string campaignId = "c1") => new()
+    {
+        Id = Guid.NewGuid().ToString("N"), CampaignId = campaignId, MemberId = memberId, Amount = amount, Status = "Successful",
+        CreatedAt = DateTime.UtcNow.AddDays(-1),
+    };
+
+    [Fact]
+    public async Task A_pledge_first_fundraiser_refuses_a_member_without_a_pledge_and_a_guest()
+    {
+        var rig = new Rig();
+        await rig.Add(PledgeFirst());
+
+        var member = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 50), rig.Member);
+        var guest = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 50, Email: "g@x.com"), null);
+
+        Assert.Equal((400, 400), (member.Code, guest.Code));
+        Assert.Contains("pledges first", member.Message);
+        Assert.Empty(rig.Initialized);
+    }
+
+    [Fact]
+    public async Task A_member_with_an_open_pledge_can_pay_it_off_in_parts()
+    {
+        var rig = new Rig();
+        await rig.Add(PledgeFirst(), OpenPledge(amount: 500m), Paid(200m));
+
+        var response = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 100), rig.Member);
+
+        Assert.Equal(200, response.Code);
+        Assert.Single(rig.Initialized);
+    }
+
+    [Fact]
+    public async Task A_fulfilled_cancelled_or_other_fundraisers_pledge_does_not_open_the_door()
+    {
+        var fulfilled = new Rig();
+        await fulfilled.Add(PledgeFirst(), OpenPledge(amount: 300m), Paid(300m));
+        Assert.Equal(400, (await fulfilled.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 10), fulfilled.Member)).Code);
+
+        var cancelled = new Rig();
+        var p = OpenPledge(); p.Status = PledgeStatuses.Cancelled;
+        await cancelled.Add(PledgeFirst(), p);
+        Assert.Equal(400, (await cancelled.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 10), cancelled.Member)).Code);
+
+        var elsewhere = new Rig();
+        await elsewhere.Add(PledgeFirst(), Campaign("c2"), OpenPledge(campaignId: "c2"));
+        Assert.Equal(400, (await elsewhere.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 10), elsewhere.Member)).Code);
+    }
+
+    [Fact]
+    public async Task A_guest_payment_never_rides_on_the_pending_member_or_sharer_it_is_credited_to()
+    {
+        var rig = new Rig();
+        await rig.Add(PledgeFirst(), Person("sharer", status: "Active"), OpenPledge(memberId: "sharer"));
+
+        var response = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 20, SharedByMemberId: "sharer"), null);
+
+        Assert.Equal(400, response.Code);
+    }
+
+    [Fact]
+    public async Task Monthly_giving_is_refused_on_a_pledge_first_fundraiser_even_for_a_pledger()
+    {
+        var rig = new Rig();
+        await rig.Add(PledgeFirst(), OpenPledge());
+
+        var response = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 50, SetupRecurringGiving: true), rig.Member);
+
+        Assert.Equal(400, response.Code);
+        Assert.Contains("Monthly giving", response.Message);
+    }
+
+    [Theory]
+    [InlineData(AfterDeadlineRules.Everyone, false, 200, 200)]
+    [InlineData(AfterDeadlineRules.PledgersOnly, false, 400, 200)]
+    [InlineData(AfterDeadlineRules.Nobody, false, 400, 400)]
+    public async Task After_the_deadline_the_fundraisers_own_rule_decides_who_can_pay(string rule, bool pledgeOnly, int withoutPledge, int withPledge)
+    {
+        var rig = new Rig();
+        var c = Campaign(); c.Deadline = DateTime.UtcNow.AddDays(-2); c.AfterDeadline = rule; c.AllowPledges = true; c.PledgeOnly = pledgeOnly;
+        await rig.Add(c, OpenPledge(memberId: "m1"));
+
+        var guest = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 10, Email: "g@x.com"), null);
+        var pledger = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 10), rig.Member);
+
+        Assert.Equal((withoutPledge, withPledge), (guest.Code, pledger.Code));
+    }
+
+    [Fact]
+    public async Task Before_the_deadline_the_after_deadline_rule_changes_nothing()
+    {
+        var rig = new Rig();
+        var c = Campaign(); c.AfterDeadline = AfterDeadlineRules.Nobody;
+        await rig.Add(c);
+
+        Assert.Equal(200, (await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 10, Email: "g@x.com"), null)).Code);
+    }
+
+    [Fact]
+    public async Task Membership_dues_ignore_the_fundraiser_rules()
+    {
+        var rig = new Rig();
+        var dues = Campaign(amountPerMember: 100, membership: true, year: DateTime.UtcNow.Year);
+        dues.PledgeOnly = true; dues.AfterDeadline = AfterDeadlineRules.Nobody; dues.Deadline = DateTime.UtcNow.AddDays(-1);
+        await rig.Add(dues, Person());
+
+        var response = await rig.Service.InitiatePaystackPaymentAsync(new InitiatePaystackPaymentRequest("c1", 100), rig.Member);
+
+        Assert.NotEqual("This fundraiser takes pledges first. Sign in and make a pledge, then you can pay it off here.", response.Message);
+        Assert.DoesNotContain("no longer taking payments", response.Message ?? "");
+    }
+
+    [Fact]
+    public async Task An_uploaded_proof_of_payment_follows_the_same_rules()
+    {
+        var refused = new Rig();
+        await refused.Add(PledgeFirst());
+        Assert.Equal(400, (await refused.Service.UploadProofAsync(new UploadContributionProofRequest("c1", "TX1", null), refused.Member)).Code);
+
+        var allowed = new Rig();
+        await allowed.Add(PledgeFirst(), OpenPledge(), Person());
+        Assert.Equal(201, (await allowed.Service.UploadProofAsync(new UploadContributionProofRequest("c1", "TX1", null), allowed.Member)).Code);
     }
 }

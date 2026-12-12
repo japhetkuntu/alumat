@@ -253,7 +253,8 @@ public class CampaignService(
                 BannerImageUrl = campaign.BannerImageUrl,
                 YoutubeVideoUrl = campaign.YoutubeVideoUrl,
                 Message = page.Message,
-                IsOpenForGiving = campaign.Status == CampaignStatus.Active && campaign.Deadline >= DateTime.UtcNow,
+                // Open while someone can still pay; a pledge-first or pledgers-only fundraiser explains on its give page who can.
+                IsOpenForGiving = campaign.Status == CampaignStatus.Active && FundraiserGiving.Access(campaign, DateTime.UtcNow) != GivingAccess.Nobody,
                 TotalRaised = page.ShowTotalRaised ? raised : null,
                 // No target (open-ended) means there is nothing to show, rather than a target of zero.
                 TargetAmount = page.ShowTarget && campaign.TargetAmount > 0 ? campaign.TargetAmount : null,

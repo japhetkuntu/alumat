@@ -43,6 +43,12 @@ public sealed class RecurringCampaignInfo
     public required string InstitutionId { get; init; }
     public required string Title { get; init; }
     public required bool IsActive { get; init; }
+    /// <summary>
+    /// False when the fundraiser no longer takes gifts from everyone: it is pledge-first, or its deadline has passed and it has
+    /// stopped payments or only takes pledgers. A monthly gift is never a pledge payment, so it is paused. Defaults to true so a
+    /// result recorded before this existed reads as before.
+    /// </summary>
+    public bool AcceptsMonthlyGifts { get; init; } = true;
     public List<int>? YearGroups { get; init; }
     /// <summary>Set when the fundraiser is aimed at one group, whose own account (if it has an approved one) the gift is charged to.</summary>
     public string? CommunityId { get; init; }

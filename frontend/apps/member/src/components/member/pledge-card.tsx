@@ -10,6 +10,13 @@ import { handleApiError } from "@/lib/api-client";
 
 const OPEN_STATES = ["Pledged", "PartPaid", "Overdue"];
 
+/** The signed-in member's pledge to this fundraiser that is still being paid off, if any. Shares its cache with {@link PledgeCard}. */
+export function useOpenPledge(campaignId: string, enabled: boolean) {
+  const { data: pledges, isPending } = useQuery({ queryKey: ["m-pledges"], queryFn: getMyPledges, staleTime: 60 * 1000, enabled });
+  const pledge: MemberPledge | undefined = pledges?.find((p) => p.campaignId === campaignId && OPEN_STATES.includes(p.state));
+  return { pledge, isLoading: enabled && isPending };
+}
+
 function toDateInput(d: Date) {
   return d.toISOString().slice(0, 10);
 }
@@ -22,8 +29,12 @@ function toDateInput(d: Date) {
  * Pledging is switched on per fundraiser by its administrators. When it is off ({@link allowNew} false) nobody can start
  * a pledge, but a member who already has one still sees it here and can cancel it.
  */
-export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew, openOnArrival = false, onArrivalHandled }: {
+export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew, pledgeFirst = false, afterDeadline = "Everyone", openOnArrival = false, onArrivalHandled }: {
   campaignId: string; campaignTitle: string; closesOn?: string; allowNew: boolean;
+  /** The fundraiser takes pledges first: pledging is the way to give, so it gets a full button rather than a "give later" link. */
+  pledgeFirst?: boolean;
+  /** Who may still pay after the close date, so a pledge dated after it gets the right warning. */
+  afterDeadline?: "Everyone" | "PledgersOnly" | "Nobody";
   /** Open the pledge form straight away: the member has just signed in from "Sign in to pledge for later". */
   openOnArrival?: boolean;
   /** Called once the arrival has been dealt with, so the page can drop the marker from its address. */
@@ -99,14 +110,18 @@ export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew, open
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="w-full text-center text-[13px] font-semibold underline-offset-2 hover:underline"
-        style={{ color: "var(--primary)" }}
-      >
-        Can&apos;t give right now? Pledge for later
-      </button>
+      {pledgeFirst ? (
+        <Button type="button" size="lg" className="w-full" onClick={() => setOpen(true)}>Make a pledge</Button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="w-full text-center text-[13px] font-semibold underline-offset-2 hover:underline"
+          style={{ color: "var(--primary)" }}
+        >
+          Can&apos;t give right now? Pledge for later
+        </button>
+      )}
 
       <Dialog open={formOpen} onOpenChange={(v) => { if (v) setOpen(true); else closeForm(); }}>
         <DialogContent>
@@ -131,7 +146,9 @@ export function PledgeCard({ campaignId, campaignTitle, closesOn, allowNew, open
               </p>
               {pastClose && (
                 <p className="text-[12px]" style={{ color: "var(--warning, var(--muted-foreground))" }}>
-                  This fundraiser closes on {formatDate(closesOn!)}. A pledge for a later date can only be paid if the fundraiser is extended.
+                  {afterDeadline === "Nobody"
+                    ? `This fundraiser closes on ${formatDate(closesOn!)} and stops taking payments then, so a pledge for a later date can only be paid if it is extended.`
+                    : `This fundraiser closes on ${formatDate(closesOn!)}. You can still pay off your pledge after that.`}
                 </p>
               )}
             </div>

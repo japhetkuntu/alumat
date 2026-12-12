@@ -1,6 +1,7 @@
 import { institutionClient } from "./api-client";
 import { saveBlob, type ReportCenterApi, type ReportDefinitionItem, type ReportJobItem } from "@alumni/ui";
 import type {
+  AfterDeadlineRule,
   ApiResponse,
   PagedResult,
   Member,
@@ -853,6 +854,9 @@ export interface CreateCampaignBody {
   youtubeVideoUrl?: string;
   allowManualPayments?: boolean;
   allowPledges?: boolean;
+  /** Pledge first, then pay. Turns pledges on. */
+  pledgeOnly?: boolean;
+  afterDeadline?: AfterDeadlineRule;
   /** List it on the website. Honoured for a SuperAdmin only. */
   showOnWebsite?: boolean;
   bankAccountNumber?: string;
@@ -887,6 +891,9 @@ export interface UpdateCampaignBody {
   youtubeVideoUrl?: string;
   allowManualPayments?: boolean;
   allowPledges?: boolean;
+  /** Pledge first, then pay. Turns pledges on. */
+  pledgeOnly?: boolean;
+  afterDeadline?: AfterDeadlineRule;
   /** List it on the website. Honoured for a SuperAdmin only. */
   showOnWebsite?: boolean;
   bankAccountNumber?: string;

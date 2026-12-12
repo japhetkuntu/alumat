@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { RichText } from "@alumni/ui";
 import { RichTextEditor } from "@alumni/ui";
 import { shareMessages } from "@alumni/ui";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, XCircle, X, Expand, Pencil, ChevronRight, Trash2, Megaphone } from "@alumni/ui";
@@ -27,7 +27,7 @@ import { PublicPagePanel } from "@/components/institution/public-page-panel";
 import { ShowOnWebsiteToggle } from "@/components/institution/show-on-website-toggle";
 import { FundraiserAccountPanel } from "@/components/institution/fundraiser-account-panel";
 import {
-  getCampaign, getCampaignPaystackSummary, getContributions, confirmContribution, rejectContribution, updateCampaign, paymentMethodLabel,
+  getCampaign, getCampaignPaystackSummary, getContributions, confirmContribution, rejectContribution, updateCampaign, deleteCampaign, paymentMethodLabel,
   getCampaignUpdates, createCampaignUpdate, deleteCampaignUpdate, getInstitutionProfile,
 } from "@/lib/institution-api";
 import { buildMemberPortalShareUrl } from "@/lib/member-portal-share";
@@ -55,8 +55,10 @@ export default function CampaignDetailPage() {
   const [confirmTarget, setConfirmTarget] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const pageSize = 20;
   const qc = useQueryClient();
+  const router = useRouter();
   const { user } = useAuth();
   const isSuperAdmin = user?.role === "SuperAdmin";
 
@@ -87,6 +89,22 @@ export default function CampaignDetailPage() {
   const { data: contribs, isLoading: loadingContribs } = useQuery({
     queryKey: ["admin-contributions", id, page],
     queryFn: () => getContributions({ campaignId: id, page, pageSize }),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: () => deleteCampaign(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-campaigns"] });
+      qc.removeQueries({ queryKey: ["admin-campaign", id] });
+      toast.success("Fundraiser deleted");
+      router.replace("/campaigns");
+    },
+    onError: (e) => {
+      // Most likely someone paid or pledged since the page loaded: refresh so the button goes away.
+      qc.invalidateQueries({ queryKey: ["admin-campaign", id] });
+      setConfirmDelete(false);
+      toast.error(handleApiError(e));
+    },
   });
 
   const confirmMut = useMutation({
@@ -198,6 +216,11 @@ export default function CampaignDetailPage() {
               <Pencil size={14} />{editing ? "Cancel edit" : "Edit"}
             </Button>
           )}
+          {campaign.canDelete && (
+            <Button variant="outline" onClick={() => setConfirmDelete(true)} className="text-destructive hover:text-destructive">
+              <Trash2 size={14} />Delete
+            </Button>
+          )}
         </div>
       </div>
 
@@ -254,7 +277,12 @@ export default function CampaignDetailPage() {
             <div className="max-w-2xl border-t border-border/60 pt-6"><YouTubeEmbed url={campaign.youtubeVideoUrl} /></div>
           )}
 
-          <p className="text-[12.5px] text-muted-foreground">Members can give any amount, and give again over time. Online payments reach your institution in full.</p>
+          <p className="text-[12.5px] text-muted-foreground">
+            {campaign.pledgeOnly
+              ? "Members pledge first, then pay it off in one go or in parts."
+              : "Members can give any amount, and give again over time."}
+            {" "}{AFTER_DEADLINE_SUMMARY[campaign.afterDeadline ?? "Everyone"]} Online payments reach your institution in full.
+          </p>
         </CardContent>
       </Card>
 
@@ -356,6 +384,16 @@ export default function CampaignDetailPage() {
 
 
       <ConfirmModal
+        open={confirmDelete}
+        title="Delete Fundraiser"
+        message={`Delete "${campaign.title}"? Nobody has paid or pledged yet, so nothing is lost, but its page, updates and share links stop working. This can't be undone.`}
+        confirmLabel="Delete"
+        variant="destructive"
+        isLoading={deleteMut.isPending}
+        onConfirm={() => deleteMut.mutate()}
+        onCancel={() => setConfirmDelete(false)}
+      />
+      <ConfirmModal
         open={!!confirmTarget}
         title="Confirm Contribution"
         message="Mark this contribution as confirmed?"
@@ -381,7 +419,14 @@ export default function CampaignDetailPage() {
 
 /* ─── Inline Edit Form ──────────────────────────────────────────────────────── */
 
-import type { Campaign } from "@/types";
+import type { AfterDeadlineRule, Campaign } from "@/types";
+
+const AFTER_DEADLINE_SUMMARY: Record<AfterDeadlineRule, string> = {
+  Everyone: "Payments carry on after the deadline.",
+  PledgersOnly: "After the deadline, only members paying off a pledge can pay.",
+  Nobody: "Payments stop at the deadline.",
+};
+import { GivingRulesFields, givingFlags, givingModeOf, type GivingMode } from "@/components/institution/giving-rules-fields";
 import type { UpdateCampaignBody } from "@/lib/institution-api";
 
 function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: {
@@ -402,7 +447,8 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
   const [existingBannerUrl, setExistingBannerUrl] = useState(campaign.bannerImageUrl ?? "");
   const [youtubeVideoUrl, setYoutubeVideoUrl] = useState(campaign.youtubeVideoUrl ?? "");
   const [allowManualPayments, setAllowManualPayments] = useState(campaign.allowManualPayments);
-  const [allowPledges, setAllowPledges] = useState(campaign.allowPledges ?? false);
+  const [givingMode, setGivingMode] = useState<GivingMode>(givingModeOf(campaign.allowPledges, campaign.pledgeOnly));
+  const [afterDeadline, setAfterDeadline] = useState<AfterDeadlineRule>(campaign.afterDeadline ?? "Everyone");
   const [isMembershipCampaign, setIsMembershipCampaign] = useState(campaign.isMembershipCampaign ?? false);
   const [membershipYear, setMembershipYear] = useState(campaign.membershipYear ?? new Date().getFullYear());
   const [bankAccountNumber, setBankAccountNumber] = useState(campaign.bankAccount?.accountNumber ?? "");
@@ -423,7 +469,8 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
       yearGroups: isSuperAdmin ? (yearGroupsAll ? undefined : yearGroups) : undefined,
       bannerImage: bannerImage || undefined, youtubeVideoUrl: youtubeVideoUrl || undefined,
       allowManualPayments,
-      allowPledges: isMembershipCampaign ? false : allowPledges,
+      ...(isMembershipCampaign ? { allowPledges: false, pledgeOnly: false } : givingFlags(givingMode)),
+      afterDeadline: isMembershipCampaign ? undefined : afterDeadline,
       isMembershipCampaign, membershipYear,
       bankAccountNumber: bankAccountNumber || undefined,
       bankAccountName: bankAccountName || undefined,
@@ -561,9 +608,20 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
                 </div>
               </FormSection>
 
+              {!isMembershipCampaign && (
+                <FormSection title="How members give">
+                  <GivingRulesFields
+                    idPrefix="edit-campaign"
+                    mode={givingMode}
+                    afterDeadline={afterDeadline}
+                    onModeChange={setGivingMode}
+                    onAfterDeadlineChange={setAfterDeadline}
+                  />
+                </FormSection>
+              )}
+
               <FormSection title="Ways to give">
                 <div className="divide-y divide-border/50 -my-3">
-                  <OptionRow id="edit-allow-pledges" checked={allowPledges} onChange={setAllowPledges} title="Allow pledges" hint="Members can promise to give by a date. Pledges are not payments." />
                   {manualPaymentsEnabled && (
                     <OptionRow id="edit-manual-pay-regular" checked={allowManualPayments} onChange={setAllowManualPayments} title="Bank and mobile money transfers" hint="Members can pay offline and you confirm each payment." />
                   )}

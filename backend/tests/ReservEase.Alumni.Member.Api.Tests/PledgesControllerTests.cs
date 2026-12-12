@@ -129,4 +129,25 @@ public class PledgesControllerTests
 
         Assert.Equal(404, Code(await rig.Controller.Create(Request("ghost"))));
     }
+
+    [Fact]
+    public async Task New_pledges_stop_at_the_deadline_whatever_the_after_deadline_rule()
+    {
+        var rig = new Rig();
+        await rig.Seed(Camp(pledges: true, c => { c.Deadline = DateTime.UtcNow.AddDays(-1); c.AfterDeadline = AfterDeadlineRules.Everyone; }));
+
+        var result = await rig.Controller.Create(Request());
+
+        Assert.Equal(400, Code(result));
+        Assert.Contains("deadline has passed", Message(result));
+    }
+
+    [Fact]
+    public async Task A_pledge_first_fundraiser_takes_pledges_before_its_deadline()
+    {
+        var rig = new Rig();
+        await rig.Seed(Camp(pledges: true, c => c.PledgeOnly = true));
+
+        Assert.Equal(200, Code(await rig.Controller.Create(Request())));
+    }
 }

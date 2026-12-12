@@ -12,7 +12,7 @@ import {
 } from "@alumni/ui";
 import { getCampaignById, getPaystackPaymentStatus, initiatePaystackPayment, initiatePaystackPaymentGuest } from "@/lib/member-api";
 import { useAuth } from "@/hooks/use-auth";
-import { PledgeCard } from "@/components/member/pledge-card";
+import { PledgeCard, useOpenPledge } from "@/components/member/pledge-card";
 import { useDisabledFeatures } from "@/components/member/member-layout";
 import { handleApiError } from "@/lib/api-client";
 import type { Campaign } from "@/types";
@@ -71,6 +71,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
   const joinHref = `/register?redirect=${encodeURIComponent(pathname)}`;
   // Pledging needs an account, so a visitor signs in (or registers) and comes back here with the pledge form open.
   const pledgeSignInHref = `/login?redirect=${encodeURIComponent(`${pathname}?pledge=1`)}`;
+  const pledgeJoinHref = `/register?redirect=${encodeURIComponent(`${pathname}?pledge=1`)}`;
   const arrivedToPledge = searchParams.get("pledge") === "1";
   const clearPledgeMarker = () => {
     const rest = new URLSearchParams(searchParams.toString());
@@ -115,7 +116,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
         return initiatePaystackPayment({
           campaignId, amount: amountToPay, callbackUrl,
           showOnWallOfSupport: !c.isMembershipCampaign && showName,
-          setupRecurringGiving: !c.isMembershipCampaign && makeMonthly,
+          setupRecurringGiving: !c.isMembershipCampaign && makeMonthly && (c.givingAccess ?? "Anyone") === "Anyone",
         });
       }
       return initiatePaystackPaymentGuest({ campaignId, amount: amountToPay, email: email.trim(), callbackUrl, sharedByMemberId });
@@ -123,6 +124,16 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
     onSuccess: (result: { authorizationUrl: string }) => { window.location.href = result.authorizationUrl; },
     onError: (error) => toast.error("We couldn't start the payment", { description: handleApiError(error) }),
   });
+
+  // Pledge-first fundraisers, and those past their deadline that only take pledgers: only a member paying off an open pledge may give.
+  const pledgersOnly = !!campaign && !campaign.isMembershipCampaign && campaign.givingAccess === "PledgersOnly";
+  const { pledge: openPledge, isLoading: openPledgeLoading } = useOpenPledge(campaignId, isMember && pledgersOnly);
+  // Start a pledger off with what is still to come; they can change it to pay part of it.
+  const [prefilledPledgeId, setPrefilledPledgeId] = useState<string | null>(null);
+  if (pledgersOnly && openPledge && prefilledPledgeId !== openPledge.id) {
+    setPrefilledPledgeId(openPledge.id);
+    if (openPledge.outstanding > 0) setAmount(String(openPledge.outstanding));
+  }
 
   const header = (
     <header className="border-b border-border/60">
@@ -177,11 +188,14 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
   const openEnded = !isDues && campaign.targetAmount <= 0;
   const pct = campaign.targetAmount > 0 ? Math.min(Math.round((campaign.collectedAmount / campaign.targetAmount) * 100), 100) : 0;
   const remaining = !isDues ? daysLeft(campaign.deadline) : null;
-  const smallest = Math.max(0, campaign.amountPerMember);
+  const access = isDues ? "Anyone" : (campaign.givingAccess ?? "Anyone");
+  const takesPledges = !isDues && (campaign.takesPledges ?? !!campaign.allowPledges);
+  // Paying off a pledge: any part of it will do, so the fundraiser's smallest gift doesn't apply.
+  const smallest = pledgersOnly ? 0 : Math.max(0, campaign.amountPerMember);
   const numericAmount = Number(amount);
   const amountTooSmall = !isDues && amount !== "" && numericAmount > 0 && numericAmount < smallest;
   const canPay = isDues ? isMember : numericAmount > 0 && !amountTooSmall;
-  const presets = isDues ? [] : suggestedAmounts(smallest || 50);
+  const presets = isDues || pledgersOnly ? [] : suggestedAmounts(smallest || 50);
   const emailInvalid = email.trim() !== "" && !/^\S+@\S+\.\S+$/.test(email.trim());
 
   const progress = isDues ? null : (
@@ -213,6 +227,53 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
         <p className="mt-3 text-[14px] text-muted-foreground">
           {isDues ? "These dues are no longer being collected." : "This fundraiser has closed."} Thank you to everyone who took part.
         </p>
+      ) : access === "Nobody" ? (
+        <p className="mt-3 text-[14px] text-muted-foreground">
+          This fundraiser&apos;s deadline has passed, so it is no longer taking payments. Thank you to everyone who took part.
+        </p>
+      ) : pledgersOnly && !isMember ? (
+        <div className="mt-4 space-y-4">
+          {takesPledges ? (
+            <>
+              <p className="text-[14px] text-muted-foreground text-pretty">
+                This fundraiser takes pledges first. Sign in and pledge what you plan to give and by when. Then you can pay it off here, all at once or a bit at a time.
+              </p>
+              <Link href={pledgeSignInHref} className={cn(buttonVariants({ size: "lg" }), "w-full")}>Sign in to pledge <ArrowRight size={16} /></Link>
+              <p className="text-center text-[13px] text-muted-foreground">
+                Already pledged? <Link href={signInHref} className="font-semibold text-foreground underline underline-offset-2">Sign in to pay it off</Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-[14px] text-muted-foreground text-pretty">
+                The deadline has passed. Members who pledged before it can still pay off their pledge.
+              </p>
+              <Link href={signInHref} className={cn(buttonVariants({ size: "lg" }), "w-full")}>Sign in to pay your pledge <ArrowRight size={16} /></Link>
+            </>
+          )}
+          {!authLoading && takesPledges && (
+            <p className="text-center text-[13px] text-muted-foreground">
+              Not a member yet? <Link href={pledgeJoinHref} className="font-semibold text-foreground underline underline-offset-2">Join {brand?.name ?? "us"}</Link>
+            </p>
+          )}
+        </div>
+      ) : pledgersOnly && openPledgeLoading ? (
+        <div className="mt-4 flex items-center gap-2 text-[14px] text-muted-foreground"><Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> Checking your pledge…</div>
+      ) : pledgersOnly && !openPledge ? (
+        <div className="mt-4 space-y-4">
+          {takesPledges ? (
+            <>
+              <p className="text-[14px] text-muted-foreground text-pretty">
+                This fundraiser takes pledges first. Pledge what you plan to give and by when, then pay it off here, all at once or a bit at a time.
+              </p>
+              <PledgeCard campaignId={campaign.id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew pledgeFirst afterDeadline={campaign.afterDeadline} openOnArrival={arrivedToPledge} onArrivalHandled={clearPledgeMarker} />
+            </>
+          ) : (
+            <p className="text-[14px] text-muted-foreground text-pretty">
+              The deadline has passed. Only members paying off a pledge they made before it can still give.
+            </p>
+          )}
+        </div>
       ) : isDues && !isMember ? (
         <div className="mt-4 space-y-4">
           <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-4">
@@ -230,6 +291,13 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
           className="mt-4 space-y-4"
           onSubmit={(e) => { e.preventDefault(); if (canPay && !emailInvalid) payMutation.mutate(campaign); }}
         >
+          {pledgersOnly && openPledge && (
+            <p className="text-[14px] text-pretty">
+              Paying off your pledge of <span className="font-semibold tabular-nums">{formatCurrency(openPledge.amount)}</span>
+              {openPledge.paid > 0 && <>: <span className="font-semibold tabular-nums">{formatCurrency(openPledge.outstanding)}</span> still to go</>}.
+              {" "}Pay it all now or just a part.
+            </p>
+          )}
           {isMember && user && (
             <p className="text-[13px] text-muted-foreground">Paying as <span className="font-semibold text-foreground">{user.firstName} {user.lastName}</span></p>
           )}
@@ -242,7 +310,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
           ) : (
             <fieldset className="space-y-2.5">
               <legend className="mb-2 text-[13px] font-medium">Amount (GHS)</legend>
-              <div className="grid grid-cols-3 gap-2">
+              {presets.length > 0 && <div className="grid grid-cols-3 gap-2">
                 {presets.map((v) => (
                   <button
                     key={v}
@@ -257,7 +325,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
                     {formatCurrency(v).replace(/\.00$/, "")}
                   </button>
                 ))}
-              </div>
+              </div>}
               <div className="relative">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">GHS</span>
                 <Input
@@ -285,7 +353,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
 
           {isMember && !isDues && (
             <div className="space-y-2.5">
-              {recurringGivingEnabled && (
+              {recurringGivingEnabled && access === "Anyone" && (
                 <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
                   <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]" checked={makeMonthly} onChange={(e) => setMakeMonthly(e.target.checked)} />
                   <span><span className="flex items-center gap-1.5 font-medium"><RefreshCcw size={13} /> Give this every month</span><span className="text-muted-foreground">Stop any time from your contributions.</span></span>
@@ -303,14 +371,14 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
               <><Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> Opening secure checkout…</>
             ) : (
               <>
-                {isDues ? `Pay ${formatCurrency(campaign.amountPerMember)}` : canPay ? `Give ${formatCurrency(numericAmount)}${makeMonthly && isMember ? " a month" : ""}` : amountTooSmall ? `Give at least ${formatCurrency(smallest)}` : "Choose an amount"}
+                {isDues ? `Pay ${formatCurrency(campaign.amountPerMember)}` : canPay ? `${pledgersOnly ? "Pay" : "Give"} ${formatCurrency(numericAmount)}${makeMonthly && isMember && access === "Anyone" ? " a month" : ""}` : amountTooSmall ? `Give at least ${formatCurrency(smallest)}` : "Choose an amount"}
                 <ArrowRight size={16} />
               </>
             )}
           </Button>
           <p className="text-center text-[12px] text-muted-foreground">Card or mobile money, through Paystack.</p>
 
-          {!user && !authLoading && !isDues && !isClosed && campaign.allowPledges && (
+          {!user && !authLoading && !isDues && !isClosed && takesPledges && (
             <Link href={pledgeSignInHref} className="block text-center text-[13px] font-semibold text-primary underline-offset-2 hover:underline">
               Can&apos;t give right now? Sign in to pledge for later
             </Link>
@@ -323,7 +391,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
           )}
 
           {isMember && !isDues && (
-            <PledgeCard campaignId={campaign.id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={!!campaign.allowPledges} openOnArrival={arrivedToPledge} onArrivalHandled={clearPledgeMarker} />
+            <PledgeCard campaignId={campaign.id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={takesPledges} afterDeadline={campaign.afterDeadline} openOnArrival={arrivedToPledge} onArrivalHandled={clearPledgeMarker} />
           )}
         </form>
       )}
@@ -342,7 +410,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
               <ZoomableImage src={campaign.bannerImageUrl} alt="" wrapperClassName="mb-6 aspect-[16/7] bg-muted" className="h-full w-full object-cover" />
             )}
             <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              {isDues ? `Membership dues${campaign.membershipYear ? ` · ${campaign.membershipYear}` : ""}` : isClosed ? "Closed fundraiser" : `Fundraiser · closes ${formatDate(campaign.deadline)}`}
+              {isDues ? `Membership dues${campaign.membershipYear ? ` · ${campaign.membershipYear}` : ""}` : isClosed ? "Closed fundraiser" : remaining != null && remaining < 0 ? `Fundraiser · deadline was ${formatDate(campaign.deadline)}` : `Fundraiser · closes ${formatDate(campaign.deadline)}`}
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{campaign.title}</h1>
           </div>

@@ -15,7 +15,14 @@ public record PlatformMemberDetail(
     string Status, string? BanReason, string? Company, string? JobTitle, string? Location, string EmploymentStatus,
     string? LinkedInUrl, string? Bio, string? ProfilePictureUrl, List<string>? Skills, List<string>? Interests,
     bool IsMembershipActive, DateTime? MembershipExpiry, int MembershipYearsPaid, DateTime? LastMembershipPaidAt,
-    DateTime? LastLoginAt, bool IsActive, DateTime CreatedAt, DateTime? TermsAcceptedAt);
+    DateTime? LastLoginAt, bool IsActive, DateTime CreatedAt, DateTime? TermsAcceptedAt,
+    List<PlatformMemberSignupAnswer> SignupAnswers);
+
+/// <summary>
+/// One of the institution's own sign-up questions and this member's answer (null when they left it blank), in the order the
+/// institution asks them. Only questions the institution still asks are listed, as in the institution portal.
+/// </summary>
+public record PlatformMemberSignupAnswer(string Question, string? Answer);
 
 /// <summary>Why a member is being banned. Optional, but shown to the institution's admins and sent to the member.</summary>
 public record BanPlatformMemberRequest(string? Reason);

@@ -5,7 +5,7 @@ import { RichText } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { PledgeCard } from "@/components/member/pledge-card";
+import { PledgeCard, useOpenPledge } from "@/components/member/pledge-card";
 import {
   CreditCard, Loader2, ArrowLeft, Calendar, Target,
   Users, CheckCircle2, Award, Copy, Check,
@@ -79,7 +79,7 @@ export default function CampaignDetailPage() {
       const callbackUrl = `${window.location.origin}/contributions/callback`;
       return campaign?.isMembershipCampaign
         ? renewMembership(id, 1, "online", callbackUrl)
-        : initiatePaystackPayment({ campaignId: id, amount: payAmount, callbackUrl, showOnWallOfSupport: showOnWall, setupRecurringGiving: makeMonthly });
+        : initiatePaystackPayment({ campaignId: id, amount: payAmount, callbackUrl, showOnWallOfSupport: showOnWall, setupRecurringGiving: makeMonthly && (campaign?.givingAccess ?? "Anyone") === "Anyone" });
     },
     onSuccess: (data: { authorizationUrl?: string }) => {
       if (data?.authorizationUrl) {
@@ -103,6 +103,10 @@ export default function CampaignDetailPage() {
     },
     onError: (e) => { setRedirecting(false); toast.error(handleApiError(e)); },
   });
+
+  // Pledge-first fundraisers, and those past their deadline that only take pledgers: only a member paying off an open pledge may give.
+  const { pledge: openPledge, isLoading: openPledgeLoading } = useOpenPledge(
+    id, !!campaign && !campaign.isMembershipCampaign && campaign.givingAccess === "PledgersOnly");
 
   /* ── Loading ── */
   if (isLoading) {
@@ -145,14 +149,22 @@ export default function CampaignDetailPage() {
     : campaign.targetAmount > 0
       ? Math.round((campaign.collectedAmount / campaign.targetAmount) * 100) : 0;
 
+  const access         = isMembership ? "Anyone" : (campaign.givingAccess ?? "Anyone");
+  const takesPledges   = !isMembership && (campaign.takesPledges ?? !!campaign.allowPledges);
+  const pledgersOnly   = access === "PledgersOnly";
+  const payingPledge   = pledgersOnly && !!openPledge;
   // A fundraiser with no set amount (0) leaves the box empty: the member must type what they want to give.
-  const suggested      = !isMembership && campaign.amountPerMember > 0 ? campaign.amountPerMember : 0;
-  const memberChooses  = !isMembership && suggested === 0;
+  // Someone paying off a pledge starts with what is still to come.
+  const suggested      = payingPledge ? openPledge.outstanding
+    : !isMembership && campaign.amountPerMember > 0 ? campaign.amountPerMember : 0;
+  const memberChooses  = !isMembership && campaign.amountPerMember <= 0;
   const displayAmount  = isMembership ? String(memberAmount) : (amount || (suggested > 0 ? String(suggested) : ""));
   const numericAmount  = Number(displayAmount);
   const isValidAmount  = numericAmount > 0;
   const isActive       = campaign.status === "Active";
-  const canPay         = isActive && isValidAmount && !membershipPaid;
+  const showGiveForm   = isActive && (access === "Anyone" || payingPledge);
+  const canPay         = showGiveForm && isValidAmount && !membershipPaid;
+  const monthlyAllowed = access === "Anyone";
 
   const publicLink = typeof window !== "undefined"
     ? `${window.location.origin}/payment-campaign/${id}`
@@ -333,7 +345,11 @@ export default function CampaignDetailPage() {
                   Share this {isMembership ? "dues link" : "fundraiser"}
                 </p>
                 <p className="text-[12px]" style={{ color: "var(--muted-foreground)" }}>
-                  Anyone with this link can contribute, no sign-in needed
+                  {access === "Anyone"
+                    ? "Anyone with this link can contribute, no sign-in needed"
+                    : access === "Nobody"
+                    ? "This fundraiser is no longer taking payments"
+                    : "People sign in to pledge, then pay off their pledge"}
                 </p>
               </div>
             </div>
@@ -452,14 +468,48 @@ export default function CampaignDetailPage() {
                 </div>
               )}
 
+              {/* Who may give, when it isn't everyone */}
+              {isActive && !showGiveForm && (
+                <div className="space-y-4">
+                  <div
+                    className="flex items-start gap-2.5 p-3.5 rounded-xl"
+                    style={{ background: "var(--secondary)", border: "1px solid var(--border)" }}
+                  >
+                    {pledgersOnly && openPledgeLoading
+                      ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none shrink-0 mt-0.5" style={{ color: "var(--muted-foreground)" }} />
+                      : <AlertCircle size={16} style={{ color: "var(--muted-foreground)" }} className="shrink-0 mt-0.5" />}
+                    <p className="text-[13.5px] text-pretty" style={{ color: "var(--muted-foreground)" }}>
+                      {access === "Nobody"
+                        ? "This fundraiser's deadline has passed, so it is no longer taking payments."
+                        : openPledgeLoading
+                        ? "Checking your pledge…"
+                        : takesPledges
+                        ? "This fundraiser takes pledges first. Pledge what you plan to give and by when, then pay it off here, all at once or a bit at a time."
+                        : "The deadline has passed. Only members paying off a pledge they made before it can still give."}
+                    </p>
+                  </div>
+                  {pledgersOnly && !openPledgeLoading && takesPledges && (
+                    <PledgeCard campaignId={id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew pledgeFirst afterDeadline={campaign.afterDeadline} />
+                  )}
+                </div>
+              )}
+
+              {payingPledge && showGiveForm && (
+                <p className="text-[13.5px] text-pretty" style={{ color: "var(--foreground)" }}>
+                  Paying off your pledge of <span className="font-semibold tabular-nums">{formatCurrency(openPledge.amount)}</span>
+                  {openPledge.paid > 0 && <>: <span className="font-semibold tabular-nums">{formatCurrency(openPledge.outstanding)}</span> still to go</>}.
+                  {" "}Pay it all now or just a part.
+                </p>
+              )}
+
               {/* Amount input — non-membership only */}
-              {!isMembership && isActive && (
+              {!isMembership && showGiveForm && (
                 <div className="space-y-3">
                   <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
                     Choose an amount (GHS)
                   </p>
                   {/* Preset buttons — only when there is a set amount to multiply */}
-                  {suggested > 0 && <div className="grid grid-cols-3 gap-2">
+                  {suggested > 0 && !payingPledge && <div className="grid grid-cols-3 gap-2">
                     {([1, 2, 5] as const).map((multiplier) => {
                       const val = multiplier * campaign.amountPerMember;
                       const active = preset === multiplier;
@@ -494,7 +544,7 @@ export default function CampaignDetailPage() {
                     value={displayAmount}
                     onChange={e => { setPreset(null); setAmount(e.target.value); }}
                     className="h-12 text-[16px] font-semibold"
-                    placeholder={suggested > 0 ? `Min. ${formatCurrency(suggested)}` : "Enter the amount you want to give"}
+                    placeholder={payingPledge ? "Enter the amount to pay" : suggested > 0 ? `Min. ${formatCurrency(suggested)}` : "Enter the amount you want to give"}
                   />
                 </div>
               )}
@@ -503,7 +553,7 @@ export default function CampaignDetailPage() {
                   identity to re-charge later, guests have none (this page is
                   portal-only anyway). Mirrors the public campaign share page's
                   identical toggle. */}
-              {!isMembership && isActive && recurringGivingEnabled && (
+              {!isMembership && showGiveForm && monthlyAllowed && recurringGivingEnabled && (
                 <label className="flex items-start gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -521,7 +571,7 @@ export default function CampaignDetailPage() {
               )}
 
               {/* Wall of support opt-in — off by default; amounts are never shown regardless */}
-              {!isMembership && isActive && (
+              {!isMembership && showGiveForm && (
                 <label className="flex items-start gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -537,7 +587,7 @@ export default function CampaignDetailPage() {
               )}
 
               {/* Pay button */}
-              {isActive && (
+              {showGiveForm && (
                 <Button
                   className="w-full font-bold text-[15px] gap-2"
                   style={{ height: 48 }}
@@ -554,7 +604,9 @@ export default function CampaignDetailPage() {
                         ? `Pay ${formatCurrency(memberAmount)}`
                         : !isValidAmount
                         ? "Enter an amount"
-                        : makeMonthly
+                        : payingPledge
+                        ? `Pay ${formatCurrency(numericAmount)}`
+                        : makeMonthly && monthlyAllowed
                         ? `Set up ${formatCurrency(numericAmount)}/month`
                         : hasPaid ? `Contribute again` : `Pay ${formatCurrency(numericAmount)}`}
                     </>
@@ -562,8 +614,8 @@ export default function CampaignDetailPage() {
                 </Button>
               )}
 
-              {!isMembership && isActive && (
-                <PledgeCard campaignId={id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={!!campaign.allowPledges} />
+              {!isMembership && showGiveForm && (
+                <PledgeCard campaignId={id} campaignTitle={campaign.title} closesOn={campaign.deadline} allowNew={takesPledges} afterDeadline={campaign.afterDeadline} />
               )}
 
               {!isActive && (

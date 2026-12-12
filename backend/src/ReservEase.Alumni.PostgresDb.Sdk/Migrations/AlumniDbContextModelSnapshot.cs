@@ -626,6 +626,10 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<string>("AfterDeadline")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<bool>("AllowManualPayments")
                         .HasColumnType("boolean");
 
@@ -706,6 +710,9 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
 
                     b.Property<decimal?>("PensionerAmountPerMember")
                         .HasColumnType("numeric");
+
+                    b.Property<bool>("PledgeOnly")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("PublicPage")
                         .HasColumnType("jsonb");

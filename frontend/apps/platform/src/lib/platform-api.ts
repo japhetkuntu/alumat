@@ -1109,6 +1109,8 @@ export interface PlatformMemberDetail {
   linkedInUrl?: string | null; bio?: string | null; profilePictureUrl?: string | null; skills?: string[] | null; interests?: string[] | null;
   isMembershipActive: boolean; membershipExpiry?: string | null; membershipYearsPaid: number; lastMembershipPaidAt?: string | null;
   lastLoginAt?: string | null; isActive: boolean; createdAt: string; termsAcceptedAt?: string | null;
+  /** The institution's own sign-up questions, in its order, with this member's answer (null when left blank). */
+  signupAnswers?: { question: string; answer?: string | null }[];
 }
 
 export async function getPlatformMember(id: string) {

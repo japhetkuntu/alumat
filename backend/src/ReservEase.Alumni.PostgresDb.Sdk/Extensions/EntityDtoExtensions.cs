@@ -100,6 +100,10 @@ public static class EntityDtoExtensions
         YoutubeVideoUrl = c.YoutubeVideoUrl,
         AllowManualPayments = c.AllowManualPayments,
         AllowPledges = c.AllowPledges,
+        PledgeOnly = c.PledgeOnly,
+        AfterDeadline = c.AfterDeadline,
+        GivingAccess = FundraiserGiving.Access(c, DateTime.UtcNow),
+        TakesPledges = FundraiserGiving.TakesPledges(c, DateTime.UtcNow),
         ShowOnWebsite = c.ShowOnWebsite,
         PublicPage = new CampaignPublicPageSettingsDto
         {

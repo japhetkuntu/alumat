@@ -34,7 +34,9 @@ public class CampaignWebsiteTests
             var db = TestDb.Create(DbName, Tenant);
             return Service = new CampaignService(
                 new AlumniPgRepository<Campaign>(db), new AlumniPgRepository<Contribution>(db), new AlumniPgRepository<MemberEntity>(db),
-                new AlumniPgRepository<CampaignUpdate>(db), Mock.Of<IStorageService>(), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false),
+                new AlumniPgRepository<CampaignUpdate>(db),
+                new AlumniPgRepository<PaymentTransaction>(db), new AlumniPgRepository<Pledge>(db), new AlumniPgRepository<RecurringContribution>(db), new AlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Notification>(db),
+                Mock.Of<IStorageService>(), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false),
                 TestDb.Tenant(Tenant, "umat"), Mock.Of<IInstitutionAuditLogService>(), NullLogger<CampaignService>.Instance);
         }
 

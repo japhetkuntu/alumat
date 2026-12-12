@@ -208,11 +208,17 @@ export interface Campaign {
   paystackDisbursedAt?: string;
   paystackDisbursedBy?: string;
   createdAt: string;
+  /** True while nothing has been paid, pledged or set up as a monthly gift, so it may be deleted. The server checks again. */
+  canDelete?: boolean;
   bannerImageUrl?: string;
   youtubeVideoUrl?: string;
   allowManualPayments: boolean;
   /** Members can pledge to this fundraiser. Off unless an administrator turns it on. */
   allowPledges: boolean;
+  /** Pledge first, then pay: only members with an open pledge can pay. */
+  pledgeOnly?: boolean;
+  /** Who may still pay once the deadline has passed. */
+  afterDeadline?: AfterDeadlineRule;
   /** Settings for the fundraiser's public, shareable page. */
   publicPage?: CampaignPublicPage;
   /** Listed on the institution's website, where members sign in to pay and guests give to a fundraiser. */
@@ -792,3 +798,6 @@ export interface ServiceRequest {
   updates: ServiceRequestUpdate[];
   createdAt: string;
 }
+
+/** Who may still pay into a fundraiser once its deadline has passed. New pledges always stop at the deadline. */
+export type AfterDeadlineRule = "Everyone" | "PledgersOnly" | "Nobody";

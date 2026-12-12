@@ -92,6 +92,15 @@ public class RecurringGivingWorkflow
             return false;
         }
 
+        // Behind a patch so a run that started before this check existed replays exactly as it ran.
+        if (Workflow.Patched("fundraiser-giving-rules") && !campaign.AcceptsMonthlyGifts)
+        {
+            await Workflow.ExecuteActivityAsync(
+                (ScheduledJobsActivities a) => a.PauseRecurringGivingAsync(gift.Id, "the fundraiser no longer takes monthly gifts"),
+                ScheduledJobsActivityOptions.DatabaseWrite);
+            return false;
+        }
+
         var now = Workflow.UtcNow;
         var charge = await BuildZeroDeductionChargeAsync(gift.Amount, institution, campaign);
         var reference = Workflow.NewGuid().ToString("N");

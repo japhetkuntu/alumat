@@ -15,6 +15,7 @@ using ReservEase.Alumni.Storage.Sdk.Services;
 using ReservEase.Alumni.Temporal.Sdk;
 using ReservEase.Alumni.Redis.Sdk.Services;
 using ReservEase.Alumni.Common.Sdk.Options;
+using Microsoft.EntityFrameworkCore;
 using MemberEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member;
 
 namespace ReservEase.Alumni.Institution.Api.Services.Implementations;
@@ -24,6 +25,10 @@ public class CampaignService(
     IAlumniPgRepository<Contribution> contributionRepo,
     IAlumniPgRepository<MemberEntity> memberRepo,
     IAlumniPgRepository<CampaignUpdate> updateRepo,
+    IAlumniPgRepository<PaymentTransaction> transactionRepo,
+    IAlumniPgRepository<Pledge> pledgeRepo,
+    IAlumniPgRepository<RecurringContribution> recurringRepo,
+    IAlumniPgRepository<Notification> notificationRepo,
     IStorageService storageService,
     ITemporalClientProvider temporalProvider,
     ICurrentTenantService currentTenant,
@@ -36,6 +41,41 @@ public class CampaignService(
 
     private Task ClearWebsiteCacheAsync()
         => publicCache is not null && currentTenant.InstitutionId is { } id ? publicCache.RemoveAsync(PublicContentCacheKeys.SiteFundraisers(id)) : Task.CompletedTask;
+
+    /// <summary>
+    /// A card or mobile money payment started this recently may still go through (an approval prompt left open, a bank
+    /// check), so it keeps its fundraiser. An older payment that never completed was abandoned and does not.
+    /// </summary>
+    private static readonly TimeSpan PaymentInFlightWindow = TimeSpan.FromDays(2);
+
+    /// <summary>
+    /// Of the given fundraisers, those that cannot be deleted because something already depends on them: any contribution
+    /// (confirmed, awaiting confirmation or rejected), any payment that went through or may still go through, any pledge
+    /// or any monthly gift. Deleting one of those would leave a giver's money or promise pointing at nothing.
+    /// </summary>
+    private async Task<HashSet<string>> FundraisersInUseAsync(IReadOnlyCollection<string> campaignIds)
+    {
+        var inUse = new HashSet<string>();
+        if (campaignIds.Count == 0) return inUse;
+        var ids = campaignIds.ToList();
+        var abandonedBefore = DateTime.UtcNow - PaymentInFlightWindow;
+
+        inUse.UnionWith(await contributionRepo.GetQueryable(c => ids.Contains(c.CampaignId)).Select(c => c.CampaignId).Distinct().ToListAsync());
+        inUse.UnionWith(await transactionRepo.GetQueryable(t => ids.Contains(t.CampaignId)
+                && t.Status != "Failed" && (t.Status != "Pending" || t.CreatedAt >= abandonedBefore))
+            .Select(t => t.CampaignId).Distinct().ToListAsync());
+        inUse.UnionWith(await pledgeRepo.GetQueryable(p => ids.Contains(p.CampaignId)).Select(p => p.CampaignId).Distinct().ToListAsync());
+        inUse.UnionWith(await recurringRepo.GetQueryable(r => ids.Contains(r.CampaignId)).Select(r => r.CampaignId).Distinct().ToListAsync());
+        return inUse;
+    }
+
+    /// <summary>Sets <see cref="CampaignDto.CanDelete"/>: fundraisers only (never dues), and only while nothing depends on them.</summary>
+    private async Task MarkDeletableAsync(IReadOnlyCollection<CampaignDto> dtos)
+    {
+        var fundraisers = dtos.Where(d => !d.IsMembershipCampaign).ToList();
+        var inUse = await FundraisersInUseAsync(fundraisers.Select(d => d.Id).ToList());
+        foreach (var dto in fundraisers) dto.CanDelete = !inUse.Contains(dto.Id);
+    }
 
     public async Task<IApiResponse<PgPagedResult<CampaignDto>>> GetCampaignsAsync(CampaignFilter filter, AuthData admin)
     {
@@ -60,6 +100,7 @@ public class CampaignService(
                       || (c.CommunityId != null && communityIds.Contains(c.CommunityId))));
 
             var dtos = result.Results.Select(c => c.ToDto()).ToList();
+            await MarkDeletableAsync(dtos);
 
             // Populate TotalEligibleMembers for membership campaigns (only members whose graduation year <= campaign's membership year).
             // Cached per distinct year within this call — repeat annual membership campaigns commonly share one — instead of one query per campaign row.
@@ -113,6 +154,7 @@ public class CampaignService(
             }
 
             var dto = campaign.ToDto();
+            await MarkDeletableAsync([dto]);
 
             if (dto.IsMembershipCampaign && dto.MembershipYear.HasValue)
             {
@@ -152,6 +194,8 @@ public class CampaignService(
                     : "The suggested amount cannot be negative. Leave it blank to let members enter their own.");
             if (!request.IsMembershipCampaign && request.Deadline <= DateTime.UtcNow)
                 return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Deadline must be a future date/time.");
+            if (request.AfterDeadline is { } afterDeadlineRule && !AfterDeadlineRules.All.Contains(afterDeadlineRule))
+                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Choose who can still pay after the deadline: Everyone, PledgersOnly or Nobody.");
             var resolvedCommunityId = admin.ResolveCommunityForCreation(request.CommunityId);
             var resolvedYearGroups = admin.ResolveYearGroupsForCreation(request.YearGroups);
             ScopeAuthorizationExtensions.NormalizeAudience(ref resolvedYearGroups, ref resolvedCommunityId);
@@ -172,7 +216,10 @@ public class CampaignService(
                 YearGroups = resolvedYearGroups,
                 YoutubeVideoUrl = request.YoutubeVideoUrl,
                 AllowManualPayments = request.AllowManualPayments,
-                AllowPledges = request.AllowPledges && !request.IsMembershipCampaign,
+                // Pledge first, then pay only makes sense with pledges on, so it turns them on.
+                AllowPledges = (request.AllowPledges || request.PledgeOnly) && !request.IsMembershipCampaign,
+                PledgeOnly = request.PledgeOnly && !request.IsMembershipCampaign,
+                AfterDeadline = request.AfterDeadline ?? AfterDeadlineRules.Everyone,
                 ShowOnWebsite = request.ShowOnWebsite && CanChangeWebsite(admin) && resolvedCommunityId is null,
                 IsMembershipCampaign = request.IsMembershipCampaign,
                 MembershipYear = request.MembershipYear,
@@ -294,8 +341,19 @@ public class CampaignService(
             campaign.YearGroups = updatedYearGroups;
             campaign.YoutubeVideoUrl = request.YoutubeVideoUrl;
             campaign.AllowManualPayments = request.AllowManualPayments;
+            if (request.AfterDeadline is { } afterDeadlineRule)
+            {
+                if (!AfterDeadlineRules.All.Contains(afterDeadlineRule))
+                    return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Choose who can still pay after the deadline: Everyone, PledgersOnly or Nobody.");
+                campaign.AfterDeadline = afterDeadlineRule;
+            }
             if (request.AllowPledges.HasValue || campaign.IsMembershipCampaign)
                 campaign.AllowPledges = request.AllowPledges == true && !campaign.IsMembershipCampaign;
+            if (request.PledgeOnly.HasValue || campaign.IsMembershipCampaign)
+                campaign.PledgeOnly = request.PledgeOnly == true && !campaign.IsMembershipCampaign;
+            // Pledge first, then pay needs pledges on: turning pledges off turns it off too, and turning it on turns pledges on.
+            if (!campaign.AllowPledges && request.PledgeOnly != true) campaign.PledgeOnly = false;
+            if (campaign.PledgeOnly) campaign.AllowPledges = true;
             if (request.ShowOnWebsite is { } showOnWebsite && CanChangeWebsite(admin))
                 campaign.ShowOnWebsite = showOnWebsite;
             // A community's own fundraiser is private to it, so moving one into a community takes it off the website.
@@ -389,7 +447,25 @@ public class CampaignService(
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Campaign not found");
             }
 
-            await campaignRepo.RemoveAsync(campaign);
+            // GetByIdAsync finds by key and does not apply the tenant filter, so check the institution here before deleting.
+            if (campaign.InstitutionId != currentTenant.InstitutionId)
+                return ApiResponseExtensions.ToNotFoundApiResponse<object>("Campaign not found");
+
+            if (campaign.IsMembershipCampaign)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Membership dues can't be deleted.");
+
+            if ((await FundraisersInUseAsync([campaign.Id])).Count > 0)
+                return ApiResponseExtensions.ToConflictApiResponse<object>(
+                    "This fundraiser already has payments or pledges, so it can't be deleted. Close or archive it instead.");
+
+            await campaignRepo.RunInTransactionAsync(async () =>
+            {
+                await updateRepo.ExecuteDeleteAsync(u => u.CampaignId == campaign.Id);
+                // The "new fundraiser" alerts members got would otherwise open a page that no longer exists.
+                await notificationRepo.ExecuteDeleteAsync(n => n.RelatedEntityType == "Campaign" && n.RelatedEntityId == campaign.Id);
+                await campaignRepo.RemoveAsync(campaign);
+            });
+            if (campaign.ShowOnWebsite) await ClearWebsiteCacheAsync();
             await auditLog.LogAsync(admin, "Campaign Deleted", campaign.Title);
 
             logger.LogInformation("Campaign {CampaignId} deleted", campaignId);

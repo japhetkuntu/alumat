@@ -17,6 +17,10 @@ public class CreateCampaignRequest
     public bool AllowManualPayments { get; set; } = false;
     /// <summary>Lets members pledge to this fundraiser. Ignored for membership campaigns.</summary>
     public bool AllowPledges { get; set; } = false;
+    /// <summary>Pledge first, then pay. Turns pledges on. Ignored for membership campaigns.</summary>
+    public bool PledgeOnly { get; set; } = false;
+    /// <summary>Who may still pay after the deadline: Everyone (default), PledgersOnly or Nobody.</summary>
+    public string? AfterDeadline { get; set; }
     /// <summary>List it on the institution's public website. Honoured for a SuperAdmin only, and never for a community's own fundraiser.</summary>
     public bool ShowOnWebsite { get; set; } = false;
     public bool IsMembershipCampaign { get; set; } = false;
@@ -50,6 +54,10 @@ public class UpdateCampaignRequest
     public bool AllowManualPayments { get; set; } = false;
     /// <summary>Lets members pledge to this fundraiser. Null leaves the current setting alone. Ignored for membership campaigns.</summary>
     public bool? AllowPledges { get; set; }
+    /// <summary>Pledge first, then pay. Null leaves it alone. Turning it on turns pledges on.</summary>
+    public bool? PledgeOnly { get; set; }
+    /// <summary>Who may still pay after the deadline. Null leaves it alone.</summary>
+    public string? AfterDeadline { get; set; }
     /// <summary>List it on the institution's public website. Null leaves it alone; a SuperAdmin only.</summary>
     public bool? ShowOnWebsite { get; set; }
     public bool IsMembershipCampaign { get; set; } = false;

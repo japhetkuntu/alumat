@@ -8,7 +8,7 @@ import { ChipRow } from "@alumni/ui";
 import { useState } from "react";
 import { InfoTip } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Pencil, Archive, ArchiveRestore } from "@alumni/ui";
+import { Plus, Eye, Pencil, Archive, ArchiveRestore, Trash2 } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -20,14 +20,15 @@ import { Label } from "@alumni/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@alumni/ui";
 import { ConfirmModal } from "@alumni/ui";
 import { formatCurrencyFit, formatDate, cn } from "@alumni/ui";
-import { getCampaigns, createCampaign, updateCampaign, archiveCampaign, unarchiveCampaign, activateCampaign, getCommunities } from "@/lib/institution-api";
+import { getCampaigns, createCampaign, updateCampaign, deleteCampaign, archiveCampaign, unarchiveCampaign, activateCampaign, getCommunities } from "@/lib/institution-api";
 import { useAuth } from "@/hooks/use-auth";
 import { useFeatureEnabled } from "@/hooks/use-institution-features";
 import { handleApiError } from "@/lib/api-client";
 import { CardSkeleton } from "@alumni/ui";
 import { EmptyState } from "@alumni/ui";
 import { Progress } from "@alumni/ui";
-import type { Campaign, CampaignStatus } from "@/types";
+import type { AfterDeadlineRule, Campaign, CampaignStatus } from "@/types";
+import { GivingRulesFields, givingFlags, givingModeOf, type GivingMode } from "@/components/institution/giving-rules-fields";
 import { ImageUpload } from "@alumni/ui";
 import { YouTubePreview } from "@alumni/ui";
 import { AudienceScopePicker, inferAudienceMode, type AudienceMode } from "@alumni/ui";
@@ -56,7 +57,8 @@ interface FormState {
   existingBannerUrl: string;
   youtubeVideoUrl: string;
   allowManualPayments: boolean;
-  allowPledges: boolean;
+  givingMode: GivingMode;
+  afterDeadline: AfterDeadlineRule;
   showOnWebsite: boolean;
   bankAccountNumber: string;
   bankAccountName: string;
@@ -72,7 +74,8 @@ const emptyForm: FormState = {
   audienceMode: "everyone", yearGroups: [],
   bannerImage: null, existingBannerUrl: "", youtubeVideoUrl: "",
   allowManualPayments: false,
-  allowPledges: false,
+  givingMode: "give",
+  afterDeadline: "Everyone",
   showOnWebsite: false,
   bankAccountNumber: "",
   bankAccountName: "",
@@ -181,12 +184,12 @@ function CampaignForm({ id, init, onSave, isSuperAdmin }: { id: string; init: Fo
           )}
 
           <FormSection title="How members give">
-            <CheckOption
-              id="allow-pledges"
-              checked={form.allowPledges}
-              onChange={(v) => f("allowPledges", v)}
-              label="Let members pledge"
-              hint="A pledge is a promise to give by a date. It moves no money and is never counted in the total raised; members get gentle reminders."
+            <GivingRulesFields
+              idPrefix="campaign"
+              mode={form.givingMode}
+              afterDeadline={form.afterDeadline}
+              onModeChange={(v) => f("givingMode", v)}
+              onAfterDeadlineChange={(v) => f("afterDeadline", v)}
             />
             {manualPaymentsEnabled && (
               <CheckOption
@@ -227,6 +230,7 @@ export default function AdminCampaignsPage() {
   const [editCampaign, setEditCampaign] = useState<Campaign | null>(null);
   const [closeTarget, setCloseTarget] = useState<Campaign | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Campaign | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Campaign | null>(null);
   const [unarchiveTarget, setUnarchiveTarget] = useState<Campaign | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
 
@@ -252,7 +256,8 @@ export default function AdminCampaignsPage() {
       bannerImage: f.bannerImage || undefined,
       youtubeVideoUrl: f.youtubeVideoUrl || undefined,
       allowManualPayments: f.allowManualPayments,
-      allowPledges: f.allowPledges,
+      ...givingFlags(f.givingMode),
+      afterDeadline: f.afterDeadline,
       showOnWebsite: isSuperAdmin ? f.showOnWebsite && f.audienceMode !== "community" : undefined,
       bankAccountNumber: f.bankAccountNumber || undefined,
       bankAccountName: f.bankAccountName || undefined,
@@ -274,7 +279,8 @@ export default function AdminCampaignsPage() {
       yearGroups: isSuperAdmin && f.audienceMode === "yearGroups" ? f.yearGroups : undefined,
       bannerImage: f.bannerImage || undefined, youtubeVideoUrl: f.youtubeVideoUrl || undefined,
       allowManualPayments: f.allowManualPayments,
-      allowPledges: f.allowPledges,
+      ...givingFlags(f.givingMode),
+      afterDeadline: f.afterDeadline,
       showOnWebsite: isSuperAdmin ? f.showOnWebsite && f.audienceMode !== "community" : undefined,
       bankAccountNumber: f.bankAccountNumber || undefined,
       bankAccountName: f.bankAccountName || undefined,
@@ -298,6 +304,12 @@ export default function AdminCampaignsPage() {
     mutationFn: (id: string) => archiveCampaign(id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-campaigns"] }); setArchiveTarget(null); toast.success("Fundraiser archived"); },
     onError: (e) => toast.error(handleApiError(e)),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => deleteCampaign(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-campaigns"] }); setDeleteTarget(null); toast.success("Fundraiser deleted"); },
+    onError: (e) => { qc.invalidateQueries({ queryKey: ["admin-campaigns"] }); setDeleteTarget(null); toast.error(handleApiError(e)); },
   });
 
   const unarchiveMut = useMutation({
@@ -354,7 +366,8 @@ export default function AdminCampaignsPage() {
             existingBannerUrl: editCampaign.bannerImageUrl ?? "",
             youtubeVideoUrl: editCampaign.youtubeVideoUrl ?? "",
             allowManualPayments: editCampaign.allowManualPayments,
-            allowPledges: editCampaign.allowPledges ?? false,
+            givingMode: givingModeOf(editCampaign.allowPledges, editCampaign.pledgeOnly),
+            afterDeadline: editCampaign.afterDeadline ?? "Everyone",
             showOnWebsite: editCampaign.showOnWebsite ?? false,
             bankAccountNumber: editCampaign.bankAccount?.accountNumber ?? "",
             bankAccountName: editCampaign.bankAccount?.accountName ?? "",
@@ -466,6 +479,9 @@ export default function AdminCampaignsPage() {
                           {c.status === "Archived" && (
                             <DropdownMenuItem onSelect={() => setUnarchiveTarget(c)}><ArchiveRestore size={14} />Restore</DropdownMenuItem>
                           )}
+                          {c.canDelete && (
+                            <DropdownMenuItem destructive onSelect={() => setDeleteTarget(c)}><Trash2 size={14} />Delete</DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -501,6 +517,16 @@ export default function AdminCampaignsPage() {
         isLoading={archiveMut.isPending}
         onConfirm={() => archiveTarget && archiveMut.mutate(archiveTarget.id)}
         onCancel={() => setArchiveTarget(null)}
+      />
+      <ConfirmModal
+        open={!!deleteTarget}
+        title="Delete Fundraiser"
+        message={`Delete "${deleteTarget?.title}"? Nobody has paid or pledged yet, so nothing is lost, but its page, updates and share links stop working. This can't be undone.`}
+        confirmLabel="Delete"
+        variant="destructive"
+        isLoading={deleteMut.isPending}
+        onConfirm={() => deleteTarget && deleteMut.mutate(deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
       />
       <ConfirmModal
         open={!!unarchiveTarget}

@@ -79,6 +79,9 @@ public class PledgesController(
         // Pledging is something an administrator turns on for each fundraiser; it is off by default.
         if (!campaign.AllowPledges)
             return ApiResponseExtensions.ToBadRequestApiResponse<object>("This fundraiser isn't taking pledges.").ToActionResult();
+        // New pledges stop at the deadline, whatever the fundraiser allows for paying off pledges made before it.
+        if (campaign.Deadline < DateTime.UtcNow)
+            return ApiResponseExtensions.ToBadRequestApiResponse<object>("This fundraiser's deadline has passed, so it isn't taking new pledges.").ToActionResult();
 
         // One open pledge per fundraiser keeps the admin's list and the reminders unambiguous. Cancel it first to change it.
         var existing = await pledgeRepo.GetOneAsync(p => p.MemberId == member.Id && p.CampaignId == campaign.Id && p.Status == PledgeStatuses.Open);

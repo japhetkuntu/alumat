@@ -92,6 +92,15 @@ public class Campaign : BaseEntity, ITenantScoped
     /// </summary>
     public bool AllowPledges { get; set; }
 
+    /// <summary>
+    /// "Pledge first, then pay": nobody can simply give; only a member with an open pledge can pay, to pay it off.
+    /// Implies <see cref="AllowPledges"/>. Never applies to membership dues. See <see cref="FundraiserGiving"/>.
+    /// </summary>
+    public bool PledgeOnly { get; set; }
+
+    /// <summary>Who may still pay once <see cref="Deadline"/> has passed: one of <see cref="AfterDeadlineRules"/>.</summary>
+    public string AfterDeadline { get; set; } = AfterDeadlineRules.Everyone;
+
     // Special campaign used for membership renewal (context: this is handled by SuperAdmin and can be scaled by years).
     public bool IsMembershipCampaign { get; set; } = false;
     // Membership campaign year to which this campaign belongs, e.g. 2024.

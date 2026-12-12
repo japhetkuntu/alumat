@@ -179,6 +179,14 @@ export interface Campaign {
   allowManualPayments: boolean;
   /** Whether this fundraiser takes pledges; the pledge card is shown only when it does. */
   allowPledges?: boolean;
+  /** Pledge first, then pay: only members with an open pledge can pay. */
+  pledgeOnly?: boolean;
+  /** Who may still pay once the deadline has passed. */
+  afterDeadline?: "Everyone" | "PledgersOnly" | "Nobody";
+  /** Who may pay right now: anyone, only members paying off an open pledge, or nobody. */
+  givingAccess?: "Anyone" | "PledgersOnly" | "Nobody";
+  /** Whether new pledges are being taken right now (pledges on, still running, deadline not passed). */
+  takesPledges?: boolean;
   bankAccount?: {
     accountNumber: string;
     accountName: string;

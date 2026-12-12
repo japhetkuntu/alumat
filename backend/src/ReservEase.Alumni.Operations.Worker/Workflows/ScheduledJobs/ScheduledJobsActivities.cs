@@ -1021,6 +1021,7 @@ public class ScheduledJobsActivities(
                 InstitutionId = campaign.InstitutionId,
                 Title = campaign.Title,
                 IsActive = campaign.Status == CampaignStatus.Active,
+                AcceptsMonthlyGifts = FundraiserGiving.Access(campaign, DateTime.UtcNow) == GivingAccess.Anyone,
                 YearGroups = campaign.YearGroups,
                 CommunityId = campaign.CommunityId,
             };

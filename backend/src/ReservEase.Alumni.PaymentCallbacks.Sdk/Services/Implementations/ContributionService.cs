@@ -36,6 +36,7 @@ public class ContributionService : IContributionService
     private readonly IAlumniPgRepository<PostgresDb.Sdk.Entities.Alumni.Community>? communityRepo;
     private readonly IAlumniPgRepository<RecurringContribution> recurringRepo;
     private readonly IAlumniPgRepository<PlatformSettings> platformSettingsRepo;
+    private readonly IAlumniPgRepository<Pledge>? pledgeRepo;
     private readonly ICurrentTenantService currentTenant;
     private readonly IPaystackService paystackService;
     private readonly PaystackConfig paystackConfig;
@@ -234,9 +235,11 @@ public class ContributionService : IContributionService
         ITemporalClientProvider temporalProvider,
         IConfiguration configuration,
         ILogger<ContributionService> logger,
-        IAlumniPgRepository<PostgresDb.Sdk.Entities.Alumni.Community>? communityRepo = null)
+        IAlumniPgRepository<PostgresDb.Sdk.Entities.Alumni.Community>? communityRepo = null,
+        IAlumniPgRepository<Pledge>? pledgeRepo = null)
     {
         this.communityRepo = communityRepo;
+        this.pledgeRepo = pledgeRepo;
         this.contributionRepo = contributionRepo;
         this.campaignRepo = campaignRepo;
         this.memberRepo = memberRepo;
@@ -266,6 +269,9 @@ public class ContributionService : IContributionService
     {
         try
         {
+            // Who is actually signed in, before a guest payment is linked to a pending member or credited to whoever shared the link:
+            // only the signed-in member's own pledge can let them pay into a pledge-first fundraiser.
+            var signedInMember = member;
             var isGuestPayment = member is null;
             var memberId = member?.Id ?? string.Empty;
             var memberEmail = member?.Email ?? request.Email;
@@ -349,6 +355,13 @@ public class ContributionService : IContributionService
                 if (platformSettings?.BlockOverdueCampaignPayments == true)
                     return ApiResponseExtensions.ToBadRequestApiResponse<object>("This campaign's deadline has passed — contributions are no longer being accepted.");
             }
+
+            // The fundraiser's own rules: pledge first, then pay, and who may still pay after the deadline.
+            var givingRefusal = await GivingRefusalAsync(campaign, signedInMember?.Id);
+            if (givingRefusal is not null)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>(givingRefusal);
+            if (request.SetupRecurringGiving && FundraiserGiving.Access(campaign, DateTime.UtcNow) != GivingAccess.Anyone)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Monthly giving isn't available for this fundraiser. You can still make a one-off payment towards your pledge.");
 
             if (request.SetupRecurringGiving && member is null)
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("You must be logged in to set up a monthly gift.");
@@ -948,6 +961,28 @@ public class ContributionService : IContributionService
         }
     }
 
+    /// <summary>
+    /// Why this person may not pay into the fundraiser right now, or null when they may. See <see cref="FundraiserGiving"/>:
+    /// a pledge-first fundraiser, or one past its deadline that only takes pledgers, needs the signed-in member to have an open
+    /// pledge to it; one that has stopped taking payments refuses everyone. Membership dues are never affected.
+    /// </summary>
+    private async Task<string?> GivingRefusalAsync(Campaign campaign, string? signedInMemberId)
+    {
+        var now = DateTime.UtcNow;
+        var access = FundraiserGiving.Access(campaign, now);
+        if (access == GivingAccess.Anyone) return null;
+        if (access == GivingAccess.PledgersOnly && !string.IsNullOrEmpty(signedInMemberId) && pledgeRepo is not null)
+        {
+            var pledges = await pledgeRepo.GetAllAsync(p => p.MemberId == signedInMemberId && p.CampaignId == campaign.Id && p.Status == PledgeStatuses.Open);
+            if (pledges.Any())
+            {
+                var paid = await contributionRepo.GetAllAsync(c => c.MemberId == signedInMemberId && c.CampaignId == campaign.Id);
+                if (FundraiserGiving.HasOpenPledge(pledges, paid, now)) return null;
+            }
+        }
+        return FundraiserGiving.RefusalMessage(access, campaign, now);
+    }
+
     public async Task<IApiResponse<ContributionDto>> UploadProofAsync(
         UploadContributionProofRequest request, AuthData member)
     {
@@ -958,6 +993,11 @@ public class ContributionService : IContributionService
             var campaign = await campaignRepo.GetByIdAsync(request.CampaignId);
             if (campaign is null)
                 return ApiResponseExtensions.ToNotFoundApiResponse<ContributionDto>("Campaign not found");
+
+            // A proof of a bank transfer is a payment too, so the fundraiser's giving rules apply to it as well.
+            var givingRefusal = await GivingRefusalAsync(campaign, member.Id);
+            if (givingRefusal is not null)
+                return ApiResponseExtensions.ToBadRequestApiResponse<ContributionDto>(givingRefusal);
 
             // Members should only pay for membership campaigns with a year >= their graduation year
             if (campaign.IsMembershipCampaign && campaign.MembershipYear.HasValue)
