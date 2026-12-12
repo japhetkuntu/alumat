@@ -1110,9 +1110,8 @@ public class MemberAuthService(
 
         if (!string.IsNullOrWhiteSpace(auth.InstitutionId))
         {
-            // Informational only — which tenant this account belongs to.
-            // Not the security boundary: AlumniDbContext's query filter, sourced
-            // from the resolved Host (TenantResolutionMiddleware), is.
+            // Which institution this sign-in is for. TokenTenantGuard refuses the token on any
+            // other institution's address, so it cannot be used to read another tenant's data.
             claims.Add(new Claim("institution_id", auth.InstitutionId));
         }
 

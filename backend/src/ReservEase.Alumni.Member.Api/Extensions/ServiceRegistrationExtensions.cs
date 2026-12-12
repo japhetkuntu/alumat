@@ -39,11 +39,21 @@ public static class ServiceRegistrationExtensions
                     },
                     RoleClaimType = ClaimTypes.Role,
                 };
-                opts.Events = new JwtBearerEvents { OnTokenValidated = RejectBlockedMemberAsync };
+                opts.Events = new JwtBearerEvents { OnTokenValidated = ValidateMemberTokenAsync };
             });
 
         services.AddAuthorization();
         return services;
+    }
+
+    private static async Task ValidateMemberTokenAsync(TokenValidatedContext context)
+    {
+        if (!TokenTenantGuard.Allows(context.HttpContext, context.Principal))
+        {
+            context.Fail(TokenTenantGuard.Mismatch);
+            return;
+        }
+        await RejectBlockedMemberAsync(context);
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using ReservEase.Alumni.Common.Sdk.Models;
 using ReservEase.Alumni.Common.Sdk.Options;
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
 
 namespace ReservEase.Alumni.Institution.Api.Extensions;
 
@@ -38,6 +39,15 @@ public static class ServiceRegistrationExtensions
                         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config.InstitutionSigningKey)),
                     },
                     RoleClaimType = ClaimTypes.Role,
+                };
+                opts.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = context =>
+                    {
+                        if (!TokenTenantGuard.Allows(context.HttpContext, context.Principal))
+                            context.Fail(TokenTenantGuard.Mismatch);
+                        return Task.CompletedTask;
+                    },
                 };
             });
 
