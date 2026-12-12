@@ -3,12 +3,17 @@ import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../fake_member_api.dart';
 import '../helpers.dart';
 
 void main() {
   Future<InMemorySessionStore> pumpApp(WidgetTester tester, SessionState saved) async {
+    // A real phone's screen, as members use it.
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     final store = InMemorySessionStore(saved);
     await tester.pumpWidget(
       ProviderScope(

@@ -19,6 +19,19 @@ abstract class MemberProfile with _$MemberProfile {
     String? company,
     @Default('Active') String status,
     String? employmentStatus,
+    String? phone,
+    String? location,
+    String? linkedInUrl,
+    String? bio,
+    @Default(false) bool isMembershipActive,
+    DateTime? membershipExpiry,
+    @Default(false) bool showEmailOnDirectory,
+    @Default(false) bool showPhoneOnDirectory,
+    @Default(false) bool showCompanyOnDirectory,
+    @Default(false) bool showBioOnDirectory,
+    @Default(true) bool allowIntroductions,
+    @Default(<String>[]) List<String> skills,
+    @Default(<String>[]) List<String> interests,
   }) = _MemberProfile;
 
   const MemberProfile._();

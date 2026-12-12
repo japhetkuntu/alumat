@@ -18,6 +18,12 @@ import 'package:alumunion_app/features/home/presentation/home_screen.dart';
 import 'package:alumunion_app/features/more/presentation/more_screen.dart';
 import 'package:alumunion_app/features/news/presentation/news_post_screen.dart';
 import 'package:alumunion_app/features/news/presentation/news_screen.dart';
+import 'package:alumunion_app/features/notifications/presentation/notifications_screen.dart';
+import 'package:alumunion_app/features/profile/presentation/certificate_screen.dart';
+import 'package:alumunion_app/features/profile/presentation/edit_profile_screen.dart';
+import 'package:alumunion_app/features/profile/presentation/notification_settings_screen.dart';
+import 'package:alumunion_app/features/profile/presentation/profile_screen.dart';
+import 'package:alumunion_app/features/profile/presentation/settings_screens.dart';
 import 'package:alumunion_app/features/shell/presentation/app_shell.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -72,6 +78,17 @@ GoRouter router(Ref ref) {
         builder: (_, state) => CampaignScreen(campaignId: state.pathParameters['id']!),
       ),
       GoRoute(path: Routes.news, builder: (_, _) => const NewsScreen()),
+      GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: Routes.editProfile, builder: (_, _) => const EditProfileScreen()),
+      GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: Routes.notificationSettings,
+        builder: (_, _) => const NotificationSettingsScreen(),
+      ),
+      GoRoute(path: Routes.changePassword, builder: (_, _) => const ChangePasswordScreen()),
+      GoRoute(path: Routes.deleteAccount, builder: (_, _) => const DeleteAccountScreen()),
+      GoRoute(path: Routes.certificate, builder: (_, _) => const CertificateScreen()),
       GoRoute(
         path: Routes.newsPostDetail,
         builder: (_, state) => NewsPostScreen(postId: state.pathParameters['id']!),

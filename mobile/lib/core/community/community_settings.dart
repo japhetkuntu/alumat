@@ -11,6 +11,7 @@ class CommunitySettings {
     this.isAlumni = true,
     this.hasGraduationYears = true,
     this.cohortLabel,
+    this.smsEnabled = true,
   });
 
   factory CommunitySettings.fromJson(Object? data) {
@@ -25,6 +26,7 @@ class CommunitySettings {
       isAlumni: type != 'Community',
       hasGraduationYears: yearMode != 'Off',
       cohortLabel: json['cohortLabel'] as String?,
+      smsEnabled: json['smsNotificationsEnabled'] as bool? ?? true,
     );
   }
 
@@ -32,6 +34,9 @@ class CommunitySettings {
   final bool isAlumni;
   final bool hasGraduationYears;
   final String? cohortLabel;
+
+  /// Whether the community sends text messages, so members may choose to get them.
+  final bool smsEnabled;
 
   bool has(Feature feature) => !disabledFeatures.contains(feature.key);
 
@@ -45,7 +50,9 @@ enum Feature {
   contributions('Contributions'),
   events('Events'),
   news('News'),
-  directory('Directory');
+  directory('Directory'),
+  jobs('Jobs'),
+  spotlights('Spotlights');
 
   Feature(this.key);
   final String key;

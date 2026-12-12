@@ -31,7 +31,9 @@ class SessionController extends _$SessionController {
   }
 
   /// Signs out of the account being shown. Falls back to another saved account, if any.
-  Future<void> signOutCurrent() async {
+  /// [remember] keeps the community on the welcome screen for signing back in; a deleted account
+  /// is not remembered.
+  Future<void> signOutCurrent({bool remember = true}) async {
     final current = _now.current;
     if (current == null) return;
     final remaining = _without(current.institution.id);
@@ -40,7 +42,7 @@ class SessionController extends _$SessionController {
         sessions: remaining,
         currentInstitutionId: remaining.isEmpty ? null : remaining.first.institution.id,
         // So the welcome screen offers password sign-in back into the institution just left.
-        lastInstitution: current.institution,
+        lastInstitution: remember ? current.institution : null,
       ),
     );
   }

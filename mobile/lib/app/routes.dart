@@ -22,6 +22,14 @@ abstract final class Routes {
   static const member = '/member';
 
   static const campaignDetail = '/campaign/:id';
+  static const notifications = '/notifications';
+  static const profile = '/profile';
+  static const editProfile = '/profile/edit';
+  static const settings = '/settings';
+  static const notificationSettings = '/settings/notifications';
+  static const changePassword = '/settings/password';
+  static const deleteAccount = '/settings/delete-account';
+  static const certificate = '/certificate';
 
   static String event(String id) => '/event/$id';
   static String campaign(String id) => '/campaign/$id';

@@ -11,10 +11,10 @@ class GiveRepository {
 
   final MemberApi _api;
 
-  Future<List<Campaign>> campaigns() => _api.get(
+  Future<List<Campaign>> campaigns({int pageSize = 50}) => _api.get(
     'campaigns',
     (d) => Paged.fromJson(d, Campaign.fromJson).items,
-    query: {'page': 1, 'pageSize': 50},
+    query: {'page': 1, 'pageSize': pageSize},
   );
 
   Future<Campaign> campaign(String id) =>

@@ -22,6 +22,49 @@ class FakeMemberServer {
   /// What the payment status check answers.
   String paymentStatus = 'Successful';
 
+  /// The member's notifications; marking them read through the app changes them.
+  final notifications = <Map<String, Object?>>[
+    {
+      'id': 'nt1',
+      'title': 'Homecoming Picnic is in 10 days',
+      'body': 'You said you are going.',
+      'type': 'EventReminder',
+      'isRead': false,
+      'actionUrl': 'https://slug-a.example.test/events/ev1',
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+    },
+    {
+      'id': 'nt2',
+      'title': 'Welcome to the community',
+      'body': '',
+      'type': 'General',
+      'isRead': true,
+      'createdAt': DateTime.now().subtract(const Duration(days: 3)).toUtc().toIso8601String(),
+    },
+  ];
+
+  /// Notification switches, as last saved.
+  Map<String, Object?> preferences = {
+    'membershipReminders': true,
+    'campaignAlerts': true,
+    'eventReminders': true,
+    'jobAlerts': true,
+    'classNoteAlerts': true,
+    'spotlightAlerts': true,
+    'engagementMessages': true,
+    'smsAlerts': false,
+    'digestFrequency': 'Weekly',
+  };
+
+  /// Whether the member has paid this year's dues, which gives them a certificate.
+  bool duesPaid = false;
+
+  /// Set when the member deletes their account, with the confirmation they sent.
+  String? deletedWith;
+
+  /// The form fields of the last profile save.
+  Map<String, String>? profileSaved;
+
   static final DateTime _soon = DateTime.now().add(const Duration(days: 10));
 
   Override get override => memberApiProvider.overrideWithValue(
@@ -38,6 +81,21 @@ class FakeMemberServer {
     'totalPages': 1,
     'totalCount': results.length,
     'results': results,
+  };
+
+  Map<String, Object?> _saveProfile(FormData form) {
+    profileSaved = {for (final f in form.fields) f.key: f.value};
+    return me;
+  }
+
+  static const Map<String, Object?> me = {
+    'id': 'm1',
+    'firstName': 'Ama',
+    'lastName': 'Mensah',
+    'email': 'ama@example.test',
+    'graduationYear': 2020,
+    'memberNumber': 'M-0042',
+    'status': 'Active',
   };
 
   static final Map<String, Object?> event = {
@@ -59,6 +117,7 @@ class FakeMemberServer {
     'deadline': _soon.toUtc().toIso8601String(),
     'status': 'Active',
     'isMembershipCampaign': true,
+    'membershipYear': 2026,
     'paidCount': 40,
     'totalEligibleMembers': 100,
   };
@@ -74,22 +133,19 @@ class FakeMemberServer {
     'description': '<p>New microscopes for the lab.</p>',
   };
 
+  int _markRead(bool Function(Map<String, Object?>) which) {
+    final hits = notifications.where(which).toList();
+    for (final n in hits) {
+      n['isRead'] = true;
+    }
+    return hits.length;
+  }
+
   (int, Object?) _handle(RequestOptions r) {
     final path = r.path;
     return switch ((r.method, path)) {
       ('GET', 'public/institution/theme') => (200, ok({'disabledFeatures': disabledFeatures})),
-      ('GET', 'auth/me') => (
-        200,
-        ok({
-          'id': 'm1',
-          'firstName': 'Ama',
-          'lastName': 'Mensah',
-          'email': 'ama@example.test',
-          'graduationYear': 2020,
-          'memberNumber': 'M-0042',
-          'status': 'Active',
-        }),
-      ),
+      ('GET', 'auth/me') => (200, ok(me)),
       ('GET', 'contributions/membership/status') => (
         200,
         ok({'isMembershipActive': true, 'isCurrentYearPaid': false}),
@@ -169,7 +225,42 @@ class FakeMemberServer {
       ('GET', 'campaigns') => (200, ok(paged([dues, fundraiser]))),
       ('GET', 'campaigns/c1') => (200, ok(dues)),
       ('GET', 'campaigns/f1') => (200, ok(fundraiser)),
-      ('GET', 'contributions') => (200, ok(paged(<Object?>[]))),
+      ('GET', 'contributions') => (
+        200,
+        ok(
+          paged([
+            if (duesPaid)
+              {
+                'id': 'p1',
+                'campaignId': 'c1',
+                'campaignTitle': '2026 Annual Dues',
+                'amount': 150,
+                'status': 'Successful',
+                'createdAt': DateTime(2026, 2, 3).toUtc().toIso8601String(),
+              },
+          ]),
+        ),
+      ),
+      ('GET', 'notifications') => (200, ok(paged(notifications))),
+      ('GET', 'notifications/unread-count') => (
+        200,
+        ok(notifications.where((n) => n['isRead'] != true).length),
+      ),
+      ('PUT', 'notifications/read-all') => (200, ok(_markRead((_) => true))),
+      ('PUT', final p) when p.startsWith('notifications/') && p.endsWith('/read') => (
+        200,
+        ok(_markRead((n) => n['id'] == p.split('/')[1])),
+      ),
+      ('GET', 'notificationpreferences') => (200, ok(preferences)),
+      ('PUT', 'notificationpreferences') => (
+        200,
+        ok(preferences = (r.data as Map).cast<String, Object?>()),
+      ),
+      ('PUT', 'auth/me') => (200, ok(_saveProfile(r.data as FormData))),
+      ('POST', 'auth/me/delete') => (
+        200,
+        ok(deletedWith = (r.data as Map)['confirmation'] as String?),
+      ),
       ('POST', 'contributions/paystack/initiate' || 'contributions/membership/renew') => (
         200,
         // No checkout address: the app goes straight to confirming, which is what a widget test can show.

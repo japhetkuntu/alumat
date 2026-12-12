@@ -17,6 +17,8 @@ import 'package:alumunion_app/features/home/presentation/community_switcher.dart
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:alumunion_app/features/news/presentation/news_providers.dart';
 import 'package:alumunion_app/features/news/presentation/news_tile.dart';
+import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
+import 'package:alumunion_app/features/notifications/presentation/notifications_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -35,7 +37,8 @@ class HomeScreen extends ConsumerWidget {
       ..invalidate(homeFeedProvider)
       ..invalidate(myRsvpsProvider)
       ..invalidate(eventListProvider(EventListKind.upcoming))
-      ..invalidate(newsListProvider);
+      ..invalidate(newsListProvider)
+      ..invalidate(unreadNotificationsProvider);
     await ref.read(myProfileProvider.future).catchError((_) => const MemberProfile(id: ''));
   }
 
@@ -56,6 +59,10 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         titleSpacing: Gap.page - 4,
         title: CommunitySwitcherButton(institution: session.institution),
+        actions: const [
+          NotificationBell(),
+          SizedBox(width: Gap.xs),
+        ],
       ),
       body: RefreshIndicator.adaptive(
         onRefresh: () => _refresh(ref),

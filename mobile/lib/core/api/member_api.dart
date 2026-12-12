@@ -46,6 +46,9 @@ class MemberApi {
   Future<T> post<T>(String path, T Function(Object? data) read, {Object? body}) =>
       apiCall(() => _dio.post<dynamic>(path, data: body), read);
 
+  Future<T> put<T>(String path, T Function(Object? data) read, {Object? body}) =>
+      apiCall(() => _dio.put<dynamic>(path, data: body), read);
+
   Future<void> delete(String path) => apiCallVoid(() => _dio.delete<dynamic>(path));
 
   static Map<String, Object?>? _clean(Map<String, Object?>? query) =>
