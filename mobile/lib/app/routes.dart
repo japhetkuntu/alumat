@@ -1,0 +1,22 @@
+/// Every route in one place, so screens never spell paths by hand.
+abstract final class Routes {
+  // Signed out.
+  static const welcome = '/welcome';
+  static const email = '/sign-in/email';
+  static const code = '/sign-in/code';
+  static const accounts = '/sign-in/accounts';
+  static const password = '/sign-in/password';
+  static const pending = '/pending';
+
+  // Signed in: the tabs.
+  static const home = '/home';
+  static const pay = '/pay';
+  static const events = '/events';
+  static const directory = '/directory';
+  static const more = '/more';
+
+  /// Screens that make sense without a session. Signed-in members may use the sign-in steps too,
+  /// to add another community.
+  static bool isPublic(String path) =>
+      path == welcome || path.startsWith('/sign-in/') || path == pending;
+}

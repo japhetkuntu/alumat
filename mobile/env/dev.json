@@ -1,0 +1,5 @@
+{
+  "APP_ENV": "dev",
+  "PLATFORM_DOMAIN": "localhost",
+  "DEV_API_URL": "http://localhost:5200/api/v1/"
+}

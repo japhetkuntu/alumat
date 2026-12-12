@@ -1,0 +1,22 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+formatter:
+  page_width: 100
+
+analyzer:
+  exclude:
+    - build/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - android/**
+    - ios/**
+  errors:
+    invalid_annotation_target: ignore
+
+linter:
+  rules:
+    # An app, not a published package: doc comments where they help, not on every public member.
+    public_member_api_docs: false
+    lines_longer_than_80_chars: false
+    # New in Dart 3.14; freezed and riverpod code generation still expect the classic form.
+    unnecessary_type_name_in_constructor: false

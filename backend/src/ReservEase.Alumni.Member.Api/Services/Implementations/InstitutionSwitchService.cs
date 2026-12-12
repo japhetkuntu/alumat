@@ -30,6 +30,12 @@ public interface IInstitutionSwitchService
 
     /// <summary>Redeems a code on the portal it was made for. Null for an unknown, used, expired or misdirected code.</summary>
     Task<MemberEntity?> ConsumeAsync(string code);
+
+    /// <summary>
+    /// A one-time code that signs in to exactly this account, redeemable only on its institution's own address. Callers must
+    /// already have proven the person owns the account's mailbox (a signed-in session on another account, or an emailed code).
+    /// </summary>
+    Task<string> IssueCodeAsync(string targetMemberId, string targetInstitutionId);
 }
 
 public class InstitutionSwitchService(
@@ -86,10 +92,16 @@ public class InstitutionSwitchService(
             ignoreQueryFilters: true)).FirstOrDefault();
         if (theirs is null) return null;
 
-        var code = Base64Url(RandomNumberGenerator.GetBytes(24));
-        await redis.SetAsync(Key(code), new Handover { TargetMemberId = theirs.Id, TargetInstitutionId = targetInstitutionId }, CodeLifetime);
+        var code = await IssueCodeAsync(theirs.Id, targetInstitutionId);
         logger.LogInformation("Member {MemberId} started a switch to institution {InstitutionId}", memberId, targetInstitutionId);
         return $"{target.PortalUrl.TrimEnd('/')}/switch?code={code}";
+    }
+
+    public async Task<string> IssueCodeAsync(string targetMemberId, string targetInstitutionId)
+    {
+        var code = Base64Url(RandomNumberGenerator.GetBytes(24));
+        await redis.SetAsync(Key(code), new Handover { TargetMemberId = targetMemberId, TargetInstitutionId = targetInstitutionId }, CodeLifetime);
+        return code;
     }
 
     public async Task<MemberEntity?> ConsumeAsync(string code)

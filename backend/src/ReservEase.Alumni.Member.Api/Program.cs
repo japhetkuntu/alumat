@@ -79,6 +79,8 @@ builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Integrations.Integra
 builder.Services.AddScoped<IMemberAuthService, MemberAuthService>();
 builder.Services.AddScoped<IEmailChangeService, EmailChangeService>();
 builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IInstitutionSwitchService, ReservEase.Alumni.Member.Api.Services.Implementations.InstitutionSwitchService>();
+builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IAppSignInService, ReservEase.Alumni.Member.Api.Services.Implementations.AppSignInService>();
+builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IAppSignInMailer, ReservEase.Alumni.Member.Api.Services.Implementations.AppSignInMailer>();
 builder.Services.AddScoped<IMemberAccountDeletionService, MemberAccountDeletionService>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure>();

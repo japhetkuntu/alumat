@@ -1,0 +1,74 @@
+import 'package:alumunion_app/app/routes.dart';
+import 'package:alumunion_app/core/session/session.dart';
+import 'package:alumunion_app/core/session/session_controller.dart';
+import 'package:alumunion_app/features/auth/presentation/accounts_screen.dart';
+import 'package:alumunion_app/features/auth/presentation/code_screen.dart';
+import 'package:alumunion_app/features/auth/presentation/email_screen.dart';
+import 'package:alumunion_app/features/auth/presentation/password_screen.dart';
+import 'package:alumunion_app/features/auth/presentation/pending_screen.dart';
+import 'package:alumunion_app/features/auth/presentation/welcome_screen.dart';
+import 'package:alumunion_app/features/home/presentation/home_screen.dart';
+import 'package:alumunion_app/features/more/presentation/more_screen.dart';
+import 'package:alumunion_app/features/shell/presentation/app_shell.dart';
+import 'package:alumunion_app/features/shell/presentation/coming_soon_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'router.g.dart';
+
+@Riverpod(keepAlive: true)
+GoRouter router(Ref ref) {
+  // Re-run the redirect whenever someone signs in, out, or switches account.
+  final signedIn = ValueNotifier<bool?>(null);
+  ref
+    ..listen(
+      sessionControllerProvider.select((s) => s.value?.currentInstitutionId),
+      (_, id) => signedIn.value = id != null,
+      fireImmediately: true,
+    )
+    ..onDispose(signedIn.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.home,
+    refreshListenable: signedIn,
+    redirect: (context, state) {
+      final session = ref.read(sessionControllerProvider);
+      if (session.isLoading) return null; // the splash shows until storage is read
+      final isSignedIn = session.value?.isSignedIn ?? false;
+      final path = state.matchedLocation;
+      if (!isSignedIn && !Routes.isPublic(path)) return Routes.welcome;
+      if (isSignedIn && path == Routes.welcome) return Routes.home;
+      return null;
+    },
+    routes: [
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: Routes.email, builder: (_, _) => const EmailScreen()),
+      GoRoute(path: Routes.code, builder: (_, _) => const CodeScreen()),
+      GoRoute(path: Routes.accounts, builder: (_, _) => const AccountsScreen()),
+      GoRoute(
+        path: Routes.password,
+        builder: (_, state) => PasswordScreen(institution: state.extra! as InstitutionSummary),
+      ),
+      GoRoute(
+        path: Routes.pending,
+        builder: (_, state) => PendingScreen(institution: state.extra! as InstitutionSummary),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(shell: shell),
+        branches: [
+          _tab(Routes.home, const HomeScreen()),
+          _tab(Routes.pay, const ComingSoonScreen(title: 'Pay')),
+          _tab(Routes.events, const ComingSoonScreen(title: 'Events')),
+          _tab(Routes.directory, const ComingSoonScreen(title: 'Directory')),
+          _tab(Routes.more, const MoreScreen()),
+        ],
+      ),
+    ],
+  );
+}
+
+StatefulShellBranch _tab(String path, Widget screen) => StatefulShellBranch(
+  routes: [GoRoute(path: path, builder: (_, _) => screen)],
+);
