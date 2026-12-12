@@ -4,6 +4,7 @@ import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fake_member_api.dart';
 import '../helpers.dart';
 
 void main() {
@@ -11,7 +12,7 @@ void main() {
     final store = InMemorySessionStore(saved);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [sessionStoreProvider.overrideWithValue(store)],
+        overrides: [sessionStoreProvider.overrideWithValue(store), FakeMemberServer().override],
         child: const AlumUnionApp(),
       ),
     );
@@ -29,7 +30,7 @@ void main() {
   testWidgets('signed in, the app opens on home for the current account', (tester) async {
     await pumpApp(tester, SessionState(sessions: [session('a')], currentInstitutionId: 'a'));
 
-    expect(find.text('Hello, Ama'), findsOneWidget);
+    expect(find.text('Welcome back, Ama'), findsOneWidget);
     expect(find.text('Institution a'), findsOneWidget);
   });
 
@@ -44,7 +45,7 @@ void main() {
     await tester.tap(find.text('Institution b'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hello, Ama'), findsOneWidget);
+    expect(find.text('Welcome back, Ama'), findsOneWidget);
     expect(find.text('Institution b'), findsOneWidget);
   });
 

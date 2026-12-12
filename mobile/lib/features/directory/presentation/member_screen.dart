@@ -1,0 +1,165 @@
+import 'package:alumunion_app/core/community/community_settings.dart';
+import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/features/directory/domain/directory_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A member's directory profile: who they are and, if they chose to share it, how to reach them.
+class MemberScreen extends ConsumerWidget {
+  const MemberScreen({required this.member, super.key});
+
+  final DirectoryMember member;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final settings = ref.watch(communitySettingsProvider).orDefault;
+    final facts = <(IconData, String)>[
+      if (settings.hasGraduationYears && member.graduationYear > 0)
+        (Icons.school_outlined, settings.yearLabel(member.graduationYear)),
+      if ((member.departmentName ?? '').isNotEmpty)
+        (Icons.account_balance_outlined, member.departmentName!),
+      if ((member.location ?? '').isNotEmpty) (Icons.place_outlined, member.location!),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xxl),
+        children: [
+          // Align keeps the list from stretching the photo to its full width.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PersonAvatar(
+              name: member.fullName,
+              photoUrl: member.profilePictureUrl,
+              size: 88,
+            ),
+          ),
+          const SizedBox(height: Gap.lg),
+          Text(member.fullName, style: theme.textTheme.headlineSmall),
+          if (member.role != null) ...[
+            const SizedBox(height: Gap.xs),
+            Text(
+              member.role!,
+              style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.mutedForeground),
+            ),
+          ],
+          if (facts.isNotEmpty) ...[
+            const SizedBox(height: Gap.lg),
+            for (final (icon, text) in facts)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 18, color: AppColors.mutedForeground),
+                    const SizedBox(width: Gap.md),
+                    Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: Gap.xl),
+          if (member.hasContact) ...[
+            if ((member.email ?? '').isNotEmpty)
+              _ContactButton(
+                icon: Icons.mail_outline,
+                label: 'Email',
+                value: member.email!,
+                onTap: () => openExternal(context, Uri(scheme: 'mailto', path: member.email)),
+              ),
+            if ((member.phone ?? '').isNotEmpty)
+              _ContactButton(
+                icon: Icons.call_outlined,
+                label: 'Call',
+                value: member.phone!,
+                onTap: () => openExternal(context, Uri(scheme: 'tel', path: member.phone)),
+              ),
+            if ((member.linkedInUrl ?? '').isNotEmpty)
+              _ContactButton(
+                icon: Icons.open_in_new,
+                label: 'LinkedIn',
+                value: 'View profile',
+                onTap: () => openExternal(context, Uri.parse(member.linkedInUrl!)),
+              ),
+          ] else
+            Text(
+              "${member.firstName.isEmpty ? 'This member' : member.firstName} hasn't shared contact details in the directory.",
+              style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+            ),
+          if ((member.bio ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: Gap.xl),
+            Text('About', style: theme.textTheme.titleMedium),
+            const SizedBox(height: Gap.sm),
+            Text(member.bio!.trim(), style: theme.textTheme.bodyLarge),
+          ],
+          for (final (title, items) in [('Skills', member.skills), ('Interests', member.interests)])
+            if (items.isNotEmpty) ...[
+              const SizedBox(height: Gap.xl),
+              Text(title, style: theme.textTheme.titleMedium),
+              const SizedBox(height: Gap.sm),
+              Wrap(
+                spacing: Gap.sm,
+                runSpacing: Gap.sm,
+                children: [for (final s in items) Chip(label: Text(s))],
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ContactButton extends StatelessWidget {
+  const _ContactButton({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.sm),
+      child: Material(
+        color: AppColors.surface,
+        shape: const RoundedRectangleBorder(side: BorderSide(color: AppColors.border)),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: theme.colorScheme.primary),
+                const SizedBox(width: Gap.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: theme.textTheme.labelSmall),
+                      Text(
+                        value,
+                        style: theme.textTheme.bodyMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,41 +1,69 @@
+import 'package:alumunion_app/core/community/community_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The signed-in frame: the five tabs of the member portal's mobile navigation.
-class AppShell extends StatelessWidget {
+/// One tab of the shell, by the index of its branch in the router.
+class _Tab {
+  const _Tab(this.branch, this.label, this.icon, this.selectedIcon, [this.feature]);
+
+  final int branch;
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+
+  /// The feature the community must have switched on for this tab to show.
+  final Feature? feature;
+}
+
+const _tabs = [
+  _Tab(0, 'Home', Icons.home_outlined, Icons.home),
+  _Tab(
+    1,
+    'Give',
+    Icons.volunteer_activism_outlined,
+    Icons.volunteer_activism,
+    Feature.contributions,
+  ),
+  _Tab(2, 'Events', Icons.event_outlined, Icons.event, Feature.events),
+  _Tab(3, 'Directory', Icons.people_outline, Icons.people, Feature.directory),
+  _Tab(4, 'More', Icons.menu, Icons.menu),
+];
+
+/// The signed-in frame, with the member portal's mobile tabs.
+class AppShell extends ConsumerWidget {
   const AppShell({required this.shell, super.key});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: shell,
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: shell.currentIndex,
-      onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.payments_outlined),
-          selectedIcon: Icon(Icons.payments),
-          label: 'Pay',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.event_outlined),
-          selectedIcon: Icon(Icons.event),
-          label: 'Events',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.people_outline),
-          selectedIcon: Icon(Icons.people),
-          label: 'Directory',
-        ),
-        NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
-      ],
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(communitySettingsProvider).orDefault;
+    final visible = [
+      for (final t in _tabs)
+        if (t.feature == null || settings.has(t.feature!)) t,
+    ];
+    final selected = visible.indexWhere((t) => t.branch == shell.currentIndex);
+
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: NavigationBar(
+        // A hidden tab can still be open (a link led there): then no tab is highlighted.
+        selectedIndex: selected < 0 ? 0 : selected,
+        indicatorColor: selected < 0 ? Colors.transparent : null,
+        onDestinationSelected: (i) {
+          final branch = visible[i].branch;
+          shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+        },
+        destinations: [
+          for (final t in visible)
+            NavigationDestination(
+              icon: Icon(t.icon),
+              selectedIcon: Icon(t.selectedIcon),
+              label: t.label,
+            ),
+        ],
+      ),
+    );
+  }
 }

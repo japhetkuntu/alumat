@@ -7,10 +7,17 @@ import 'package:alumunion_app/features/auth/presentation/email_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/password_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/pending_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/welcome_screen.dart';
+import 'package:alumunion_app/features/directory/domain/directory_models.dart';
+import 'package:alumunion_app/features/directory/presentation/directory_screen.dart';
+import 'package:alumunion_app/features/directory/presentation/member_screen.dart';
+import 'package:alumunion_app/features/events/presentation/event_detail_screen.dart';
+import 'package:alumunion_app/features/events/presentation/events_screen.dart';
+import 'package:alumunion_app/features/give/presentation/give_screen.dart';
 import 'package:alumunion_app/features/home/presentation/home_screen.dart';
 import 'package:alumunion_app/features/more/presentation/more_screen.dart';
+import 'package:alumunion_app/features/news/presentation/news_post_screen.dart';
+import 'package:alumunion_app/features/news/presentation/news_screen.dart';
 import 'package:alumunion_app/features/shell/presentation/app_shell.dart';
-import 'package:alumunion_app/features/shell/presentation/coming_soon_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,20 +62,37 @@ GoRouter router(Ref ref) {
         path: Routes.pending,
         builder: (_, state) => PendingScreen(institution: state.extra! as InstitutionSummary),
       ),
+      GoRoute(
+        path: Routes.eventDetail,
+        builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.news, builder: (_, _) => const NewsScreen()),
+      GoRoute(
+        path: Routes.newsPostDetail,
+        builder: (_, state) => NewsPostScreen(postId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.member,
+        builder: (_, state) => MemberScreen(member: state.extra! as DirectoryMember),
+      ),
+      // The branches never change; AppShell shows only the tabs this community has switched on.
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
-          _tab(Routes.home, const HomeScreen()),
-          _tab(Routes.pay, const ComingSoonScreen(title: 'Pay')),
-          _tab(Routes.events, const ComingSoonScreen(title: 'Events')),
-          _tab(Routes.directory, const ComingSoonScreen(title: 'Directory')),
-          _tab(Routes.more, const MoreScreen()),
+          _tab(Routes.home, (_) => const HomeScreen()),
+          _tab(Routes.give, (_) => const GiveScreen()),
+          _tab(Routes.events, (_) => const EventsScreen()),
+          _tab(
+            Routes.directory,
+            (state) => DirectoryScreen(initialQuery: state.uri.queryParameters['q']),
+          ),
+          _tab(Routes.more, (_) => const MoreScreen()),
         ],
       ),
     ],
   );
 }
 
-StatefulShellBranch _tab(String path, Widget screen) => StatefulShellBranch(
-  routes: [GoRoute(path: path, builder: (_, _) => screen)],
+StatefulShellBranch _tab(String path, Widget Function(GoRouterState) screen) => StatefulShellBranch(
+  routes: [GoRoute(path: path, builder: (_, state) => screen(state))],
 );

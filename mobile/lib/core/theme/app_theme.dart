@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The member portal's look, so the app and the web feel like one product: square corners, a warm
-/// off-white page, dark slate text, and the institution's own colour as the primary.
+/// ivory page with white panels, dark slate text, IBM Plex Sans, and the institution's own colour
+/// as the primary. Mirrors `frontend/apps/member/src/app/globals.css`.
 abstract final class AppColors {
   static const platformPrimary = Color(0xFF2563EB);
   static const background = Color(0xFFF8F6F1);
@@ -9,9 +11,35 @@ abstract final class AppColors {
   static const foreground = Color(0xFF1E293B);
   static const muted = Color(0xFFF0EEE8);
   static const mutedForeground = Color(0xFF667085);
-  static const border = Color(0x1F1E293B); // rgba(30, 41, 59, 0.12)
+
+  // Borders are the foreground at three strengths, so importance never needs a shadow.
+  static const borderSubtle = Color(0x121E293B); // 7%
+  static const border = Color(0x1F1E293B); // 12%
+  static const borderEmphasis = Color(0x381E293B); // 22%
+
+  // Status colours are fixed in every institution: a brand colour must never change what
+  // "paid" or "overdue" looks like.
   static const destructive = Color(0xFFB94A48);
+  static const success = Color(0xFF16A34A);
+  static const warning = Color(0xFFF59E0B);
+  static const warningForeground = Color(0xFF422006);
 }
+
+/// Spacing steps, so screens line up with each other.
+abstract final class Gap {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 24.0;
+  static const xxl = 32.0;
+
+  /// The horizontal margin of every screen.
+  static const page = 20.0;
+}
+
+/// Figures that line up in columns (amounts, counts, dates).
+const tabularFigures = [FontFeature.tabularFigures()];
 
 /// Parses `#RRGGBB` (or `RRGGBB`); null when missing or malformed.
 Color? parseHexColor(String? hex) {
@@ -22,11 +50,42 @@ Color? parseHexColor(String? hex) {
   return value == null ? null : Color(0xFF000000 | value);
 }
 
+/// Text on top of [color]: white on dark colours, slate on light ones.
+Color foregroundOn(Color color) => ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+    ? Colors.white
+    : AppColors.foreground;
+
+const _font = 'IBMPlexSans';
+
+TextTheme _textTheme() {
+  TextStyle s(double size, FontWeight weight, {double height = 1.35, Color? color}) => TextStyle(
+    fontFamily: _font,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: 0,
+    color: color ?? AppColors.foreground,
+  );
+
+  return TextTheme(
+    displaySmall: s(34, FontWeight.w600, height: 1.15),
+    headlineMedium: s(28, FontWeight.w600, height: 1.2),
+    headlineSmall: s(24, FontWeight.w600, height: 1.25),
+    titleLarge: s(20, FontWeight.w600, height: 1.3),
+    titleMedium: s(16, FontWeight.w600),
+    titleSmall: s(14, FontWeight.w600),
+    bodyLarge: s(16, FontWeight.w400, height: 1.5),
+    bodyMedium: s(15, FontWeight.w400, height: 1.45),
+    bodySmall: s(13, FontWeight.w400, color: AppColors.mutedForeground),
+    labelLarge: s(15, FontWeight.w600, height: 1.2),
+    labelMedium: s(13, FontWeight.w500, height: 1.2),
+    labelSmall: s(12, FontWeight.w500, height: 1.2, color: AppColors.mutedForeground),
+  );
+}
+
 ThemeData buildAppTheme({String? primaryColorHex}) {
   final primary = parseHexColor(primaryColorHex) ?? AppColors.platformPrimary;
-  final onPrimary = ThemeData.estimateBrightnessForColor(primary) == Brightness.dark
-      ? Colors.white
-      : AppColors.foreground;
+  final onPrimary = foregroundOn(primary);
 
   final scheme = ColorScheme.fromSeed(seedColor: primary).copyWith(
     primary: primary,
@@ -37,33 +96,34 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
     surfaceContainerLowest: AppColors.surface,
     surfaceContainerLow: AppColors.background,
     surfaceContainer: AppColors.muted,
-    outline: AppColors.border,
+    surfaceContainerHigh: AppColors.muted,
+    surfaceContainerHighest: AppColors.muted,
+    outline: AppColors.borderEmphasis,
     outlineVariant: AppColors.border,
     error: AppColors.destructive,
   );
 
   const square = RoundedRectangleBorder();
   const borderSide = BorderSide(color: AppColors.border);
+  final text = _textTheme();
+  const buttonText = TextStyle(fontFamily: _font, fontSize: 15, fontWeight: FontWeight.w600);
 
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
-  final text = _tight(
-    base.textTheme.apply(bodyColor: AppColors.foreground, displayColor: AppColors.foreground),
-  );
-
-  return base.copyWith(
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: _font,
+    textTheme: text,
     scaffoldBackgroundColor: AppColors.background,
-    textTheme: text.copyWith(
-      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2),
-      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      bodyMedium: text.bodyMedium?.copyWith(height: 1.45),
-    ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.background,
+      surfaceTintColor: Colors.transparent,
       foregroundColor: AppColors.foreground,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      titleTextStyle: text.titleLarge,
+      titleSpacing: Gap.page, // level with the page's content
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
     ),
     cardTheme: const CardThemeData(
       color: AppColors.surface,
@@ -76,7 +136,7 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
       style: FilledButton.styleFrom(
         shape: square,
         minimumSize: const Size.fromHeight(50),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: buttonText,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -84,49 +144,101 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
         shape: square,
         minimumSize: const Size.fromHeight(50),
         foregroundColor: AppColors.foreground,
-        side: borderSide,
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        side: const BorderSide(color: AppColors.borderEmphasis),
+        textStyle: buttonText,
       ),
     ),
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: square)),
-    inputDecorationTheme: const InputDecorationTheme(
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(shape: square, textStyle: buttonText),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: borderSide),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: borderSide),
-      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      hintStyle: text.bodyLarge?.copyWith(color: AppColors.mutedForeground),
+      border: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: borderSide),
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: borderSide,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: primary, width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
       indicatorShape: square,
-      indicatorColor: primary.withValues(alpha: 0.12),
+      indicatorColor: primary.withValues(alpha: 0.10),
       elevation: 0,
+      height: 64,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: _font,
+          fontSize: 12,
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+          color: states.contains(WidgetState.selected)
+              ? AppColors.foreground
+              : AppColors.mutedForeground,
+        ),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 22,
+          color: states.contains(WidgetState.selected) ? primary : AppColors.mutedForeground,
+        ),
+      ),
     ),
-    listTileTheme: const ListTileThemeData(shape: square),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: square),
-    dialogTheme: const DialogThemeData(shape: square),
-    bottomSheetTheme: const BottomSheetThemeData(shape: square),
-  );
-}
-
-/// Material's type scale adds letter-spacing (up to 0.5) that reads loose next to the web portal.
-TextTheme _tight(TextTheme t) {
-  TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0);
-  return t.copyWith(
-    displayLarge: z(t.displayLarge),
-    displayMedium: z(t.displayMedium),
-    displaySmall: z(t.displaySmall),
-    headlineLarge: z(t.headlineLarge),
-    headlineMedium: z(t.headlineMedium),
-    headlineSmall: z(t.headlineSmall),
-    titleLarge: z(t.titleLarge),
-    titleMedium: z(t.titleMedium),
-    titleSmall: z(t.titleSmall),
-    bodyLarge: z(t.bodyLarge),
-    bodyMedium: z(t.bodyMedium),
-    bodySmall: z(t.bodySmall),
-    labelLarge: z(t.labelLarge),
-    labelMedium: z(t.labelMedium),
-    labelSmall: z(t.labelSmall),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        shape: square,
+        side: const BorderSide(color: AppColors.border),
+        backgroundColor: AppColors.surface,
+        selectedBackgroundColor: AppColors.foreground,
+        selectedForegroundColor: Colors.white,
+        foregroundColor: AppColors.foreground,
+        textStyle: const TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: const RoundedRectangleBorder(side: borderSide),
+      backgroundColor: AppColors.surface,
+      labelStyle: text.labelMedium,
+      side: borderSide,
+    ),
+    listTileTheme: ListTileThemeData(
+      shape: square,
+      titleTextStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+      subtitleTextStyle: text.bodySmall,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: primary,
+      linearTrackColor: AppColors.muted,
+      linearMinHeight: 6,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: square,
+      elevation: 0,
+      backgroundColor: AppColors.foreground,
+      contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
+    ),
+    // Dialogs and sheets sit on a dimmed screen: the scrim separates them, not a shadow.
+    dialogTheme: DialogThemeData(
+      shape: square,
+      elevation: 0,
+      backgroundColor: AppColors.surface,
+      titleTextStyle: text.titleLarge,
+      contentTextStyle: text.bodyMedium,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      shape: square,
+      elevation: 0,
+      modalElevation: 0,
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+    ),
   );
 }

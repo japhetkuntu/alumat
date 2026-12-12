@@ -1,4 +1,5 @@
 import 'package:alumunion_app/app/routes.dart';
+import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
@@ -26,6 +27,14 @@ class MoreScreen extends ConsumerWidget {
             subtitle: Text('${current.member.email}\nSigned in to ${current.institution.name}'),
             isThreeLine: true,
           ),
+          const Divider(),
+          if (ref.watch(communitySettingsProvider).orDefault.has(Feature.news))
+            ListTile(
+              leading: const Icon(Icons.article_outlined),
+              title: const Text('News'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.news),
+            ),
           const Divider(),
           const _SectionLabel('Your communities'),
           for (final other in state.others)
