@@ -47,6 +47,7 @@ abstract class ContributionSummary with _$ContributionSummary {
   const factory ContributionSummary({
     @Default(0) double totalPaid,
     @Default(0) double totalPaidThisYear,
+    @Default(<String>[]) List<String> paidCampaignIds,
   }) = _ContributionSummary;
 
   factory ContributionSummary.fromJson(Map<String, dynamic> json) =>
@@ -67,6 +68,12 @@ abstract class Campaign with _$Campaign {
     @Default('Active') String status,
     @Default(false) bool isMembershipCampaign,
     int? membershipYear,
+    String? description,
+    String? bannerImageUrl,
+    String? communityName,
+    @Default(0) int paidCount,
+    int? totalEligibleMembers,
+    @Default(false) bool pledgeOnly,
   }) = _Campaign;
 
   const Campaign._();
@@ -76,6 +83,20 @@ abstract class Campaign with _$Campaign {
   /// What this member is asked to pay: pensioners may have their own rate.
   double amountFor({required bool pensioner}) =>
       pensioner && pensionerAmountPerMember != null ? pensionerAmountPerMember! : amountPerMember;
+
+  bool get isOpen => status == 'Active';
+
+  /// A fundraiser with no target keeps collecting: show what is raised, with no bar.
+  bool get openEnded => !isMembershipCampaign && targetAmount <= 0;
+
+  /// How far along it is, 0 to 1: members paid for dues, money raised for a fundraiser.
+  double get progress {
+    if (isMembershipCampaign) {
+      final eligible = totalEligibleMembers ?? 0;
+      return eligible <= 0 ? 0 : (paidCount / eligible).clamp(0, 1);
+    }
+    return targetAmount <= 0 ? 0 : (collectedAmount / targetAmount).clamp(0, 1);
+  }
 }
 
 enum FeedKind {

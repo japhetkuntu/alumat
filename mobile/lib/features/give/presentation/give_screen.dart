@@ -1,39 +1,36 @@
-import 'package:alumunion_app/app/app_config.dart';
+import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
-import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
-import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/features/give/domain/give_models.dart';
+import 'package:alumunion_app/features/give/presentation/campaign_tile.dart';
+import 'package:alumunion_app/features/give/presentation/give_providers.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What the member owes and has given. Paying in the app arrives with payments; until then the
-/// button hands over to the web portal, which already takes payment.
+/// Dues and fundraisers the member can pay towards, and what they have paid.
 class GiveScreen extends ConsumerWidget {
   const GiveScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final dues = ref.watch(unpaidDuesProvider);
+    final campaigns = ref.watch(openCampaignsProvider);
+    final history = ref.watch(paymentHistoryProvider);
     final summary = ref.watch(contributionSummaryProvider).value;
+    final latest = ref.watch(latestPaymentByCampaignProvider);
     final pensioner = ref.watch(myProfileProvider).value?.isPensioner ?? false;
-
-    void openWeb() {
-      final slug = ref.read(sessionControllerProvider).value?.current?.institution.slug;
-      if (slug != null) {
-        openExternal(context, ref.read(appConfigProvider).institutionWebUrl(slug, 'contributions'));
-      }
-    }
+    final paidIds = summary?.paidCampaignIds.toSet() ?? const <String>{};
 
     Future<void> refresh() async {
-      ref
-        ..invalidate(unpaidDuesProvider)
-        ..invalidate(contributionSummaryProvider);
-      await ref.read(unpaidDuesProvider.future);
+      refreshAfterPayment(ref);
+      await ref.read(openCampaignsProvider.future);
     }
 
     return Scaffold(
@@ -41,57 +38,93 @@ class GiveScreen extends ConsumerWidget {
       body: RefreshIndicator.adaptive(
         onRefresh: refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xs, Gap.page, Gap.xxl),
+          padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xs, Gap.page, 0),
           children: [
-            if (summary != null)
+            if (summary != null) ...[
               Panel(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _Figure('Given this year', Format.moneyFit(summary.totalPaidThisYear)),
-                    ),
-                    Expanded(child: _Figure('Given in total', Format.moneyFit(summary.totalPaid))),
-                  ],
+                padding: EdgeInsets.zero,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _Figure(
+                          'Given this year',
+                          Format.moneyFit(summary.totalPaidThisYear),
+                        ),
+                      ),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: _Figure('Given in total', Format.moneyFit(summary.totalPaid)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            const SizedBox(height: Gap.xl),
-            const SectionHeader('Dues to pay'),
-            switch (dues) {
+              const SizedBox(height: Gap.xl),
+            ],
+            const SectionHeader('Dues and fundraisers'),
+            switch (campaigns) {
               AsyncValue(:final value?) when value.isEmpty => const Panel(
-                child: Row(
-                  children: [
-                    Icon(Icons.check_circle, color: AppColors.success),
-                    SizedBox(width: Gap.md),
-                    Expanded(child: Text("You're up to date with your dues.")),
-                  ],
+                child: EmptyState(
+                  icon: Icons.volunteer_activism_outlined,
+                  title: 'Nothing to pay right now',
+                  message: 'Dues and fundraisers show here when your community opens them.',
                 ),
               ),
               AsyncValue(:final value?) => PanelList(
                 children: [
                   for (final c in value)
-                    ListTile(
-                      title: Text(c.title),
-                      subtitle: Text('Due ${Format.date(c.deadline)}'),
-                      trailing: Text(
-                        Format.money(c.amountFor(pensioner: pensioner)),
-                        style: theme.textTheme.titleSmall?.copyWith(fontFeatures: tabularFigures),
-                      ),
+                    CampaignTile(
+                      campaign: c,
+                      amount: c.amountFor(pensioner: pensioner),
+                      tag: paymentTag(c, latest[c.id], paid: paidIds.contains(c.id)),
+                      onTap: () => context.push(Routes.campaign(c.id)),
                     ),
                 ],
               ),
               AsyncValue(:final error?) => Panel(
-                child: ErrorState(error: error, onRetry: refresh, title: "Your dues couldn't load"),
+                child: ErrorState(
+                  error: error,
+                  onRetry: refresh,
+                  title: "Dues and fundraisers couldn't load",
+                ),
+              ),
+              _ => const SkeletonScope(
+                label: 'Loading dues and fundraisers',
+                child: PanelList(
+                  children: [SkeletonRow(leadingSize: 0), SkeletonRow(leadingSize: 0)],
+                ),
+              ),
+            },
+            const SizedBox(height: Gap.xl),
+            const SectionHeader('Payment history'),
+            switch (history) {
+              AsyncValue(:final value?) when value.items.isEmpty => Padding(
+                padding: const EdgeInsets.only(bottom: Gap.xl),
+                child: Text(
+                  'No payments yet. Payments you make show here, with their receipts.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+                ),
+              ),
+              AsyncValue(:final value?) => Column(
+                children: [
+                  PanelList(children: [for (final c in value.items) _PaymentRow(c)]),
+                  LoadMoreFooter(
+                    list: value,
+                    onLoadMore: () => ref.read(paymentHistoryProvider.notifier).loadMore(),
+                  ),
+                ],
+              ),
+              AsyncValue(:final error?) => Panel(
+                child: ErrorState(
+                  error: error,
+                  title: "Your payments couldn't load",
+                  onRetry: () => ref.invalidate(paymentHistoryProvider),
+                ),
               ),
               _ => const SkeletonScope(child: PanelList(children: [SkeletonRow(leadingSize: 0)])),
             },
-            const SizedBox(height: Gap.xl),
-            FilledButton(onPressed: openWeb, child: const Text('Pay or give on the web')),
-            const SizedBox(height: Gap.sm),
-            Text(
-              'Paying in the app is coming soon. The web portal opens signed out, so sign in there once.',
-              style: theme.textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
           ],
         ),
       ),
@@ -108,13 +141,66 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: theme.textTheme.labelSmall),
-        const SizedBox(height: 6),
-        Text(value, style: theme.textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures)),
-      ],
+    return Padding(
+      padding: const EdgeInsets.all(Gap.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: theme.textTheme.labelSmall),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures),
+            maxLines: 1,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentRow extends StatelessWidget {
+  const _PaymentRow(this.payment);
+
+  final Contribution payment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = payment;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.campaignTitle ?? 'Payment', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text('${Format.date(p.date)} · ${p.methodLabel}', style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: Gap.md),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                Format.moneyFit(p.amount),
+                style: theme.textTheme.titleSmall?.copyWith(fontFeatures: tabularFigures),
+              ),
+              if (!p.isSuccessful) ...[
+                const SizedBox(height: 4),
+                if (p.isPending)
+                  const Tag('Processing', tone: TagTone.warning)
+                else
+                  Tag(p.status, tone: TagTone.danger),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

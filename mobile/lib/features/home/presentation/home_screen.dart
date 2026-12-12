@@ -280,7 +280,7 @@ class _DuesToPay extends ConsumerWidget {
                   ),
                   const SizedBox(width: Gap.md),
                   FilledButton(
-                    onPressed: () => context.go(Routes.give),
+                    onPressed: () => context.push(Routes.campaign(c.id)),
                     style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
                     child: const Text('Pay'),
                   ),

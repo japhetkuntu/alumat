@@ -1,7 +1,5 @@
-import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
-import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
@@ -10,6 +8,9 @@ import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/events/domain/event_models.dart';
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
+import 'package:alumunion_app/features/give/data/give_repository.dart';
+import 'package:alumunion_app/features/give/presentation/checkout.dart';
+import 'package:alumunion_app/features/give/presentation/give_providers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -300,13 +301,43 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
     }
   }
 
-  void _openOnWeb() {
-    final institution = ref.read(sessionControllerProvider).value?.current?.institution;
-    if (institution == null) return;
-    final url = ref
-        .read(appConfigProvider)
-        .institutionWebUrl(institution.slug, 'events/${widget.event.id}');
-    openExternal(context, url);
+  /// Pick a ticket type when there is more than one, then pay for it.
+  Future<void> _buyTicket() async {
+    final event = widget.event;
+    final options = event.onSale;
+    PriceOption? option;
+    if (options.length > 1) {
+      option = await showModalBottomSheet<PriceOption>(
+        context: context,
+        useRootNavigator: true,
+        builder: (_) => _TicketPicker(options: options),
+      );
+      if (option == null) return;
+    } else if (options.length == 1) {
+      option = options.single;
+    }
+    final price = option?.price ?? event.ticketPrice ?? 0;
+    if (!mounted) return;
+
+    setState(() => _busy = true);
+    final repo = ref.read(giveRepositoryProvider);
+    final outcome = await runCheckout(
+      context,
+      ref,
+      returnPath: 'events/${event.id}',
+      start: (callbackUrl) => repo.startTicket(event.id, callbackUrl, optionId: option?.id),
+      status: repo.ticketStatus,
+      title: option == null ? event.title : '${event.title} · ${option.name}',
+      amount: price,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (outcome != null) {
+      ref
+        ..invalidate(myRsvpsProvider)
+        ..invalidate(eventDetailProvider(event.id))
+        ..invalidate(paymentHistoryProvider);
+    }
   }
 
   @override
@@ -340,22 +371,15 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
     } else if (event.isFull) {
       content = const _Note('This event is full.');
     } else if (event.isTicketed && (event.ticketPrice ?? 0) > 0) {
-      // Buying in the app comes with payments; until then the web portal sells the ticket.
-      content = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FilledButton(
-            onPressed: _openOnWeb,
-            child: Text('Get a ticket on the web · ${Format.money(event.ticketPrice!)}'),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Ticket checkout in the app is coming soon.',
-            style: theme.textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-        ],
+      final from = event.onSale.length > 1 ? 'from ' : '';
+      content = FilledButton(
+        onPressed: _busy ? null : _buyTicket,
+        child: _busy
+            ? const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+              )
+            : Text('Get a ticket · $from${Format.money(event.ticketPrice!)}'),
       );
     } else {
       content = FilledButton(
@@ -424,4 +448,39 @@ class _DetailSkeleton extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _TicketPicker extends StatelessWidget {
+  const _TicketPicker({required this.options});
+
+  final List<PriceOption> options;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.sm),
+            child: Text('Choose a ticket', style: theme.textTheme.titleMedium),
+          ),
+          for (final o in options)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: Gap.page),
+              title: Text(o.name),
+              subtitle: (o.description ?? '').isEmpty ? null : Text(o.description!),
+              trailing: Text(
+                o.price > 0 ? Format.money(o.price) : 'Free',
+                style: theme.textTheme.titleSmall?.copyWith(fontFeatures: tabularFigures),
+              ),
+              onTap: () => Navigator.pop(context, o),
+            ),
+          const SizedBox(height: Gap.sm),
+        ],
+      ),
+    );
+  }
 }

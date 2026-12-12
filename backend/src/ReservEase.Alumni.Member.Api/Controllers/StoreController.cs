@@ -17,7 +17,7 @@ namespace ReservEase.Alumni.Member.Api.Controllers;
 /// <summary>Browse store products and check out — same platform-fee model as Contributions.</summary>
 [Authorize]
 [RequireFeature(InstitutionFeatures.Store)]
-public class StoreController(IStoreOrderService storeOrderService) : DefaultController
+public class StoreController(IStoreOrderService storeOrderService, IPaymentReturnUrlPolicy returnUrls) : DefaultController
 {
     [HttpGet("products")]
     [SwaggerOperation(Summary = "List store products")]
@@ -45,6 +45,7 @@ public class StoreController(IStoreOrderService storeOrderService) : DefaultCont
     public async Task<IActionResult> Checkout([FromBody] CheckoutRequest request)
     {
         var member = User.GetAccount();
+        request.CallbackUrl = returnUrls.Allowed(request.CallbackUrl);
         var result = await storeOrderService.InitiateCheckoutAsync(request, member);
         return result.ToActionResult();
     }
@@ -63,6 +64,7 @@ public class StoreController(IStoreOrderService storeOrderService) : DefaultCont
         if (request is null)
             return BadRequest(new { message = "Could not read your cart." });
 
+        request.CallbackUrl = returnUrls.Allowed(request.CallbackUrl);
         var files = Request.Form.Files.ToDictionary(f => f.Name, f => f);
         var result = await storeOrderService.InitiateCheckoutAsync(request, User.GetAccount(), files);
         return result.ToActionResult();

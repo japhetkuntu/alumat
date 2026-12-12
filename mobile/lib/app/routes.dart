@@ -21,7 +21,10 @@ abstract final class Routes {
   static const newsPostDetail = '/news/:id';
   static const member = '/member';
 
+  static const campaignDetail = '/campaign/:id';
+
   static String event(String id) => '/event/$id';
+  static String campaign(String id) => '/campaign/$id';
   static String newsPost(String id) => '/news/$id';
 
   /// The directory tab, searching for [name].

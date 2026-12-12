@@ -8,6 +8,11 @@ abstract final class Format {
   /// The exact amount: `GH₵1,250.00`. Use wherever the exact figure matters (a button, a receipt).
   static String money(num amount) => _money.format(amount);
 
+  /// `GH₵50` for a whole amount, `GH₵50.50` otherwise: for amount choices, where the pennies are noise.
+  static String moneyWhole(num amount) => amount == amount.roundToDouble()
+      ? money(amount).replaceFirst(RegExp(r'\.00$'), '')
+      : money(amount);
+
   /// The exact amount when short enough, else a compact one (`GH₵1.2M`), for small spaces.
   static String moneyFit(num amount, {int maxChars = 12}) {
     final full = money(amount);

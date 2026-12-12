@@ -16,6 +16,12 @@ class FakeMemberServer {
   /// Events the member has RSVP'd to. RSVPs sent through the app change it.
   final going = <String>{};
 
+  /// Payments started through the app, as the bodies the app sent.
+  final payments = <Map<String, Object?>>[];
+
+  /// What the payment status check answers.
+  String paymentStatus = 'Successful';
+
   static final DateTime _soon = DateTime.now().add(const Duration(days: 10));
 
   Override get override => memberApiProvider.overrideWithValue(
@@ -43,6 +49,29 @@ class FakeMemberServer {
     'rsvpCount': 12,
     'capacity': 100,
     'status': 'Upcoming',
+  };
+
+  static final Map<String, Object?> dues = {
+    'id': 'c1',
+    'title': '2026 Annual Dues',
+    'amountPerMember': 150,
+    'targetAmount': 15000,
+    'deadline': _soon.toUtc().toIso8601String(),
+    'status': 'Active',
+    'isMembershipCampaign': true,
+    'paidCount': 40,
+    'totalEligibleMembers': 100,
+  };
+
+  static final Map<String, Object?> fundraiser = {
+    'id': 'f1',
+    'title': 'Science Lab Fund',
+    'amountPerMember': 50,
+    'targetAmount': 60000,
+    'collectedAmount': 15000,
+    'deadline': _soon.toUtc().toIso8601String(),
+    'status': 'Active',
+    'description': '<p>New microscopes for the lab.</p>',
   };
 
   (int, Object?) _handle(RequestOptions r) {
@@ -137,6 +166,22 @@ class FakeMemberServer {
         ),
       ),
       ('GET', 'directory/suggestions') => (200, ok(<Object?>[])),
+      ('GET', 'campaigns') => (200, ok(paged([dues, fundraiser]))),
+      ('GET', 'campaigns/c1') => (200, ok(dues)),
+      ('GET', 'campaigns/f1') => (200, ok(fundraiser)),
+      ('GET', 'contributions') => (200, ok(paged(<Object?>[]))),
+      ('POST', 'contributions/paystack/initiate' || 'contributions/membership/renew') => (
+        200,
+        // No checkout address: the app goes straight to confirming, which is what a widget test can show.
+        ok({
+          'reference': 'ref-${payments.length}',
+          'unused': payments.add({'path': path, ...(r.data as Map).cast()}),
+        }),
+      ),
+      ('GET', final p) when p.startsWith('contributions/paystack/status/') => (
+        200,
+        ok({'reference': p.split('/').last, 'status': paymentStatus}),
+      ),
       _ => (404, {'code': 404, 'message': 'Not found: $path'}),
     };
   }

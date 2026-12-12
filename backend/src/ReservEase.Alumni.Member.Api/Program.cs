@@ -85,6 +85,7 @@ builder.Services.AddScoped<IMemberAccountDeletionService, MemberAccountDeletionS
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure>();
 builder.Services.AddScoped<IContributionService, ContributionService>();
+builder.Services.AddScoped<IPaymentReturnUrlPolicy, PaymentReturnUrlPolicy>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IMemberEventService, MemberEventService>();
 builder.Services.AddScoped<IMemberJobService, MemberJobService>();

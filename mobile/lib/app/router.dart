@@ -12,6 +12,7 @@ import 'package:alumunion_app/features/directory/presentation/directory_screen.d
 import 'package:alumunion_app/features/directory/presentation/member_screen.dart';
 import 'package:alumunion_app/features/events/presentation/event_detail_screen.dart';
 import 'package:alumunion_app/features/events/presentation/events_screen.dart';
+import 'package:alumunion_app/features/give/presentation/campaign_screen.dart';
 import 'package:alumunion_app/features/give/presentation/give_screen.dart';
 import 'package:alumunion_app/features/home/presentation/home_screen.dart';
 import 'package:alumunion_app/features/more/presentation/more_screen.dart';
@@ -65,6 +66,10 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: Routes.eventDetail,
         builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.campaignDetail,
+        builder: (_, state) => CampaignScreen(campaignId: state.pathParameters['id']!),
       ),
       GoRoute(path: Routes.news, builder: (_, _) => const NewsScreen()),
       GoRoute(

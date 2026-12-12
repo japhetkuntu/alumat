@@ -15,7 +15,7 @@ namespace ReservEase.Alumni.Member.Api.Controllers;
 
 [Authorize]
 [RequireFeature(InstitutionFeatures.Events)]
-public class EventsController(IMemberEventService eventService, IEventTicketService ticketService, IMemberEventUpdateService updateService) : DefaultController
+public class EventsController(IMemberEventService eventService, IEventTicketService ticketService, IMemberEventUpdateService updateService, IPaymentReturnUrlPolicy returnUrls) : DefaultController
 {
     [HttpGet]
     [SwaggerOperation(Summary = "List events", Description = "Get a paginated list of upcoming alumni events")]
@@ -66,7 +66,7 @@ public class EventsController(IMemberEventService eventService, IEventTicketServ
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> BuyTicket(string eventId, [FromBody] EventTicketBody? body)
     {
-        var result = await ticketService.InitiateAsync(new EventTicketRequest { EventId = eventId, CallbackUrl = body?.CallbackUrl, OptionId = body?.OptionId }, User.GetAccount());
+        var result = await ticketService.InitiateAsync(new EventTicketRequest { EventId = eventId, CallbackUrl = returnUrls.Allowed(body?.CallbackUrl), OptionId = body?.OptionId }, User.GetAccount());
         return result.ToActionResult();
     }
 
