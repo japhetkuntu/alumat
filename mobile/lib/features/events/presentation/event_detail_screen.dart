@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/photo_grid.dart';
+import 'package:alumunion_app/core/widgets/photo_header.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -67,6 +68,7 @@ class _EventView extends ConsumerWidget {
               SliverAppBar(
                 pinned: true,
                 expandedHeight: 220,
+                leading: const PhotoBackButton(),
                 backgroundColor: AppColors.background,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Semantics(

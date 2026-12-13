@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
+import 'package:alumunion_app/core/widgets/photo_header.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/video_cards.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_tile.dart';
@@ -126,11 +131,30 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
             SliverAppBar(
               pinned: true,
               expandedHeight: 200,
+              backgroundColor: AppColors.background,
+              leading: const PhotoBackButton(),
               flexibleSpace: FlexibleSpaceBar(
-                background: CachedNetworkImage(
-                  imageUrl: c.bannerImageUrl!,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                background: Semantics(
+                  button: true,
+                  label: 'See the picture',
+                  child: GestureDetector(
+                    onTap: () {
+                      final photos = [
+                        ...{c.bannerImageUrl!, ...htmlImageUrls(c.description ?? '')},
+                      ];
+                      unawaited(
+                        openGallery(context, [
+                          for (final u in photos) GalleryPhoto(u),
+                        ], title: c.title),
+                      );
+                    },
+                    child: CachedNetworkImage(
+                      imageUrl: c.bannerImageUrl!,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                      errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -207,7 +231,13 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                   const SizedBox(height: Gap.xl),
                   Text('About', style: theme.textTheme.titleMedium),
                   const SizedBox(height: Gap.sm),
-                  HtmlBody(c.description!),
+                  HtmlBody(c.description!, photosBefore: [?c.bannerImageUrl], title: c.title),
+                ],
+                if ((c.youtubeVideoUrl ?? '').trim().isNotEmpty) ...[
+                  const SizedBox(height: Gap.xl),
+                  Text('Video', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: Gap.sm),
+                  VideoCards(urls: [c.youtubeVideoUrl!], title: c.title),
                 ],
               ],
             ),

@@ -165,8 +165,8 @@ void main() {
     expect(appRouteFor('/campaigns/c9'), Routes.campaign('c9'));
     expect(appRouteFor('https://x.example/dashboard'), Routes.home);
     expect(appRouteFor('/albums/a1'), Routes.album('a1'));
-    expect(appRouteFor('/store/p1'), isNull);
-    expect(webPathFor('/store/p1'), 'store/p1');
+    expect(appRouteFor('/payouts/p1'), isNull);
+    expect(webPathFor('/payouts/p1'), 'payouts/p1');
     expect(webPathFor('/activation?tab=tasks'), 'activation?tab=tasks');
     expect(appRouteFor(null), isNull);
     expect(webPathFor(''), isNull);

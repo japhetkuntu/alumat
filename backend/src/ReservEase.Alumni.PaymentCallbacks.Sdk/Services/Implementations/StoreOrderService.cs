@@ -208,6 +208,13 @@ public class StoreOrderService(
             if (request.Items is not { Count: > 0 })
                 return ApiResponseExtensions.ToBadRequestApiResponse<StoreCheckoutResponse>("Your cart is empty.");
 
+            // Stock is checked against everything the cart asks for of each item, so the same item split
+            // across several lines can't buy more than there is (stock stops at zero once paid, so an
+            // oversold order would be paid for and unfillable).
+            var wanted = request.Items
+                .GroupBy(l => (l.ProductId, VariantId: string.IsNullOrWhiteSpace(l.VariantId) ? null : l.VariantId))
+                .ToDictionary(g => g.Key, g => g.Sum(l => Math.Max(0, l.Quantity)));
+
             var items = new List<StoreOrderItem>();
             decimal total = 0m;
             for (var lineIndex = 0; lineIndex < request.Items.Count; lineIndex++)
@@ -233,7 +240,7 @@ public class StoreOrderService(
                     var variant = await variantRepo.GetByIdAsync(line.VariantId);
                     if (variant is null || variant.ProductId != product.Id)
                         return ApiResponseExtensions.ToBadRequestApiResponse<StoreCheckoutResponse>($"The selected option for \"{product.Name}\" is no longer available.");
-                    if (product.TrackStock && variant.QuantityAvailable < line.Quantity)
+                    if (product.TrackStock && variant.QuantityAvailable < wanted[(line.ProductId, line.VariantId)])
                         return ApiResponseExtensions.ToBadRequestApiResponse<StoreCheckoutResponse>($"Only {variant.QuantityAvailable} of \"{product.Name}\" left in stock.");
 
                     var variantPrice = product.Price + variant.PriceAdjustment;
@@ -256,7 +263,7 @@ public class StoreOrderService(
                 }
                 else
                 {
-                    if (product.TrackStock && product.QuantityAvailable < line.Quantity)
+                    if (product.TrackStock && product.QuantityAvailable < wanted[(line.ProductId, string.IsNullOrWhiteSpace(line.VariantId) ? null : line.VariantId)])
                         return ApiResponseExtensions.ToBadRequestApiResponse<StoreCheckoutResponse>($"Only {product.QuantityAvailable} of \"{product.Name}\" left in stock.");
 
                     items.Add(new StoreOrderItem

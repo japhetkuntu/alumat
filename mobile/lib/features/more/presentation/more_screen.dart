@@ -95,7 +95,12 @@ class MoreScreen extends ConsumerWidget {
                 row(Icons.star_outline, 'Spotlights', Routes.spotlights),
               if (settings.has(Feature.photoAlbums))
                 row(Icons.photo_library_outlined, 'Photo albums', Routes.albums),
+              if (settings.has(Feature.services))
+                row(Icons.description_outlined, 'Services', Routes.services),
+              if (settings.has(Feature.store)) row(Icons.storefront_outlined, 'Shop', Routes.store),
               if (settings.has(Feature.jobs)) row(Icons.work_outline, 'Jobs', Routes.jobs),
+              if (settings.has(Feature.businessDirectory))
+                row(Icons.store_mall_directory_outlined, 'Businesses', Routes.businesses),
               if (settings.has(Feature.news)) row(Icons.article_outlined, 'News', Routes.news),
               row(Icons.settings_outlined, 'Settings', Routes.settings),
             ],

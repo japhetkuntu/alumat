@@ -46,21 +46,18 @@ public class BusinessDirectoryService(
                 Results = result.Results.Select(l => l.ToDto()).ToList(),
             };
 
-            // ToDto() reads the owner's name/email from the MemberSnapshot frozen on
-            // the listing at creation time — refresh both from the live Member
-            // records here (one batched lookup, not one query per row) so a later
-            // name/email change actually shows up. Falls back to the snapshot if the
-            // member has since been deleted (or the listing is admin-created, with no
-            // MemberId at all).
+            // ToDto() reads the owner's name from the MemberSnapshot frozen on the
+            // listing at creation time — refresh it from the live Member records here
+            // (one batched lookup, not one query per row) so a later name change
+            // actually shows up. Falls back to the snapshot if the member has since
+            // been deleted (or the listing is admin-created, with no MemberId at all).
             var listingMemberIds = dtoResult.Results.Where(d => d.MemberId != null).Select(d => d.MemberId!).Distinct().ToList();
             var listingMembers = (await memberRepo.GetQueryable(m => listingMemberIds.Contains(m.Id)).Card().ToListAsync()).ToDictionary(m => m.Id);
             foreach (var dto in dtoResult.Results)
             {
                 if (dto.MemberId != null && listingMembers.TryGetValue(dto.MemberId, out var m))
-                {
                     dto.MemberName = $"{m.FirstName} {m.LastName}";
-                    dto.MemberEmail = m.Email;
-                }
+                ForOtherMembers(dto);
             }
 
             return dtoResult.ToOkApiResponse();
@@ -85,13 +82,10 @@ public class BusinessDirectoryService(
             {
                 var owner = await memberRepo.GetByIdAsync(listing.MemberId);
                 if (owner is not null)
-                {
                     dto.MemberName = $"{owner.FirstName} {owner.LastName}";
-                    dto.MemberEmail = owner.Email;
-                }
             }
 
-            return dto.ToOkApiResponse();
+            return ForOtherMembers(dto).ToOkApiResponse();
         }
         catch (Exception e)
         {
@@ -361,6 +355,21 @@ public class BusinessDirectoryService(
             logger.LogError(e, "Error withdrawing business listing {ListingId} by member {MemberId}", listingId, member.Id);
             return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to withdraw business listing");
         }
+    }
+
+    /// <summary>
+    /// What any member may see of a live listing: the business and its own contact details, and the
+    /// owner's name. The owner's personal email (members hide it in the directory unless they choose
+    /// to show it), the reviewer's notes and an edit still awaiting review are for the owner only,
+    /// who reads them from "mine".
+    /// </summary>
+    private static BusinessListingDto ForOtherMembers(BusinessListingDto dto)
+    {
+        dto.MemberEmail = null;
+        dto.AdminNotes = null;
+        dto.PendingChanges = null;
+        dto.HasPendingEdit = false;
+        return dto;
     }
 
     /// <summary>At least one of phone/email/website must be provided — returns an error message, or null when valid.</summary>

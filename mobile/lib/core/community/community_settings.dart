@@ -62,7 +62,10 @@ enum Feature {
   spotlights('Spotlights'),
   leaderboard('Leaderboard'),
   referrals('Referrals'),
-  calendar('Calendar');
+  calendar('Calendar'),
+  store('Store'),
+  services('Services'),
+  businessDirectory('BusinessDirectory');
 
   Feature(this.key);
   final String key;

@@ -32,6 +32,22 @@ String? appRouteFor(String? actionUrl) {
     'leaderboard' => Routes.leaderboard,
     'referrals' => Routes.referrals,
     'calendar' => Routes.calendar,
+    'store' => switch (id) {
+      null => Routes.store,
+      'cart' => Routes.storeCart,
+      'orders' || 'callback' => Routes.storeOrders,
+      _ => Routes.storeProduct(id),
+    },
+    'services' => switch (id) {
+      null => Routes.services,
+      'requests' || 'callback' => Routes.serviceRequests,
+      _ => Routes.service(id),
+    },
+    'business-directory' => switch (id) {
+      null => Routes.businesses,
+      'mine' => Routes.myBusiness,
+      _ => Routes.business(id),
+    },
     'spotlights' => id == null ? Routes.spotlights : Routes.spotlight(id),
     'profile' => Routes.profile,
     'settings' => Routes.settings,
