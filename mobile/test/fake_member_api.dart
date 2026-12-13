@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:alumunion_app/core/api/member_api.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -1310,6 +1312,318 @@ class FakeMemberServer {
 
   static final DateTime _soon = DateTime.now().add(const Duration(days: 10));
 
+  /// The shop's products. Stock and status can be changed by a test.
+  final products = <Map<String, Object?>>[
+    {
+      'id': 'gown',
+      'name': 'Graduation gown hire',
+      'description': '<p>The full gown, hood and cap, cleaned and pressed.</p>',
+      'price': 150,
+      'imageUrls': ['https://images.test/gown.jpg'],
+      'quantityAvailable': 6,
+      'deliveryInfo': 'Collect from the Alumni Office.',
+      'status': 'Active',
+      'variantOptionTypes': ['Size'],
+      'variants': [
+        {
+          'id': 'gown-m',
+          'options': {'Size': 'M'},
+          'price': 150,
+          'quantityAvailable': 4,
+        },
+        {
+          'id': 'gown-l',
+          'options': {'Size': 'L'},
+          'price': 150,
+          'quantityAvailable': 0,
+        },
+        {
+          'id': 'gown-xl',
+          'options': {'Size': 'XL'},
+          'price': 170,
+          'quantityAvailable': 2,
+        },
+      ],
+      'priceLabel': 'for the ceremony',
+      'trackStock': true,
+      'details': [
+        {'label': 'Includes', 'value': 'Gown, hood and cap'},
+      ],
+      'fields': [
+        {
+          'key': 'faculty',
+          'label': 'Faculty',
+          'type': 'Select',
+          'required': true,
+          'options': ['Engineering', 'Geosciences'],
+        },
+      ],
+      'deliveryFields': <Object?>[],
+      'stages': ['Ordered', 'Ready for pickup', 'Collected'],
+    },
+    {
+      'id': 'ball',
+      'name': 'Old Students match ball',
+      'description': '',
+      'price': 180,
+      'imageUrls': <Object?>[],
+      'quantityAvailable': 3,
+      'status': 'Active',
+      'variantOptionTypes': <Object?>[],
+      'variants': <Object?>[],
+      'trackStock': true,
+      'details': <Object?>[],
+      'fields': <Object?>[],
+      'deliveryFields': <Object?>[],
+      'stages': <Object?>[],
+    },
+  ];
+
+  /// The member's shop orders, newest first.
+  final orders = <Map<String, Object?>>[
+    {
+      'id': 'o1',
+      'orderNumber': 'B3R9W1LD',
+      'totalAmount': 500,
+      'status': 'Successful',
+      'createdAt': DateTime(2026, 10, 20).toUtc().toIso8601String(),
+      'confirmedAt': DateTime(2026, 10, 20).toUtc().toIso8601String(),
+      'items': [
+        {
+          'productName': 'Library donor wall brick',
+          'unitPrice': 500,
+          'quantity': 1,
+          'stages': ['Ordered', 'Engraved', 'On the wall'],
+          'currentStage': 'Engraved',
+          'answers': [
+            {'section': 'Details', 'label': 'First line', 'type': 'Text', 'value': 'Ama Mensah'},
+          ],
+          'updates': [
+            {
+              'changedAt': DateTime(2026, 11, 2).toUtc().toIso8601String(),
+              'stage': 'Engraved',
+              'note': 'It goes up with the next batch.',
+              'changedByStaffName': 'Akosua Frimpong',
+            },
+          ],
+        },
+      ],
+      'deliveryStatusHistory': <Object?>[],
+    },
+  ];
+
+  /// Checkouts started through the app, as the cart bodies the app sent.
+  final checkouts = <Map<String, Object?>>[];
+
+  (int, Object?) _store(RequestOptions r) {
+    final parts = r.path.split('/').skip(1).toList();
+    switch ((r.method, parts)) {
+      case ('GET', ['products']):
+        return (
+          200,
+          ok(
+            paged([
+              for (final p in products)
+                if (p['status'] == 'Active') p,
+            ]),
+          ),
+        );
+      case ('GET', ['products', final id]):
+        final p = products.where((p) => p['id'] == id && p['status'] == 'Active').firstOrNull;
+        return p == null ? (404, {'message': 'Product not found'}) : (200, ok(p));
+      case ('POST', ['checkout']):
+        final body = r.data is FormData
+            ? (jsonDecode((r.data as FormData).fields.single.value) as Map).cast<String, Object?>()
+            : (r.data as Map).cast<String, Object?>();
+        checkouts.add(body);
+        return (200, ok({'reference': 'so-${checkouts.length}'}));
+      case ('GET', ['orders', final ref, 'status']):
+        return (200, ok({'reference': ref, 'status': paymentStatus}));
+      case ('GET', ['orders']):
+        return (200, ok(paged(orders)));
+    }
+    return (404, {'message': 'Not found'});
+  }
+
+  /// Services on offer. Status can be changed by a test.
+  final serviceTypes = <Map<String, Object?>>[
+    {
+      'id': 'transcript',
+      'name': 'Official academic transcript',
+      'description':
+          '<p>A full record of your courses and grades, <b>sealed</b> by the Registry.</p>',
+      'price': 120,
+      'status': 'Active',
+      'stages': ['Received', 'Checking records', 'Printing and sealing', 'Ready or sent'],
+      'fields': [
+        {'key': 'index', 'label': 'Index number', 'type': 'Text', 'required': true},
+        {
+          'key': 'delivery',
+          'label': 'How you want it',
+          'type': 'Select',
+          'required': true,
+          'options': ['Collect at the Registry', 'Courier within Ghana'],
+        },
+        {'key': 'id-card', 'label': 'Ghana Card or passport', 'type': 'File', 'required': false},
+      ],
+    },
+    {
+      'id': 'letter',
+      'name': 'Letter of introduction',
+      'description': '',
+      'price': 50,
+      'status': 'Active',
+      'stages': ['Received'],
+      'fields': <Object?>[],
+    },
+  ];
+
+  /// The member's service requests, newest first.
+  final serviceRequests = <Map<String, Object?>>[
+    {
+      'id': 'r1',
+      'requestNumber': 'T4X8K2PA',
+      'serviceTypeId': 'transcript',
+      'serviceTypeName': 'Official academic transcript',
+      'amount': 120,
+      'fieldAnswers': {'index': '9420718', 'delivery': 'Courier within Ghana'},
+      'attachments': {'id-card': 'https://files.test/ghana-card.jpg'},
+      'paymentStatus': 'Successful',
+      'transactionRef': 'sr-ref-1',
+      'confirmedAt': '2026-12-08T10:00:00Z',
+      'currentStage': 'Checking records',
+      'createdAt': '2026-12-08T09:55:00Z',
+      'updates': [
+        {
+          'changedAt': '2026-12-10T11:00:00Z',
+          'stage': 'Checking records',
+          'note': 'Your records for 2020 are confirmed.',
+          'changedByStaffName': 'Kwame Asante',
+        },
+      ],
+    },
+    {
+      'id': 'r2',
+      'requestNumber': 'L2Q6V8RS',
+      'serviceTypeId': 'letter',
+      'serviceTypeName': 'Letter of introduction',
+      'amount': 50,
+      'paymentStatus': 'Pending',
+      'transactionRef': 'sr-ref-2',
+      'currentStage': 'Received',
+      'createdAt': '2026-12-12T09:00:00Z',
+    },
+  ];
+
+  /// What each service request sent: its form fields, and the names of its file parts.
+  final serviceForms = <Map<String, Object?>>[];
+
+  (int, Object?) _services(RequestOptions r) {
+    final parts = r.path.split('/').skip(1).toList();
+    switch ((r.method, parts)) {
+      case ('GET', ['types']):
+        return (
+          200,
+          ok(
+            paged([
+              for (final t in serviceTypes)
+                if (t['status'] == 'Active') t,
+            ]),
+          ),
+        );
+      case ('GET', ['types', final id]):
+        final t = serviceTypes.where((t) => t['id'] == id && t['status'] == 'Active').firstOrNull;
+        return t == null ? (404, {'message': 'Service not found'}) : (200, ok(t));
+      case ('POST', ['requests']):
+        final form = r.data as FormData;
+        serviceForms.add({
+          for (final f in form.fields) f.key: f.value,
+          'files': [for (final f in form.files) f.key],
+        });
+        return (200, ok({'reference': 'sr-${serviceForms.length}', 'requestId': 'new'}));
+      case ('GET', ['requests', final ref, 'status']):
+        return (200, ok({'reference': ref, 'paymentStatus': paymentStatus, 'message': ''}));
+      case ('GET', ['requests']):
+        return (200, ok(paged(serviceRequests)));
+    }
+    return (404, {'message': 'Not found'});
+  }
+
+  /// Live businesses other members see, and the member's own listing (null when they have none).
+  final businesses = <Map<String, Object?>>[
+    {
+      'id': 'b1',
+      'businessName': 'Nyarko Steel & Fabrication',
+      'description':
+          'Structural steel, conveyor guards and ore chutes for mines in the Western Region.',
+      'location': 'Kansaworado Industrial Area, Takoradi',
+      'logoUrl': 'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=400&h=400',
+      'bannerUrl': 'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=1200',
+      'phoneNumber': '+233 24 412 7781',
+      'email': 'works@nyarkosteel.example.com',
+      'websiteUrl': 'https://www.nyarkosteel.example.com/',
+      'memberName': 'Kwame Nyarko',
+      'status': 'Approved',
+    },
+    {
+      'id': 'b2',
+      'businessName': 'OreSight Analytics',
+      'description': 'Dashboards from your fleet, plant and grade-control data.',
+      'location': 'East Legon, Accra',
+      'email': 'hello@oresight.example.com',
+      'memberName': 'Daniel Tagoe',
+      'status': 'Approved',
+    },
+  ];
+  Map<String, Object?>? myBusiness;
+  final businessForms = <(String, Map<String, Object?>)>[];
+
+  (int, Object?) _businesses(RequestOptions r) {
+    final parts = r.path.split('/').skip(1).toList();
+    Map<String, Object?> fields() {
+      final form = r.data as FormData;
+      return {
+        for (final f in form.fields) f.key: f.value,
+        'files': [for (final f in form.files) f.key],
+      };
+    }
+
+    switch ((r.method, parts)) {
+      case ('GET', []):
+        final q = (r.queryParameters['search'] as String? ?? '').toLowerCase();
+        return (
+          200,
+          ok(
+            paged([
+              for (final b in businesses)
+                if ((b['businessName']! as String).toLowerCase().contains(q)) b,
+            ]),
+          ),
+        );
+      case ('GET', ['mine']):
+        return (200, ok([?myBusiness]));
+      case ('GET', [final id]):
+        final b = businesses.where((b) => b['id'] == id).firstOrNull;
+        return b == null ? (404, {'message': 'Business listing not found'}) : (200, ok(b));
+      case ('POST', []):
+        final f = fields();
+        businessForms.add(('POST', f));
+        myBusiness = {...f, 'id': 'mine', 'status': 'Pending'}..remove('files');
+        return (201, ok(myBusiness));
+      case ('PUT', [final id, 'hide' || 'unhide']):
+        myBusiness = {...?myBusiness, 'isHiddenByMember': parts.last == 'hide'};
+        return (200, ok(myBusiness?..['id'] = id));
+      case ('PUT', [final id]):
+        final f = fields();
+        businessForms.add(('PUT $id', f));
+        return (200, ok(myBusiness));
+      case ('DELETE', [_]):
+        myBusiness = null;
+        return (200, ok(null));
+    }
+    return (404, {'message': 'Not found'});
+  }
+
   Override get override => memberApiProvider.overrideWithValue(
     MemberApi(
       Dio(BaseOptions(baseUrl: 'https://test.example/api/v1/'))..httpClientAdapter = adapter,
@@ -1597,6 +1911,10 @@ class FakeMemberServer {
       ),
       ('POST', 'reports') => (200, ok({'count': (reports..add((r.data as Map).cast())).length})),
       (_, final p) when p.startsWith('forum/') => _forumResponse(r),
+      (_, final p) when p.startsWith('store/') => _store(r),
+      (_, final p) when p.startsWith('services/') => _services(r),
+      (_, final p) when p == 'business-directory' || p.startsWith('business-directory/') =>
+        _businesses(r),
       (_, final p) when p == 'jobs' || p.startsWith('jobs/') => _jobs(r),
       (_, final p) when p == 'communities' || p.startsWith('communities/') => _groups(r),
       (_, final p) when p == 'introductions' || p.startsWith('introductions/') => _introductions(r),

@@ -112,12 +112,14 @@ class _PaystackCheckoutScreenState extends State<PaystackCheckoutScreen> {
       Navigator.pop(context, true);
       return NavigationDecision.prevent;
     }
-    // Bank and mobile-money apps open from links like "tel:" or an app's own scheme.
-    if (uri.scheme != 'http' && uri.scheme != 'https') {
-      openSystemLink(context, uri);
-      return NavigationDecision.prevent;
+    // The payment page builds parts of itself in blank, data and blob frames: those stay in the page.
+    if (const {'http', 'https', 'about', 'data', 'blob'}.contains(uri.scheme)) {
+      return NavigationDecision.navigate;
     }
-    return NavigationDecision.navigate;
+    // Bank and mobile-money apps open from links like "tel:" or an app's own scheme. Only the page
+    // itself opens them: a hidden frame asking for one is not something the member chose.
+    if (request.isMainFrame) openSystemLink(context, uri);
+    return NavigationDecision.prevent;
   }
 
   bool _isReturn(Uri uri) =>

@@ -11,6 +11,11 @@ import 'package:alumunion_app/features/auth/presentation/password_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/pending_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/welcome_screen.dart';
 import 'package:alumunion_app/features/blocks/presentation/blocks.dart';
+import 'package:alumunion_app/features/businesses/domain/business_models.dart';
+import 'package:alumunion_app/features/businesses/presentation/business_form_screen.dart';
+import 'package:alumunion_app/features/businesses/presentation/business_screen.dart';
+import 'package:alumunion_app/features/businesses/presentation/businesses_screen.dart';
+import 'package:alumunion_app/features/businesses/presentation/my_business_screen.dart';
 import 'package:alumunion_app/features/calendar/presentation/calendar_screen.dart';
 import 'package:alumunion_app/features/communities/presentation/communities_screen.dart';
 import 'package:alumunion_app/features/communities/presentation/community_screen.dart';
@@ -51,10 +56,17 @@ import 'package:alumunion_app/features/profile/presentation/settings_screens.dar
 import 'package:alumunion_app/features/referrals/presentation/referrals_screen.dart';
 import 'package:alumunion_app/features/resources/presentation/resource_screen.dart';
 import 'package:alumunion_app/features/resources/presentation/resources_screen.dart';
+import 'package:alumunion_app/features/services/presentation/requests_screen.dart';
+import 'package:alumunion_app/features/services/presentation/service_screen.dart';
+import 'package:alumunion_app/features/services/presentation/services_screen.dart';
 import 'package:alumunion_app/features/shell/presentation/app_shell.dart';
 import 'package:alumunion_app/features/spotlights/presentation/share_story_screen.dart';
 import 'package:alumunion_app/features/spotlights/presentation/spotlight_screen.dart';
 import 'package:alumunion_app/features/spotlights/presentation/spotlights_screen.dart';
+import 'package:alumunion_app/features/store/presentation/cart_screen.dart';
+import 'package:alumunion_app/features/store/presentation/orders_screen.dart';
+import 'package:alumunion_app/features/store/presentation/product_screen.dart';
+import 'package:alumunion_app/features/store/presentation/store_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -183,6 +195,29 @@ GoRouter router(Ref ref) {
       GoRoute(path: Routes.albums, builder: (_, _) => const AlbumsScreen()),
       GoRoute(path: Routes.leaderboard, builder: (_, _) => const LeaderboardScreen()),
       GoRoute(path: Routes.calendar, builder: (_, _) => const CalendarScreen()),
+      GoRoute(path: Routes.services, builder: (_, _) => const ServicesScreen()),
+      GoRoute(path: Routes.serviceRequests, builder: (_, _) => const RequestsScreen()),
+      GoRoute(
+        path: Routes.serviceDetail,
+        builder: (_, state) => ServiceScreen(serviceId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.businesses, builder: (_, _) => const BusinessesScreen()),
+      GoRoute(path: Routes.myBusiness, builder: (_, _) => const MyBusinessScreen()),
+      GoRoute(
+        path: Routes.businessForm,
+        builder: (_, state) => BusinessFormScreen(existing: state.extra as BusinessListing?),
+      ),
+      GoRoute(
+        path: Routes.businessDetail,
+        builder: (_, state) => BusinessScreen(businessId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.store, builder: (_, _) => const StoreScreen()),
+      GoRoute(path: Routes.storeCart, builder: (_, _) => const CartScreen()),
+      GoRoute(path: Routes.storeOrders, builder: (_, _) => const OrdersScreen()),
+      GoRoute(
+        path: Routes.storeProductDetail,
+        builder: (_, state) => ProductScreen(productId: state.pathParameters['id']!),
+      ),
       GoRoute(path: Routes.referrals, builder: (_, _) => const ReferralsScreen()),
       GoRoute(
         path: Routes.spotlights,

@@ -2,6 +2,7 @@ import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/contact_button.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/features/directory/domain/directory_models.dart';
 import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
@@ -80,21 +81,21 @@ class MemberScreen extends ConsumerWidget {
           const SizedBox(height: Gap.xl),
           if (member.hasContact) ...[
             if ((member.email ?? '').isNotEmpty)
-              _ContactButton(
+              ContactButton(
                 icon: Icons.mail_outline,
                 label: 'Email',
                 value: member.email!,
                 onTap: () => openSystemLink(context, Uri(scheme: 'mailto', path: member.email)),
               ),
             if ((member.phone ?? '').isNotEmpty)
-              _ContactButton(
+              ContactButton(
                 icon: Icons.call_outlined,
                 label: 'Call',
                 value: member.phone!,
                 onTap: () => openSystemLink(context, Uri(scheme: 'tel', path: member.phone)),
               ),
             if ((member.linkedInUrl ?? '').isNotEmpty)
-              _ContactButton(
+              ContactButton(
                 icon: Icons.person_outline,
                 label: 'LinkedIn',
                 value: 'View profile',
@@ -127,58 +128,6 @@ class MemberScreen extends ConsumerWidget {
               ),
             ],
         ],
-      ),
-    );
-  }
-}
-
-class _ContactButton extends StatelessWidget {
-  const _ContactButton({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Gap.sm),
-      child: Material(
-        color: AppColors.surface,
-        shape: const RoundedRectangleBorder(side: BorderSide(color: AppColors.border)),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: Gap.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: theme.textTheme.labelSmall),
-                      Text(
-                        value,
-                        style: theme.textTheme.bodyMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

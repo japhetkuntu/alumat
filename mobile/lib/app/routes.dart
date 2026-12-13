@@ -56,6 +56,17 @@ abstract final class Routes {
   static const leaderboard = '/leaderboard';
   static const referrals = '/referrals';
   static const calendar = '/calendar';
+  static const store = '/shop';
+  static const storeCart = '/shop/cart';
+  static const storeOrders = '/shop/orders';
+  static const storeProductDetail = '/shop/item/:id';
+  static const services = '/services';
+  static const serviceRequests = '/services/requests';
+  static const serviceDetail = '/services/item/:id';
+  static const businesses = '/businesses';
+  static const myBusiness = '/businesses/mine';
+  static const businessForm = '/businesses/mine/edit';
+  static const businessDetail = '/businesses/view/:id';
   static const spotlightShare = '/spotlights/share';
   static const spotlightDetail = '/spotlights/view/:id';
 
@@ -68,6 +79,9 @@ abstract final class Routes {
   static String resource(String id) => '/resources/$id';
   static String album(String id) => '/albums/$id';
   static String spotlight(String id) => '/spotlights/view/$id';
+  static String storeProduct(String id) => '/shop/item/$id';
+  static String service(String id) => '/services/item/$id';
+  static String business(String id) => '/businesses/view/$id';
   static String community(String id) => '/groups/$id';
   static String conversation(String id) => '/connections/$id';
 

@@ -199,6 +199,24 @@ public class StoreOrderServiceTests
     }
 
     [Fact]
+    public async Task The_same_item_split_over_several_lines_cannot_buy_more_than_is_in_stock()
+    {
+        var rig = new Rig();
+        await rig.AddProduct(Product("p1", 50m, stock: 6));
+        var simple = await rig.Service.InitiateCheckoutAsync(Cart(("p1", 4, null), ("p1", 3, null)), rig.Member);
+        Assert.Equal(400, simple.Code);
+        Assert.Contains("Only 6", simple.Message);
+        Assert.Empty(rig.Initialized);
+        Assert.Equal(200, (await rig.Service.InitiateCheckoutAsync(Cart(("p1", 3, null), ("p1", 3, null)), rig.Member)).Code);
+
+        var rig2 = new Rig();
+        await rig2.AddProduct(VariantProduct(), Variant("v1", 0, stock: 3));
+        var variant = await rig2.Service.InitiateCheckoutAsync(Cart(("p1", 2, "v1"), ("p1", 2, "v1")), rig2.Member);
+        Assert.Equal(400, variant.Code);
+        Assert.Contains("Only 3", variant.Message);
+    }
+
+    [Fact]
     public async Task Several_lines_are_summed()
     {
         var rig = new Rig();

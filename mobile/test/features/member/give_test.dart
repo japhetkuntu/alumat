@@ -1,6 +1,8 @@
 import 'package:alumunion_app/app/app.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/core/viewer/gallery_screen.dart';
+import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,5 +103,30 @@ void main() {
     expect(of('Pending'), PaymentOutcome.pending);
     expect(of('Failed'), PaymentOutcome.failed);
     expect(of('Abandoned'), PaymentOutcome.failed);
+  });
+
+  testWidgets('the picture of a fundraiser opens full screen, and its back button is labelled', (
+    tester,
+  ) async {
+    await openGive(tester);
+    await tester.tap(find.text('Science Lab Fund'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Back'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('See the picture'));
+    // The viewer keeps a loading spinner going while the picture loads, so step time instead of settling.
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(GalleryScreen), findsOneWidget);
+  });
+
+  test('the pictures in formatted text are found in order', () {
+    expect(
+      htmlImageUrls(
+        '<p>Before</p><img src="https://a.test/1.jpg?w=1&amp;q=7"><p><img alt="x" src=\'https://a.test/2.png\'></p>',
+      ),
+      ['https://a.test/1.jpg?w=1&q=7', 'https://a.test/2.png'],
+    );
   });
 }

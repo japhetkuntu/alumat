@@ -808,4 +808,247 @@ update "Members" m set "ReferredById" = r."ReferrerId"
 from "Referrals" r
 where r."Id" like 'demo-ref-%' and r."ReferredMemberId" = m."Id" and m."ReferredById" is distinct from r."ReferrerId";
 
+-- ── Shop ────────────────────────────────────────────────────────────────
+-- Products that use what the shop can do: options with their own stock and price, a per-night price with no
+-- stock count, questions for the buyer, delivery details and the steps after an order. Ama has a paid order on
+-- its way, one finished, and one she never paid for.
+insert into "StoreProducts" ("Id","InstitutionId","Name","Description","Price","ImageUrls","QuantityAvailable","DeliveryInfo","Status",
+  "CreatedAt","UpdatedAt","CreatedBy","VariantOptionTypes","DeliveryFields","Details","Fields","PriceLabel","Stages","TrackStock","ShowOnWebsite")
+values
+('demo-shop-gown','00000000000000000000000000000001','Graduation gown hire',
+ $$<p>The full UMaT gown, hood and cap in the faculty colours, cleaned and pressed. Hire it for the congregation and bring it back within three days.</p><p>Tell us when you will collect it and we will have it ready at the Alumni Office.</p>$$,
+ 150, jsonb_build_array(pg_temp.img('1686213011624-8578b598ef0f'), pg_temp.img('1594750852563-5ed8e0421d40')), 0,
+ 'Collect from the Alumni Office, Block C, Tarkwa campus, 9am to 4pm on weekdays.','Active', now() - interval '60 days', now() - interval '2 days','seed',
+ '["Size"]'::jsonb,
+ '[{"key":"collect-on","label":"Collection date","type":"Date","required":true,"helpText":"At least two days before the congregation."}]'::jsonb,
+ '[{"label":"Includes","value":"Gown, hood and cap"},{"label":"Hire period","value":"Up to 3 days"},{"label":"Late return","value":"GH₵30 a day"}]'::jsonb,
+ '[{"key":"faculty","label":"Faculty","type":"Select","required":true,"options":["Engineering","Mineral Resources Technology","Integrated Management Science","Geosciences and Environmental Studies"]},{"key":"proof","label":"Student ID or congregation letter","type":"File","required":false,"helpText":"Graduands are served first in congregation week."}]'::jsonb,
+ 'for the ceremony', '["Ordered","Ready for pickup","Collected","Returned"]'::jsonb, true, false),
+('demo-shop-guesthouse','00000000000000000000000000000001','Campus guest house room',
+ $$<p>A quiet en-suite room at the university guest house, a short walk from the Great Hall. Breakfast is served from 7am.</p><p>Buy one night for each night of your stay. The front desk will confirm your booking by phone.</p>$$,
+ 250, jsonb_build_array(pg_temp.img('1670528148572-9270351b95bd'), pg_temp.img('1562774053-701939374585')), 0,
+ null,'Active', now() - interval '45 days', now() - interval '5 days','seed', '[]'::jsonb,
+ '[]'::jsonb,
+ '[{"label":"Check-in","value":"From 2pm"},{"label":"Check-out","value":"By 11am"},{"label":"Breakfast","value":"Included"},{"label":"Room","value":"Double bed, en-suite, air conditioning"}]'::jsonb,
+ '[{"key":"arrival","label":"Arrival date","type":"Date","required":true},{"key":"phone","label":"Phone number for the front desk","type":"Text","required":true},{"key":"notes","label":"Anything we should know","type":"TextArea","required":false,"helpText":"Late arrival, ground floor, extra bed for a child."}]'::jsonb,
+ 'per night', '["Booked","Confirmed by the front desk"]'::jsonb, false, true),
+('demo-shop-brick','00000000000000000000000000000001','Library donor wall brick',
+ $$<p>Put your name on the donor wall at the entrance of the new library wing. Every brick pays for books and study desks for current students.</p><p>Bricks are engraved in batches each term, and we send you a photo once yours is up.</p>$$,
+ 500, jsonb_build_array(pg_temp.img('1481627834876-b7833e8f5570'), pg_temp.img('1507842217343-583bb7270b66')), 0,
+ null,'Active', now() - interval '90 days', now() - interval '10 days','seed', '[]'::jsonb, '[]'::jsonb,
+ '[{"label":"Size","value":"20 × 10 cm granite"},{"label":"Lettering","value":"Two lines, up to 24 characters each"}]'::jsonb,
+ '[{"key":"line-1","label":"First line","type":"Text","required":true,"helpText":"Usually your name."},{"key":"line-2","label":"Second line","type":"Text","required":false,"helpText":"For example: Class of 2020, Mining Engineering."}]'::jsonb,
+ null, '["Ordered","Engraved","On the wall"]'::jsonb, false, true),
+('demo-shop-print','00000000000000000000000000000001','Framed drawing of the Great Hall',
+ $$<p>A pen-and-ink drawing of the Great Hall by Kojo Asante (Class of 2011), printed on heavy cotton paper and framed in Ghanaian sapele.</p>$$,
+ 280, jsonb_build_array(pg_temp.img('1503387762-592deb58ef4e')), 0,
+ 'Delivered in Accra, Kumasi and Tarkwa within five working days. Elsewhere, collect from the Alumni Office.','Active', now() - interval '30 days', now() - interval '3 days','seed',
+ '["Size"]'::jsonb,
+ '[{"key":"address","label":"Delivery address","type":"TextArea","required":true},{"key":"phone","label":"Phone number for the rider","type":"Text","required":true}]'::jsonb,
+ '[{"label":"Frame","value":"Sapele hardwood, glass front"},{"label":"Edition","value":"Signed, 200 copies"}]'::jsonb,
+ '[]'::jsonb, null, '["Ordered","Framed","Out for delivery","Delivered"]'::jsonb, true, true),
+('demo-shop-ball','00000000000000000000000000000001','Old Students match ball',
+ $$<p>A full-size match ball printed with the association crest, the same ball used at the homecoming five-a-side.</p>$$,
+ 180, jsonb_build_array(pg_temp.img('1574629810360-7efbbe195018')), 12,
+ 'Collect from the Alumni Office, or at any five-a-side Saturday.','Active', now() - interval '20 days', now() - interval '1 day','seed',
+ '[]'::jsonb, '[]'::jsonb, '[{"label":"Size","value":"5"},{"label":"Material","value":"Hand-stitched PU"}]'::jsonb, '[]'::jsonb,
+ null, '[]'::jsonb, true, false)
+on conflict do nothing;
+
+insert into "StoreProductVariants" ("Id","InstitutionId","ProductId","Options","Sku","QuantityAvailable","ImageUrl","CreatedAt","UpdatedAt","CreatedBy","PriceAdjustment")
+values
+('demo-shop-gown-s','00000000000000000000000000000001','demo-shop-gown','{"Size":"S"}','GOWN-S',4,null,now(),now(),'seed',0),
+('demo-shop-gown-m','00000000000000000000000000000001','demo-shop-gown','{"Size":"M"}','GOWN-M',6,null,now(),now(),'seed',0),
+('demo-shop-gown-l','00000000000000000000000000000001','demo-shop-gown','{"Size":"L"}','GOWN-L',0,null,now(),now(),'seed',0),
+('demo-shop-gown-xl','00000000000000000000000000000001','demo-shop-gown','{"Size":"XL"}','GOWN-XL',2,null,now(),now(),'seed',20),
+('demo-shop-print-a3','00000000000000000000000000000001','demo-shop-print','{"Size":"A3"}','HALL-A3',15,null,now(),now(),'seed',0),
+('demo-shop-print-a2','00000000000000000000000000000001','demo-shop-print','{"Size":"A2"}','HALL-A2',5,null,now(),now(),'seed',120)
+on conflict do nothing;
+
+-- The product's own count is the sum of its options, as the shop keeps it.
+update "StoreProducts" p set "QuantityAvailable" = v.total
+from (select "ProductId", sum("QuantityAvailable") total from "StoreProductVariants" where "Id" like 'demo-shop-%' group by 1) v
+where p."Id" = v."ProductId" and p."QuantityAvailable" <> v.total;
+
+insert into "StoreOrders" ("Id","InstitutionId","MemberId","Member","Items","TotalAmount","Status","PaymentMethod","TransactionRef",
+  "PlatformFeeAmount","GatewayFeeAmount","TransactionChargeAmount","GrossChargeAmount","ConfirmedAt","CreatedAt","UpdatedAt","CreatedBy",
+  "DeliveryStatusHistory","OrderNumber")
+values
+('demo-order-gown','00000000000000000000000000000001','qa-app-demo',pg_temp.snap('qa-app-demo'),
+ jsonb_build_array(jsonb_build_object('productId','demo-shop-gown','productName','Graduation gown hire',
+   'productImageUrl',pg_temp.img('1686213011624-8578b598ef0f',400),'unitPrice',150,'quantity',1,
+   'deliveryInfo','Collect from the Alumni Office, Block C, Tarkwa campus, 9am to 4pm on weekdays.',
+   'variantId','demo-shop-gown-m','variantOptions',jsonb_build_object('Size','M'),'sku','GOWN-M',
+   'answers',jsonb_build_array(
+     jsonb_build_object('section','Details','key','faculty','label','Faculty','type','Select','value','Engineering'),
+     jsonb_build_object('section','Delivery','key','collect-on','label','Collection date','type','Date','value',to_char(now() + interval '4 days','YYYY-MM-DD'))),
+   'stages','["Ordered","Ready for pickup","Collected","Returned"]'::jsonb,'currentStage','Ready for pickup',
+   'updates',jsonb_build_array(jsonb_build_object('changedAt',now() - interval '1 day','stage','Ready for pickup',
+     'note','Your gown is pressed and waiting at the Alumni Office, Block C. Bring your student or staff ID.',
+     'changedByStaffName','Akosua Frimpong')))),
+ 150,'Successful','Paystack','demo-ref-shop-gown',0,0,0,150,now() - interval '6 days',now() - interval '6 days',now() - interval '1 day','qa-app-demo','[]'::jsonb,'G7K2M4QA'),
+('demo-order-brick','00000000000000000000000000000001','qa-app-demo',pg_temp.snap('qa-app-demo'),
+ jsonb_build_array(jsonb_build_object('productId','demo-shop-brick','productName','Library donor wall brick',
+   'productImageUrl',pg_temp.img('1481627834876-b7833e8f5570',400),'unitPrice',500,'quantity',1,
+   'answers',jsonb_build_array(
+     jsonb_build_object('section','Details','key','line-1','label','First line','type','Text','value','Ama Member'),
+     jsonb_build_object('section','Details','key','line-2','label','Second line','type','Text','value','Class of 2020, Mining Engineering')),
+   'stages','["Ordered","Engraved","On the wall"]'::jsonb,'currentStage','On the wall',
+   'updates',jsonb_build_array(
+     jsonb_build_object('changedAt',now() - interval '40 days','stage','Engraved','note',null,'changedByStaffName','Akosua Frimpong'),
+     jsonb_build_object('changedAt',now() - interval '25 days','stage','On the wall',
+       'note','Your brick is up, third row from the top on the left of the entrance. Thank you for supporting the library.',
+       'changedByStaffName','Akosua Frimpong')))),
+ 500,'Successful','Paystack','demo-ref-shop-brick',0,0,0,500,now() - interval '52 days',now() - interval '52 days',now() - interval '25 days','qa-app-demo','[]'::jsonb,'B3R9W1LD'),
+('demo-order-ball','00000000000000000000000000000001','qa-app-demo',pg_temp.snap('qa-app-demo'),
+ jsonb_build_array(jsonb_build_object('productId','demo-shop-ball','productName','Old Students match ball',
+   'productImageUrl',pg_temp.img('1574629810360-7efbbe195018',400),'unitPrice',180,'quantity',2,
+   'answers','[]'::jsonb,'stages','[]'::jsonb,'updates','[]'::jsonb)),
+ 360,'Pending','Paystack','demo-ref-shop-ball',0,0,0,360,null,now() - interval '2 days',now() - interval '2 days','qa-app-demo','[]'::jsonb,'P5N8D2XC')
+on conflict do nothing;
+
+
+-- ── Services ────────────────────────────────────────────────────────────
+-- Documents the Registry issues on request, each with its own form and steps. Ama has a transcript on its way,
+-- an attestation ready to collect, and a letter she never paid for.
+insert into "ServiceTypes" ("Id","InstitutionId","Name","Description","Price","Status","Fields","Stages","CreatedAt","UpdatedAt",
+  "CreatedBy","CommunityId","SettlementTarget","ShowOnWebsite","ImageUrl")
+values
+('demo-svc-transcript','00000000000000000000000000000001','Official academic transcript',
+ $$<p>A full record of your courses and grades, printed on security paper and sealed by the Registry. Most employers, graduate schools and the Ghana Tertiary Education Commission ask for one.</p><p>Allow five working days for collection, and up to ten for courier.</p>$$,
+ 120,'Active',
+ $$[{"key":"index","label":"Index number","type":"Text","required":true,"helpText":"As printed on your certificate, for example 9420718."},
+    {"key":"year","label":"Year you completed","type":"Number","required":true},
+    {"key":"programme","label":"Programme","type":"Select","required":true,"options":["BSc Mining Engineering","BSc Geological Engineering","BSc Mineral Engineering","BSc Petroleum Engineering","BSc Computer Science and Engineering","BSc Environmental and Safety Engineering"]},
+    {"key":"copies","label":"Number of sealed copies","type":"Select","required":true,"options":["1","2","3"]},
+    {"key":"delivery","label":"How you want it","type":"Select","required":true,"options":["Collect at the Registry, Tarkwa","Courier within Ghana","Send straight to an institution"]},
+    {"key":"address","label":"Address to send it to","type":"TextArea","required":false,"helpText":"Only if it is going by courier or straight to an institution."},
+    {"key":"id-card","label":"Ghana Card or passport","type":"File","required":true,"helpText":"A clear photo or scan of the photo page."}]$$::jsonb,
+ '["Received","Checking records","Printing and sealing","Ready or sent"]'::jsonb,
+ now() - interval '200 days', now() - interval '30 days','demo-admin',null,null,true,pg_temp.img('1481627834876-b7833e8f5570')),
+('demo-svc-attestation','00000000000000000000000000000001','Attestation of certificate',
+ $$<p>The Registry checks your certificate against our records and stamps and signs a copy as genuine. Embassies and overseas employers often ask for this.</p>$$,
+ 80,'Active',
+ $$[{"key":"index","label":"Index number","type":"Text","required":true},
+    {"key":"purpose","label":"What it is for","type":"Select","required":true,"options":["Employment","Further study","Visa or immigration","Professional licensing"]},
+    {"key":"certificate","label":"Scan of your certificate","type":"File","required":true,"helpText":"PDF or a clear photo, both sides if anything is written on the back."}]$$::jsonb,
+ '["Received","Verifying","Signed","Ready for collection"]'::jsonb,
+ now() - interval '200 days', now() - interval '30 days','demo-admin',null,null,true,pg_temp.img('1686213011624-8578b598ef0f')),
+('demo-svc-letter','00000000000000000000000000000001','Letter of introduction',
+ $$<p>A signed letter from the Alumni Office confirming you studied here and introducing you to an employer or organisation.</p>$$,
+ 50,'Active',
+ $$[{"key":"addressed-to","label":"Who the letter is for","type":"Text","required":true,"helpText":"Name and organisation, for example: The HR Manager, Gold Fields Ghana, Tarkwa."},
+    {"key":"notes","label":"Anything to mention","type":"TextArea","required":false}]$$::jsonb,
+ '["Received","Drafting","Signed and sent"]'::jsonb,
+ now() - interval '120 days', now() - interval '30 days','demo-admin',null,null,false,pg_temp.img('1503387762-592deb58ef4e'))
+on conflict ("Id") do nothing;
+
+insert into "ServiceRequests" ("Id","InstitutionId","RequestNumber","MemberId","Member","ServiceTypeId","ServiceTypeName","Amount",
+  "FieldAnswers","Attachments","PaymentStatus","PaymentMethod","TransactionRef","PlatformFeeAmount","GatewayFeeAmount",
+  "TransactionChargeAmount","GrossChargeAmount","ConfirmedAt","CurrentStage","Updates","CreatedAt","UpdatedAt","CreatedBy")
+values
+('demo-req-transcript','00000000000000000000000000000001','T4X8K2PA','qa-app-demo',pg_temp.snap('qa-app-demo'),
+ 'demo-svc-transcript','Official academic transcript',120,
+ jsonb_build_object('index','9420718','year','2020','programme','BSc Mining Engineering','copies','2',
+   'delivery','Send straight to an institution','address','The Admissions Office, School of Graduate Studies, KNUST, Kumasi'),
+ '{}'::jsonb,'Successful','Paystack','demo-ref-svc-transcript',0,0,0,120,now() - interval '5 days','Printing and sealing',
+ jsonb_build_array(
+   jsonb_build_object('changedAt',now() - interval '5 days','stage','Received','note',null,'changedByStaffName',null),
+   jsonb_build_object('changedAt',now() - interval '3 days','stage','Checking records',
+     'note','Your records for 2020, BSc Mining Engineering, are confirmed.','changedByStaffName','Kwame Asante, Registry'),
+   jsonb_build_object('changedAt',now() - interval '1 day','stage','Printing and sealing',
+     'note','Both copies are printed. We will courier them to KNUST on Thursday and send you the tracking number.',
+     'changedByStaffName','Kwame Asante, Registry')),
+ now() - interval '5 days',now() - interval '1 day','qa-app-demo'),
+('demo-req-attestation','00000000000000000000000000000001','A9C3L7MN','qa-app-demo',pg_temp.snap('qa-app-demo'),
+ 'demo-svc-attestation','Attestation of certificate',80,
+ jsonb_build_object('index','9420718','purpose','Visa or immigration'),
+ '{}'::jsonb,'Successful','Paystack','demo-ref-svc-attestation',0,0,0,80,now() - interval '34 days','Ready for collection',
+ jsonb_build_array(
+   jsonb_build_object('changedAt',now() - interval '34 days','stage','Received','note',null,'changedByStaffName',null),
+   jsonb_build_object('changedAt',now() - interval '30 days','stage','Signed','note',null,'changedByStaffName','Kwame Asante, Registry'),
+   jsonb_build_object('changedAt',now() - interval '28 days','stage','Ready for collection',
+     'note','Collect it from the Registry front desk, Administration Block, with your Ghana Card. Open 8.30am to 4pm.',
+     'changedByStaffName','Kwame Asante, Registry')),
+ now() - interval '34 days',now() - interval '28 days','qa-app-demo'),
+('demo-req-letter','00000000000000000000000000000001','L2Q6V8RS','qa-app-demo',pg_temp.snap('qa-app-demo'),
+ 'demo-svc-letter','Letter of introduction',50,
+ jsonb_build_object('addressed-to','The HR Manager, Gold Fields Ghana, Tarkwa'),
+ '{}'::jsonb,'Pending','Paystack','demo-ref-svc-letter',0,0,0,50,null,'Received','[]'::jsonb,
+ now() - interval '1 day',now() - interval '1 day','qa-app-demo')
+on conflict ("Id") do nothing;
+
+
+-- ── Business directory ──────────────────────────────────────────────────
+-- Businesses old students run. Six are live; one waits for review and one its owner hid, so neither shows to other
+-- members. Ama has none, so the "list your business" form can be tried. Logos are square crops of each cover.
+create or replace function pg_temp.logo(id text) returns text language sql immutable as
+$$ select 'https://images.unsplash.com/photo-' || id || '?auto=format&fit=crop&w=400&h=400&q=70' $$;
+
+insert into "BusinessListings" ("Id","InstitutionId","MemberId","Member","BusinessName","Description","LogoUrl","BannerUrl",
+  "Location","PhoneNumber","Email","WebsiteUrl","ExternalLinkUrl","Status","AdminNotes","IsHiddenByMember","PendingChanges",
+  "HasPendingEdit","CreatedAt","UpdatedAt","CreatedBy")
+values
+('demo-biz-fabrication','00000000000000000000000000000001','dir-137',pg_temp.author('dir-137'),
+ 'Nyarko Steel & Fabrication',
+ $$Structural steel, conveyor guards, ore chutes and platform walkways for mines and processing plants in the Western Region. We cut, weld and paint in our own yard and fit on site.
+
+Certified welders, a 10-tonne overhead crane and our own low-bed truck. Fixed quotes within three working days.$$,
+ pg_temp.logo('1504917595217-d4dc5ebe6122'),pg_temp.img('1504917595217-d4dc5ebe6122'),
+ 'Kansaworado Industrial Area, Takoradi','+233 24 412 7781','works@nyarkosteel.example.com','nyarkosteel.example.com',null,
+ 'Approved',null,false,null,false,now() - interval '160 days',now() - interval '20 days','dir-137'),
+('demo-biz-freight','00000000000000000000000000000001','dir-131',pg_temp.author('dir-131'),
+ 'Gold Coast Freight & Clearing',
+ $$Customs clearing and haulage for mining spares, drill rigs and plant parts coming through Tema and Takoradi ports. We handle the ICUMS entries, duty exemptions and the truck to site.
+
+Alumni get their first clearance at our handling fee only.$$,
+ pg_temp.logo('1578575437130-527eed3abbec'),pg_temp.img('1578575437130-527eed3abbec'),
+ 'Community 1, Tema','+233 30 221 9045','clearing@gcfreight.example.com','gcfreight.example.com','https://www.linkedin.com/company/example',
+ 'Approved',null,false,null,false,now() - interval '120 days',now() - interval '120 days','dir-131'),
+('demo-biz-survey','00000000000000000000000000000001','dir-132',pg_temp.author('dir-132'),
+ 'Kyei Survey & Drafting',
+ $$Mine and land surveying, drone mapping, pit volume reports and AutoCAD drafting. We also prepare the site plans the Minerals Commission asks for with a licence application.
+
+Two licensed surveyors, a DJI Matrice and RTK GPS. Small-scale miners welcome.$$,
+ pg_temp.logo('1581092160562-40aa08e78837'),pg_temp.img('1581092160562-40aa08e78837'),
+ 'Tamso Road, Tarkwa','+233 20 778 3310',null,'kyeisurvey.example.com',null,
+ 'Approved',null,false,null,false,now() - interval '90 days',now() - interval '10 days','dir-132'),
+('demo-biz-law','00000000000000000000000000000001','dir-123',pg_temp.author('dir-123'),
+ 'Nkrumah & Partners, Solicitors',
+ $$Mining and minerals law: licence applications and renewals, community and compensation agreements, joint ventures and employment matters.
+
+Joseph Nkrumah practised as a mining engineer for eight years before the bar, so we read the technical reports too.$$,
+ pg_temp.logo('1589829545856-d10d557cf95f'),pg_temp.img('1589829545856-d10d557cf95f'),
+ 'Airport Residential Area, Accra','+233 30 296 1172','chambers@nkrumahpartners.example.com','nkrumahpartners.example.com',null,
+ 'Approved',null,false,null,false,now() - interval '70 days',now() - interval '70 days','dir-123'),
+('demo-biz-data','00000000000000000000000000000001','dir-135',pg_temp.author('dir-135'),
+ 'OreSight Analytics',
+ $$Dashboards and reports from your fleet, plant and grade-control data. We connect to the systems you already use and show tonnes, grades and downtime on one screen.
+
+Started by two Computer Science and Engineering graduates from the class of 2018.$$,
+ pg_temp.logo('1460925895917-afdab827c52f'),pg_temp.img('1460925895917-afdab827c52f'),
+ 'East Legon, Accra (we work remotely too)',null,'hello@oresight.example.com','oresight.example.com',null,
+ 'Approved',null,false,null,false,now() - interval '40 days',now() - interval '40 days','dir-135'),
+('demo-biz-hub','00000000000000000000000000000001','dir-139',pg_temp.author('dir-139'),
+ 'The Bench, Takoradi',
+ $$Desks, meeting rooms and fast internet by the day or month, two minutes from Market Circle. Evening talks most Thursdays.
+
+Old students get 20% off a monthly desk.$$,
+ pg_temp.logo('1556761175-5973dc0f32e7'),pg_temp.img('1556761175-5973dc0f32e7'),
+ 'Liberation Road, Takoradi','+233 55 902 4417','desk@thebench.example.com',null,'https://www.instagram.com/example',
+ 'Approved',null,false,null,false,now() - interval '15 days',now() - interval '15 days','dir-139'),
+('demo-biz-build','00000000000000000000000000000001','dir-122',pg_temp.author('dir-122'),
+ 'Pobee Build Consult',
+ $$Quantity surveying and site supervision for offices and staff housing.$$,
+ null,pg_temp.img('1565008447742-97f6f38c985c'),
+ 'Adum, Kumasi','+233 24 600 1182',null,null,null,
+ 'Pending',null,false,null,false,now() - interval '2 days',now() - interval '2 days','dir-122'),
+('demo-biz-hidden','00000000000000000000000000000001','dir-136',pg_temp.author('dir-136'),
+ 'Boateng Drilling Supplies',
+ $$Drill bits, rods and consumables for exploration drilling.$$,
+ null,null,
+ 'Obuasi','+233 24 118 9930',null,null,null,
+ 'Approved',null,true,null,false,now() - interval '200 days',now() - interval '30 days','dir-136')
+on conflict ("Id") do nothing;
+
 commit;

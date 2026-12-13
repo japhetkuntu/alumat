@@ -83,6 +83,7 @@ abstract class Campaign with _$Campaign {
     int? membershipYear,
     String? description,
     String? bannerImageUrl,
+    String? youtubeVideoUrl,
     String? communityName,
     @Default(0) int paidCount,
     int? totalEligibleMembers,
