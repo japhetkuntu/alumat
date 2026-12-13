@@ -18,7 +18,7 @@ namespace ReservEase.Alumni.Member.Api.Controllers;
 /// <summary>Browse alumni services and request/pay for one — same platform-fee model as Contributions and Store.</summary>
 [Authorize]
 [RequireFeature(InstitutionFeatures.Services)]
-public class ServicesController(IServiceRequestService serviceRequestService) : DefaultController
+public class ServicesController(IServiceRequestService serviceRequestService, IPaymentReturnUrlPolicy returnUrls) : DefaultController
 {
     [HttpGet("types")]
     [SwaggerOperation(Summary = "List available services")]
@@ -59,6 +59,7 @@ public class ServicesController(IServiceRequestService serviceRequestService) : 
                 attachments[file.Name] = file;
         }
 
+        request.CallbackUrl = returnUrls.Allowed(request.CallbackUrl);
         var result = await serviceRequestService.CreateRequestAsync(request, attachments, member);
         return result.ToActionResult();
     }

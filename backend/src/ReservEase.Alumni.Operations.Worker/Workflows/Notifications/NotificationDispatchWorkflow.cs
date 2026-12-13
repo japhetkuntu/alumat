@@ -26,6 +26,9 @@ public class NotificationDispatchWorkflow : INotificationDispatchWorkflow
     /// <summary>Fast rollback lever for the whole Web Push channel.</summary>
     private const bool WebPushEnabled = true;
 
+    /// <summary>Fast rollback lever for push to the member app (FCM). It also stays silent while no Firebase key is configured.</summary>
+    private const bool AppPushEnabled = true;
+
     [WorkflowRun]
     public Task RunAsync(NotificationRequest request) => ProcessOneAsync(request);
 
@@ -97,17 +100,28 @@ public class NotificationDispatchWorkflow : INotificationDispatchWorkflow
     }
 
     /// <summary>Push has no separate opt-in preference — eligibility is simply "does this
-    /// owner have an active browser subscription," which SendWebPushAsync itself checks by
-    /// looking up PushSubscription rows. Callers only need to gate this the same way they
-    /// already gate the in-app/email version of the same notification kind.</summary>
+    /// owner have an active browser subscription or app install," which SendWebPushAsync and
+    /// SendAppPushAsync check by looking up PushSubscription and DeviceToken rows. Callers only
+    /// need to gate this the same way they already gate the in-app/email version of the same
+    /// notification kind.</summary>
     private static async Task SendPushIfEligibleAsync(string ownerId, string ownerType, string title, string body, string? actionUrl)
     {
-        if (!WebPushEnabled) return;
+        if (WebPushEnabled)
+        {
+            var sent = await Workflow.ExecuteActivityAsync(
+                (NotificationDispatchActivities a) => a.SendWebPushAsync(ownerId, ownerType, title, body, actionUrl),
+                NotificationActivityOptions.ExternalGateway);
+            if (!sent) Workflow.Logger.LogWarning("Web push not sent (no active subscriptions or all failed) for {OwnerType} {OwnerId}", ownerType, ownerId);
+        }
 
-        var sent = await Workflow.ExecuteActivityAsync(
-            (NotificationDispatchActivities a) => a.SendWebPushAsync(ownerId, ownerType, title, body, actionUrl),
-            NotificationActivityOptions.ExternalGateway);
-        if (!sent) Workflow.Logger.LogWarning("Web push not sent (no active subscriptions or all failed) for {OwnerType} {OwnerId}", ownerType, ownerId);
+        // The same notice on the member app. Staff have no app, so they get web push only. The patch marker keeps
+        // workflows already running when this shipped replaying as they were recorded.
+        if (AppPushEnabled && ownerType == "Member" && Workflow.Patched("app-push-channel"))
+        {
+            await Workflow.ExecuteActivityAsync(
+                (NotificationDispatchActivities a) => a.SendAppPushAsync(ownerId, title, body, actionUrl),
+                NotificationActivityOptions.ExternalGateway);
+        }
     }
 
     private async Task ProcessJobAlertAsync(NotificationRequest request)

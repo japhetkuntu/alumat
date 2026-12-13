@@ -1,0 +1,338 @@
+import 'package:alumunion_app/app/app.dart';
+import 'package:alumunion_app/app/app_config.dart';
+import 'package:alumunion_app/app/routes.dart';
+import 'package:alumunion_app/core/session/session.dart';
+import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/features/join/data/join_repository.dart';
+import 'package:alumunion_app/features/join/join_links.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../fake_member_api.dart';
+import '../../helpers.dart';
+
+/// One institution's public API, as sign-up and password reset see it.
+class FakeJoinServer {
+  FakeJoinServer() {
+    adapter = FakeAdapter(_handle);
+  }
+
+  late final FakeAdapter adapter;
+
+  Map<String, Object?> theme = {
+    'institutionId': 'inst-demo',
+    'slug': 'demo',
+    'displayName': 'Demo Alumni',
+    'primaryColorHex': '#0E7143',
+    'requireStudentId': true,
+    'collectMemberId': true,
+    'organizationType': 'Alumni',
+    'graduationYearMode': 'Required',
+    'programOfStudyEnabled': false,
+    'registrationFields': [
+      {
+        'id': 'chapter',
+        'label': 'Chapter',
+        'type': 'select',
+        'required': false,
+        'options': ['Accra', 'Kumasi'],
+      },
+    ],
+  };
+
+  /// What verifying the code answers: waiting for review unless set.
+  Map<String, Object?> verified = {'approved': false, 'session': null};
+
+  String onboardingState = 'valid';
+  bool emailTaken = false;
+
+  List<RequestOptions> get requests => adapter.requests;
+
+  Map<String, Object?> sent(String path) =>
+      (requests.lastWhere((r) => r.path == path).data as Map).cast<String, Object?>();
+
+  (int, Object?) _handle(RequestOptions r) => switch ((r.method, r.path)) {
+    ('GET', 'public/institution/theme') => (200, ok(theme)),
+    ('GET', 'batches') => (
+      200,
+      ok([
+        {'id': 'b1', 'name': 'Batch of 2020', 'year': 2020},
+        {'id': 'b2', 'name': 'Pioneers', 'year': 2019},
+      ]),
+    ),
+    ('GET', 'departments') => (200, ok(<Object?>[])),
+    ('GET', final p) when p.startsWith('public/onboarding-link/') => (
+      200,
+      ok({'state': onboardingState, 'studentId': 'UM-77', 'portalName': 'Partner Portal'}),
+    ),
+    ('POST', 'auth/register') when emailTaken => (
+      409,
+      {'code': 409, 'message': 'Email already registered'},
+    ),
+    (
+      'POST',
+      'auth/register' || 'auth/resend-otp' || 'auth/forgot-password' || 'auth/reset-password',
+    ) =>
+      (200, ok(null)),
+    ('POST', 'auth/verify-otp') => (200, ok(verified)),
+    _ => (404, {'code': 404, 'message': 'Not found: ${r.method} ${r.path}'}),
+  };
+}
+
+void main() {
+  late InMemorySessionStore store;
+  late FakeJoinServer join;
+
+  Future<void> openApp(WidgetTester tester, {SessionState saved = const SessionState()}) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    store = InMemorySessionStore(saved);
+    final dio = Dio(BaseOptions(baseUrl: 'https://demo.localhost/api/v1/'))
+      ..httpClientAdapter = join.adapter;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(store),
+          FakeMemberServer().override,
+          joinRepositoryProvider.overrideWithValue(JoinRepository((_) => dio)),
+        ],
+        child: const AlumUnionApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> go(WidgetTester tester, String location) async {
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).go(location);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> type(WidgetTester tester, String label, String text) =>
+      tester.enterText(find.widgetWithText(TextField, label), text);
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  /// Opens a pick-from-a-list field by its label.
+  Future<void> openPicker(WidgetTester tester, String label) async {
+    final field = find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first;
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> fillAboutYou(WidgetTester tester) async {
+    await type(tester, 'First name', 'Kofi');
+    await type(tester, 'Last name', 'Boateng');
+    await type(tester, 'Email address', ' Kofi@Example.test ');
+    await type(tester, 'Mobile number', '+233 20 111 2222');
+    await tapText(tester, "I'm 18 or older, and I accept the terms of use and privacy policy.");
+  }
+
+  Future<void> choosePassword(WidgetTester tester) async {
+    await type(tester, 'Password', 'correct-horse');
+    await type(tester, 'Type it again', 'correct-horse');
+    await tapText(tester, 'Create account');
+  }
+
+  setUp(() => join = FakeJoinServer());
+
+  testWidgets('a pasted sign-up link opens the sign-up, which ends waiting for approval', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tapText(tester, 'Join a community');
+    await tester.enterText(find.byType(TextField), 'example.test/register');
+    await tapText(tester, 'Continue');
+    expect(find.textContaining("isn't a sign-up link we know"), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), ' demo.localhost/register?ref=R1&src=WhatsApp ');
+    await tapText(tester, 'Continue');
+    expect(find.text('Join Demo Alumni'), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+
+    // Nothing moves on until the terms are accepted.
+    await type(tester, 'First name', 'Kofi');
+    await tapText(tester, 'Continue');
+    expect(find.text('Please confirm to continue'), findsOneWidget);
+    expect(find.text('Enter your last name'), findsOneWidget);
+
+    await fillAboutYou(tester);
+    await tapText(tester, 'Continue');
+    expect(find.text('Your membership'), findsOneWidget);
+
+    await tapText(tester, 'Continue');
+    expect(find.text('Choose your graduation year'), findsOneWidget);
+    expect(find.text('Enter your student or member ID'), findsOneWidget);
+
+    await type(tester, 'Student or member ID', 'UM-1001');
+    await openPicker(tester, 'Graduation year');
+    await tapText(tester, 'Pioneers (2019)'); // the institution's own name, with the year
+    await openPicker(tester, 'Chapter (optional)');
+    await tapText(tester, 'Kumasi');
+    await tapText(tester, 'Continue');
+
+    expect(find.text('Choose a password'), findsOneWidget);
+    await type(tester, 'Password', 'short');
+    await tapText(tester, 'Create account');
+    expect(find.text('At least 8 characters'), findsOneWidget);
+    await choosePassword(tester);
+
+    final sent = join.sent('auth/register');
+    expect(sent['email'], 'kofi@example.test');
+    expect(sent['studentId'], 'UM-1001');
+    expect(sent['graduationYear'], 2019);
+    expect(sent['customFields'], {'chapter': 'Kumasi'});
+    expect(sent['acceptedTerms'], true);
+    expect(sent['referralCode'], 'R1');
+    expect(sent['channel'], 'whatsapp');
+
+    expect(find.text('Check your email'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Code'), '123456');
+    await tester.pumpAndSettle();
+
+    expect(join.sent('auth/verify-otp'), {'email': 'kofi@example.test', 'otp': '123456'});
+    expect(find.text('Waiting for approval'), findsOneWidget);
+    expect(store.saved.sessions, isEmpty);
+  });
+
+  testWidgets('a community that approves straight away signs the new member in', (tester) async {
+    join.verified = {
+      'approved': true,
+      'session': {
+        'user': {'id': 'new-1', 'email': 'kofi@example.test', 'firstName': 'Kofi', 'lastName': 'B'},
+        'tokens': {'accessToken': 'a', 'refreshToken': 'r'},
+      },
+    };
+    // A community with no years, IDs or questions has no membership step.
+    join.theme = {
+      ...join.theme,
+      'organizationType': 'Community',
+      'graduationYearMode': 'Off',
+      'collectMemberId': false,
+      'registrationFields': <Object?>[],
+    };
+    await openApp(tester);
+    await go(tester, Routes.joinLink('demo'));
+
+    expect(find.text('Step 1 of 2'), findsOneWidget);
+    await fillAboutYou(tester);
+    await tapText(tester, 'Continue');
+    expect(find.text('Choose a password'), findsOneWidget);
+    await choosePassword(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Code'), '654321');
+    await tester.pumpAndSettle();
+
+    expect(store.saved.currentInstitutionId, 'inst-demo');
+    expect(store.saved.current?.member.id, 'new-1');
+    expect(find.text('Welcome to Demo Alumni'), findsOneWidget);
+  });
+
+  testWidgets('a partner link fixes the student ID, and a used one stops sign-up', (tester) async {
+    await openApp(tester);
+    await go(tester, Routes.joinLink('demo', ob: 'tok'));
+    await fillAboutYou(tester);
+    await tapText(tester, 'Continue');
+    expect(find.text('UM-77'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Student or member ID'), findsNothing);
+
+    join.onboardingState = 'used';
+    await go(tester, Routes.joinLink('demo', ob: 'tok2'));
+    expect(find.text("This link can't be used"), findsOneWidget);
+    expect(find.textContaining('already been used'), findsOneWidget);
+  });
+
+  testWidgets('an email already registered offers to sign in instead', (tester) async {
+    join
+      ..emailTaken = true
+      ..theme = {...join.theme, 'graduationYearMode': 'Optional', 'requireStudentId': false};
+    await openApp(tester);
+    await go(tester, Routes.joinLink('demo'));
+    await fillAboutYou(tester);
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Continue'); // nothing on this step is required here
+    await choosePassword(tester);
+
+    expect(find.text('Email already registered'), findsOneWidget);
+    await tapText(tester, 'Sign in instead');
+    expect(find.text('Sign in to Demo Alumni'), findsOneWidget);
+  });
+
+  testWidgets('a forgotten password can be reset by email link', (tester) async {
+    final demo = institution('inst-demo').copyWith(slug: 'demo', name: 'Demo Alumni');
+    await openApp(tester, saved: SessionState(lastInstitution: demo));
+    await tapText(tester, 'Sign in with your password');
+
+    await tapText(tester, 'Forgot password?');
+    await tapText(tester, 'Email me a reset link');
+    expect(find.textContaining('Enter your email address'), findsOneWidget);
+
+    await type(tester, 'Email address', 'Kofi@Example.test');
+    await tapText(tester, 'Forgot password?');
+    await tapText(tester, 'Email me a reset link');
+    expect(join.sent('auth/forgot-password'), {'email': 'kofi@example.test'});
+    expect(find.textContaining('we have sent it a link'), findsOneWidget);
+
+    await go(
+      tester,
+      Routes.resetPasswordLink('demo', token: 'reset_abc', email: 'kofi@example.test'),
+    );
+    expect(find.text('Set a new password'), findsOneWidget);
+    await type(tester, 'New password', 'new-password-1');
+    await type(tester, 'Type it again', 'new-password-2');
+    await tapText(tester, 'Save password');
+    expect(find.text('The passwords do not match.'), findsOneWidget);
+
+    await type(tester, 'Type it again', 'new-password-1');
+    await tapText(tester, 'Save password');
+    expect(join.sent('auth/reset-password'), {
+      'email': 'kofi@example.test',
+      'token': 'reset_abc',
+      'newPassword': 'new-password-1',
+    });
+    expect(find.text('Sign in to Demo Alumni'), findsOneWidget);
+  });
+
+  test('institution links lead to sign-up or password reset; others are ignored', () {
+    const config = AppConfig(environment: AppEnvironment.prod, platformDomain: 'alumunion.app');
+    expect(
+      appLocationForLink(
+        Uri.parse('https://umat.alumunion.app/register?ref=R1&community=c1&src=WA&ob='),
+        config,
+      ),
+      '/join/umat?ref=R1&community=c1&src=wa',
+    );
+    expect(
+      appLocationForLink(Uri.parse('https://umat.alumunion.app/register/'), config),
+      '/join/umat',
+    );
+    expect(
+      appLocationForLink(
+        Uri.parse('https://umat.alumunion.app/reset-password?token=t&email=a%40b.c'),
+        config,
+      ),
+      '/reset-password/umat?token=t&email=a%40b.c',
+    );
+    expect(
+      appLocationForLink(Uri.parse('https://umat.alumunion.app/reset-password'), config),
+      isNull,
+    );
+    expect(
+      appLocationForLink(Uri.parse('https://admin.umat.alumunion.app/register'), config),
+      isNull,
+    );
+    expect(appLocationForLink(Uri.parse('https://umat.example.com/register'), config), isNull);
+    expect(appLocationForLink(Uri.parse('https://umat.alumunion.app/events/1'), config), isNull);
+    expect(appLocationForText('  UMAT.alumunion.app/register ', config), '/join/umat');
+    expect(appLocationForText('', config), isNull);
+  });
+}

@@ -43,6 +43,11 @@ function RankBadge({ index }: { index: number }) {
   );
 }
 
+/** A year group's giving, or a dash where so few have given that the total would be one person's. */
+function given(total: number | null) {
+  return total == null ? "—" : formatCurrency(total);
+}
+
 export default function LeaderboardPage() {
   const { user } = useAuth();
   const label = useCohortLabels();
@@ -118,7 +123,7 @@ export default function LeaderboardPage() {
                   <div className="hidden sm:flex items-center gap-6 sm:gap-8 shrink-0">
                     {[
                       { icon: TrendingUp, value: `${Math.round(entry.membershipRate)}%`, label: "Membership" },
-                      { icon: CreditCard, value: formatCurrency(entry.totalContributed),  label: "Contributed" },
+                      { icon: CreditCard, value: given(entry.totalContributed),  label: "Contributed" },
                       { icon: Calendar,   value: entry.eventAttendanceCount,              label: "Events"      },
                     ].map(({ icon: Icon, value, label }) => (
                       <div key={label} className="text-center">
@@ -142,7 +147,7 @@ export default function LeaderboardPage() {
                       {Math.round(entry.membershipRate)}%
                     </p>
                     <p className="text-[12px] font-medium tabular-nums" style={{ color: "var(--muted-foreground)" }}>
-                      {formatCurrency(entry.totalContributed)}
+                      {given(entry.totalContributed)}
                     </p>
                   </div>
 
@@ -155,7 +160,7 @@ export default function LeaderboardPage() {
                 >
                   {[
                     { label: "Membership rate", value: `${Math.round(entry.membershipRate)}%` },
-                    { label: "Contributed",     value: formatCurrency(entry.totalContributed)  },
+                    { label: "Contributed",     value: given(entry.totalContributed)  },
                     { label: "Events",          value: entry.eventAttendanceCount              },
                   ].map(({ label, value }) => (
                     <div key={label} className="text-center pt-3">
@@ -170,6 +175,9 @@ export default function LeaderboardPage() {
               </div>
             );
           })}
+          <p className="text-[12.5px] pt-2" style={{ color: "var(--muted-foreground)" }}>
+            A {label.singular.toLowerCase()}&apos;s total giving shows once at least three of its members have given, so no one&apos;s own giving is on show.
+          </p>
         </div>
       )}
     </div>

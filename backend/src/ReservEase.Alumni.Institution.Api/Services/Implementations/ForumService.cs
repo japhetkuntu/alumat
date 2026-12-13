@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ReservEase.Alumni.Institution.Api.Extensions;
 using ReservEase.Alumni.Institution.Api.Models;
 using ReservEase.Alumni.Institution.Api.Services.Interfaces;
@@ -15,7 +16,8 @@ public class ForumService(
     IAlumniPgRepository<ForumThread> threadRepo,
     IAlumniPgRepository<Member> memberRepo,
     IInstitutionAuditLogService auditLog,
-    ILogger<ForumService> logger) : IForumService
+    ILogger<ForumService> logger,
+    IAlumniPgRepository<ForumPost>? postRepo = null) : IForumService
 {
     public async Task<IApiResponse<PgPagedResult<ForumCategoryDto>>> GetCategoriesAsync(BaseFilter filter)
     {
@@ -273,6 +275,50 @@ public class ForumService(
         {
             logger.LogError(e, "Error deleting thread {ThreadId}", threadId);
             return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to delete thread");
+        }
+    }
+
+    public async Task<IApiResponse<object>> RemoveReplyAsync(string postId, AuthData admin)
+    {
+        try
+        {
+            if (admin.Role == StaffRoles.ScopedAdmin)
+                return ApiResponseExtensions.ToForbiddenApiResponse<object>("Scoped admins cannot manage forum threads");
+            if (postRepo is null)
+                return ApiResponseExtensions.ToServerErrorApiResponse<object>("Replies can't be removed right now");
+
+            var post = await postRepo.GetByIdAsync(postId);
+            if (post is null || post.IsDeleted)
+                return ApiResponseExtensions.ToNotFoundApiResponse<object>("That reply has already been removed");
+
+            // The first post is the thread itself; it goes with the thread, not on its own.
+            var first = (await postRepo.GetQueryable(p => p.ThreadId == post.ThreadId)
+                .OrderBy(p => p.CreatedAt).Select(p => p.Id).Take(1).ToListAsync()).FirstOrDefault();
+            if (first == post.Id)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("This post starts the thread. Delete the thread instead.");
+
+            post.IsDeleted = true;
+            post.UpdatedBy = admin.Id;
+            await postRepo.UpdateAsync(post);
+
+            var thread = await threadRepo.GetByIdAsync(post.ThreadId);
+            if (thread is not null && thread.ReplyCount > 0)
+            {
+                thread.ReplyCount -= 1;
+                thread.UpdatedBy = admin.Id;
+                await threadRepo.UpdateAsync(thread);
+            }
+
+            var author = $"{post.Author?.FirstName} {post.Author?.LastName}".Trim();
+            await auditLog.LogAsync(admin, "Forum Reply Removed",
+                $"{(author.Length == 0 ? "A member" : author)} in {thread?.Title ?? post.Thread?.Title ?? "a thread"}");
+            logger.LogInformation("Forum post {PostId} removed by admin {AdminId}", postId, admin.Id);
+            return new object().ToOkApiResponse("Reply removed");
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error removing forum post {PostId}", postId);
+            return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to remove the reply");
         }
     }
 }

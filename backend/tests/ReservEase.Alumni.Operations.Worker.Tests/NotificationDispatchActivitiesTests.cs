@@ -11,6 +11,7 @@ using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 using ReservEase.Alumni.Sms.Sdk.Services;
 using ReservEase.Alumni.TestKit;
+using ReservEase.Alumni.AppPush.Sdk.Services;
 using ReservEase.Alumni.WebPush.Sdk.Services;
 using Temporalio.Exceptions;
 using MemberEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member;
@@ -29,10 +30,18 @@ public class NotificationDispatchActivitiesTests
         public Mock<ISmsService> Sms { get; } = new();
         public Mock<IEmailService> Email { get; } = new();
         public Mock<IWebPushService> Push { get; } = new();
+        public Mock<IAppPushService> AppPush { get; } = new();
+        public List<(string Token, AppPushMessage Message)> AppPushes { get; } = new();
         public NotificationDispatchActivities Activities { get; private set; } = null!;
         public Dictionary<string, string?> Config { get; } = new() { ["MemberPortalBaseDomain"] = "members.test", ["AdminPortalBaseDomain"] = "admin.test" };
 
-        public Rig() => Fresh();
+        public Rig()
+        {
+            AppPush.SetupGet(a => a.IsConfigured).Returns(true);
+            AppPush.Setup(a => a.SendAsync(It.IsAny<string>(), It.IsAny<AppPushMessage>(), It.IsAny<CancellationToken>()))
+                .Callback<string, AppPushMessage, CancellationToken>((t, m, _) => AppPushes.Add((t, m))).ReturnsAsync(AppPushSendResult.Sent);
+            Fresh();
+        }
 
         public NotificationDispatchActivities Fresh()
         {
@@ -44,7 +53,8 @@ public class NotificationDispatchActivitiesTests
                 new AlumniPgRepository<Job>(db), new AlumniPgRepository<Campaign>(db), new AlumniPgRepository<AlumniEvent>(db),
                 new AlumniPgRepository<Spotlight>(db), new AlumniPgRepository<ClassNote>(db), new AlumniPgRepository<PushSubscriptionEntity>(db),
                 tenant, Sms.Object, Email.Object, Push.Object,
-                new ConfigurationBuilder().AddInMemoryCollection(Config).Build(), NullLogger<NotificationDispatchActivities>.Instance);
+                new ConfigurationBuilder().AddInMemoryCollection(Config).Build(), NullLogger<NotificationDispatchActivities>.Instance,
+                new AlumniPgRepository<DeviceToken>(db), AppPush.Object);
         }
 
         public AlumniDbContext Db() => TestDb.Create(DbName);
@@ -442,5 +452,64 @@ public class NotificationDispatchActivitiesTests
 
         rig.Push.Verify(p => p.SendAsync(It.Is<PushSubscriptionDto>(d => d.Endpoint == "staff-device"), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
         rig.Push.Verify(p => p.SendAsync(It.Is<PushSubscriptionDto>(d => d.Endpoint == "member-device"), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // ── App push ────────────────────────────────────────────────────────
+
+    private static DeviceToken Phone(string token, string member = "m1", bool active = true, string inst = Inst) =>
+        new() { Id = token, InstitutionId = inst, MemberId = member, Token = token, Platform = DeviceTokenPlatforms.Ios, IsActive = active };
+
+    [Fact]
+    public async Task App_push_goes_to_each_active_phone_with_the_institution_member_and_link()
+    {
+        var rig = new Rig();
+        await rig.Seed(Phone("iphone"), Phone("pixel"), Phone("old", active: false), Phone("someone-else", member: "m2"));
+
+        Assert.True(await rig.Activities.SendAppPushAsync("m1", "Upcoming Event", "Homecoming", "https://umat.members.test/events/e1"));
+
+        Assert.Equal(new[] { "iphone", "pixel" }, rig.AppPushes.Select(p => p.Token).Order());
+        var message = rig.AppPushes[0].Message;
+        Assert.Equal(("Upcoming Event", "Homecoming"), (message.Title, message.Body));
+        Assert.Equal(Inst, message.Data["institutionId"]);
+        Assert.Equal("m1", message.Data["memberId"]);
+        Assert.Equal("https://umat.members.test/events/e1", message.Data["actionUrl"]);
+        Assert.All(await rig.Db().DeviceTokens.IgnoreQueryFilters().Where(d => d.IsActive && d.MemberId == "m1").ToListAsync(), d => Assert.NotNull(d.LastUsedAt));
+    }
+
+    [Fact]
+    public async Task App_push_without_a_link_sends_no_action_url()
+    {
+        var rig = new Rig();
+        await rig.Seed(Phone("iphone"));
+
+        await rig.Activities.SendAppPushAsync("m1", "T", "B", null);
+
+        Assert.False(Assert.Single(rig.AppPushes).Message.Data.ContainsKey("actionUrl"));
+    }
+
+    [Fact]
+    public async Task A_token_fcm_reports_unregistered_is_switched_off()
+    {
+        var rig = new Rig();
+        await rig.Seed(Phone("dead"), Phone("alive"));
+        rig.AppPush.Setup(a => a.SendAsync("dead", It.IsAny<AppPushMessage>(), It.IsAny<CancellationToken>())).ReturnsAsync(AppPushSendResult.Unregistered);
+
+        Assert.True(await rig.Activities.SendAppPushAsync("m1", "T", "B", null));
+
+        var phones = await rig.Db().DeviceTokens.IgnoreQueryFilters().ToDictionaryAsync(d => d.Token);
+        Assert.False(phones["dead"].IsActive);
+        Assert.NotNull(phones["dead"].LastFailedAt);
+        Assert.True(phones["alive"].IsActive);
+    }
+
+    [Fact]
+    public async Task Without_a_firebase_key_app_push_sends_nothing()
+    {
+        var rig = new Rig();
+        await rig.Seed(Phone("iphone"));
+        rig.AppPush.SetupGet(a => a.IsConfigured).Returns(false);
+
+        Assert.False(await rig.Activities.SendAppPushAsync("m1", "T", "B", null));
+        Assert.Empty(rig.AppPushes);
     }
 }

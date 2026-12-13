@@ -6,9 +6,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Badge, Button, Card, CardContent, ChipRow, EmptyState, FormError, LoadError, Pagination, Textarea, Label,
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, CardSkeleton, ShieldAlert, formatDate, useFilterCounts, withCount,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, CardSkeleton, ConfirmModal, ShieldAlert, formatDate, useFilterCounts, withCount,
 } from "@alumni/ui";
-import { getContentReports, reviewContentReport, type ContentReport } from "@/lib/institution-api";
+import { getContentReports, removeForumReply, reviewContentReport, type ContentReport } from "@/lib/institution-api";
 import { handleApiError } from "@/lib/api-client";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -21,6 +21,7 @@ const STATUS_FILTERS = [
 
 const TYPE_LABELS: Record<ContentReport["entityType"], string> = {
   ForumThread: "Forum thread",
+  ForumPost: "Forum reply",
   MentorProfile: "Mentor profile",
   Job: "Job post",
   BusinessListing: "Business listing",
@@ -33,6 +34,7 @@ function itemHref(r: ContentReport): string {
   switch (r.entityType) {
     case "Job": return `/jobs/${r.entityId}`;
     case "ForumThread": return "/forum";
+    case "ForumPost": return "/forum";
     case "MentorProfile": return "/mentorship";
     case "BusinessListing": return "/business-directory";
     case "Spotlight": return "/spotlights";
@@ -53,6 +55,7 @@ export default function FlaggedContentPage() {
   const statusCounts = useFilterCounts(["content-reports"], STATUS_FILTERS.map((f) => f.value), async (s) => (await getContentReports(1, 1, s || undefined)).totalCount);
   const [page, setPage] = useState(1);
   const [reviewing, setReviewing] = useState<{ report: ContentReport; outcome: "ActionTaken" | "Dismissed" } | null>(null);
+  const [removing, setRemoving] = useState<ContentReport | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -71,6 +74,20 @@ export default function FlaggedContentPage() {
       setError(null);
     },
     onError: (e) => setError(handleApiError(e)),
+  });
+
+  // Removing a reported reply is the action, so the report is closed as action taken in the same step.
+  const removeMut = useMutation({
+    mutationFn: async (r: ContentReport) => {
+      await removeForumReply(r.entityId);
+      await reviewContentReport(r.id, { status: "ActionTaken", note: "Reply removed." });
+    },
+    onSuccess: () => {
+      toast.success("Reply removed. The report is marked as action taken.");
+      qc.invalidateQueries({ queryKey: ["content-reports"] });
+      setRemoving(null);
+    },
+    onError: (e) => toast.error(handleApiError(e)),
   });
 
   const reopenMut = useMutation({
@@ -94,7 +111,7 @@ export default function FlaggedContentPage() {
       <header>
         <h1 className="m-0 text-[20px] font-bold sm:text-[25px]">Flagged content</h1>
         <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
-          Members can report forum threads, mentor profiles, job posts, business listings, spotlights and private conversations. A private conversation reaches you only when one of the two members reports it, with the latest messages they chose to send. You review each report and decide what to do. AlumUnion provides the tool and does not moderate for you.
+          Members can report forum threads and replies, mentor profiles, job posts, business listings, spotlights and private conversations. A private conversation reaches you only when one of the two members reports it, with the latest messages they chose to send. You review each report and decide what to do. AlumUnion provides the tool and does not moderate for you.
         </p>
       </header>
 
@@ -119,7 +136,7 @@ export default function FlaggedContentPage() {
         <EmptyState
           icon={<ShieldAlert size={40} />}
           title={status === "Open" ? "No reports waiting" : "Nothing here yet"}
-          description="When a member reports a post, mentor, job, business or spotlight, it appears here. Look at the item, then mark the report as action taken or dismiss it. Each decision is saved in the audit log."
+          description="When a member reports a thread, reply, mentor, job, business or spotlight, it appears here. Look at the item, then mark the report as action taken or dismiss it. Each decision is saved in the audit log."
         />
       ) : (
         <div className="space-y-3">
@@ -147,9 +164,14 @@ export default function FlaggedContentPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Link href={itemHref(r)}><Button size="sm" variant="outline">{r.entityType === "Introduction" ? "Find the members" : "Look at the item"}</Button></Link>
+                  {r.entityType !== "ForumPost" && (
+                    <Link href={itemHref(r)}><Button size="sm" variant="outline">{r.entityType === "Introduction" ? "Find the members" : "Look at the item"}</Button></Link>
+                  )}
                   {r.status === "Open" ? (
                     <>
+                      {r.entityType === "ForumPost" && (
+                        <Button size="sm" variant="destructive" onClick={() => setRemoving(r)}>Remove reply</Button>
+                      )}
                       <Button size="sm" onClick={() => { setReviewing({ report: r, outcome: "ActionTaken" }); setNote(""); setError(null); }}>Action taken</Button>
                       <Button size="sm" variant="outline" onClick={() => { setReviewing({ report: r, outcome: "Dismissed" }); setNote(""); setError(null); }}>Dismiss</Button>
                     </>
@@ -163,6 +185,17 @@ export default function FlaggedContentPage() {
           <Pagination page={page} totalPages={data?.totalPages ?? 1} onPageChange={setPage} />
         </div>
       )}
+
+      <ConfirmModal
+        open={!!removing}
+        title="Remove this reply"
+        message="Members will no longer see this reply. The rest of the thread stays. The report is marked as action taken, and the member who wrote the reply is not told."
+        confirmLabel="Remove reply"
+        variant="destructive"
+        isLoading={removeMut.isPending}
+        onConfirm={() => removing && removeMut.mutate(removing)}
+        onCancel={() => setRemoving(null)}
+      />
 
       <Dialog open={!!reviewing} onOpenChange={(v) => { if (!v) { setReviewing(null); setError(null); } }}>
         <DialogContent>

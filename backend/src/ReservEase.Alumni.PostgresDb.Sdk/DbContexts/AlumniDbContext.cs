@@ -93,6 +93,7 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
     public DbSet<AdminNotificationPreference> AdminNotificationPreferences => Set<AdminNotificationPreference>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
     public DbSet<ContentReport> ContentReports => Set<ContentReport>();
     public DbSet<Pledge> Pledges => Set<Pledge>();
     public DbSet<ActivationTarget> ActivationTargets => Set<ActivationTarget>();
@@ -640,6 +641,13 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
         // activity's hot path is "fetch this owner's active subscriptions."
         modelBuilder.Entity<PushSubscription>().HasIndex(p => new { p.OwnerId, p.OwnerType, p.Endpoint }).IsUnique();
         modelBuilder.Entity<PushSubscription>().HasIndex(p => new { p.OwnerId, p.OwnerType, p.IsActive });
+
+        // DeviceToken: one row per member and app install. Registering again upserts on this key, and the
+        // dispatch activity fetches a member's active tokens. Token alone is looked up when another account
+        // signs in on the same phone.
+        modelBuilder.Entity<DeviceToken>().HasIndex(d => new { d.MemberId, d.Token }).IsUnique();
+        modelBuilder.Entity<DeviceToken>().HasIndex(d => new { d.MemberId, d.IsActive });
+        modelBuilder.Entity<DeviceToken>().HasIndex(d => d.Token);
 
         modelBuilder.Entity<InstitutionAgreementAcceptance>().HasIndex(a => new { a.InstitutionId, a.Version });
 

@@ -14,6 +14,7 @@ namespace ReservEase.Alumni.Member.Api.Controllers;
 public class ReportsController(
     IAlumniPgRepository<ContentReport> reportRepo,
     IAlumniPgRepository<ForumThread> threadRepo,
+    IAlumniPgRepository<ForumPost> postRepo,
     IAlumniPgRepository<MentorProfile> mentorRepo,
     IAlumniPgRepository<Job> jobRepo,
     IAlumniPgRepository<BusinessListing> listingRepo,
@@ -26,7 +27,7 @@ public class ReportsController(
     public IActionResult GetReasons() => ContentReportReasons.All.ToOkApiResponse().ToActionResult();
 
     [HttpPost]
-    [SwaggerOperation(Summary = "Report content", Description = "Reports a forum thread, mentor profile, job, business listing or spotlight to the institution's admins.")]
+    [SwaggerOperation(Summary = "Report content", Description = "Reports a forum thread or reply, mentor profile, job, business listing or spotlight to the institution's admins.")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> Create([FromBody] CreateContentReportRequest request)
     {
@@ -37,13 +38,29 @@ public class ReportsController(
         if (!ContentReportReasons.All.Contains(request.Reason))
             return ApiResponseExtensions.ToBadRequestApiResponse<object>("Please choose a reason.").ToActionResult();
 
-        var exists = request.EntityType switch
+        // A reply's title is written here from the reply itself: the admin needs to see what was said and where,
+        // and the member's app can't be trusted to say it.
+        string? title = null;
+        if (request.EntityType == ContentReportTypes.ForumPost)
+        {
+            var post = await postRepo.GetByIdAsync(request.EntityId);
+            if (post is null || post.IsDeleted)
+                return ApiResponseExtensions.ToNotFoundApiResponse<object>("That item no longer exists.").ToActionResult();
+            if (post.AuthorId == member.Id)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("You can't report your own reply.").ToActionResult();
+            var threadTitle = post.Thread?.Title;
+            if (string.IsNullOrWhiteSpace(threadTitle))
+                threadTitle = (await threadRepo.GetByIdAsync(post.ThreadId))?.Title;
+            title = ForumPostReportTitle(post, threadTitle);
+        }
+
+        var exists = title is not null || request.EntityType switch
         {
             ContentReportTypes.ForumThread => await threadRepo.GetByIdAsync(request.EntityId) is not null,
             ContentReportTypes.MentorProfile => await mentorRepo.GetByIdAsync(request.EntityId) is not null,
             ContentReportTypes.Job => await jobRepo.GetByIdAsync(request.EntityId) is not null,
             ContentReportTypes.BusinessListing => await listingRepo.GetByIdAsync(request.EntityId) is not null,
-            ContentReportTypes.Spotlight => await spotlightRepo.GetByIdAsync(request.EntityId) is not null,
+            ContentReportTypes.Spotlight => await spotlightRepo.GetByIdAsync(request.EntityId) is { Status: "Approved" },
             _ => false,
         };
         if (!exists)
@@ -61,7 +78,7 @@ public class ReportsController(
                 ReporterName = member.Name,
                 EntityType = request.EntityType,
                 EntityId = request.EntityId,
-                EntityTitle = (request.EntityTitle ?? string.Empty).Trim(),
+                EntityTitle = title ?? (request.EntityTitle ?? string.Empty).Trim(),
                 Reason = request.Reason,
                 Details = string.IsNullOrWhiteSpace(request.Details) ? null : request.Details.Trim(),
                 CreatedBy = member.Id,
@@ -70,5 +87,17 @@ public class ReportsController(
         }
 
         return new object().ToOkApiResponse("Thank you. Your report has been sent to the administrators.").ToActionResult();
+    }
+
+    /// <summary>Who wrote it, in which thread, and what it said (shortened), e.g. <c>Ama Mensah in "Jobs in Accra": Text me on…</c>.</summary>
+    public static string ForumPostReportTitle(ForumPost post, string? threadTitle)
+    {
+        var author = $"{post.Author?.FirstName} {post.Author?.LastName}".Trim();
+        if (author.Length == 0) author = "A member";
+        var text = string.Join(' ', post.Content.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (text.Length > 280) text = text[..277].TrimEnd() + "…";
+        return string.IsNullOrWhiteSpace(threadTitle)
+            ? $"{author}: {text}"
+            : $"{author} in \"{threadTitle.Trim()}\": {text}";
     }
 }

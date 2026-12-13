@@ -527,6 +527,7 @@ public class MentorshipRequestDto
     public string Id { get; set; } = string.Empty;
     public string MentorProfileId { get; set; } = string.Empty;
     public string? MentorProfileName { get; set; }
+    public string? MentorProfilePictureUrl { get; set; }
     public string MenteeId { get; set; } = string.Empty;
     public string? MenteeName { get; set; }
     public string? MenteeProfilePictureUrl { get; set; }
@@ -723,8 +724,15 @@ public class YearGroupLeaderboardEntryDto
     public int TotalMembers { get; set; }
     public int MembershipPaidCount { get; set; }
     public decimal MembershipRate { get; set; }
-    public decimal TotalContributed { get; set; }
+    /// <summary>
+    /// What the year group's members have given in all. Null when fewer than
+    /// <see cref="MinGiversToShowTotal"/> of them have given: with one or two givers the total
+    /// is their own giving, and amounts are only ever shown to the giver and institution staff.
+    /// </summary>
+    public decimal? TotalContributed { get; set; }
     public int EventAttendanceCount { get; set; }
+
+    public const int MinGiversToShowTotal = 3;
 }
 
 // ── Member Badges ───────────────────────────────────────────────────────────

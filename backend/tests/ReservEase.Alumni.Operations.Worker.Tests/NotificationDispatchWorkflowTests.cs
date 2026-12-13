@@ -12,6 +12,7 @@ using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 using ReservEase.Alumni.Sms.Sdk.Services;
 using ReservEase.Alumni.TestKit;
+using ReservEase.Alumni.AppPush.Sdk.Services;
 using ReservEase.Alumni.WebPush.Sdk.Services;
 using Temporalio.Client;
 using Temporalio.Worker;
@@ -32,6 +33,8 @@ public class NotificationDispatchWorkflowTests(TemporalFixture temporal)
         public Mock<ISmsService> Sms { get; } = new();
         public Mock<IEmailService> Email { get; } = new();
         public Mock<IWebPushService> Push { get; } = new();
+        public Mock<IAppPushService> AppPush { get; } = new();
+        public List<(string Token, AppPushMessage Message)> AppPushes { get; } = new();
         public List<string> SmsSent { get; } = new();
         public List<SendEmailRequest> EmailsSent { get; } = new();
         public NotificationDispatchActivities Activities { get; }
@@ -45,6 +48,9 @@ public class NotificationDispatchWorkflowTests(TemporalFixture temporal)
                 .ReturnsAsync(new MailtrapResponse<MailtrapSendMessageResponse> { Success = true });
             Push.Setup(p => p.SendAsync(It.IsAny<PushSubscriptionDto>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(WebPushSendResult.Sent);
+            AppPush.SetupGet(a => a.IsConfigured).Returns(true);
+            AppPush.Setup(a => a.SendAsync(It.IsAny<string>(), It.IsAny<AppPushMessage>(), It.IsAny<CancellationToken>()))
+                .Callback<string, AppPushMessage, CancellationToken>((t, m, _) => AppPushes.Add((t, m))).ReturnsAsync(AppPushSendResult.Sent);
 
             var inst = new Institution { Id = Inst, Name = "UMaT", PortalName = "UMaT Portal", Slug = "umat" };
             institution?.Invoke(inst);
@@ -62,7 +68,8 @@ public class NotificationDispatchWorkflowTests(TemporalFixture temporal)
                 {
                     ["MemberPortalBaseDomain"] = "members.test", ["AdminPortalBaseDomain"] = "admin.test",
                 }).Build(),
-                NullLogger<NotificationDispatchActivities>.Instance);
+                NullLogger<NotificationDispatchActivities>.Instance,
+                new AlumniPgRepository<DeviceToken>(db), AppPush.Object);
         }
 
         public AlumniDbContext Db() => TestDb.Create(DbName);
@@ -717,5 +724,38 @@ public class NotificationDispatchWorkflowTests(TemporalFixture temporal)
 
         rig.Push.Verify(p => p.SendAsync(It.Is<PushSubscriptionDto>(d => d.Endpoint.EndsWith("InstitutionStaff")), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
         rig.Push.Verify(p => p.SendAsync(It.Is<PushSubscriptionDto>(d => d.Endpoint.EndsWith("Member")), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // ── App push ────────────────────────────────────────────────────────
+
+    private static DeviceToken Phone(string member) =>
+        new() { Id = $"phone-{member}", InstitutionId = Inst, MemberId = member, Token = $"fcm-{member}", Platform = DeviceTokenPlatforms.Android, IsActive = true };
+
+    [WorkflowFact]
+    public async Task A_member_with_the_app_gets_the_same_push_on_their_phone_and_an_opted_out_member_does_not()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person("a"), Person("b"), new NotificationPreference { InstitutionId = Inst, MemberId = "b", JobAlerts = false },
+            Phone("a"), Phone("b"), new Job { Id = "j1", Title = "T", Company = "C", Location = "L" });
+
+        await Send(rig, NotificationRequest.JobAlert(Inst, "j1"));
+
+        var (token, message) = Assert.Single(rig.AppPushes);
+        Assert.Equal("fcm-a", token);
+        Assert.Equal("New Job Posting", message.Title);
+        Assert.Equal("https://umat.members.test/jobs/j1", message.Data["actionUrl"]);
+    }
+
+    [WorkflowFact]
+    public async Task Staff_alerts_never_go_to_the_member_app()
+    {
+        var rig = new Rig();
+        await rig.Seed(new StaffEntity { Id = "s1", InstitutionId = Inst }, Device("s1", "InstitutionStaff"),
+            // A member row that happens to share the staff id must not receive the staff alert.
+            new DeviceToken { Id = "p", InstitutionId = Inst, MemberId = "s1", Token = "fcm-s1", Platform = DeviceTokenPlatforms.Ios, IsActive = true });
+
+        await Send(rig, NotificationRequest.PaymentReceivedToAdmins(Inst, "Ama Mensah", "ama@x.com", 10m, "Library fund", "con-1"));
+
+        Assert.Empty(rig.AppPushes);
     }
 }

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/ReservEase.Alumni.AppPush.Sdk/ReservEase.Alumni.AppPush.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -16,7 +16,7 @@ namespace ReservEase.Alumni.Member.Api.Controllers;
 
 [Authorize]
 [RequireFeature(InstitutionFeatures.Contributions)]
-public class ContributionsController(IContributionService contributionService) : DefaultController
+public class ContributionsController(IContributionService contributionService, IPaymentReturnUrlPolicy returnUrls) : DefaultController
 {
     [HttpGet]
     [SwaggerOperation(Summary = "My contributions", Description = "Get a paginated list of the member's contributions")]
@@ -65,7 +65,7 @@ public class ContributionsController(IContributionService contributionService) :
     public async Task<IActionResult> RenewMembership([FromBody] InitiateMembershipRenewalRequest request)
     {
         var member = User.GetAccount();
-        var result = await contributionService.InitiateMembershipRenewalAsync(request, member);
+        var result = await contributionService.InitiateMembershipRenewalAsync(request with { CallbackUrl = returnUrls.Allowed(request.CallbackUrl) }, member);
         return result.ToActionResult();
     }
 
@@ -76,7 +76,7 @@ public class ContributionsController(IContributionService contributionService) :
     public async Task<IActionResult> InitiatePayment([FromBody] InitiatePaystackPaymentRequest request)
     {
         var member = User.GetAccount();
-        var result = await contributionService.InitiatePaystackPaymentAsync(request, member);
+        var result = await contributionService.InitiatePaystackPaymentAsync(request with { CallbackUrl = returnUrls.Allowed(request.CallbackUrl) }, member);
         return result.ToActionResult();
     }
 
@@ -87,7 +87,7 @@ public class ContributionsController(IContributionService contributionService) :
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> InitiatePaymentGuest([FromBody] InitiatePaystackPaymentRequest request)
     {
-        var result = await contributionService.InitiatePaystackPaymentAsync(request, null);
+        var result = await contributionService.InitiatePaystackPaymentAsync(request with { CallbackUrl = returnUrls.Allowed(request.CallbackUrl) }, null);
         return result.ToActionResult();
     }
 

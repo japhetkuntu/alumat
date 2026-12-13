@@ -70,12 +70,14 @@ public class SpotlightService(
         }
     }
 
-    public async Task<IApiResponse<SpotlightDto>> GetSpotlightByIdAsync(string spotlightId)
+    public async Task<IApiResponse<SpotlightDto>> GetSpotlightByIdAsync(string spotlightId, string memberId)
     {
         try
         {
+            // Mirrors the list: everyone sees approved stories, and a member also sees their own
+            // while it is under review or after it was declined. Anyone else's is not found.
             var spotlight = await spotlightRepo.GetByIdAsync(spotlightId);
-            if (spotlight is null)
+            if (spotlight is null || (spotlight.Status != "Approved" && spotlight.MemberId != memberId))
                 return ApiResponseExtensions.ToNotFoundApiResponse<SpotlightDto>("Spotlight not found");
 
             var dto = spotlight.ToDto();
@@ -98,6 +100,12 @@ public class SpotlightService(
 
     public async Task<IApiResponse<SpotlightDto>> SubmitSpotlightAsync(SubmitSpotlightRequest request, AuthData member)
     {
+        // The same rule the web form applies: a title, and enough of a story to review.
+        if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 150)
+            return ApiResponseExtensions.ToBadRequestApiResponse<SpotlightDto>("Give your story a title of up to 150 characters.");
+        if (string.IsNullOrWhiteSpace(request.Story) || request.Story.Trim().Length < 20)
+            return ApiResponseExtensions.ToBadRequestApiResponse<SpotlightDto>("Tell a little more of your story: at least 20 characters.");
+
         try
         {
             var memberEntity = await memberRepo.GetByIdAsync(member.Id);
@@ -144,8 +152,8 @@ public class SpotlightService(
                     Email = member.Email,
                     ProfilePictureUrl = member.ProfilePictureUrl,
                 },
-                Title = request.Title,
-                Story = request.Story,
+                Title = request.Title.Trim(),
+                Story = request.Story.Trim(),
                 ImageUrl = request.ImageUrl,
                 Status = "Pending",
                 CreatedBy = member.Id,

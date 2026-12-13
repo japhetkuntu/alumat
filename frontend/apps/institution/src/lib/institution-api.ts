@@ -1460,6 +1460,12 @@ export async function deleteThread(id: string) {
   return res.data;
 }
 
+/** Takes one reply out of a thread; the thread itself stays. */
+export async function removeForumReply(id: string) {
+  const res = await institutionClient.delete<ApiResponse<unknown>>(`/forum/posts/${id}`);
+  return res.data;
+}
+
 // ─── Mentorship ───────────────────────────────────────────────────────────────
 
 export async function getMentorProfiles(page = 1, pageSize = 20, status?: string, search?: string) {
@@ -2266,7 +2272,7 @@ export async function getPayoutForecast(): Promise<PayoutForecast> {
 
 export interface ContentReport {
   id: string;
-  entityType: "ForumThread" | "MentorProfile" | "Job" | "BusinessListing" | "Spotlight" | "Introduction";
+  entityType: "ForumThread" | "ForumPost" | "MentorProfile" | "Job" | "BusinessListing" | "Spotlight" | "Introduction";
   entityId: string;
   entityTitle: string;
   reason: string;

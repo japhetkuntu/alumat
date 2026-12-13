@@ -26,8 +26,20 @@ public class MemberForumService(
     ITemporalClientProvider temporalProvider,
     ICurrentTenantService currentTenant,
     ILogger<MemberForumService> logger,
-    IAlumniPgRepository<ForumPostHelpful>? helpfulRepo = null) : IMemberForumService
+    IAlumniPgRepository<ForumPostHelpful>? helpfulRepo = null,
+    IAlumniPgRepository<MemberBlock>? blockRepo = null) : IMemberForumService
 {
+    /// <summary>
+    /// Members this member is kept apart from: those they blocked and those who blocked them. Neither sees the other's threads or
+    /// replies, as in introductions, so a blocked member cannot keep answering the one who blocked them.
+    /// </summary>
+    private async Task<List<string>> ApartFromAsync(string memberId)
+    {
+        if (blockRepo is null) return [];
+        return (await blockRepo.GetAllAsync(b => b.BlockerId == memberId || b.BlockedId == memberId))
+            .Select(b => b.BlockerId == memberId ? b.BlockedId : b.BlockerId).Distinct().ToList();
+    }
+
     /// <summary>True if this member is an approved member or leader of the given community.</summary>
     private async Task<bool> IsApprovedCommunityMemberAsync(string communityId, string memberId)
     {
@@ -45,7 +57,7 @@ public class MemberForumService(
     /// What the list needs to make a thread worth opening: the start of what was said, and when and by whom it was last answered.
     /// Two small grouped queries for the whole page, never one per thread.
     /// </summary>
-    private async Task AddPreviewsAsync(IEnumerable<ForumThreadDto> results)
+    private async Task AddPreviewsAsync(IEnumerable<ForumThreadDto> results, List<string> apart)
     {
         var threads = results.ToList();
         if (threads.Count == 0) return;
@@ -55,7 +67,8 @@ public class MemberForumService(
             .GroupBy(p => p.ThreadId)
             .Select(g => g.OrderBy(p => p.CreatedAt).Select(p => new { p.ThreadId, Text = p.Content.Length > 400 ? p.Content.Substring(0, 400) : p.Content }).First())
             .ToListAsync();
-        var lasts = await postRepo.GetQueryable(p => ids.Contains(p.ThreadId) && !p.IsDeleted)
+        // "Latest from" never names someone this member is kept apart from.
+        var lasts = await postRepo.GetQueryable(p => ids.Contains(p.ThreadId) && !p.IsDeleted && !apart.Contains(p.AuthorId))
             .GroupBy(p => p.ThreadId)
             .Select(g => g.OrderByDescending(p => p.CreatedAt).Select(p => new { p.ThreadId, p.AuthorId, p.CreatedAt }).First())
             .ToListAsync();
@@ -129,11 +142,13 @@ public class MemberForumService(
             var approvedCommunityIds = string.IsNullOrEmpty(filter.CommunityId) ? await GetApprovedCommunityIdsAsync(member.Id) : [];
 
             var search = filter.Search?.ToLower();
+            var apart = await ApartFromAsync(member.Id);
             // "unanswered" leaves out threads made by the system (birthday shoutouts): they are not questions.
             var result = await threadRepo.GetPagedAsync(
                 // Recent and Popular used to only filter nothing out, so the tabs looked the same. Each now orders the list as it says.
                 filter.Page, filter.PageSize, filter.SortColumn ?? filter.Filter switch { "recent" => "CreatedAt", "popular" => "ReplyCount", "unanswered" => "CreatedAt", _ => "IsPinned" }, filter.SortDir ?? "desc",
                 t => !t.IsClosed
+                  && !apart.Contains(t.AuthorId)
                   && (string.IsNullOrEmpty(filter.CommunityId)
                       ? (t.CommunityId == null || approvedCommunityIds.Contains(t.CommunityId))
                       : t.CommunityId == filter.CommunityId)
@@ -175,7 +190,7 @@ public class MemberForumService(
                 }
             }
 
-            await AddPreviewsAsync(dtoResult.Results);
+            await AddPreviewsAsync(dtoResult.Results, apart);
 
             return dtoResult.ToOkApiResponse();
         }
@@ -193,7 +208,8 @@ public class MemberForumService(
             logger.LogInformation("GetThreadById request for thread {ThreadId} by member {MemberId}", threadId, member.Id);
 
             var thread = await threadRepo.GetByIdAsync(threadId);
-            if (thread is null)
+            // A thread the list hides is not found by its link either.
+            if (thread is null || (await ApartFromAsync(member.Id)).Contains(thread.AuthorId))
                 return ApiResponseExtensions.ToNotFoundApiResponse<ForumThreadDto>("Thread not found");
 
             if (!string.IsNullOrEmpty(thread.CommunityId) && !await IsApprovedCommunityMemberAsync(thread.CommunityId, member.Id))
@@ -279,8 +295,9 @@ public class MemberForumService(
             var post = await postRepo.GetByIdAsync(postId);
             if (post is null || post.IsDeleted)
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Reply not found");
+            var apart = await ApartFromAsync(member.Id);
             var thread = await threadRepo.GetByIdAsync(post.ThreadId);
-            if (thread is null)
+            if (thread is null || apart.Contains(post.AuthorId) || apart.Contains(thread.AuthorId))
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Reply not found");
             if (!string.IsNullOrEmpty(thread.CommunityId) && !await IsApprovedCommunityMemberAsync(thread.CommunityId, member.Id))
                 return ApiResponseExtensions.ToForbiddenApiResponse<object>("You must be an approved member of this community to do that");
@@ -307,15 +324,16 @@ public class MemberForumService(
         {
             logger.LogInformation("GetForumPosts for threadId: {ThreadId} — filter: {Filter}", threadId, filter.Serialize());
 
+            var apart = await ApartFromAsync(member.Id);
             var parentThread = await threadRepo.GetByIdAsync(threadId);
-            if (parentThread is null)
+            if (parentThread is null || apart.Contains(parentThread.AuthorId))
                 return ApiResponseExtensions.ToNotFoundApiResponse<PgPagedResult<ForumPostDto>>("Thread not found");
             if (!string.IsNullOrEmpty(parentThread.CommunityId) && !await IsApprovedCommunityMemberAsync(parentThread.CommunityId, member.Id))
                 return ApiResponseExtensions.ToForbiddenApiResponse<PgPagedResult<ForumPostDto>>("You must be an approved member of this community to view this thread");
 
             var result = await postRepo.GetPagedAsync(
                 filter.Page, filter.PageSize, filter.SortColumn ?? "CreatedAt", filter.SortDir ?? "asc",
-                p => p.ThreadId == threadId && !p.IsDeleted);
+                p => p.ThreadId == threadId && !p.IsDeleted && !apart.Contains(p.AuthorId));
             var dtoResult = new PgPagedResult<ForumPostDto>
             {
                 PageIndex = result.PageIndex,
@@ -370,7 +388,7 @@ public class MemberForumService(
             logger.LogInformation("ReplyToThread request: {Request} by member {MemberId}", request.Serialize(), member.Id);
 
             var thread = await threadRepo.GetByIdAsync(request.ThreadId);
-            if (thread is null)
+            if (thread is null || (await ApartFromAsync(member.Id)).Contains(thread.AuthorId))
                 return ApiResponseExtensions.ToNotFoundApiResponse<ForumPostDto>("Thread not found");
             if (thread.IsClosed)
                 return ApiResponseExtensions.ToBadRequestApiResponse<ForumPostDto>("Thread is closed");

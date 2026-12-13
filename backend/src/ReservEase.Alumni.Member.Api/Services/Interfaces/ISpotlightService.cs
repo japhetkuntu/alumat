@@ -6,7 +6,7 @@ namespace ReservEase.Alumni.Member.Api.Services.Interfaces;
 public interface ISpotlightService
 {
     Task<IApiResponse<PgPagedResult<SpotlightDto>>> GetApprovedSpotlightsAsync(int page, int pageSize);
-    Task<IApiResponse<SpotlightDto>> GetSpotlightByIdAsync(string spotlightId);
+    Task<IApiResponse<SpotlightDto>> GetSpotlightByIdAsync(string spotlightId, string memberId);
     Task<IApiResponse<SpotlightDto>> SubmitSpotlightAsync(SubmitSpotlightRequest request, AuthData member);
     Task<IApiResponse<List<SpotlightDto>>> GetMySpotlightsAsync(string memberId);
 }

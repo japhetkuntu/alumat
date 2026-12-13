@@ -32,7 +32,8 @@ public class EventTicketService(
     ITemporalClientProvider temporalProvider,
     IConfiguration configuration,
     ILogger<EventTicketService> logger,
-    IAlumniPgRepository<Community>? communityRepo = null) : IEventTicketService
+    IAlumniPgRepository<Community>? communityRepo = null,
+    IAlumniPgRepository<Member>? memberRepo = null) : IEventTicketService
 {
     private readonly string _paystackCallbackUrl = BuildCallbackUrl(configuration);
 
@@ -59,6 +60,14 @@ public class EventTicketService(
                 var membership = await membershipRepo.GetOneAsync(m => m.CommunityId == ev.CommunityId && m.MemberId == member.Id);
                 if (membership is not { Status: "Approved" })
                     return ApiResponseExtensions.ToForbiddenApiResponse<EventTicketCheckoutResponse>("You must be an approved member of this community to buy a ticket");
+            }
+
+            // An event for certain year groups sells only to members of those years, as the list shows it only to them.
+            if (ev.YearGroups is { Count: > 0 })
+            {
+                var year = memberRepo is null ? null : (await memberRepo.GetByIdAsync(member.Id))?.GraduationYear;
+                if (year is null || !ev.YearGroups.Contains(year.Value))
+                    return ApiResponseExtensions.ToNotFoundApiResponse<EventTicketCheckoutResponse>("Event not found");
             }
 
             var institution = string.IsNullOrEmpty(currentTenant.InstitutionId) ? null : await institutionRepo.GetByIdAsync(currentTenant.InstitutionId);

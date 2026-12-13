@@ -1,0 +1,57 @@
+import 'package:alumunion_app/app/routes.dart';
+import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/features/notifications/presentation/notifications_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The bell in Home's top bar, with how many notifications are unread.
+class NotificationBell extends ConsumerWidget {
+  const NotificationBell({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
+    return IconButton(
+      tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread unread',
+      onPressed: () => context.push(Routes.notifications),
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.notifications_none),
+          if (unread > 0) Positioned(right: -6, top: -5, child: UnreadCount(unread)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small square count in the institution's colour.
+class UnreadCount extends StatelessWidget {
+  const UnreadCount(this.count, {super.key});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return ExcludeSemantics(
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+        color: primary,
+        child: Text(
+          count > 99 ? '99+' : '$count',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            height: 1.3,
+            color: foregroundOn(primary),
+            fontFeatures: tabularFigures,
+          ),
+        ),
+      ),
+    );
+  }
+}

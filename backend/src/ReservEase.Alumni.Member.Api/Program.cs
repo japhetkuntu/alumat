@@ -79,15 +79,19 @@ builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Integrations.Integra
 builder.Services.AddScoped<IMemberAuthService, MemberAuthService>();
 builder.Services.AddScoped<IEmailChangeService, EmailChangeService>();
 builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IInstitutionSwitchService, ReservEase.Alumni.Member.Api.Services.Implementations.InstitutionSwitchService>();
+builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IAppSignInService, ReservEase.Alumni.Member.Api.Services.Implementations.AppSignInService>();
+builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IAppSignInMailer, ReservEase.Alumni.Member.Api.Services.Implementations.AppSignInMailer>();
 builder.Services.AddScoped<IMemberAccountDeletionService, MemberAccountDeletionService>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure>();
 builder.Services.AddScoped<IContributionService, ContributionService>();
+builder.Services.AddScoped<IPaymentReturnUrlPolicy, PaymentReturnUrlPolicy>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IMemberEventService, MemberEventService>();
 builder.Services.AddScoped<IMemberJobService, MemberJobService>();
 builder.Services.AddScoped<IMemberNewsService, MemberNewsService>();
 builder.Services.AddScoped<IMemberForumService, MemberForumService>();
+builder.Services.AddScoped<IMemberBlockService, MemberBlockService>();
 builder.Services.AddScoped<IMemberMentorshipService, MemberMentorshipService>();
 // Live introduction notices. With one API server they live in this process's memory. With several, set IntroductionEvents:RedisConnectionString
 // (for example 127.0.0.1:6379) and each server relays notices to the others through Redis; nothing else changes.
@@ -153,6 +157,13 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
+
+// CI: write the OpenAPI document and stop, before anything connects to Temporal, the database or Redis.
+if (OpenApiExport.Requested(args, out var openApiPath))
+{
+    await OpenApiExport.WriteAsync(app.Services, openApiPath);
+    return;
+}
 
 // Establish (or attempt) the Temporal connection at startup so a failure is visible
 // immediately in logs, rather than surfacing silently on the first webhook request.

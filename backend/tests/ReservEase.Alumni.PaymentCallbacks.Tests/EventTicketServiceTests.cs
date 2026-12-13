@@ -61,7 +61,7 @@ public class EventTicketServiceTests
                 new AlumniPgRepository<AlumniEvent>(db), new AlumniPgRepository<EventRsvp>(db), new AlumniPgRepository<Institution>(db),
                 new AlumniPgRepository<CommunityMembership>(db), TestDb.Tenant(Tenant, "umat"), Paystack.Object, PaystackConfig, Temporal.Object,
                 new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["PaystackConfig:CallbackUrl"] = "https://app.test/pay" }).Build(),
-                NullLogger<EventTicketService>.Instance, new AlumniPgRepository<Community>(db));
+                NullLogger<EventTicketService>.Instance, new AlumniPgRepository<Community>(db), new AlumniPgRepository<Member>(db));
         }
 
         public AlumniDbContext Db() => TestDb.Create(DbName, Tenant);
@@ -83,6 +83,19 @@ public class EventTicketServiceTests
     private static EventTicketRequest Buy(string eventId = "e1") => new() { EventId = eventId };
 
     // ── Starting a payment ──────────────────────────────────────────────
+
+    [Fact]
+    public async Task An_event_for_other_year_groups_sells_no_ticket_to_the_member()
+    {
+        var rig = new Rig();
+        var theirs = PaidEvent("theirs"); theirs.YearGroups = [2010];
+        var mine = PaidEvent("mine"); mine.YearGroups = [2015];
+        await rig.Seed(new Member { Id = "m1", FirstName = "Ama", LastName = "Mensah", Email = "ama@x.com", GraduationYear = 2015 }, theirs, mine);
+
+        Assert.Equal(404, (await rig.Service.InitiateAsync(Buy("theirs"), rig.Me)).Code);
+        Assert.Empty(rig.Initialized);
+        Assert.Equal(200, (await rig.Service.InitiateAsync(Buy("mine"), rig.Me)).Code);
+    }
 
     [Fact]
     public async Task A_groups_event_is_paid_into_the_groups_own_account_and_still_earns_the_platform_its_fee()

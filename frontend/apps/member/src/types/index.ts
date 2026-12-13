@@ -550,7 +550,8 @@ export interface YearGroupLeaderboardEntry {
   totalMembers: number;
   membershipPaidCount: number;
   membershipRate: number;
-  totalContributed: number;
+  /** Null when fewer than three of the year group's members have given: the total would be their own giving. */
+  totalContributed: number | null;
   eventAttendanceCount: number;
 }
 
