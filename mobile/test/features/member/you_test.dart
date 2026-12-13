@@ -58,6 +58,24 @@ void main() {
     expect(find.text('Mark all read'), findsNothing);
   });
 
+  testWidgets('a notification that leads to a tab switches to that tab', (tester) async {
+    await openApp(
+      tester,
+      setUp: (server) =>
+          server.notifications.first['actionUrl'] = 'https://slug-a.example.test/events',
+    );
+
+    await tester.tap(find.byTooltip('Notifications, 1 unread'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Homecoming Picnic is in 10 days'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Mark all read'), findsNothing); // the notifications screen is gone
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 3); // Events
+  });
+
   testWidgets('turning a notification switch off saves it', (tester) async {
     final server = await openApp(tester);
     await openMore(tester);

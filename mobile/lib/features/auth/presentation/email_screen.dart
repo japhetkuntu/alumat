@@ -1,6 +1,7 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
+import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/features/auth/presentation/email_sign_in_flow.dart';
 import 'package:flutter/services.dart';
@@ -59,7 +60,9 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
   @override
   Widget build(BuildContext context) => FormPage(
     title: "What's your email?",
-    subtitle: "We'll email you a 6-digit code to sign in.",
+    subtitle:
+        'Use the address your alumni association has for you. '
+        "We'll email it a 6-digit code to sign in.",
     children: [
       TextField(
         controller: _email,
@@ -75,6 +78,11 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
       const SizedBox(height: 20),
       FormError(_error),
       BusyButton(label: 'Send code', busy: _busy, onPressed: _submit),
+      const SizedBox(height: Gap.lg),
+      Text(
+        "If you belong to more than one community, you'll choose which one to open next.",
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
     ],
   );
 }

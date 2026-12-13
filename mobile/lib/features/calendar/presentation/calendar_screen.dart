@@ -1,3 +1,4 @@
+import 'package:alumunion_app/app/open_route.dart';
 import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/date_block.dart';
@@ -10,7 +11,6 @@ import 'package:alumunion_app/features/calendar/presentation/calendar_providers.
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -346,7 +346,7 @@ class _EntryRow extends StatelessWidget {
       title: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(e.detail, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: tag,
-      onTap: () => context.push(e.route),
+      onTap: () => openRoute(context, e.route),
     );
   }
 }

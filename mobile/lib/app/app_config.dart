@@ -68,6 +68,10 @@ class AppConfig {
 
   String institutionApiBaseUrl(String slug) => devApiUrl ?? 'https://$slug.$platformDomain/api/v1/';
 
+  /// A page of the platform's own site, e.g. `terms`: the pages that apply before any community
+  /// is chosen.
+  Uri platformWebUrl(String path) => Uri.parse('${devWebUrl ?? 'https://$platformDomain'}/$path');
+
   /// A page of the institution's member portal on the web, e.g. `events/123`.
   Uri institutionWebUrl(String slug, String path) =>
       Uri.parse('${devWebUrl ?? 'https://$slug.$platformDomain'}/$path');

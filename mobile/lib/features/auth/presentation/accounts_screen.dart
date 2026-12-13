@@ -1,5 +1,6 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
+import 'package:alumunion_app/core/text/unbreakable.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
@@ -45,12 +46,13 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   @override
   Widget build(BuildContext context) {
     final accounts = ref.watch(emailSignInFlowProvider.select((s) => s.verified?.accounts)) ?? [];
+    final email = ref.watch(emailSignInFlowProvider.select((s) => s.email));
 
     if (accounts.isEmpty) {
       return FormPage(
         title: 'No community found',
         subtitle:
-            "This email isn't linked to any community. You may have registered with a "
+            "${unbreakable(email)} isn't linked to any community. You may have registered with a "
             'different email. If you are new, use the sign-up link your institution shared.',
         children: [
           OutlinedButton(
@@ -63,7 +65,9 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
 
     return FormPage(
       title: 'Choose a community',
-      subtitle: 'Your email has an account in each of these. You can switch later.',
+      subtitle:
+          '${unbreakable(email)} has an account in each of these. Pick one to open now; '
+          'you can add the others later from More.',
       children: [
         FormError(_error),
         for (final account in accounts) ...[

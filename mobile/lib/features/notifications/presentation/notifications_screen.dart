@@ -1,4 +1,5 @@
 import 'package:alumunion_app/app/app_config.dart';
+import 'package:alumunion_app/app/open_route.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
@@ -12,7 +13,6 @@ import 'package:alumunion_app/features/notifications/domain/notification_models.
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
 import 'package:alumunion_app/features/notifications/presentation/notifications_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -114,7 +114,7 @@ class NotificationsScreen extends ConsumerWidget {
     ref.read(notificationListProvider.notifier).markRead(n.id).ignore();
     final route = appRouteFor(n.actionUrl);
     if (route != null) {
-      context.push(route).ignore();
+      openRoute(context, route);
       return;
     }
     final webPath = webPathFor(n.actionUrl);
