@@ -109,13 +109,24 @@ public class InstitutionSwitchService(
         if (string.IsNullOrWhiteSpace(code) || code.Length is < 20 or > 80) return null;
 
         var handover = await redis.GetAsync<Handover>(Key(code));
-        if (handover is null) return null;
+        if (handover is null)
+        {
+            logger.LogWarning("Switch code refused: unknown, used or expired");
+            return null;
+        }
         await redis.RemoveAsync(Key(code));   // single use, whatever happens next
 
         // Only valid on the portal it was made for: a code carried to another community's host does nothing.
-        if (tenant.InstitutionId != handover.TargetInstitutionId) return null;
+        if (tenant.InstitutionId != handover.TargetInstitutionId)
+        {
+            logger.LogWarning("Switch code for institution {Target} refused: redeemed on {Resolved}",
+                handover.TargetInstitutionId, tenant.InstitutionId ?? "no institution (the host matched no community)");
+            return null;
+        }
 
         var member = await memberRepo.GetByIdAsync(handover.TargetMemberId);
+        if (member is not { Status: "Active" })
+            logger.LogWarning("Switch code refused: member {MemberId} is not active", handover.TargetMemberId);
         return member is { Status: "Active" } ? member : null;
     }
 

@@ -26,12 +26,32 @@ class AppConfig {
     const domain = String.fromEnvironment('PLATFORM_DOMAIN', defaultValue: 'localhost');
     const devUrl = String.fromEnvironment('DEV_API_URL');
     const devWeb = String.fromEnvironment('DEV_WEB_URL');
+    if (devUrl.isNotEmpty && !isLocalAddress(devUrl)) {
+      // The live API picks the community from the address and ignores the header, so this
+      // setup gets as far as the email code, then every community fails to open.
+      throw StateError(
+        'DEV_API_URL is $devUrl, which is not a local server. Dev mode names the community '
+        'in a header that only a local API reads. To use the live API, run with '
+        'env/prod.json (or env/staging.json) instead.',
+      );
+    }
     return AppConfig(
       environment: AppEnvironment.values.byName(env),
       platformDomain: domain,
       devApiUrl: devUrl.isEmpty ? null : devUrl,
       devWebUrl: devWeb.isEmpty ? null : devWeb,
     );
+  }
+
+  /// Whether [url] is a server on this machine or the local network: the only kind that honours
+  /// the dev `X-Institution-Slug` header (the API reads it only in Development).
+  static bool isLocalAddress(String url) {
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    if (host == 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true;
+    final ip = host.split('.').map(int.tryParse).toList();
+    if (ip.length != 4 || ip.contains(null)) return host == '::1' || host == '[::1]';
+    final (a, b) = (ip[0]!, ip[1]!);
+    return a == 127 || a == 10 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31);
   }
 
   final AppEnvironment environment;
