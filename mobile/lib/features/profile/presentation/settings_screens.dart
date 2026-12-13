@@ -17,18 +17,21 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final institution = ref.watch(sessionControllerProvider).value?.current?.institution;
-    void openWeb(String path) {
+    void openWeb(String path, String title) {
       if (institution == null) return;
-      openExternal(context, ref.read(appConfigProvider).institutionWebUrl(institution.slug, path));
+      openLink(
+        context,
+        ref.read(appConfigProvider).institutionWebUrl(institution.slug, path),
+        title: title,
+      );
     }
 
-    Widget row(String title, VoidCallback onTap, {String? subtitle, bool external = false}) =>
-        ListTile(
-          title: Text(title),
-          subtitle: subtitle == null ? null : Text(subtitle),
-          trailing: Icon(external ? Icons.open_in_new : Icons.chevron_right, size: 20),
-          onTap: onTap,
-        );
+    Widget row(String title, VoidCallback onTap, {String? subtitle}) => ListTile(
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: const Icon(Icons.chevron_right, size: 20),
+      onTap: onTap,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -39,13 +42,14 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               row('Notifications', () => context.push(Routes.notificationSettings)),
               row('Change password', () => context.push(Routes.changePassword)),
+              row('Blocked members', () => context.push(Routes.blockedMembers)),
             ],
           ),
           const SizedBox(height: Gap.xl),
           PanelList(
             children: [
-              row('Terms of use', () => openWeb('terms'), external: true),
-              row('Privacy policy', () => openWeb('privacy'), external: true),
+              row('Terms of use', () => openWeb('terms', 'Terms of use')),
+              row('Privacy policy', () => openWeb('privacy', 'Privacy policy')),
             ],
           ),
           const SizedBox(height: Gap.xl),

@@ -20,6 +20,7 @@ public class MemberErasure(
     IAlumniPgRepository<Notification> notificationRepo,
     IAlumniPgRepository<NotificationPreference> preferenceRepo,
     IAlumniPgRepository<PushSubscription> pushRepo,
+    IAlumniPgRepository<DeviceToken> deviceTokenRepo,
     IAlumniPgRepository<MentorProfile> mentorRepo,
     IAlumniPgRepository<MentorshipRequest> mentorshipRequestRepo,
     IAlumniPgRepository<BusinessListing> listingRepo,
@@ -57,6 +58,7 @@ public class MemberErasure(
         foreach (var n in await notificationRepo.GetAllAsync(n => n.RecipientId == id && n.RecipientType == "Member", ignoreQueryFilters: anyInstitution)) await notificationRepo.RemoveAsync(n);
         foreach (var p in await preferenceRepo.GetAllAsync(p => p.MemberId == id, ignoreQueryFilters: anyInstitution)) await preferenceRepo.RemoveAsync(p);
         foreach (var s in await pushRepo.GetAllAsync(s => s.OwnerId == id && s.OwnerType == PushSubscriptionOwnerTypes.Member, ignoreQueryFilters: anyInstitution)) await pushRepo.RemoveAsync(s);
+        foreach (var d in await deviceTokenRepo.GetAllAsync(d => d.MemberId == id, ignoreQueryFilters: anyInstitution)) await deviceTokenRepo.RemoveAsync(d);
         foreach (var b in await badgeRepo.GetAllAsync(b => b.MemberId == id, ignoreQueryFilters: anyInstitution)) await badgeRepo.RemoveAsync(b);
         foreach (var m in await communityMembershipRepo.GetAllAsync(m => m.MemberId == id, ignoreQueryFilters: anyInstitution)) await communityMembershipRepo.RemoveAsync(m);
         foreach (var r in await rsvpRepo.GetAllAsync(r => r.MemberId == id, ignoreQueryFilters: anyInstitution)) await rsvpRepo.RemoveAsync(r);

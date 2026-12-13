@@ -30,6 +30,14 @@ public class ReferralService(
 {
     private readonly MailtrapConfig mailtrapConfig = mailtrapConfigOptions.Value;
 
+    /// <summary>Invitations one member may send in a day: enough for anyone working through their classmates, too few to make the institution's email a way to spam.</summary>
+    public const int InvitesPerDay = 20;
+
+    /// <summary>The same response whether or not the address already belongs to a member, so an invitation never tells anyone who is in the community.</summary>
+    public const string InvitedMessage = "Thanks. If they are not a member yet, they will get an email with your link.";
+
+    private static readonly System.Text.RegularExpressions.Regex EmailShape = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+
     /// <summary>The current tenant's own name/color/logo for tenant-branded email — falls back to the platform default when unset.</summary>
     private async Task<(string? Name, string? Color, string? SecondaryColor, string? Logo)> GetBrandVarsAsync()
     {
@@ -61,9 +69,13 @@ public class ReferralService(
     /// <summary>
     /// How many referrals each referrer has in each status, counted in the database. The rank and the leaderboard only need these
     /// counts, so they no longer read every referral row of the institution into memory on each request.
+    /// Only active members' referrals count: the leaderboard names and pictures people, and like the directory it shows
+    /// only active members, not someone suspended, removed or still waiting for approval.
     /// </summary>
     private async Task<List<(string ReferrerId, string Status, int Count)>> ReferralCountsAsync() =>
-        (await referralRepo.GetQueryable().GroupBy(r => new { r.ReferrerId, r.Status })
+        (await referralRepo.GetQueryable()
+            .Join(memberRepo.GetQueryable(m => m.Status == "Active"), r => r.ReferrerId, m => m.Id, (r, m) => r)
+            .GroupBy(r => new { r.ReferrerId, r.Status })
             .Select(g => new { g.Key.ReferrerId, g.Key.Status, Count = g.Count() }).ToListAsync())
         .Select(x => (x.ReferrerId, x.Status, x.Count)).ToList();
 
@@ -175,17 +187,26 @@ public class ReferralService(
     {
         try
         {
-            var normalizedEmail = email.Trim().ToLowerInvariant();
-
-            // Check if already a member
-            var existingMember = await memberRepo.GetOneAsync(m => m.Email == normalizedEmail);
-            if (existingMember is not null)
-                return ApiResponseExtensions.ToBadRequestApiResponse<object>("This person is already a registered member.");
+            var normalizedEmail = (email ?? string.Empty).Trim().ToLowerInvariant();
+            if (normalizedEmail.Length > 254 || !EmailShape.IsMatch(normalizedEmail))
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Enter a valid email address.");
+            if (string.Equals(normalizedEmail, member.Email?.Trim(), StringComparison.OrdinalIgnoreCase))
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("That is your own email address. Invite someone who is not a member yet.");
 
             // Check if already referred by this member
             var existingReferral = await referralRepo.GetOneAsync(r => r.ReferrerId == member.Id && r.ReferredEmail == normalizedEmail);
             if (existingReferral is not null)
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("You've already sent an invitation to this email.");
+
+            var dayAgo = DateTime.UtcNow.AddDays(-1);
+            var sentToday = await referralRepo.GetQueryable(r => r.ReferrerId == member.Id && r.CreatedAt > dayAgo).CountAsync();
+            if (sentToday >= InvitesPerDay)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>($"You have sent {InvitesPerDay} invitations in the last day. You can send more tomorrow.");
+
+            // Someone already in the community is not told apart from anyone else: the invitation is recorded the same way
+            // and only the email is skipped. Saying "already a member" would let any member find out whether an
+            // address belongs to the community, which the directory keeps private by default.
+            var alreadyMember = await memberRepo.GetOneAsync(m => m.Email == normalizedEmail) is not null;
 
             var memberEntity = await memberRepo.GetByIdAsync(member.Id);
             if (memberEntity is null)
@@ -215,6 +236,12 @@ public class ReferralService(
             };
 
             await referralRepo.AddAsync(referral);
+
+            if (alreadyMember)
+            {
+                logger.LogInformation("Referral invitation from {MemberId} not emailed: the address already belongs to a member", member.Id);
+                return ((object)new { Message = InvitedMessage }).ToCreatedApiResponse(InvitedMessage);
+            }
 
             // The actual send happens off-request in the notification actor —
             // skipped entirely when the institution has email notifications
@@ -250,7 +277,7 @@ public class ReferralService(
                     $"referral invitation email to {normalizedEmail}"),
                 logger);
 
-            return ((object)new { Message = "Invitation sent successfully." }).ToCreatedApiResponse("Invitation sent.");
+            return ((object)new { Message = InvitedMessage }).ToCreatedApiResponse(InvitedMessage);
         }
         catch (Exception e)
         {

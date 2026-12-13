@@ -825,8 +825,10 @@ export async function getReferralInfo(): Promise<ReferralInfo> {
   return res.data.data!;
 }
 
-export async function sendReferralInvite(email: string): Promise<void> {
-  await memberClient.post("/referrals/invite", { email });
+/** The server's answer is the same whether or not the address is already a member's, so show it as it comes. */
+export async function sendReferralInvite(email: string): Promise<string> {
+  const res = await memberClient.post("/referrals/invite", { email });
+  return res.data.message ?? "Invitation sent.";
 }
 
 export async function getMyReferrals(): Promise<Referral[]> {

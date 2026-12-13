@@ -1,7 +1,7 @@
 namespace ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 
 /// <summary>
-/// A member's report about something another member posted (a forum thread, a mentor profile, a job, a business
+/// A member's report about something another member posted (a forum thread or reply, a mentor profile, a job, a business
 /// listing or a spotlight). The institution's admins review it; AlumUnion only provides the tool.
 /// </summary>
 public class ContentReport : BaseEntity, ITenantScoped
@@ -32,6 +32,8 @@ public class ContentReport : BaseEntity, ITenantScoped
 public static class ContentReportTypes
 {
     public const string ForumThread = "ForumThread";
+    /// <summary>One reply in a forum thread. The server writes the title from the reply itself, so the admin sees what was said.</summary>
+    public const string ForumPost = "ForumPost";
     public const string MentorProfile = "MentorProfile";
     public const string Job = "Job";
     public const string BusinessListing = "BusinessListing";
@@ -39,7 +41,7 @@ public static class ContentReportTypes
     /// <summary>A private conversation. The reporter chooses to send its recent messages along; an admin never sees a conversation otherwise.</summary>
     public const string Introduction = "Introduction";
 
-    public static readonly string[] All = [ForumThread, MentorProfile, Job, BusinessListing, Spotlight, Introduction];
+    public static readonly string[] All = [ForumThread, ForumPost, MentorProfile, Job, BusinessListing, Spotlight, Introduction];
 }
 
 public static class ContentReportStatuses

@@ -47,6 +47,12 @@ void main() {
 
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Institution b'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Institution b'));
     await tester.pumpAndSettle();
 
@@ -63,6 +69,13 @@ void main() {
     );
 
     await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Sign out of Institution a'),
+      find.byType(Scrollable).first,
+      const Offset(0, -200),
+    );
+    await tester.ensureVisible(find.text('Sign out of Institution a'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out of Institution a'));
     await tester.pumpAndSettle();

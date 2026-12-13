@@ -8,6 +8,6 @@ namespace ReservEase.Alumni.Member.Api.Services.Interfaces;
 public interface IMemberResourceService
 {
     Task<IApiResponse<PgPagedResult<ResourceDto>>> GetResourcesAsync(ResourceFilter filter, string memberId);
-    Task<IApiResponse<ResourceDto>> GetResourceAsync(string resourceId);
-    Task<IApiResponse<object>> IncrementDownloadCountAsync(string resourceId);
+    Task<IApiResponse<ResourceDto>> GetResourceAsync(string resourceId, string memberId);
+    Task<IApiResponse<object>> IncrementDownloadCountAsync(string resourceId, string memberId);
 }

@@ -52,7 +52,17 @@ enum Feature {
   news('News'),
   directory('Directory'),
   jobs('Jobs'),
-  spotlights('Spotlights');
+  forum('Forum'),
+  communities('Communities'),
+  introductions('Introductions'),
+  mentorship('Mentorship'),
+  polls('Polls'),
+  resources('Resources'),
+  photoAlbums('PhotoAlbums'),
+  spotlights('Spotlights'),
+  leaderboard('Leaderboard'),
+  referrals('Referrals'),
+  calendar('Calendar');
 
   Feature(this.key);
   final String key;

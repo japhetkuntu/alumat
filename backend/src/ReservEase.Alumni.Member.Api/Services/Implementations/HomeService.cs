@@ -37,7 +37,8 @@ public class HomeService(
     IAlumniPgRepository<ServiceType> serviceTypeRepo,
     IAlumniPgRepository<EventRsvp> rsvpRepo,
     ILogger<HomeService> logger,
-    Microsoft.Extensions.Caching.Memory.IMemoryCache? cache = null) : IHomeService
+    Microsoft.Extensions.Caching.Memory.IMemoryCache? cache = null,
+    IAlumniPgRepository<MemberBlock>? blockRepo = null) : IHomeService
 {
     /// <summary>Whether a module has anything in it changes rarely, but working it out is a dozen queries on the page every member opens first.</summary>
     private static readonly TimeSpan ModulesCacheFor = TimeSpan.FromSeconds(60);
@@ -122,6 +123,14 @@ public class HomeService(
                 var listings = await listingRepo.GetQueryable(l => l.Status == "Approved" && !l.IsHiddenByMember && l.MemberId != null && l.CreatedAt >= cutoff)
                     .OrderByDescending(l => l.CreatedAt).Take(PerSource).ToListAsync();
                 activities.AddRange(listings.Select(l => new Activity(HomeFeedKinds.BusinessListed, l.Id, l.MemberId!, l.BusinessName, l.CreatedAt)));
+            }
+
+            // Members blocked either way drop out with everything they did, as they do from the forum and introductions.
+            if (blockRepo is not null)
+            {
+                var apart = (await blockRepo.GetAllAsync(b => b.BlockerId == memberId || b.BlockedId == memberId))
+                    .Select(b => b.BlockerId == memberId ? b.BlockedId : b.BlockerId).ToHashSet();
+                activities.RemoveAll(a => apart.Contains(a.PersonId));
             }
 
             // Names and photos come from the live Member rows, not the snapshots frozen on each record,

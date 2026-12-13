@@ -16,6 +16,7 @@ abstract class NewsPost with _$NewsPost {
     String? authorName,
     String? communityName,
     @Default(<String>[]) List<String> imageUrls,
+    @Default(<String>[]) List<String> youtubeVideoUrls,
   }) = _NewsPost;
 
   const NewsPost._();

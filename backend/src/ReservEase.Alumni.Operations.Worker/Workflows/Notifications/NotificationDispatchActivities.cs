@@ -10,6 +10,7 @@ using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 using ReservEase.Alumni.PostgresDb.Sdk.Services;
 using ReservEase.Alumni.Sms.Sdk.Services;
+using ReservEase.Alumni.AppPush.Sdk.Services;
 using ReservEase.Alumni.WebPush.Sdk.Services;
 using PushSubscriptionEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.PushSubscription;
 using Temporalio.Activities;
@@ -46,7 +47,9 @@ public class NotificationDispatchActivities(
     IEmailService emailService,
     IWebPushService webPushService,
     IConfiguration configuration,
-    ILogger<NotificationDispatchActivities> logger)
+    ILogger<NotificationDispatchActivities> logger,
+    IAlumniPgRepository<DeviceToken>? deviceTokenRepo = null,
+    IAppPushService? appPushService = null)
 {
     [Activity("NotificationDispatch.LoadInstitution")]
     public virtual async Task<InstitutionContactInfo?> LoadInstitutionAsync(string institutionId)
@@ -318,6 +321,48 @@ public class NotificationDispatchActivities(
             }
             return anySent;
         }, "send web push", $"{ownerType}:{ownerId}");
+
+    /// <summary>Push to the member app on each of the member's phones, through FCM. Returns false without a lookup when
+    /// no Firebase key is configured. Like web push, it loops over the devices here and switches off tokens FCM reports
+    /// dead, so retrying the whole activity is safe. The data carries the institution and member, so a phone holding
+    /// several saved accounts knows which one a tap belongs to, and the action URL, which the app maps to its own screen.</summary>
+    [Activity("NotificationDispatch.SendAppPush")]
+    public virtual Task<bool> SendAppPushAsync(string memberId, string title, string body, string? actionUrl) =>
+        Wrap(async () =>
+        {
+            if (appPushService is not { IsConfigured: true } || deviceTokenRepo is null) return false;
+
+            var tokens = (await deviceTokenRepo.GetAllAsync(
+                d => d.MemberId == memberId && d.IsActive, ignoreQueryFilters: true)).ToList();
+            if (tokens.Count == 0) return false;
+
+            var anySent = false;
+            foreach (var device in tokens)
+            {
+                var data = new Dictionary<string, string> { ["institutionId"] = device.InstitutionId, ["memberId"] = memberId };
+                if (!string.IsNullOrWhiteSpace(actionUrl)) data["actionUrl"] = actionUrl;
+
+                var result = await appPushService.SendAsync(device.Token, new AppPushMessage(title, body, data));
+                switch (result)
+                {
+                    case AppPushSendResult.Sent:
+                        device.LastUsedAt = DateTime.UtcNow;
+                        anySent = true;
+                        break;
+                    case AppPushSendResult.Unregistered:
+                        device.IsActive = false;
+                        device.LastFailedAt = DateTime.UtcNow;
+                        break;
+                    case AppPushSendResult.NotConfigured:
+                        return anySent;
+                    default:
+                        device.LastFailedAt = DateTime.UtcNow;
+                        break;
+                }
+                await deviceTokenRepo.UpdateAsync(device);
+            }
+            return anySent;
+        }, "send app push", $"Member:{memberId}");
 
     private static async Task<T> Wrap<T>(Func<Task<T>> action, string what, string context)
     {

@@ -61,6 +61,14 @@ void main() {
   testWidgets('turning a notification switch off saves it', (tester) async {
     final server = await openApp(tester);
     await openMore(tester);
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // Clear of the navigation bar, which sits over the end of the list.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Notifications'));
@@ -81,6 +89,14 @@ void main() {
   ) async {
     final server = await openApp(tester);
     await openMore(tester);
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // Clear of the navigation bar, which sits over the end of the list.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete account'));
@@ -148,8 +164,9 @@ void main() {
     expect(appRouteFor('/contributions'), Routes.give);
     expect(appRouteFor('/campaigns/c9'), Routes.campaign('c9'));
     expect(appRouteFor('https://x.example/dashboard'), Routes.home);
-    expect(appRouteFor('/forum/t1'), isNull);
-    expect(webPathFor('/forum/t1'), 'forum/t1');
+    expect(appRouteFor('/albums/a1'), Routes.album('a1'));
+    expect(appRouteFor('/store/p1'), isNull);
+    expect(webPathFor('/store/p1'), 'store/p1');
     expect(webPathFor('/activation?tab=tasks'), 'activation?tab=tasks');
     expect(appRouteFor(null), isNull);
     expect(webPathFor(''), isNull);

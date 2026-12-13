@@ -18,7 +18,7 @@ class HtmlBody extends StatelessWidget {
       textStyle: theme.textTheme.bodyLarge,
       onTapUrl: (url) {
         final uri = Uri.tryParse(url);
-        if (uri != null) openExternal(context, uri);
+        if (uri != null) openLink(context, uri);
         return true;
       },
       customStylesBuilder: (element) => switch (element.localName) {

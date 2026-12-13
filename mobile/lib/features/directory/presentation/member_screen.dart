@@ -1,8 +1,11 @@
 import 'package:alumunion_app/core/community/community_settings.dart';
+import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/features/directory/domain/directory_models.dart';
+import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
+import 'package:alumunion_app/features/introductions/presentation/introduce_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,6 +64,19 @@ class MemberScreen extends ConsumerWidget {
                 ),
               ),
           ],
+          if (settings.has(Feature.introductions) &&
+              member.id != ref.watch(sessionControllerProvider).value?.current?.member.id) ...[
+            const SizedBox(height: Gap.xl),
+            IntroduceButton(
+              memberId: member.id,
+              person: IntroPerson(
+                id: member.id,
+                name: member.fullName,
+                photoUrl: member.profilePictureUrl,
+                headline: member.role,
+              ),
+            ),
+          ],
           const SizedBox(height: Gap.xl),
           if (member.hasContact) ...[
             if ((member.email ?? '').isNotEmpty)
@@ -68,21 +84,25 @@ class MemberScreen extends ConsumerWidget {
                 icon: Icons.mail_outline,
                 label: 'Email',
                 value: member.email!,
-                onTap: () => openExternal(context, Uri(scheme: 'mailto', path: member.email)),
+                onTap: () => openSystemLink(context, Uri(scheme: 'mailto', path: member.email)),
               ),
             if ((member.phone ?? '').isNotEmpty)
               _ContactButton(
                 icon: Icons.call_outlined,
                 label: 'Call',
                 value: member.phone!,
-                onTap: () => openExternal(context, Uri(scheme: 'tel', path: member.phone)),
+                onTap: () => openSystemLink(context, Uri(scheme: 'tel', path: member.phone)),
               ),
             if ((member.linkedInUrl ?? '').isNotEmpty)
               _ContactButton(
-                icon: Icons.open_in_new,
+                icon: Icons.person_outline,
                 label: 'LinkedIn',
                 value: 'View profile',
-                onTap: () => openExternal(context, Uri.parse(member.linkedInUrl!)),
+                onTap: () => openLink(
+                  context,
+                  Uri.parse(member.linkedInUrl!),
+                  title: '${member.firstName} on LinkedIn',
+                ),
               ),
           ] else
             Text(

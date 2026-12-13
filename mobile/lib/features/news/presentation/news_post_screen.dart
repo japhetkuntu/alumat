@@ -1,11 +1,12 @@
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
+import 'package:alumunion_app/core/widgets/photo_grid.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/video_cards.dart';
 import 'package:alumunion_app/features/news/domain/news_models.dart';
 import 'package:alumunion_app/features/news/presentation/news_providers.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,20 +72,21 @@ class _Article extends StatelessWidget {
           const SizedBox(height: Gap.sm),
           Text('By ${post.authorName}', style: theme.textTheme.bodySmall),
         ],
-        if (post.coverImage != null) ...[
+        if (post.imageUrls.isNotEmpty) ...[
           const SizedBox(height: Gap.lg),
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: CachedNetworkImage(
-              imageUrl: post.coverImage!,
-              fit: BoxFit.cover,
-              placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
-              errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
-            ),
-          ),
+          PhotoGrid(urls: post.imageUrls, title: post.title),
         ],
         const SizedBox(height: Gap.lg),
         HtmlBody(post.content),
+        if (post.youtubeVideoUrls.isNotEmpty) ...[
+          const SizedBox(height: Gap.xl),
+          Text(
+            post.youtubeVideoUrls.length == 1 ? 'Video' : 'Videos',
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: Gap.sm),
+          VideoCards(urls: post.youtubeVideoUrls, title: post.title),
+        ],
       ],
     );
   }

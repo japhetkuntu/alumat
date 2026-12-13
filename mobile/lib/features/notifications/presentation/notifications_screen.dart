@@ -120,9 +120,10 @@ class NotificationsScreen extends ConsumerWidget {
     final webPath = webPathFor(n.actionUrl);
     final institution = ref.read(sessionControllerProvider).value?.current?.institution;
     if (webPath != null && institution != null) {
-      openExternal(
+      openLink(
         context,
         ref.read(appConfigProvider).institutionWebUrl(institution.slug, webPath),
+        title: n.title,
       );
     }
   }

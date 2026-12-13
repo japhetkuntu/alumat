@@ -69,7 +69,7 @@ public class MemberEventServiceTests
         await rig.Seed(Person(), PaidEvent());
 
         var listed = (await rig.Service.GetEventsAsync(new EventFilter(), "m1")).Data!.Results.Single();
-        var detail = (await rig.Service.GetEventByIdAsync("paid")).Data!;
+        var detail = (await rig.Service.GetEventByIdAsync("paid", "m1")).Data!;
 
         foreach (var dto in new[] { listed, detail })
         {
@@ -172,8 +172,27 @@ public class MemberEventServiceTests
         var ev = Event(); ev.RsvpCount = 99;   // stale stored value
         await rig.Seed(ev, Rsvp("e1", "a"), Rsvp("e1", "b", "Cancelled"));
 
-        Assert.Equal(1, (await rig.Service.GetEventByIdAsync("e1")).Data!.RsvpCount);
-        Assert.Equal(404, (await rig.Service.GetEventByIdAsync("ghost")).Code);
+        Assert.Equal(1, (await rig.Service.GetEventByIdAsync("e1", "m1")).Data!.RsvpCount);
+        Assert.Equal(404, (await rig.Service.GetEventByIdAsync("ghost", "m1")).Code);
+    }
+
+    [Fact]
+    public async Task Detail_and_rsvp_hide_events_the_list_would_not_show_the_member()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person(2015),
+            Event("mine", years: [2015]), Event("theirs", years: [2010]), Event("club", community: "c1"), Event("open"),
+            new Community { Id = "c1", Name = "Engineers" });
+
+        Assert.Equal(200, (await rig.Service.GetEventByIdAsync("mine", "m1")).Code);
+        Assert.Equal(200, (await rig.Service.GetEventByIdAsync("open", "m1")).Code);
+        Assert.Equal(404, (await rig.Service.GetEventByIdAsync("theirs", "m1")).Code);   // another year's event
+        Assert.Equal(404, (await rig.Service.GetEventByIdAsync("club", "m1")).Code);     // a community they are not in
+        Assert.Equal(404, (await rig.Service.RsvpAsync(new RsvpRequest("theirs"), rig.Me)).Code);
+        Assert.Equal(201, (await rig.Service.RsvpAsync(new RsvpRequest("mine"), rig.Me)).Code);
+
+        await rig.Seed(new CommunityMembership { Id = "cm1", CommunityId = "c1", MemberId = "m1", Status = "Approved" });
+        Assert.Equal(200, (await rig.Service.GetEventByIdAsync("club", "m1")).Code);
     }
 
     // ── RSVP ────────────────────────────────────────────────────────────
@@ -401,7 +420,7 @@ public class MemberEventServiceTests
         var closed = Event(); closed.RegistrationClosed = true;
         await rig.Seed(closed, Event("open"));
 
-        Assert.True((await rig.Service.GetEventByIdAsync("e1")).Data!.RegistrationClosed);
-        Assert.False((await rig.Service.GetEventByIdAsync("open")).Data!.RegistrationClosed);
+        Assert.True((await rig.Service.GetEventByIdAsync("e1", "m1")).Data!.RegistrationClosed);
+        Assert.False((await rig.Service.GetEventByIdAsync("open", "m1")).Data!.RegistrationClosed);
     }
 }

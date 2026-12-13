@@ -69,8 +69,33 @@ class MoreScreen extends ConsumerWidget {
                 Routes.notifications,
                 trailing: unread > 0 ? UnreadCount(unread) : null,
               ),
+              // It shows events and payment deadlines: with neither switched on it has nothing.
+              if (settings.has(Feature.calendar) &&
+                  (settings.has(Feature.events) || settings.has(Feature.contributions)))
+                row(Icons.calendar_month_outlined, 'Calendar', Routes.calendar),
               if (settings.has(Feature.contributions))
                 row(Icons.workspace_premium_outlined, 'Membership certificate', Routes.certificate),
+              if (settings.has(Feature.directory))
+                row(Icons.people_outline, 'Directory', Routes.directory),
+              if (settings.has(Feature.communities))
+                row(Icons.groups_outlined, 'Groups', Routes.communities),
+              if (settings.has(Feature.forum)) row(Icons.forum_outlined, 'Forum', Routes.forum),
+              if (settings.has(Feature.mentorship))
+                row(Icons.school_outlined, 'Mentorship', Routes.mentorship),
+              if (settings.has(Feature.polls))
+                row(Icons.how_to_vote_outlined, 'Polls and elections', Routes.polls),
+              if (settings.has(Feature.resources))
+                row(Icons.folder_open_outlined, 'Resources', Routes.resources),
+              // Year groups are what it ranks: a community without years has nothing to show there.
+              if (settings.has(Feature.leaderboard) && settings.hasGraduationYears)
+                row(Icons.leaderboard_outlined, 'Leaderboard', Routes.leaderboard),
+              if (settings.has(Feature.referrals))
+                row(Icons.person_add_alt, 'Referrals', Routes.referrals),
+              if (settings.has(Feature.spotlights))
+                row(Icons.star_outline, 'Spotlights', Routes.spotlights),
+              if (settings.has(Feature.photoAlbums))
+                row(Icons.photo_library_outlined, 'Photo albums', Routes.albums),
+              if (settings.has(Feature.jobs)) row(Icons.work_outline, 'Jobs', Routes.jobs),
               if (settings.has(Feature.news)) row(Icons.article_outlined, 'News', Routes.news),
               row(Icons.settings_outlined, 'Settings', Routes.settings),
             ],

@@ -22,7 +22,7 @@ public class HomeServiceTests
         new AlumniPgRepository<BusinessListing>(ctx), new AlumniPgRepository<Job>(ctx), new AlumniPgRepository<AlumniEvent>(ctx),
         new AlumniPgRepository<NewsPost>(ctx), new AlumniPgRepository<Resource>(ctx), new AlumniPgRepository<PhotoAlbum>(ctx),
         new AlumniPgRepository<StoreProduct>(ctx), new AlumniPgRepository<StoreOrder>(ctx), new AlumniPgRepository<ServiceType>(ctx),
-        new AlumniPgRepository<EventRsvp>(ctx), NullLogger<HomeService>.Instance);
+        new AlumniPgRepository<EventRsvp>(ctx), NullLogger<HomeService>.Instance, blockRepo: new AlumniPgRepository<MemberBlock>(ctx));
 
     /// <summary>Seeds the given rows plus the calling member ("me", class of 2014, Mining) unless the seed already has one.</summary>
     private static async Task<HomeService> Create(params object[] seed)
@@ -141,6 +141,18 @@ public class HomeServiceTests
             new ForumThread { Id = "closed", AuthorId = "kofi", Title = "x", IsClosed = true });
 
         Assert.Empty(await Feed(service));
+    }
+
+    [Fact]
+    public async Task Members_blocked_either_way_drop_out_of_the_feed_with_what_they_did()
+    {
+        var service = await Create(
+            Person("kofi", 2014, daysAgo: 300), Person("yaw", 2014, daysAgo: 300), Person("esi", 2014, daysAgo: 300),
+            Thread("t-kofi", "kofi"), Thread("t-yaw", "yaw"), Thread("t-esi", "esi"),
+            new MemberBlock { BlockerId = Me, BlockedId = "yaw" },
+            new MemberBlock { BlockerId = "esi", BlockedId = Me });
+
+        Assert.Equal(["kofi"], (await Feed(service)).Select(i => i.PersonId));
     }
 
     [Fact]

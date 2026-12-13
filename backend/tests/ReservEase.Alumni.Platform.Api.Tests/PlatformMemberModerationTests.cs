@@ -38,7 +38,7 @@ public class PlatformMemberModerationTests
             var db = TestDb.Create(DbName);   // no tenant, like the platform API
             var erasure = new MemberErasure(
                 new AlumniPgRepository<MemberEntity>(db), new AlumniPgRepository<Notification>(db), new AlumniPgRepository<NotificationPreference>(db),
-                new AlumniPgRepository<PushSubscription>(db), new AlumniPgRepository<MentorProfile>(db), new AlumniPgRepository<MentorshipRequest>(db),
+                new AlumniPgRepository<PushSubscription>(db), new AlumniPgRepository<DeviceToken>(db), new AlumniPgRepository<MentorProfile>(db), new AlumniPgRepository<MentorshipRequest>(db),
                 new AlumniPgRepository<BusinessListing>(db), new AlumniPgRepository<Spotlight>(db), new AlumniPgRepository<CommunityMembership>(db),
                 new AlumniPgRepository<EventRsvp>(db), new AlumniPgRepository<MemberBadge>(db), new AlumniPgRepository<RecurringContribution>(db),
                 new AlumniPgRepository<Pledge>(db), new AlumniPgRepository<Contribution>(db), new AlumniPgRepository<PaymentTransaction>(db),

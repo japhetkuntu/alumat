@@ -29,7 +29,7 @@ public class SpotlightsController(ISpotlightService spotlightService) : DefaultC
     [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> GetSpotlight(string spotlightId)
     {
-        var result = await spotlightService.GetSpotlightByIdAsync(spotlightId);
+        var result = await spotlightService.GetSpotlightByIdAsync(spotlightId, User.GetAccount().Id);
         return result.ToActionResult();
     }
 

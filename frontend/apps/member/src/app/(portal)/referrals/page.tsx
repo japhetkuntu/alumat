@@ -71,8 +71,8 @@ export default function ReferralsPage() {
 
   const inviteMut = useMutation({
     mutationFn: () => sendReferralInvite(inviteEmail.trim()),
-    onSuccess: () => {
-      toast.success("Invitation sent!");
+    onSuccess: (message) => {
+      toast.success(message);
       setInviteEmail("");
       refetch();
     },

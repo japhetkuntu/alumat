@@ -1,0 +1,69 @@
+# Publishes the member API's OpenAPI document and checks the Flutter member app against it (docs/mobile-app-plan.md, B7).
+#
+# The document comes from the API itself (`--export-openapi`, which writes it and exits without starting the server or
+# connecting to anything), so it always matches the code. It is kept as a build artifact, member-api-openapi, for
+# anyone who wants it. Then every call the app makes is looked up in it (mobile/tool/api_contract.dart): an endpoint
+# renamed or removed on the server, or mistyped in the app, fails the run before it reaches a phone.
+name: API contract
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/src/**", "backend/*.props", "mobile/lib/**", "mobile/tool/**", ".github/workflows/api-contract.yml"]
+  pull_request:
+    paths: ["backend/src/**", "backend/*.props", "mobile/lib/**", "mobile/tool/**", ".github/workflows/api-contract.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: api-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Export the spec and check the app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Export the member API's OpenAPI document
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          # Production settings refuse to start without a message key. This one exists only for this step and encrypts nothing.
+          MessageEncryption__CurrentKeyId: ci
+        run: |
+          export MessageEncryption__Keys__ci="$(openssl rand -base64 32)"
+          P=backend/src/ReservEase.Alumni.Member.Api
+          dotnet build "$P/ReservEase.Alumni.Member.Api.csproj" -c Release
+          (cd "$P" && dotnet run -c Release --no-build -- --export-openapi "$GITHUB_WORKSPACE/member-api.json")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: member-api-openapi
+          path: member-api.json
+          retention-days: 30
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Check the app's API calls
+        working-directory: mobile
+        run: |
+          flutter pub get
+          dart run tool/api_contract.dart "$GITHUB_WORKSPACE/member-api.json"

@@ -30,6 +30,20 @@ public class MemberEventService(
         return membership is not null && membership.Status == "Approved";
     }
 
+    /// <summary>
+    /// Whether the list would show this event to the member: a community's event only to its approved members, an event for
+    /// certain year groups only to members of those years. Detail, RSVP and tickets go by the same rule as the list.
+    /// </summary>
+    private async Task<bool> CanSeeAsync(AlumniEvent ev, string memberId)
+    {
+        if (!string.IsNullOrEmpty(ev.CommunityId) && !await IsApprovedCommunityMemberAsync(ev.CommunityId, memberId))
+            return false;
+        if (ev.YearGroups is not { Count: > 0 })
+            return true;
+        var year = (await memberRepo.GetByIdAsync(memberId))?.GraduationYear;
+        return year.HasValue && ev.YearGroups.Contains(year.Value);
+    }
+
     private async Task<List<string>> GetApprovedCommunityIdsAsync(string memberId)
     {
         var memberships = await membershipRepo.GetAllAsync(m => m.MemberId == memberId && m.Status == "Approved");
@@ -117,13 +131,14 @@ public class MemberEventService(
         }
     }
 
-    public async Task<IApiResponse<AlumniEventDto>> GetEventByIdAsync(string eventId)
+    public async Task<IApiResponse<AlumniEventDto>> GetEventByIdAsync(string eventId, string memberId)
     {
         try
         {
             logger.LogInformation("GetEventById request — eventId: {EventId}", eventId);
             var ev = await eventRepo.GetByIdAsync(eventId);
-            if (ev is null)
+            // An event the list would not show them is not found, so a link can't reveal another group's or year's event.
+            if (ev is null || !await CanSeeAsync(ev, memberId))
                 return ApiResponseExtensions.ToNotFoundApiResponse<AlumniEventDto>("Event not found");
 
             // Recalculate RSVP count to ensure accurate attendance numbers.
@@ -152,6 +167,8 @@ public class MemberEventService(
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Event not found");
             if (!string.IsNullOrEmpty(ev.CommunityId) && !await IsApprovedCommunityMemberAsync(ev.CommunityId, member.Id))
                 return ApiResponseExtensions.ToForbiddenApiResponse<object>("You must be an approved member of this community to RSVP");
+            if (!await CanSeeAsync(ev, member.Id))
+                return ApiResponseExtensions.ToNotFoundApiResponse<object>("Event not found");
 
             var existing = await rsvpRepo.GetOneAsync(r => r.EventId == request.EventId && r.MemberId == member.Id);
             if (existing is { Status: "Confirmed" })

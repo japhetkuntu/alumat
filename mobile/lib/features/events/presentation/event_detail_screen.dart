@@ -1,11 +1,14 @@
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/core/widgets/photo_grid.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/video_cards.dart';
 import 'package:alumunion_app/features/events/domain/event_models.dart';
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
@@ -48,6 +51,7 @@ class _EventView extends ConsumerWidget {
     final theme = Theme.of(context);
     final rsvp = ref.watch(myRsvpsProvider).value?[event.id];
     final cover = event.coverImage;
+    final photos = event.photos;
 
     return Scaffold(
       body: RefreshIndicator.adaptive(
@@ -65,11 +69,20 @@ class _EventView extends ConsumerWidget {
                 expandedHeight: 220,
                 backgroundColor: AppColors.background,
                 flexibleSpace: FlexibleSpaceBar(
-                  background: CachedNetworkImage(
-                    imageUrl: cover,
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
-                    errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                  background: Semantics(
+                    button: true,
+                    label: photos.length > 1 ? 'See all ${photos.length} photos' : 'See the photo',
+                    child: GestureDetector(
+                      onTap: () => openGallery(context, [
+                        for (final u in photos) GalleryPhoto(u),
+                      ], title: event.title),
+                      child: CachedNetworkImage(
+                        imageUrl: cover,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                        errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -107,8 +120,8 @@ class _EventView extends ConsumerWidget {
                     _Fact(
                       icon: Icons.place_outlined,
                       title: event.venue,
-                      detail: 'Open in maps',
-                      onTap: () => openExternal(context, _mapUri(event)),
+                      detail: 'See it on the map',
+                      onTap: () => openLink(context, _mapUri(event), title: event.venue),
                     ),
                   _Fact(icon: Icons.people_outline, title: _attendance(event)),
                   if (event.isTicketed && event.onSale.isNotEmpty) ...[
@@ -122,6 +135,26 @@ class _EventView extends ConsumerWidget {
                     Text('About this event', style: theme.textTheme.titleMedium),
                     const SizedBox(height: Gap.sm),
                     HtmlBody(event.description!),
+                  ],
+                  if (photos.length > 1) ...[
+                    const SizedBox(height: Gap.xl),
+                    Text('Photos', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: Gap.sm),
+                    PhotoGrid(
+                      urls: photos.sublist(1),
+                      title: event.title,
+                      gallery: photos,
+                      galleryOffset: 1,
+                    ),
+                  ],
+                  if (event.youtubeVideoUrls.isNotEmpty) ...[
+                    const SizedBox(height: Gap.xl),
+                    Text(
+                      event.youtubeVideoUrls.length == 1 ? 'Video' : 'Videos',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: Gap.sm),
+                    VideoCards(urls: event.youtubeVideoUrls, title: event.title),
                   ],
                 ],
               ),

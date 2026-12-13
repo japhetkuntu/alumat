@@ -125,4 +125,18 @@ public class ForumController(IForumService forumService) : DefaultController
         var result = await forumService.DeleteThreadAsync(threadId, admin);
         return result.ToActionResult();
     }
+
+    /// <summary>
+    /// Remove one reply from a thread, e.g. after a member reports it. Members no longer see it; the thread stays.
+    /// </summary>
+    [HttpDelete("posts/{postId}")]
+    [SwaggerOperation(Summary = "Remove a reply")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> RemoveReply(string postId)
+    {
+        var admin = User.GetAccount();
+        var result = await forumService.RemoveReplyAsync(postId, admin);
+        return result.ToActionResult();
+    }
 }

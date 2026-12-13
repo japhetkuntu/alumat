@@ -230,7 +230,10 @@ public class MemberMentorshipService(
             foreach (var dto in dtoResult.Results)
             {
                 if (mentorProfiles.TryGetValue(dto.MentorProfileId, out var mp) && mentorMembers.TryGetValue(mp.MemberId, out var m))
+                {
                     dto.MentorProfileName = $"{m.FirstName} {m.LastName}";
+                    dto.MentorProfilePictureUrl = m.ProfilePictureUrl;
+                }
             }
 
             return dtoResult.ToOkApiResponse();

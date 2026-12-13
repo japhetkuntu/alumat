@@ -61,8 +61,8 @@ public class ReferralServiceTests
         }
     }
 
-    private static MemberEntity Person(string id = "m1", string first = "Ama", string last = "Mensah", string? code = null) =>
-        new() { Id = id, FirstName = first, LastName = last, Email = $"{id}@x.com", ReferralCode = code };
+    private static MemberEntity Person(string id = "m1", string first = "Ama", string last = "Mensah", string? code = null, string status = "Active") =>
+        new() { Id = id, FirstName = first, LastName = last, Email = $"{id}@x.com", ReferralCode = code, Status = status };
 
     private static Referral Ref(string id, string referrer, string status, string? referred = null) =>
         new() { Id = id, ReferrerId = referrer, Status = status, ReferredEmail = $"{id}@x.com", ReferredMemberId = referred };
@@ -166,15 +166,27 @@ public class ReferralServiceTests
     }
 
     [Fact]
-    public async Task Leaderboard_entries_show_names_and_counts_with_a_placeholder_for_deleted_members()
+    public async Task Leaderboard_entries_show_names_and_counts_of_active_members_only()
     {
         var rig = new Rig();
-        await rig.Seed(Person("m1", "Ama", "Mensah"), Ref("a", "m1", "MembershipPaid"), Ref("b", "gone", "Registered"));
+        await rig.Seed(Person("m1", "Ama", "Mensah"), Person("m2", "Kofi", "Suspended", status: "Suspended"), Person("m3", "Esi", "Waiting", status: "Pending"),
+            Ref("a", "m1", "MembershipPaid"), Ref("b", "gone", "Registered"), Ref("c", "m2", "MembershipPaid"), Ref("d", "m3", "Registered"));
 
-        var board = (await rig.Service.GetLeaderboardAsync()).Data!.ToDictionary(e => e.MemberId);
+        var board = (await rig.Service.GetLeaderboardAsync()).Data!;
 
-        Assert.Equal(("Ama Mensah", 1, 1), (board["m1"].Name, board["m1"].TotalReferrals, board["m1"].MembershipPaidReferrals));
-        Assert.Equal("Former member", board["gone"].Name);
+        // Like the directory: no one deleted, suspended or still awaiting approval is named.
+        var only = Assert.Single(board);
+        Assert.Equal(("m1", "Ama Mensah", 1, 1), (only.MemberId, only.Name, only.TotalReferrals, only.MembershipPaidReferrals));
+    }
+
+    [Fact]
+    public async Task Rank_counts_only_active_referrers_ahead_of_you()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person("m1"), Person("m2", status: "Suspended"),
+            Ref("a", "m1", "Registered"), Ref("b", "m2", "MembershipPaid"));
+
+        Assert.Equal(1, (await rig.Service.GetMyReferralInfoAsync(rig.Me)).Data!.Rank);
     }
 
     [Fact]
@@ -219,17 +231,75 @@ public class ReferralServiceTests
     }
 
     [Fact]
-    public async Task Inviting_someone_who_is_already_a_member_is_refused()
+    public async Task Inviting_someone_already_in_the_community_answers_as_for_anyone_but_sends_no_email()
     {
         var rig = new Rig();
         var existing = Person("m2"); existing.Email = "taken@x.com";
         await rig.Seed(Person(), existing);
 
-        var response = await rig.Service.InviteAsync("TAKEN@x.com", rig.Me);
+        var member = await rig.Service.InviteAsync("TAKEN@x.com", rig.Me);
+        rig.Fresh();
+        var stranger = await rig.Service.InviteAsync("stranger@x.com", rig.Me);
+
+        // Nothing in the answer, or in the member's list of invitations, tells the two apart.
+        Assert.Equal((stranger.Code, stranger.Message), (member.Code, member.Message));
+        Assert.Equal(2, await rig.Db().Referrals.CountAsync(r => r.Status == "Pending"));
+        Assert.Single(rig.Log.Entries, e => e.Message.Contains("Email") && e.Message.Contains("dropped"));   // only the stranger's
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("not-an-email")]
+    [InlineData("two@@x.com")]
+    [InlineData("no-dot@localhost")]
+    [InlineData("spa ce@x.com")]
+    public async Task An_address_that_is_not_an_email_is_refused(string email)
+    {
+        var rig = new Rig();
+        await rig.Seed(Person());
+
+        var response = await rig.Service.InviteAsync(email, rig.Me);
+
+        Assert.Equal((400, "Enter a valid email address."), (response.Code, response.Message));
+        Assert.Equal(0, await rig.Db().Referrals.CountAsync());
+    }
+
+    [Fact]
+    public async Task Members_cannot_invite_themselves()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person());
+        Assert.Equal(400, (await rig.Service.InviteAsync(" AMA@x.com", rig.Me)).Code);
+    }
+
+    [Fact]
+    public async Task A_member_can_send_twenty_invitations_a_day_and_no_more()
+    {
+        var rig = new Rig();
+        var seed = new List<object> { Person() };
+        for (var i = 0; i < ReferralService.InvitesPerDay; i++) seed.Add(Ref($"today{i}", "m1", "Pending"));
+        var old = Ref("old", "m1", "Pending"); old.CreatedAt = DateTime.UtcNow.AddDays(-2); seed.Add(old);
+        await rig.Seed(seed.ToArray());
+
+        var response = await rig.Service.InviteAsync("one-more@x.com", rig.Me);
 
         Assert.Equal(400, response.Code);
-        Assert.Contains("already a registered member", response.Message);
-        Assert.Equal(0, await rig.Db().Referrals.CountAsync());
+        Assert.Contains("You can send more tomorrow", response.Message);
+    }
+
+    [Fact]
+    public async Task Invitations_from_more_than_a_day_ago_do_not_count_against_today()
+    {
+        var rig = new Rig();
+        var seed = new List<object> { Person() };
+        for (var i = 0; i < ReferralService.InvitesPerDay; i++)
+        {
+            var r = Ref($"old{i}", "m1", "Pending"); r.CreatedAt = DateTime.UtcNow.AddHours(-25); seed.Add(r);
+        }
+        await rig.Seed(seed.ToArray());
+
+        Assert.Equal(201, (await rig.Service.InviteAsync("new@x.com", rig.Me)).Code);
     }
 
     [Fact]

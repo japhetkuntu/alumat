@@ -15,7 +15,24 @@ String? appRouteFor(String? actionUrl) {
     'contributions' => id == null ? Routes.give : Routes.campaign(id),
     'campaigns' => id == null ? Routes.give : Routes.campaign(id),
     'news' => id == null ? Routes.news : Routes.newsPost(id),
+    'forum' => id == null ? Routes.forum : Routes.forumThread(id),
+    'jobs' => id == null ? Routes.jobs : Routes.job(id),
+    'communities' => id == null ? Routes.communities : Routes.community(id),
+    'connections' =>
+      id != null
+          ? Routes.conversation(id)
+          : uri.queryParameters['tab'] == 'requests'
+          ? Routes.connectionsRequests
+          : Routes.connections,
     'directory' => Routes.directory,
+    'mentorship' => Routes.mentorship,
+    'polls' => id == null ? Routes.polls : Routes.poll(id),
+    'resources' => id == null ? Routes.resources : Routes.resource(id),
+    'albums' => id == null ? Routes.albums : Routes.album(id),
+    'leaderboard' => Routes.leaderboard,
+    'referrals' => Routes.referrals,
+    'calendar' => Routes.calendar,
+    'spotlights' => id == null ? Routes.spotlights : Routes.spotlight(id),
     'profile' => Routes.profile,
     'settings' => Routes.settings,
     'membership-certificate' => Routes.certificate,

@@ -9,7 +9,6 @@ import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// Takes the member through paying: Paystack's own page inside the app, then a screen that waits for the payment to
@@ -115,7 +114,7 @@ class _PaystackCheckoutScreenState extends State<PaystackCheckoutScreen> {
     }
     // Bank and mobile-money apps open from links like "tel:" or an app's own scheme.
     if (uri.scheme != 'http' && uri.scheme != 'https') {
-      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+      openSystemLink(context, uri);
       return NavigationDecision.prevent;
     }
     return NavigationDecision.navigate;

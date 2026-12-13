@@ -43,7 +43,7 @@ class AuthRepository {
       () =>
           institutionClient(account.slug)
               .post<dynamic>('auth/switch/exchange', data: {'code': code}),
-      (data) => _session(account.institution, data),
+      (data) => sessionFrom(account.institution, data),
     );
     return SignedIn(session);
   }
@@ -57,10 +57,11 @@ class AuthRepository {
     () =>
         institutionClient(institution.slug)
             .post<dynamic>('auth/login', data: {'email': email, 'password': password}),
-    (data) => _session(institution, data),
+    (data) => sessionFrom(institution, data),
   );
 
-  static Session _session(InstitutionSummary institution, Object? data) {
+  /// A session from the API's `{user, tokens}` answer.
+  static Session sessionFrom(InstitutionSummary institution, Object? data) {
     final body = asMap(data);
     final user = asMap(body['user']);
     final tokens = asMap(body['tokens']);

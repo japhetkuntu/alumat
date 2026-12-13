@@ -1,30 +1,60 @@
+import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
+import 'package:alumunion_app/features/albums/presentation/album_screen.dart';
+import 'package:alumunion_app/features/albums/presentation/albums_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/accounts_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/code_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/email_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/password_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/pending_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/welcome_screen.dart';
+import 'package:alumunion_app/features/blocks/presentation/blocks.dart';
+import 'package:alumunion_app/features/calendar/presentation/calendar_screen.dart';
+import 'package:alumunion_app/features/communities/presentation/communities_screen.dart';
+import 'package:alumunion_app/features/communities/presentation/community_screen.dart';
 import 'package:alumunion_app/features/directory/domain/directory_models.dart';
 import 'package:alumunion_app/features/directory/presentation/directory_screen.dart';
 import 'package:alumunion_app/features/directory/presentation/member_screen.dart';
 import 'package:alumunion_app/features/events/presentation/event_detail_screen.dart';
 import 'package:alumunion_app/features/events/presentation/events_screen.dart';
+import 'package:alumunion_app/features/forum/presentation/forum_screen.dart';
+import 'package:alumunion_app/features/forum/presentation/new_thread_screen.dart';
+import 'package:alumunion_app/features/forum/presentation/thread_screen.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_screen.dart';
 import 'package:alumunion_app/features/give/presentation/give_screen.dart';
 import 'package:alumunion_app/features/home/presentation/home_screen.dart';
+import 'package:alumunion_app/features/introductions/presentation/connections_screen.dart';
+import 'package:alumunion_app/features/introductions/presentation/conversation_screen.dart';
+import 'package:alumunion_app/features/jobs/presentation/job_screen.dart';
+import 'package:alumunion_app/features/jobs/presentation/jobs_screen.dart';
+import 'package:alumunion_app/features/jobs/presentation/suggest_job_screen.dart';
+import 'package:alumunion_app/features/join/domain/join_models.dart';
+import 'package:alumunion_app/features/join/join_links.dart';
+import 'package:alumunion_app/features/join/presentation/join_screen.dart';
+import 'package:alumunion_app/features/join/presentation/reset_password_screen.dart';
+import 'package:alumunion_app/features/leaderboard/presentation/leaderboard_screen.dart';
+import 'package:alumunion_app/features/mentorship/presentation/mentor_apply_screen.dart';
+import 'package:alumunion_app/features/mentorship/presentation/mentorship_screen.dart';
 import 'package:alumunion_app/features/more/presentation/more_screen.dart';
 import 'package:alumunion_app/features/news/presentation/news_post_screen.dart';
 import 'package:alumunion_app/features/news/presentation/news_screen.dart';
 import 'package:alumunion_app/features/notifications/presentation/notifications_screen.dart';
+import 'package:alumunion_app/features/polls/presentation/poll_screen.dart';
+import 'package:alumunion_app/features/polls/presentation/polls_screen.dart';
 import 'package:alumunion_app/features/profile/presentation/certificate_screen.dart';
 import 'package:alumunion_app/features/profile/presentation/edit_profile_screen.dart';
 import 'package:alumunion_app/features/profile/presentation/notification_settings_screen.dart';
 import 'package:alumunion_app/features/profile/presentation/profile_screen.dart';
 import 'package:alumunion_app/features/profile/presentation/settings_screens.dart';
+import 'package:alumunion_app/features/referrals/presentation/referrals_screen.dart';
+import 'package:alumunion_app/features/resources/presentation/resource_screen.dart';
+import 'package:alumunion_app/features/resources/presentation/resources_screen.dart';
 import 'package:alumunion_app/features/shell/presentation/app_shell.dart';
+import 'package:alumunion_app/features/spotlights/presentation/share_story_screen.dart';
+import 'package:alumunion_app/features/spotlights/presentation/spotlight_screen.dart';
+import 'package:alumunion_app/features/spotlights/presentation/spotlights_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +79,11 @@ GoRouter router(Ref ref) {
     refreshListenable: signedIn,
     redirect: (context, state) {
       final session = ref.read(sessionControllerProvider);
+      // An institution's web link that opened the app (`https://{slug}.{domain}/register?…`).
+      if (state.uri.hasAuthority) {
+        final location = appLocationForLink(state.uri, ref.read(appConfigProvider));
+        if (location != null) return location;
+      }
       if (session.isLoading) return null; // the splash shows until storage is read
       final isSignedIn = session.value?.isSignedIn ?? false;
       final path = state.matchedLocation;
@@ -70,6 +105,29 @@ GoRouter router(Ref ref) {
         builder: (_, state) => PendingScreen(institution: state.extra! as InstitutionSummary),
       ),
       GoRoute(
+        path: Routes.join,
+        builder: (_, state) {
+          final q = state.uri.queryParameters;
+          return JoinScreen(
+            link: SignUpLink(
+              slug: state.pathParameters['slug']!,
+              referralCode: q['ref'],
+              communityId: q['community'],
+              channel: q['src'],
+              onboardingToken: q['ob'],
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: Routes.resetPassword,
+        builder: (_, state) => ResetPasswordScreen(
+          slug: state.pathParameters['slug']!,
+          email: state.uri.queryParameters['email'] ?? '',
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
+      ),
+      GoRoute(
         path: Routes.eventDetail,
         builder: (_, state) => EventDetailScreen(eventId: state.pathParameters['id']!),
       ),
@@ -88,10 +146,71 @@ GoRouter router(Ref ref) {
       ),
       GoRoute(path: Routes.changePassword, builder: (_, _) => const ChangePasswordScreen()),
       GoRoute(path: Routes.deleteAccount, builder: (_, _) => const DeleteAccountScreen()),
+      GoRoute(path: Routes.blockedMembers, builder: (_, _) => const BlockedMembersScreen()),
       GoRoute(path: Routes.certificate, builder: (_, _) => const CertificateScreen()),
+      GoRoute(path: Routes.forum, builder: (_, _) => const ForumScreen()),
+      GoRoute(
+        path: Routes.forumNew,
+        builder: (_, state) => NewThreadScreen(
+          categoryId: state.extra as String?,
+          communityId: state.uri.queryParameters['community'],
+        ),
+      ),
+      GoRoute(
+        path: Routes.forumThreadDetail,
+        builder: (_, state) => ThreadScreen(threadId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.communities, builder: (_, _) => const CommunitiesScreen()),
+      GoRoute(
+        path: Routes.communityDetail,
+        builder: (_, state) => CommunityScreen(communityId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.conversationDetail,
+        builder: (_, state) => ConversationScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.mentorship, builder: (_, _) => const MentorshipScreen()),
+      GoRoute(path: Routes.polls, builder: (_, _) => const PollsScreen()),
+      GoRoute(
+        path: Routes.pollDetail,
+        builder: (_, state) => PollScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.resources, builder: (_, _) => const ResourcesScreen()),
+      GoRoute(
+        path: Routes.resourceDetail,
+        builder: (_, state) => ResourceScreen(resourceId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.albums, builder: (_, _) => const AlbumsScreen()),
+      GoRoute(path: Routes.leaderboard, builder: (_, _) => const LeaderboardScreen()),
+      GoRoute(path: Routes.calendar, builder: (_, _) => const CalendarScreen()),
+      GoRoute(path: Routes.referrals, builder: (_, _) => const ReferralsScreen()),
+      GoRoute(
+        path: Routes.spotlights,
+        builder: (_, state) => SpotlightsScreen(yours: state.uri.queryParameters['tab'] == 'yours'),
+      ),
+      GoRoute(path: Routes.spotlightShare, builder: (_, _) => const ShareStoryScreen()),
+      GoRoute(
+        path: Routes.spotlightDetail,
+        builder: (_, state) => SpotlightScreen(spotlightId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.albumDetail,
+        builder: (_, state) => AlbumScreen(albumId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.mentorApply, builder: (_, _) => const MentorApplyScreen()),
+      GoRoute(path: Routes.jobs, builder: (_, _) => const JobsScreen()),
+      GoRoute(path: Routes.jobsSuggest, builder: (_, _) => const SuggestJobScreen()),
+      GoRoute(
+        path: Routes.jobDetail,
+        builder: (_, state) => JobScreen(jobId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: Routes.newsPostDetail,
         builder: (_, state) => NewsPostScreen(postId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.directory,
+        builder: (_, state) => DirectoryScreen(initialQuery: state.uri.queryParameters['q']),
       ),
       GoRoute(
         path: Routes.member,
@@ -103,11 +222,11 @@ GoRouter router(Ref ref) {
         branches: [
           _tab(Routes.home, (_) => const HomeScreen()),
           _tab(Routes.give, (_) => const GiveScreen()),
-          _tab(Routes.events, (_) => const EventsScreen()),
           _tab(
-            Routes.directory,
-            (state) => DirectoryScreen(initialQuery: state.uri.queryParameters['q']),
+            Routes.connections,
+            (state) => ConnectionsScreen(requests: state.uri.queryParameters['tab'] == 'requests'),
           ),
+          _tab(Routes.events, (_) => const EventsScreen()),
           _tab(Routes.more, (_) => const MoreScreen()),
         ],
       ),

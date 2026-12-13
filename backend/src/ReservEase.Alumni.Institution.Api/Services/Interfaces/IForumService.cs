@@ -14,4 +14,5 @@ public interface IForumService
     Task<IApiResponse<object>> PinThreadAsync(string threadId, AuthData admin);
     Task<IApiResponse<object>> CloseThreadAsync(string threadId, AuthData admin);
     Task<IApiResponse<object>> DeleteThreadAsync(string threadId, AuthData admin);
+    Task<IApiResponse<object>> RemoveReplyAsync(string postId, AuthData admin);
 }

@@ -1,4 +1,6 @@
 import 'package:alumunion_app/core/community/community_settings.dart';
+import 'package:alumunion_app/features/introductions/presentation/introductions_providers.dart';
+import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,8 +27,9 @@ const _tabs = [
     Icons.volunteer_activism,
     Feature.contributions,
   ),
-  _Tab(2, 'Events', Icons.event_outlined, Icons.event, Feature.events),
-  _Tab(3, 'Directory', Icons.people_outline, Icons.people, Feature.directory),
+  // In the middle, as on the web: private chats and requests are what members come back for.
+  _Tab(2, 'Connections', Icons.chat_bubble_outline, Icons.chat_bubble, Feature.introductions),
+  _Tab(3, 'Events', Icons.event_outlined, Icons.event, Feature.events),
   _Tab(4, 'More', Icons.menu, Icons.menu),
 ];
 
@@ -44,6 +47,21 @@ class AppShell extends ConsumerWidget {
         if (t.feature == null || settings.has(t.feature!)) t,
     ];
     final selected = visible.indexWhere((t) => t.branch == shell.currentIndex);
+    final waiting = settings.has(Feature.introductions)
+        ? ref.watch(introSummaryProvider).value?.waiting ?? 0
+        : 0;
+    Widget icon(_Tab t, IconData data) => t.branch == 2 && waiting > 0
+        ? Semantics(
+            label: '$waiting waiting',
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(data),
+                Positioned(top: -4, right: -10, child: UnreadCount(waiting)),
+              ],
+            ),
+          )
+        : Icon(data);
 
     return Scaffold(
       body: shell,
@@ -58,8 +76,8 @@ class AppShell extends ConsumerWidget {
         destinations: [
           for (final t in visible)
             NavigationDestination(
-              icon: Icon(t.icon),
-              selectedIcon: Icon(t.selectedIcon),
+              icon: icon(t, t.icon),
+              selectedIcon: icon(t, t.selectedIcon),
               label: t.label,
             ),
         ],

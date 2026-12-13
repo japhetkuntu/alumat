@@ -23,6 +23,7 @@ abstract class AlumniEvent with _$AlumniEvent {
     String? googleLocationUrl,
     String? bannerImageUrl,
     @Default(<String>[]) List<String> imageUrls,
+    @Default(<String>[]) List<String> youtubeVideoUrls,
   }) = _AlumniEvent;
 
   const AlumniEvent._();
@@ -38,6 +39,12 @@ abstract class AlumniEvent with _$AlumniEvent {
   bool get isFull => spacesLeft == 0;
 
   String? get coverImage => bannerImageUrl ?? (imageUrls.isEmpty ? null : imageUrls.first);
+
+  /// Every picture of the event, the cover first, each once.
+  List<String> get photos => {
+    if (bannerImageUrl?.isNotEmpty ?? false) bannerImageUrl!,
+    ...imageUrls.where((u) => u.trim().isNotEmpty),
+  }.toList();
 
   List<PriceOption> get onSale => priceOptions.where((o) => o.isActive).toList();
 }

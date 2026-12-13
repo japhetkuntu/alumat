@@ -7,6 +7,8 @@ abstract final class Routes {
   static const accounts = '/sign-in/accounts';
   static const password = '/sign-in/password';
   static const pending = '/pending';
+  static const join = '/join/:slug';
+  static const resetPassword = '/reset-password/:slug';
 
   // Signed in: the tabs.
   static const home = '/home';
@@ -29,11 +31,61 @@ abstract final class Routes {
   static const notificationSettings = '/settings/notifications';
   static const changePassword = '/settings/password';
   static const deleteAccount = '/settings/delete-account';
+  static const blockedMembers = '/settings/blocked';
   static const certificate = '/certificate';
+  static const forum = '/forum';
+  static const forumNew = '/forum/new';
+  static const forumThreadDetail = '/forum/thread/:id';
+  static const communities = '/groups';
+  static const communityDetail = '/groups/:id';
+  static const jobs = '/jobs';
+  static const jobsSuggest = '/jobs/suggest';
+  static const jobDetail = '/jobs/view/:id';
+  static const connections = '/connections';
+  static const connectionsRequests = '/connections?tab=requests';
+  static const conversationDetail = '/connections/:id';
+  static const mentorship = '/mentorship';
+  static const mentorApply = '/mentorship/apply';
+  static const polls = '/polls';
+  static const pollDetail = '/polls/:id';
+  static const resources = '/resources';
+  static const resourceDetail = '/resources/:id';
+  static const albums = '/albums';
+  static const albumDetail = '/albums/:id';
+  static const spotlights = '/spotlights';
+  static const leaderboard = '/leaderboard';
+  static const referrals = '/referrals';
+  static const calendar = '/calendar';
+  static const spotlightShare = '/spotlights/share';
+  static const spotlightDetail = '/spotlights/view/:id';
 
   static String event(String id) => '/event/$id';
   static String campaign(String id) => '/campaign/$id';
   static String newsPost(String id) => '/news/$id';
+  static String forumThread(String id) => '/forum/thread/$id';
+  static String job(String id) => '/jobs/view/$id';
+  static String poll(String id) => '/polls/$id';
+  static String resource(String id) => '/resources/$id';
+  static String album(String id) => '/albums/$id';
+  static String spotlight(String id) => '/spotlights/view/$id';
+  static String community(String id) => '/groups/$id';
+  static String conversation(String id) => '/connections/$id';
+
+  /// Starting a thread in a group.
+  static String forumNewIn(String communityId) =>
+      Uri(path: forumNew, queryParameters: {'community': communityId}).toString();
+
+  /// Signing up to [slug], carrying what its sign-up link carried.
+  static String joinLink(String slug, {String? ref, String? community, String? src, String? ob}) {
+    final query = {'ref': ?ref, 'community': ?community, 'src': ?src, 'ob': ?ob};
+    return Uri(path: '/join/$slug', queryParameters: query.isEmpty ? null : query).toString();
+  }
+
+  static String resetPasswordLink(String slug, {required String token, required String email}) =>
+      Uri(
+        path: '/reset-password/$slug',
+        queryParameters: {'token': token, 'email': email},
+      ).toString();
 
   /// The directory tab, searching for [name].
   static String directorySearch(String name) =>
@@ -42,5 +94,9 @@ abstract final class Routes {
   /// Screens that make sense without a session. Signed-in members may use the sign-in steps too,
   /// to add another community.
   static bool isPublic(String path) =>
-      path == welcome || path.startsWith('/sign-in/') || path == pending;
+      path == welcome ||
+      path.startsWith('/sign-in/') ||
+      path == pending ||
+      path.startsWith('/join/') ||
+      path.startsWith('/reset-password/');
 }

@@ -1,7 +1,9 @@
+import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
+import 'package:alumunion_app/features/join/join_links.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,25 +64,82 @@ class WelcomeScreen extends ConsumerWidget {
     );
   }
 
-  // Joining without a link is still being decided (plan, section 2.1). Until then, point people
-  // to their institution's sign-up link, which opens the app once universal links are live.
+  // Joining without a link is still being decided (plan, section 2.1). Until then a member joins
+  // through their institution's sign-up link: opening it brings them here once universal links are
+  // live, and meanwhile it can be pasted in.
   void _showJoinHelp(BuildContext context) => showModalBottomSheet<void>(
     context: context,
-    builder: (context) => SafeArea(
+    isScrollControlled: true,
+    builder: (_) => _JoinSheet(onOpen: (location) => context.push(location)),
+  );
+}
+
+class _JoinSheet extends ConsumerStatefulWidget {
+  const _JoinSheet({required this.onOpen});
+
+  final void Function(String location) onOpen;
+
+  @override
+  ConsumerState<_JoinSheet> createState() => _JoinSheetState();
+}
+
+class _JoinSheetState extends ConsumerState<_JoinSheet> {
+  final _link = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
+  void _open() {
+    final location = appLocationForText(_link.text, ref.read(appConfigProvider));
+    if (location == null || !location.startsWith('/join/')) {
+      setState(
+        () =>
+            _error = "That isn't a sign-up link we know. Copy the whole link from your community.",
+      );
+      return;
+    }
+    Navigator.pop(context);
+    widget.onOpen(location);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Joining a community', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
             const Text(
-              'Open the sign-up link your institution shared with you, in an email, on its '
-              'website or at an event. It brings you to its sign-up page.',
+              'Use the sign-up link your community shared with you, in an email, a message, on '
+              'its website or at an event. Open it on this phone, or copy it and paste it here.',
             ),
             const SizedBox(height: 20),
-            OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Got it')),
+            TextField(
+              controller: _link,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              textInputAction: TextInputAction.go,
+              onSubmitted: (_) => _open(),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Sign-up link',
+                errorText: _error,
+                errorMaxLines: 3,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: _open, child: const Text('Continue')),
           ],
         ),
       ),

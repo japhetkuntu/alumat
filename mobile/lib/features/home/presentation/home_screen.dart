@@ -492,7 +492,7 @@ class _NewPeople extends ConsumerWidget {
           SectionHeader(
             'New in your community',
             action: directory ? 'Directory' : null,
-            onAction: directory ? () => context.go(Routes.directory) : null,
+            onAction: directory ? () => context.push(Routes.directory) : null,
           ),
           PanelList(
             children: [
@@ -505,8 +505,10 @@ class _NewPeople extends ConsumerWidget {
                     Format.ago(item.occurredAt),
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
-                  onTap: directory
-                      ? () => context.go(Routes.directorySearch(item.personName))
+                  onTap: item.kind == FeedKind.spotlight && item.entityId != null
+                      ? () => context.push(Routes.spotlight(item.entityId!))
+                      : directory
+                      ? () => context.push(Routes.directorySearch(item.personName))
                       : null,
                 ),
             ],

@@ -82,15 +82,26 @@ public class MemberResourceService(
         }
     }
 
-    public async Task<IApiResponse<ResourceDto>> GetResourceAsync(string resourceId)
+    /// <summary>The same rule as the list: an institution-wide resource, or one from a community the member is approved in. Anything else is treated as missing.</summary>
+    private async Task<Resource?> GetVisibleAsync(string resourceId, string memberId)
+    {
+        var resource = await resourceRepo.GetByIdAsync(resourceId);
+        if (resource is null) return null;
+        if (resource.CommunityId is not null && !await IsApprovedCommunityMemberAsync(resource.CommunityId, memberId)) return null;
+        return resource;
+    }
+
+    public async Task<IApiResponse<ResourceDto>> GetResourceAsync(string resourceId, string memberId)
     {
         try
         {
             logger.LogInformation("GetResource request — resourceId: {ResourceId}", resourceId);
-            var resource = await resourceRepo.GetByIdAsync(resourceId);
+            var resource = await GetVisibleAsync(resourceId, memberId);
             if (resource is null)
                 return ApiResponseExtensions.ToNotFoundApiResponse<ResourceDto>("Resource not found");
-            return resource.ToDto().ToOkApiResponse();
+            var dto = resource.ToDto();
+            await EnrichCommunityNamesAsync([dto]);
+            return dto.ToOkApiResponse();
         }
         catch (Exception e)
         {
@@ -99,12 +110,12 @@ public class MemberResourceService(
         }
     }
 
-    public async Task<IApiResponse<object>> IncrementDownloadCountAsync(string resourceId)
+    public async Task<IApiResponse<object>> IncrementDownloadCountAsync(string resourceId, string memberId)
     {
         try
         {
             logger.LogInformation("Increment resource downloads — resourceId: {ResourceId}", resourceId);
-            var resource = await resourceRepo.GetByIdAsync(resourceId);
+            var resource = await GetVisibleAsync(resourceId, memberId);
             if (resource is null)
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Resource not found");
 

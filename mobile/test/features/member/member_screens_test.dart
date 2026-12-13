@@ -39,6 +39,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The directory lives in More.
+  Future<void> openDirectory(WidgetTester tester) async {
+    await openTab(tester, 'More');
+    await tester.tap(find.text('Directory'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('home shows the membership card, dues, events and news', (tester) async {
     await signedIn(tester);
 
@@ -54,19 +61,21 @@ void main() {
 
   testWidgets('tabs follow the features the community has switched on', (tester) async {
     await signedIn(tester);
-    expect(tabLabels(tester), ['Home', 'Give', 'Events', 'Directory', 'More']);
+    expect(tabLabels(tester), ['Home', 'Give', 'Connections', 'Events', 'More']);
   });
 
   testWidgets('a community without events and payments gets neither tab', (tester) async {
     final server = await signedIn(tester, disabled: ['Events', 'Contributions']);
 
-    expect(tabLabels(tester), ['Home', 'Directory', 'More']);
+    expect(tabLabels(tester), ['Home', 'Connections', 'More']);
     expect(find.text('Upcoming events'), findsNothing);
     expect(find.text('2026 Annual Dues'), findsNothing);
     expect(server.paths, isNot(contains('GET events')));
 
     // The indices still reach the right screens.
-    await openTab(tester, 'Directory');
+    await openTab(tester, 'Connections');
+    expect(find.text('Esther Dogbe'), findsOneWidget);
+    await openDirectory(tester);
     expect(find.text('Search by name, company or role'), findsOneWidget);
   });
 
@@ -96,7 +105,7 @@ void main() {
 
   testWidgets('directory search waits for typing to pause', (tester) async {
     final server = await signedIn(tester);
-    await openTab(tester, 'Directory');
+    await openDirectory(tester);
     expect(find.text('Kwesi Boateng'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'zz');

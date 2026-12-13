@@ -101,7 +101,8 @@ public class PublicController(
             institution.GraduationYearMode,
             institution.CollectMemberId,
             institution.RegistrationFields,
-            institution.PublicProfile);
+            institution.PublicProfile,
+            institution.Id);
 
         return Ok(new ApiResponse<InstitutionThemeResponse> { Message = "Success", Code = 200, Data = theme });
     }

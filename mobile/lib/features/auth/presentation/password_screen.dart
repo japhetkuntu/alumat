@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/features/auth/data/auth_repository.dart';
+import 'package:alumunion_app/features/join/data/join_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,6 +56,70 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
     }
   }
 
+  /// Two ways back in: a reset link for this account, or an email code, which proves the mailbox
+  /// just as the link would and needs no new password.
+  Future<void> _forgot() async {
+    final choice = await showModalBottomSheet<_Forgot>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+              child: Text('Forgot your password?', style: Theme.of(context).textTheme.titleLarge),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+              leading: const Icon(Icons.pin_outlined),
+              title: const Text('Sign in with an email code'),
+              subtitle: const Text('Quickest. No new password needed.'),
+              onTap: () => Navigator.pop(context, _Forgot.code),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+              leading: const Icon(Icons.lock_reset_outlined),
+              title: const Text('Email me a reset link'),
+              subtitle: Text('To set a new password for ${widget.institution.name}'),
+              onTap: () => Navigator.pop(context, _Forgot.link),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == _Forgot.code) {
+      await context.push(Routes.email);
+      return;
+    }
+    final email = _email.text.trim().toLowerCase();
+    if (email.isEmpty) {
+      setState(() => _error = 'Enter your email address, then choose the reset link again.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(joinRepositoryProvider).forgotPassword(widget.institution.slug, email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'If $email has an account here, we have sent it a link to set a new password.',
+          ),
+        ),
+      );
+    } on Object catch (e, stack) {
+      if (mounted) setState(() => _error = ApiException.messageFor(e, stack));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => FormPage(
     leading: Align(
@@ -97,11 +162,9 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
       FormError(_error),
       BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
       const SizedBox(height: 12),
-      TextButton(
-        // Forgotten password: an email code proves the mailbox just as a reset link would.
-        onPressed: () => context.push(Routes.email),
-        child: const Text('Forgot password? Sign in with an email code'),
-      ),
+      TextButton(onPressed: _forgot, child: const Text('Forgot password?')),
     ],
   );
 }
+
+enum _Forgot { code, link }

@@ -135,6 +135,9 @@ abstract class FeedItem with _$FeedItem {
     @JsonKey(unknownEnumValue: FeedKind.unknown) required FeedKind kind,
     required DateTime occurredAt,
     String? personId,
+
+    /// The thing the item is about, such as the spotlight to open.
+    String? entityId,
     @Default('') String personName,
     String? personPhotoUrl,
     int? personGraduationYear,

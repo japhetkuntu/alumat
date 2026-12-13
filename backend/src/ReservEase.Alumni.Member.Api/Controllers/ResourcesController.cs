@@ -32,7 +32,7 @@ public class ResourcesController(IMemberResourceService resourceService) : Defau
     [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> GetResource(string resourceId)
     {
-        var result = await resourceService.GetResourceAsync(resourceId);
+        var result = await resourceService.GetResourceAsync(resourceId, User.GetAccount().Id);
         return result.ToActionResult();
     }
 
@@ -42,7 +42,7 @@ public class ResourcesController(IMemberResourceService resourceService) : Defau
     [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> TrackResourceDownload(string resourceId)
     {
-        var result = await resourceService.IncrementDownloadCountAsync(resourceId);
+        var result = await resourceService.IncrementDownloadCountAsync(resourceId, User.GetAccount().Id);
         return result.ToActionResult();
     }
 }

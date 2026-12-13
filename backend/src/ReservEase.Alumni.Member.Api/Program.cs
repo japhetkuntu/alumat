@@ -91,6 +91,7 @@ builder.Services.AddScoped<IMemberEventService, MemberEventService>();
 builder.Services.AddScoped<IMemberJobService, MemberJobService>();
 builder.Services.AddScoped<IMemberNewsService, MemberNewsService>();
 builder.Services.AddScoped<IMemberForumService, MemberForumService>();
+builder.Services.AddScoped<IMemberBlockService, MemberBlockService>();
 builder.Services.AddScoped<IMemberMentorshipService, MemberMentorshipService>();
 // Live introduction notices. With one API server they live in this process's memory. With several, set IntroductionEvents:RedisConnectionString
 // (for example 127.0.0.1:6379) and each server relays notices to the others through Redis; nothing else changes.
@@ -156,6 +157,13 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
+
+// CI: write the OpenAPI document and stop, before anything connects to Temporal, the database or Redis.
+if (OpenApiExport.Requested(args, out var openApiPath))
+{
+    await OpenApiExport.WriteAsync(app.Services, openApiPath);
+    return;
+}
 
 // Establish (or attempt) the Temporal connection at startup so a failure is visible
 // immediately in logs, rather than surfacing silently on the first webhook request.

@@ -437,6 +437,7 @@ public static class EntityDtoExtensions
         Id = r.Id,
         MentorProfileId = r.MentorProfileId,
         MentorProfileName = r.MentorProfile != null ? $"{r.MentorProfile.Member?.FirstName} {r.MentorProfile.Member?.LastName}" : null,
+        MentorProfilePictureUrl = r.MentorProfile?.Member?.ProfilePictureUrl,
         MenteeId = r.MenteeId,
         MenteeName = r.Mentee != null ? $"{r.Mentee.FirstName} {r.Mentee.LastName}" : null,
         MenteeProfilePictureUrl = r.Mentee?.ProfilePictureUrl,

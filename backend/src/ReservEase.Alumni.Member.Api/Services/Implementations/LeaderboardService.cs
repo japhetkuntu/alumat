@@ -44,49 +44,59 @@ public class LeaderboardService(
                 .Select(c => c.Id)
                 .ToListAsync();
 
-            // Get confirmed membership contributions grouped by member's year group
+            // Only the members counted above: someone who has left the community no longer counts for their year,
+            // in the rate's top line any more than in its bottom line.
+            var counted = memberRepo.GetQueryable(m => m.Status == "Active" && m.GraduationYear > 0);
+
+            // Members who have paid this year's dues, each once however many dues campaigns the year has.
             var membershipPaid = membershipCampaignIds.Count > 0
                 ? await contributionRepo.GetQueryable(c => c.Status == "Successful" && membershipCampaignIds.Contains(c.CampaignId))
-                    .Join(memberRepo.GetQueryable(), c => c.MemberId, m => m.Id, (c, m) => m.GraduationYear)
-                    .GroupBy(y => y)
+                    .Join(counted, c => c.MemberId, m => m.Id, (c, m) => new { m.GraduationYear, m.Id })
+                    .Distinct()
+                    .GroupBy(x => x.GraduationYear)
                     .Select(g => new { YearGroup = g.Key, Count = g.Count() })
                     .ToListAsync()
                 : [];
 
-            // Get total confirmed contributions grouped by member year group
+            // Everything given, and by how many members: the total is shown only where it is not one person's giving.
             var totalContributed = await contributionRepo.GetQueryable(c => c.Status == "Successful")
-                .Join(memberRepo.GetQueryable(), c => c.MemberId, m => m.Id, (c, m) => new { m.GraduationYear, c.Amount })
+                .Join(counted, c => c.MemberId, m => m.Id, (c, m) => new { m.GraduationYear, MemberId = m.Id, c.Amount })
                 .GroupBy(x => x.GraduationYear)
-                .Select(g => new { YearGroup = g.Key, Total = g.Sum(x => x.Amount) })
+                .Select(g => new { YearGroup = g.Key, Total = g.Sum(x => x.Amount), Givers = g.Select(x => x.MemberId).Distinct().Count() })
                 .ToListAsync();
 
             // Get event attendance (confirmed RSVPs) grouped by member year group
             var eventAttendance = await rsvpRepo.GetQueryable(r => r.Status == "Confirmed")
-                .Join(memberRepo.GetQueryable(), r => r.MemberId, m => m.Id, (r, m) => m.GraduationYear)
+                .Join(counted, r => r.MemberId, m => m.Id, (r, m) => m.GraduationYear)
                 .GroupBy(y => y)
                 .Select(g => new { YearGroup = g.Key, Count = g.Count() })
                 .ToListAsync();
 
             var paidLookup = membershipPaid.ToDictionary(x => x.YearGroup, x => x.Count);
-            var contributedLookup = totalContributed.ToDictionary(x => x.YearGroup, x => x.Total);
+            var contributedLookup = totalContributed.ToDictionary(x => x.YearGroup);
             var attendanceLookup = eventAttendance.ToDictionary(x => x.YearGroup, x => x.Count);
 
             var leaderboard = members.Select(m =>
             {
                 var paid = paidLookup.GetValueOrDefault(m.YearGroup, 0);
                 var rate = m.Count > 0 ? Math.Round((decimal)paid / m.Count * 100, 1) : 0;
-                return new YearGroupLeaderboardEntryDto
+                var given = contributedLookup.GetValueOrDefault(m.YearGroup);
+                return (Total: given?.Total ?? 0, Entry: new YearGroupLeaderboardEntryDto
                 {
                     YearGroup = m.YearGroup,
                     TotalMembers = m.Count,
                     MembershipPaidCount = paid,
                     MembershipRate = rate,
-                    TotalContributed = contributedLookup.GetValueOrDefault(m.YearGroup, 0),
+                    TotalContributed = given is null ? 0
+                        : given.Givers >= YearGroupLeaderboardEntryDto.MinGiversToShowTotal ? given.Total : null,
                     EventAttendanceCount = attendanceLookup.GetValueOrDefault(m.YearGroup, 0),
-                };
+                });
             })
-            .OrderByDescending(e => e.MembershipRate)
-            .ThenByDescending(e => e.TotalContributed)
+            // Ranked on the real total, so a hidden total still places its year group fairly.
+            .OrderByDescending(x => x.Entry.MembershipRate)
+            .ThenByDescending(x => x.Total)
+            .ThenByDescending(x => x.Entry.YearGroup)
+            .Select(x => x.Entry)
             .ToList();
 
             if (cache is not null && cacheKey is not null) cache.Set(cacheKey, leaderboard, CacheFor);

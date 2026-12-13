@@ -19,6 +19,20 @@ abstract final class Format {
     return full.length <= maxChars ? full : _moneyCompact.format(amount);
   }
 
+  /// "1st", "2nd", "3rd", "4th", "11th", "22nd": a place in a ranking.
+  static String ordinal(int n) {
+    final teen = n % 100 >= 11 && n % 100 <= 13;
+    final suffix = teen
+        ? 'th'
+        : switch (n % 10) {
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          };
+    return '$n$suffix';
+  }
+
   /// `Sat 20 Mar 2027`, dropping the year when it is this year.
   static String date(DateTime date, {DateTime? now}) {
     final local = date.toLocal();
@@ -43,4 +57,36 @@ abstract final class Format {
     if (diff.inDays < 7) return '${diff.inDays} days ago';
     return Format.date(date, now: now);
   }
+
+  /// A chat list's time: `9:41 AM` today, `Yesterday`, `Mon` this week, else `3 Dec`.
+  static String stamp(DateTime date, {DateTime? now}) {
+    final local = date.toLocal();
+    final today = _day(now ?? DateTime.now());
+    final days = today.difference(_day(local)).inDays;
+    if (days <= 0) return time(local);
+    if (days == 1) return 'Yesterday';
+    if (days < 7) return DateFormat('EEE').format(local);
+    return DateFormat(local.year == today.year ? 'd MMM' : 'd MMM y').format(local);
+  }
+
+  /// A chat's day divider: `Today`, `Yesterday`, else `Monday 12 December`.
+  static String chatDay(DateTime date, {DateTime? now}) {
+    final local = date.toLocal();
+    final today = _day(now ?? DateTime.now());
+    final days = today.difference(_day(local)).inDays;
+    if (days <= 0) return 'Today';
+    if (days == 1) return 'Yesterday';
+    return DateFormat(local.year == today.year ? 'EEEE d MMMM' : 'EEEE d MMMM y').format(local);
+  }
+
+  /// Time until [date], in words: `12 min`, `5 hours`, `2 days`; null once it has passed.
+  static String? left(DateTime date, {DateTime? now}) {
+    final diff = date.difference(now ?? DateTime.now());
+    if (diff.isNegative) return null;
+    if (diff.inMinutes < 60) return '${diff.inMinutes < 1 ? 1 : diff.inMinutes} min';
+    if (diff.inHours < 48) return '${diff.inHours} ${diff.inHours == 1 ? 'hour' : 'hours'}';
+    return '${diff.inDays} days';
+  }
+
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 }

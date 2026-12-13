@@ -33,7 +33,7 @@ public class EventsController(IMemberEventService eventService, IEventTicketServ
     [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> GetEvent(string eventId)
     {
-        var result = await eventService.GetEventByIdAsync(eventId);
+        var result = await eventService.GetEventByIdAsync(eventId, User.GetAccount().Id);
         return result.ToActionResult();
     }
 

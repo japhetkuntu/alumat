@@ -28,7 +28,7 @@ public class MemberAccountDeletionServiceTests
             var db = TestDb.Create(DbName, Tenant);
             var erasure = new ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure(
                 new AlumniPgRepository<MemberEntity>(db), new AlumniPgRepository<Notification>(db), new AlumniPgRepository<NotificationPreference>(db),
-                new AlumniPgRepository<PushSubscription>(db), new AlumniPgRepository<MentorProfile>(db), new AlumniPgRepository<MentorshipRequest>(db),
+                new AlumniPgRepository<PushSubscription>(db), new AlumniPgRepository<DeviceToken>(db), new AlumniPgRepository<MentorProfile>(db), new AlumniPgRepository<MentorshipRequest>(db),
                 new AlumniPgRepository<BusinessListing>(db), new AlumniPgRepository<Spotlight>(db), new AlumniPgRepository<CommunityMembership>(db),
                 new AlumniPgRepository<EventRsvp>(db), new AlumniPgRepository<MemberBadge>(db), new AlumniPgRepository<RecurringContribution>(db),
                 new AlumniPgRepository<Pledge>(db), new AlumniPgRepository<Contribution>(db), new AlumniPgRepository<PaymentTransaction>(db),
@@ -144,6 +144,7 @@ public class MemberAccountDeletionServiceTests
             new Notification { Id = "n1", RecipientId = "m1", RecipientType = "Member" },
             new NotificationPreference { Id = "p1", MemberId = "m1" },
             new PushSubscription { Id = "ps1", OwnerId = "m1", OwnerType = PushSubscriptionOwnerTypes.Member, Endpoint = "e" },
+            new DeviceToken { Id = "dt1", MemberId = "m1", Token = "fcm-token", Platform = DeviceTokenPlatforms.Ios },
             new MemberBadge { Id = "b1", MemberId = "m1", BadgeType = "Referrer" },
             new CommunityMembership { Id = "cm1", MemberId = "m1", CommunityId = "c" },
             new EventRsvp { Id = "r1", MemberId = "m1", EventId = "e" },
@@ -157,6 +158,7 @@ public class MemberAccountDeletionServiceTests
         Assert.Equal(0, await db.Notifications.CountAsync());
         Assert.Equal(0, await db.NotificationPreferences.CountAsync());
         Assert.Equal(0, await db.PushSubscriptions.CountAsync());
+        Assert.Equal(0, await db.DeviceTokens.CountAsync());
         Assert.Equal(0, await db.MemberBadges.CountAsync());
         Assert.Equal(0, await db.CommunityMemberships.CountAsync());
         Assert.Equal(0, await db.EventRsvps.CountAsync());

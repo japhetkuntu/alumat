@@ -77,15 +77,71 @@ public class LeaderboardServiceTests
     public async Task Total_contributed_sums_every_successful_payment_by_the_year_groups_members()
     {
         var service = await Create(
-            Person("a", 2015), Person("b", 2016),
+            Person("a", 2015), Person("b", 2015), Person("c", 2015),
             new Contribution { Id = "1", CampaignId = "x", MemberId = "a", Status = "Successful", Amount = 100.50m },
             new Contribution { Id = "2", CampaignId = "y", MemberId = "a", Status = "Successful", Amount = 50 },
             new Contribution { Id = "3", CampaignId = "x", MemberId = "a", Status = "Failed", Amount = 999 },
-            new Contribution { Id = "4", CampaignId = "x", MemberId = "b", Status = "Successful", Amount = 10 });
+            new Contribution { Id = "4", CampaignId = "x", MemberId = "b", Status = "Successful", Amount = 10 },
+            new Contribution { Id = "5", CampaignId = "x", MemberId = "c", Status = "Successful", Amount = 20 });
+
+        Assert.Equal(180.50m, (await service.GetLeaderboardAsync()).Data!.Single().TotalContributed);
+    }
+
+    [Fact]
+    public async Task A_total_from_fewer_than_three_givers_is_withheld_because_it_is_their_own_giving()
+    {
+        var service = await Create(
+            Person("a", 2015), Person("b", 2015), Person("c", 2015), Person("d", 2016),
+            new Contribution { Id = "1", CampaignId = "x", MemberId = "a", Status = "Successful", Amount = 700 },
+            new Contribution { Id = "2", CampaignId = "y", MemberId = "a", Status = "Successful", Amount = 50 },
+            new Contribution { Id = "3", CampaignId = "x", MemberId = "b", Status = "Successful", Amount = 10 },
+            new Contribution { Id = "4", CampaignId = "x", MemberId = "d", Status = "Successful", Amount = 900 });
 
         var board = (await service.GetLeaderboardAsync()).Data!.ToDictionary(e => e.YearGroup);
 
-        Assert.Equal((150.50m, 10m), (board[2015].TotalContributed, board[2016].TotalContributed));
+        Assert.Null(board[2015].TotalContributed);
+        Assert.Null(board[2016].TotalContributed);
+    }
+
+    [Fact]
+    public async Task A_withheld_total_still_ranks_its_year_group_on_what_was_given()
+    {
+        var service = await Create(
+            Person("a", 2014), Person("b", 2015),
+            new Contribution { Id = "1", CampaignId = "x", MemberId = "a", Status = "Successful", Amount = 10 },
+            new Contribution { Id = "2", CampaignId = "x", MemberId = "b", Status = "Successful", Amount = 900 });
+
+        Assert.Equal(new[] { 2015, 2014 }, (await service.GetLeaderboardAsync()).Data!.Select(e => e.YearGroup));
+    }
+
+    [Fact]
+    public async Task A_member_who_paid_two_dues_campaigns_this_year_counts_once()
+    {
+        var service = await Create(
+            Person("a", 2015), Person("b", 2015),
+            new Campaign { Id = "dues", IsMembershipCampaign = true, MembershipYear = ThisYear, Title = "Dues" },
+            new Campaign { Id = "levy", IsMembershipCampaign = true, MembershipYear = ThisYear, Title = "Levy" },
+            new Contribution { Id = "1", CampaignId = "dues", MemberId = "a", Status = "Successful", Amount = 100 },
+            new Contribution { Id = "2", CampaignId = "levy", MemberId = "a", Status = "Successful", Amount = 100 });
+
+        var entry = (await service.GetLeaderboardAsync()).Data!.Single();
+
+        Assert.Equal((1, 50m), (entry.MembershipPaidCount, entry.MembershipRate));
+    }
+
+    [Fact]
+    public async Task Members_who_are_no_longer_active_count_for_nothing()
+    {
+        var service = await Create(
+            Person("a", 2015), Person("gone", 2015, "Suspended"),
+            new Campaign { Id = "dues", IsMembershipCampaign = true, MembershipYear = ThisYear, Title = "Dues" },
+            new Contribution { Id = "1", CampaignId = "dues", MemberId = "gone", Status = "Successful", Amount = 100 },
+            new EventRsvp { Id = "1", EventId = "e1", MemberId = "gone", Status = "Confirmed" });
+
+        var entry = (await service.GetLeaderboardAsync()).Data!.Single();
+
+        // Otherwise one active member and one paid-up departed member would read as 100%.
+        Assert.Equal((0, 0m, 0m, 0), (entry.MembershipPaidCount, entry.MembershipRate, entry.TotalContributed, entry.EventAttendanceCount));
     }
 
     [Fact]
