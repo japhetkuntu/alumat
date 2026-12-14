@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/date_block.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -104,14 +105,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       children: [
         SizedBox(
           width: double.infinity,
-          child: SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: true, label: Text('Mine')),
-              ButtonSegment(value: false, label: Text('Everything')),
-            ],
-            selected: {mineOnly},
-            onSelectionChanged: (v) => setState(() => _mineOnly = v.first),
+          child: SegmentedTabs<bool>(
+            options: const [(true, 'Mine'), (false, 'Everything')],
+            selected: mineOnly,
+            onChanged: (v) => setState(() => _mineOnly = v),
           ),
         ),
         const SizedBox(height: Gap.sm),

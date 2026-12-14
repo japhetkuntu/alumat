@@ -5,9 +5,9 @@ import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/reveal.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
-import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/directory/presentation/member_tile.dart';
 import 'package:alumunion_app/features/events/data/events_repository.dart';
 import 'package:alumunion_app/features/events/presentation/event_tile.dart';
@@ -69,29 +69,39 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
           children: [
-            Text(
-              DateFormat('EEEE d MMMM').format(DateTime.now()),
-              style: theme.textTheme.labelSmall,
+            Reveal(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    DateFormat('EEEE d MMMM').format(DateTime.now()),
+                    style: theme.textTheme.labelSmall,
+                  ),
+                  const SizedBox(height: Gap.xs),
+                  Text(
+                    firstName.isEmpty ? 'Welcome back' : 'Welcome back, $firstName',
+                    style: theme.textTheme.headlineMedium,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: Gap.xs),
-            Text(
-              firstName.isEmpty ? 'Welcome back' : 'Welcome back, $firstName',
-              style: theme.textTheme.headlineSmall,
+            const SizedBox(height: Gap.xl),
+            Reveal(
+              order: 1,
+              child: _MembershipCard(settings: settings, settled: settled),
             ),
-            const SizedBox(height: Gap.lg),
-            _MembershipCard(settings: settings, settled: settled),
             if (!settled)
               const Padding(
                 padding: EdgeInsets.only(top: Gap.xl),
                 child: SkeletonScope(child: PanelList(children: [SkeletonRow(), SkeletonRow()])),
               )
             else ...[
-              if (settings.has(Feature.contributions)) const _DuesToPay(),
-              const SizedBox(height: Gap.xl),
-              _Figures(settings: settings),
-              if (settings.has(Feature.events)) const _UpcomingEvents(),
-              const _NewPeople(),
-              if (settings.has(Feature.news)) const _LatestNews(),
+              if (settings.has(Feature.contributions)) const Reveal(order: 2, child: _DuesToPay()),
+              const SizedBox(height: Gap.lg),
+              Reveal(order: 3, child: _Figures(settings: settings)),
+              if (settings.has(Feature.events)) const Reveal(order: 4, child: _UpcomingEvents()),
+              const Reveal(order: 5, child: _NewPeople()),
+              if (settings.has(Feature.news)) const Reveal(order: 6, child: _LatestNews()),
             ],
           ],
         ),
@@ -111,7 +121,7 @@ class _MembershipCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final profile = ref.watch(myProfileProvider);
-    final status = settled && settings.has(Feature.contributions)
+    final status0 = settled && settings.has(Feature.contributions)
         ? ref.watch(membershipStatusProvider).value
         : null;
 
@@ -152,68 +162,119 @@ class _MembershipCard extends ConsumerWidget {
         ? settings.yearLabel(p.graduationYear!)
         : null;
     final pending = p.status == 'Pending';
-    final active = status?.isMembershipActive ?? p.status == 'Active';
+    final active = status0?.isMembershipActive ?? p.status == 'Active';
 
-    return Panel(
-      padding: EdgeInsets.zero,
+    // The member's card: the community's own colour, solid, so it is the first thing seen and
+    // reads at a glance as "this is mine".
+    final scheme = theme.colorScheme;
+    final on = scheme.onPrimary;
+    final soft = on.withValues(alpha: 0.78);
+    final status = pending
+        ? 'Awaiting approval'
+        : active
+        ? 'Active member'
+        : 'Not active';
+
+    return Material(
+      color: scheme.primary,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.card + 4)),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.all(Gap.lg),
+            padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.lg),
             child: Row(
               children: [
-                PersonAvatar(name: p.fullName, photoUrl: p.profilePictureUrl, size: 52),
-                const SizedBox(width: Gap.md),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: on.withValues(alpha: 0.5), width: 2),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: PersonAvatar(name: p.fullName, photoUrl: p.profilePictureUrl, size: 56),
+                  ),
+                ),
+                const SizedBox(width: Gap.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(p.fullName, style: theme.textTheme.titleLarge?.copyWith(fontSize: 18)),
-                      if (year != null || (p.program ?? '').isNotEmpty)
+                      Text(
+                        p.fullName,
+                        style: theme.textTheme.titleLarge?.copyWith(color: on, fontSize: 21),
+                      ),
+                      if (year != null || (p.program ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 2),
                         Text(
                           [?year, if ((p.program ?? '').isNotEmpty) p.program!].join(' · '),
-                          style: theme.textTheme.bodySmall,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: soft),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
+                      ],
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
+            padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.sm, Gap.xl, Gap.xl),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: _CardFact(
-                    label: 'Member number',
-                    value: (p.memberNumber ?? '').isEmpty ? 'Not assigned yet' : p.memberNumber!,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Member number',
+                        style: theme.textTheme.labelSmall?.copyWith(color: soft),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        (p.memberNumber ?? '').isEmpty ? 'Not assigned yet' : p.memberNumber!,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: on,
+                          fontSize: 18,
+                          fontFeatures: tabularFigures,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (pending)
-                  const Tag('Awaiting approval', tone: TagTone.warning)
-                else if (active)
-                  const Tag('Active member', tone: TagTone.success)
-                else
-                  const Tag('Not active', tone: TagTone.warning),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: on.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(Corner.small),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    child: Text(
+                      status,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: on,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-          if (status != null && status.hasArrears && status.arrearsYears.isNotEmpty) ...[
-            const Divider(height: 1),
-            Container(
-              color: const Color(0x14F59E0B),
-              padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
-              child: Text(
-                'Dues unpaid for ${_years(status.arrearsYears)}.',
-                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warningForeground),
+          if (status0 != null && status0.hasArrears && status0.arrearsYears.isNotEmpty)
+            ColoredBox(
+              color: Colors.black.withValues(alpha: 0.18),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.xl, vertical: Gap.md),
+                child: Text(
+                  'Dues unpaid for ${_years(status0.arrearsYears)}.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: on),
+                ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -223,32 +284,6 @@ class _MembershipCard extends ConsumerWidget {
     final sorted = [...years]..sort();
     if (sorted.length == 1) return '${sorted.single}';
     return '${sorted.sublist(0, sorted.length - 1).join(', ')} and ${sorted.last}';
-  }
-}
-
-class _CardFact extends StatelessWidget {
-  const _CardFact({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: theme.textTheme.labelSmall),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w500,
-            fontFeatures: tabularFigures,
-          ),
-        ),
-      ],
-    );
   }
 }
 
@@ -265,33 +300,39 @@ class _DuesToPay extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: Gap.md),
-      child: PanelList(
+      child: Column(
         children: [
           for (final c in dues)
             Padding(
-              padding: const EdgeInsets.all(Gap.lg),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.title, style: theme.textTheme.titleSmall),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${Format.money(c.amountFor(pensioner: pensioner))} · due ${Format.date(c.deadline)}',
-                          style: theme.textTheme.bodySmall?.copyWith(fontFeatures: tabularFigures),
-                        ),
-                      ],
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Panel(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.title, style: theme.textTheme.bodySmall),
+                          const SizedBox(height: 2),
+                          Text(
+                            Format.money(c.amountFor(pensioner: pensioner)),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontFeatures: tabularFigures,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text('Due ${Format.date(c.deadline)}', style: theme.textTheme.bodySmall),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: Gap.md),
-                  FilledButton(
-                    onPressed: () => context.push(Routes.campaign(c.id)),
-                    style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
-                    child: const Text('Pay'),
-                  ),
-                ],
+                    const SizedBox(width: Gap.md),
+                    FilledButton(
+                      onPressed: () => context.push(Routes.campaign(c.id)),
+                      style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
+                      child: const Text('Pay'),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -300,7 +341,7 @@ class _DuesToPay extends ConsumerWidget {
   }
 }
 
-/// A few numbers at a glance, in one panel split by hairlines rather than separate cards.
+/// A few numbers at a glance, each its own tile and each a way into the screen it counts.
 class _Figures extends ConsumerWidget {
   const _Figures({required this.settings});
 
@@ -350,27 +391,25 @@ class _Figures extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Gap.xl),
-      child: Panel(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            for (var r = 0; r < rows.length; r++) ...[
-              if (r > 0) const Divider(height: 1),
-              IntrinsicHeight(
+      child: Column(
+        children: [
+          for (var r = 0; r < rows.length; r++)
+            Padding(
+              padding: EdgeInsets.only(top: r == 0 ? 0 : Gap.md),
+              child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var c = 0; c < rows[r].length; c++) ...[
-                      if (c > 0) const VerticalDivider(width: 1),
+                      if (c > 0) const SizedBox(width: Gap.md),
                       Expanded(child: _FigureCell(figure: rows[r][c])),
                     ],
                     if (rows[r].length == 1) const Expanded(child: SizedBox()),
                   ],
                 ),
               ),
-            ],
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -393,26 +432,23 @@ class _FigureCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final value = figure.value;
-    return InkWell(
+    return Panel(
       onTap: figure.onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(figure.label, style: theme.textTheme.labelSmall),
-            const SizedBox(height: 6),
-            switch (value) {
-              AsyncValue(:final value?) => Text(
-                value,
-                style: theme.textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures),
-                maxLines: 1,
-              ),
-              AsyncValue(hasError: true) => Text('—', style: theme.textTheme.titleLarge),
-              _ => const SkeletonScope(child: Skeleton(width: 70, height: 24)),
-            },
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          switch (value) {
+            AsyncValue(:final value?) => Text(
+              value,
+              style: theme.textTheme.headlineSmall?.copyWith(fontFeatures: tabularFigures),
+              maxLines: 1,
+            ),
+            AsyncValue(hasError: true) => Text('—', style: theme.textTheme.headlineSmall),
+            _ => const SkeletonScope(child: Skeleton(width: 70, height: 28)),
+          },
+          const SizedBox(height: 4),
+          Text(figure.label, style: theme.textTheme.labelSmall),
+        ],
       ),
     );
   }

@@ -12,7 +12,7 @@ import '../../helpers.dart';
 
 void main() {
   Future<FakeMemberServer> openJobs(WidgetTester tester, {List<String> disabled = const []}) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer(disabledFeatures: disabled);

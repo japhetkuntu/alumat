@@ -36,7 +36,7 @@ void main() {
   });
 
   Future<void> pumpApp(WidgetTester tester, [SessionState saved = const SessionState()]) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -106,6 +106,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Add another community'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add another community'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Send code'));

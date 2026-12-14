@@ -1,7 +1,8 @@
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A white, square, bordered surface: the app's one container style (the web's Card).
+/// A white rounded surface with no border: the app's one container style. The page behind it is
+/// a shade darker, which is all that sets it apart.
 class Panel extends StatelessWidget {
   const Panel({
     required this.child,
@@ -19,7 +20,7 @@ class Panel extends StatelessWidget {
     final content = Padding(padding: padding, child: child);
     return Material(
       color: AppColors.surface,
-      shape: const RoundedRectangleBorder(side: BorderSide(color: AppColors.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.card)),
       clipBehavior: Clip.antiAlias,
       child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );

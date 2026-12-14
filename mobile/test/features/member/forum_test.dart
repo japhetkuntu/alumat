@@ -15,7 +15,7 @@ void main() {
     WidgetTester tester, {
     List<String> disabled = const [],
   }) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer(disabledFeatures: disabled);
@@ -41,6 +41,14 @@ void main() {
   }
 
   Future<void> tapText(WidgetTester tester, String text) async {
+    // A long form builds its rows lazily: scroll until the one wanted exists.
+    if (find.text(text).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        find.text(text),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     await tester.ensureVisible(find.text(text).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(text).last);

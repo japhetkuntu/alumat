@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/state/paged_list.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/events/data/events_repository.dart';
@@ -48,15 +49,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xs, Gap.page, Gap.md),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<_View>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: _View.upcoming, label: Text('Upcoming')),
-                  ButtonSegment(value: _View.going, label: Text('Going')),
-                  ButtonSegment(value: _View.past, label: Text('Past')),
+              child: SegmentedTabs<_View>(
+                options: const [
+                  (_View.upcoming, 'Upcoming'),
+                  (_View.going, 'Going'),
+                  (_View.past, 'Past'),
                 ],
-                selected: {_view},
-                onSelectionChanged: (v) => setState(() => _view = v.first),
+                selected: _view,
+                onChanged: (v) => setState(() => _view = v),
               ),
             ),
           ),

@@ -90,7 +90,8 @@ void main() {
     expect(find.text('Paid'), findsOneWidget);
     expect(find.text('Due'), findsNothing);
 
-    await tester.ensureVisible(find.text('Everything'));
+    // Back to the top, where the Mine / Everything control is.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Everything'));
     await tester.pumpAndSettle();

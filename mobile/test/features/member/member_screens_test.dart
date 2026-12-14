@@ -10,7 +10,7 @@ import '../../helpers.dart';
 
 void main() {
   Future<FakeMemberServer> signedIn(WidgetTester tester, {List<String> disabled = const []}) async {
-    tester.view.physicalSize = const Size(1170, 2532); // an iPhone screen at 3x
+    tester.view.physicalSize = const Size(1170, 2760); // an iPhone screen at 3x
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer(disabledFeatures: disabled);
@@ -94,6 +94,9 @@ void main() {
     expect(find.text("You're going"), findsOneWidget);
     expect(find.text('13 people going · 87 spaces left'), findsOneWidget);
 
+    // The "You're going" snackbar floats over the button for a few seconds.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel RSVP'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel RSVP').last); // the dialog's button

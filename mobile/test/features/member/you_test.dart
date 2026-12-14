@@ -17,7 +17,7 @@ void main() {
     WidgetTester tester, {
     void Function(FakeMemberServer)? setUp,
   }) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer();
@@ -92,7 +92,8 @@ void main() {
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Events'));
+    // "Events" is also a tab, so name the switch.
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Events'));
     await tester.pumpAndSettle();
     expect(server.preferences['eventReminders'], false);
 
@@ -125,6 +126,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'DELETE');
     await tester.pump();
     await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();
 

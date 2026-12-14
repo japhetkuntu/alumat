@@ -35,14 +35,17 @@ class InstitutionMark extends StatelessWidget {
     final logo = institution.logoUrl;
     return SizedBox.square(
       dimension: size,
-      child: logo == null || logo.isEmpty
-          ? fallback
-          : CachedNetworkImage(
-              imageUrl: logo,
-              fit: BoxFit.contain,
-              placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
-              errorWidget: (_, _, _) => fallback,
-            ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.24),
+        child: logo == null || logo.isEmpty
+            ? fallback
+            : CachedNetworkImage(
+                imageUrl: logo,
+                fit: BoxFit.contain,
+                placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                errorWidget: (_, _, _) => fallback,
+              ),
+      ),
     );
   }
 }

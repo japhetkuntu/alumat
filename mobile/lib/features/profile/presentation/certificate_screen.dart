@@ -10,6 +10,7 @@ import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
+import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
@@ -149,13 +150,11 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen> {
           if (all.length > 1) ...[
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final p in all) ButtonSegment(value: p.year, label: Text('${p.year}')),
-                ],
-                selected: {paid.year},
-                onSelectionChanged: (s) => setState(() => _year = s.first),
+              child: SegmentedTabs<int>(
+                slotWidth: 88,
+                options: [for (final p in all) (p.year, '${p.year}')],
+                selected: paid.year,
+                onChanged: (v) => setState(() => _year = v),
               ),
             ),
             const SizedBox(height: Gap.lg),

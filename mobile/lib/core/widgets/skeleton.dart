@@ -12,7 +12,14 @@ class Skeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pulse = SkeletonScope.of(context);
-    final box = Container(width: width, height: height, color: AppColors.muted);
+    final box = Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.muted,
+        borderRadius: BorderRadius.circular(Corner.small / 2),
+      ),
+    );
     if (pulse == null) return box;
     return FadeTransition(opacity: pulse, child: box);
   }

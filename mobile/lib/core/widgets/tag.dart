@@ -21,8 +21,8 @@ class Tag extends StatelessWidget {
       TagTone.brand => (primary, primary.withValues(alpha: 0.10)),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      color: bg,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(Corner.small)),
       child: Text(
         text,
         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg, height: 1.2),

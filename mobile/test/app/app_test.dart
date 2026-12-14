@@ -11,7 +11,7 @@ import '../helpers.dart';
 void main() {
   Future<InMemorySessionStore> pumpApp(WidgetTester tester, SessionState saved) async {
     // A real phone's screen, as members use it.
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final store = InMemorySessionStore(saved);
@@ -37,6 +37,41 @@ void main() {
 
     expect(find.text('Welcome back, Ama'), findsOneWidget);
     expect(find.text('Institution a'), findsOneWidget);
+  });
+
+  testWidgets('the tab bar stays on every page, and one tap on a tab leaves them all', (
+    tester,
+  ) async {
+    await pumpApp(tester, SessionState(sessions: [session('a')], currentInstitutionId: 'a'));
+    final bar = find.byType(NavigationBar);
+
+    // More, then Settings, then Notifications: three pages deep.
+    await tester.tap(find.descendant(of: bar, matching: find.text('More')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+    expect(bar, findsOneWidget);
+    // The tab it came from is still the one lit.
+    expect(tester.widget<NavigationBar>(bar).selectedIndex, 4);
+
+    await tester.tap(find.descendant(of: bar, matching: find.text('Events')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(bar).selectedIndex, 3);
+    expect(find.text('Upcoming'), findsOneWidget); // the Events tab's own first page
+
+    // Back on More, the pages left behind are gone: its first page shows.
+    await tester.tap(find.descendant(of: bar, matching: find.text('More')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your communities'), findsOneWidget);
   });
 
   testWidgets('switching account from More changes what home shows', (tester) async {

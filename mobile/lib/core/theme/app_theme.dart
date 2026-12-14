@@ -1,12 +1,15 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The member portal's look, so the app and the web feel like one product: square corners, a warm
-/// ivory page with white panels, dark slate text, IBM Plex Sans, and the institution's own colour
-/// as the primary. Mirrors `frontend/apps/member/src/app/globals.css`.
+/// The app's look. It shares the member portal's palette and typeface (warm ivory, dark slate text,
+/// IBM Plex Sans, the institution's own colour as the primary) but not its shapes: a phone app
+/// has soft rounded surfaces that sit on the page without borders, bottom sheets, large touch
+/// targets and motion, where the web has flat square boxes.
 abstract final class AppColors {
   static const platformPrimary = Color(0xFF2563EB);
-  static const background = Color(0xFFF8F6F1);
+  // Darker than the web's page so white surfaces stand out without borders.
+  static const background = Color(0xFFF2F0EA);
   static const surface = Color(0xFFFFFFFF);
   static const foreground = Color(0xFF1E293B);
   static const muted = Color(0xFFF0EEE8);
@@ -36,6 +39,14 @@ abstract final class Gap {
 
   /// The horizontal margin of every screen.
   static const page = 20.0;
+}
+
+/// Corner radii: soft, but never pills.
+abstract final class Corner {
+  static const small = 8.0; // tags, skeletons, thumbnails
+  static const control = 14.0; // buttons, fields
+  static const card = 18.0; // panels
+  static const sheet = 26.0; // dialogs and sheets
 }
 
 /// Figures that line up in columns (amounts, counts, dates).
@@ -68,10 +79,10 @@ TextTheme _textTheme() {
   );
 
   return TextTheme(
-    displaySmall: s(34, FontWeight.w600, height: 1.15),
-    headlineMedium: s(28, FontWeight.w600, height: 1.2),
-    headlineSmall: s(24, FontWeight.w600, height: 1.25),
-    titleLarge: s(20, FontWeight.w600, height: 1.3),
+    displaySmall: s(36, FontWeight.w700, height: 1.1),
+    headlineMedium: s(30, FontWeight.w700, height: 1.15),
+    headlineSmall: s(25, FontWeight.w700, height: 1.2),
+    titleLarge: s(20, FontWeight.w700, height: 1.3),
     titleMedium: s(16, FontWeight.w600),
     titleSmall: s(14, FontWeight.w600),
     bodyLarge: s(16, FontWeight.w400, height: 1.5),
@@ -103,8 +114,16 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
     error: AppColors.destructive,
   );
 
-  const square = RoundedRectangleBorder();
-  const borderSide = BorderSide(color: AppColors.border);
+  final control = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.control));
+  final card = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.card));
+  const sheetTop = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(Corner.sheet)),
+  );
+  final fieldBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(Corner.control),
+    borderSide: BorderSide.none,
+  );
+  final ios = defaultTargetPlatform == TargetPlatform.iOS;
   final text = _textTheme();
   const buttonText = TextStyle(fontFamily: _font, fontSize: 15, fontWeight: FontWeight.w600);
 
@@ -125,52 +144,57 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
       titleSpacing: Gap.page, // level with the page's content
       systemOverlayStyle: SystemUiOverlayStyle.dark,
     ),
-    cardTheme: const CardThemeData(
+    // On iOS a tap darkens the row, as in Settings; there is no ripple.
+    splashFactory: ios ? NoSplash.splashFactory : InkSparkle.splashFactory,
+    highlightColor: ios ? AppColors.foreground.withValues(alpha: 0.06) : null,
+    cardTheme: CardThemeData(
       color: AppColors.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(side: borderSide),
+      shape: card,
     ),
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        shape: square,
-        minimumSize: const Size.fromHeight(50),
+        shape: control,
+        minimumSize: const Size.fromHeight(54),
         textStyle: buttonText,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        shape: square,
-        minimumSize: const Size.fromHeight(50),
+        shape: control,
+        minimumSize: const Size.fromHeight(54),
         foregroundColor: AppColors.foreground,
-        side: const BorderSide(color: AppColors.borderEmphasis),
+        backgroundColor: AppColors.surface,
+        side: BorderSide.none,
         textStyle: buttonText,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(shape: square, textStyle: buttonText),
+      style: TextButton.styleFrom(shape: control, textStyle: buttonText),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surface,
       hintStyle: text.bodyLarge?.copyWith(color: AppColors.mutedForeground),
-      border: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: borderSide),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: borderSide,
+      border: fieldBorder,
+      enabledBorder: fieldBorder,
+      disabledBorder: fieldBorder,
+      errorBorder: fieldBorder.copyWith(
+        borderSide: const BorderSide(color: AppColors.destructive, width: 1.5),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: primary, width: 1.5),
+      focusedErrorBorder: fieldBorder.copyWith(
+        borderSide: const BorderSide(color: AppColors.destructive, width: 1.5),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      focusedBorder: fieldBorder.copyWith(borderSide: BorderSide(color: primary, width: 1.5)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
-      indicatorShape: square,
-      indicatorColor: primary.withValues(alpha: 0.10),
+      // No pill behind the selected tab: its filled icon and bold label say enough.
+      indicatorColor: Colors.transparent,
       elevation: 0,
       height: 64,
       labelTextStyle: WidgetStateProperty.resolveWith(
@@ -192,8 +216,8 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        shape: square,
-        side: const BorderSide(color: AppColors.border),
+        shape: control,
+        side: BorderSide.none,
         backgroundColor: AppColors.surface,
         selectedBackgroundColor: AppColors.foreground,
         selectedForegroundColor: Colors.white,
@@ -202,13 +226,13 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
       ),
     ),
     chipTheme: ChipThemeData(
-      shape: const RoundedRectangleBorder(side: borderSide),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.control)),
       backgroundColor: AppColors.surface,
       labelStyle: text.labelMedium,
-      side: borderSide,
+      side: BorderSide.none,
     ),
     listTileTheme: ListTileThemeData(
-      shape: square,
+      shape: const RoundedRectangleBorder(),
       titleTextStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
       subtitleTextStyle: text.bodySmall,
     ),
@@ -219,21 +243,21 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      shape: square,
+      shape: control,
       elevation: 0,
       backgroundColor: AppColors.foreground,
       contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
     ),
     // Dialogs and sheets sit on a dimmed screen: the scrim separates them, not a shadow.
     dialogTheme: DialogThemeData(
-      shape: square,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.sheet)),
       elevation: 0,
       backgroundColor: AppColors.surface,
       titleTextStyle: text.titleLarge,
       contentTextStyle: text.bodyMedium,
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      shape: square,
+      shape: sheetTop,
       elevation: 0,
       modalElevation: 0,
       backgroundColor: AppColors.surface,

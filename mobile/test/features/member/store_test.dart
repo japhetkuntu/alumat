@@ -11,6 +11,7 @@ import 'package:alumunion_app/features/notifications/presentation/notification_l
 import 'package:alumunion_app/features/store/data/cart.dart';
 import 'package:alumunion_app/features/store/data/store_repository.dart';
 import 'package:alumunion_app/features/store/domain/store_models.dart';
+import 'package:alumunion_app/features/store/presentation/product_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,7 +91,11 @@ void main() {
 
       await tester.tap(find.byTooltip('One more Graduation gown hire'));
       await tester.pump();
-      expect(find.text('2'), findsOneWidget);
+      // (The tab bar's own "2" is the Connections badge.)
+      expect(
+        find.descendant(of: find.byType(ProductScreen), matching: find.text('2')),
+        findsOneWidget,
+      );
       // There are only two.
       expect(
         tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add)).onPressed,
