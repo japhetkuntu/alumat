@@ -55,6 +55,8 @@ abstract final class Routes {
   static const spotlights = '/spotlights';
   static const leaderboard = '/leaderboard';
   static const referrals = '/referrals';
+  static const alumniMap = '/alumni-map';
+  static const alumniMapJoin = '/alumni-map/me';
   static const calendar = '/calendar';
   static const store = '/shop';
   static const storeCart = '/shop/cart';
@@ -107,6 +109,12 @@ abstract final class Routes {
 
   /// Screens that make sense without a session. Signed-in members may use the sign-in steps too,
   /// to add another community.
+  /// The tabs' own addresses. Open these with `go`, never `push`: see `openRoute`.
+  static const Set<String> tabs = {home, give, connections, events, more};
+
+  /// Whether [location] (query and all) is one of the tabs.
+  static bool isTab(String location) => tabs.contains(Uri.parse(location).path);
+
   static bool isPublic(String path) =>
       path == welcome ||
       path.startsWith('/sign-in/') ||

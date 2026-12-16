@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { MeetYourLeaders, useLeaderTitles } from "@/components/member/leaders";
 import { IntroduceButton } from "@/components/member/introduce-button";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,8 +16,6 @@ import { SearchableSelect } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { searchDirectory, getMyProfile, getDirectorySuggestions, getBatches } from "@/lib/member-api";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { ensureAbsoluteUrl } from "@alumni/ui";
 import type { Member } from "@/types";
 import { DirectoryMemberCard } from "@/components/member/directory-member-card";
@@ -189,15 +188,11 @@ export default function MemberDirectoryPage() {
       )}
 
       {/* ── Grid ── */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {Array.from({ length: 8 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : isError || !data ? (
+      {isLoading ? (<LoadingState kind="people" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />
       ) : members.length === 0 ? (
         <EmptyState
-          icon={<Search size={40} />}
+          scene={hasFilters ? "search" : "people"}
           title={hasFilters ? "No members found" : "Find and reconnect with your people"}
           description={hasFilters ? "Try adjusting your search or year filter." : "The directory lists members you can search by name, class year, company or location. It fills in as members join and complete their profiles."}
           action={hasFilters ? <Button variant="outline" size="sm" className="font-semibold" onClick={clearFilters}>Clear filters</Button> : undefined}

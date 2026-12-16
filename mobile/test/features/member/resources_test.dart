@@ -4,6 +4,7 @@ import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/core/viewer/open_link.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,7 @@ void main() {
     WidgetTester tester, {
     List<String> disabled = const [],
   }) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer(disabledFeatures: disabled);
@@ -49,7 +50,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
     if (disabled.isEmpty) await tapText(tester, 'Resources');
     return server;

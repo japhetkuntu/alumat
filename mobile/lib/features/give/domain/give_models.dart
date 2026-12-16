@@ -46,6 +46,39 @@ abstract class CheckoutStart with _$CheckoutStart {
   factory CheckoutStart.fromJson(Map<String, dynamic> json) => _$CheckoutStartFromJson(json);
 }
 
+/// The member's own promise to give to a fundraiser by a date. No money moves when it is made.
+class Pledge {
+  const Pledge({
+    required this.id,
+    required this.campaignId,
+    required this.amount,
+    required this.paid,
+    required this.outstanding,
+    required this.dueDate,
+    required this.state,
+  });
+
+  factory Pledge.fromJson(Map<String, dynamic> json) => Pledge(
+    id: json['id'] as String,
+    campaignId: json['campaignId'] as String,
+    amount: (json['amount'] as num).toDouble(),
+    paid: (json['paid'] as num? ?? 0).toDouble(),
+    outstanding: (json['outstanding'] as num? ?? 0).toDouble(),
+    dueDate: DateTime.parse(json['dueDate'] as String),
+    state: json['state'] as String? ?? 'Pledged',
+  );
+
+  final String id;
+  final String campaignId;
+  final double amount;
+  final double paid;
+  final double outstanding;
+  final DateTime dueDate;
+  final String state;
+
+  bool get isOpen => const {'Pledged', 'PartPaid', 'Overdue'}.contains(state);
+}
+
 enum PaymentOutcome { pending, successful, failed }
 
 /// What the server knows about a payment so far.

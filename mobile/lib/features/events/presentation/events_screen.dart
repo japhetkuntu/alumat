@@ -2,8 +2,9 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/state/paged_list.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
+import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/events/data/events_repository.dart';
 import 'package:alumunion_app/features/events/domain/event_models.dart';
@@ -48,15 +49,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             padding: const EdgeInsets.fromLTRB(Gap.page, Gap.xs, Gap.page, Gap.md),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<_View>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: _View.upcoming, label: Text('Upcoming')),
-                  ButtonSegment(value: _View.going, label: Text('Going')),
-                  ButtonSegment(value: _View.past, label: Text('Past')),
+              child: SegmentedTabs<_View>(
+                options: const [
+                  (_View.upcoming, 'Upcoming'),
+                  (_View.going, 'Going'),
+                  (_View.past, 'Past'),
                 ],
-                selected: {_view},
-                onSelectionChanged: (v) => setState(() => _view = v.first),
+                selected: _view,
+                onChanged: (v) => setState(() => _view = v),
               ),
             ),
           ),
@@ -112,18 +112,18 @@ class _EventList extends StatelessWidget {
         children: [
           switch (view) {
             _View.upcoming => const EmptyState(
-              icon: Icons.event_outlined,
+              scene: Scene.events,
               title: 'No upcoming events',
               message: 'New events show here as soon as they are announced.',
             ),
             _View.going => EmptyState(
-              icon: Icons.event_available_outlined,
+              scene: Scene.going,
               title: "You haven't joined any events",
               message: 'Events you RSVP to show here, so you can find them quickly.',
               action: 'See upcoming events',
               onAction: onSeeUpcoming,
             ),
-            _View.past => const EmptyState(icon: Icons.history, title: 'No past events yet'),
+            _View.past => const EmptyState(scene: Scene.past, title: 'No past events yet'),
           },
         ],
       );
@@ -175,25 +175,6 @@ class _EventsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     physics: const NeverScrollableScrollPhysics(),
     padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-    children: const [
-      SkeletonScope(
-        label: 'Loading events',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: Gap.sm),
-            Skeleton(width: 90, height: 12),
-            SizedBox(height: Gap.sm),
-            PanelList(
-              children: [
-                SkeletonRow(leadingSize: 48),
-                SkeletonRow(leadingSize: 48),
-                SkeletonRow(leadingSize: 48),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ],
+    children: const [LoadingState(Loading.events)],
   );
 }

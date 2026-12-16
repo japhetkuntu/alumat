@@ -85,6 +85,7 @@ class _NewThreadScreenState extends ConsumerState<NewThreadScreen> {
         categories.where((c) => c.id == _categoryId).firstOrNull ?? categories.firstOrNull;
 
     return FormPage(
+      guard: [_title, _details],
       title: widget.communityId == null ? 'Start a thread' : 'Start a discussion',
       subtitle: widget.communityId == null
           ? 'Ask a question or start a conversation with your community.'

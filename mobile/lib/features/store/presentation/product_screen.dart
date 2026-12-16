@@ -30,7 +30,7 @@ class ProductScreen extends ConsumerWidget {
           appBar: AppBar(),
           body: error is ApiException && error.statusCode == 404
               ? EmptyState(
-                  icon: Icons.inventory_2_outlined,
+                  scene: Scene.gone,
                   title: 'No longer in the shop',
                   message: 'This item has been taken down or sold through.',
                   action: 'Back to the shop',

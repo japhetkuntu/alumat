@@ -1,6 +1,8 @@
 import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/fit_text.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -33,7 +35,12 @@ class LeaderboardScreen extends ConsumerWidget {
           AsyncValue(:final value?) when value.isEmpty => ListView(
             children: const [
               EmptyState(
-                icon: Icons.leaderboard_outlined,
+                scene: Scene.leaderboard,
+                steps: [
+                  'Pay your dues or give to a fundraiser',
+                  'Come to events',
+                  'Your year group climbs as classmates do the same',
+                ],
                 title: 'No one to rank yet',
                 message:
                     'Year groups are ranked once members pay dues, give and come to events. '
@@ -187,7 +194,7 @@ class _Figure extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          FitText(
             value,
             style: theme.textTheme.titleMedium?.copyWith(
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -293,6 +300,8 @@ class _BoardSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.lg),
       children: [
+        const LoadingCaption(Loading.ranks),
+        const SizedBox(height: Gap.lg),
         const Skeleton(),
         const SizedBox(height: Gap.xs),
         const Skeleton(width: 220),

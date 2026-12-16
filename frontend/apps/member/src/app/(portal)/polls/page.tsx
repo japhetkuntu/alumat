@@ -1,11 +1,10 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Vote, Clock } from "@alumni/ui";
+import { Check, Clock } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { LoadError } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { getMemberPolls, type MemberPollListItem } from "@/lib/member-api";
@@ -44,12 +43,10 @@ export default function MemberPollsPage() {
     <div className="mx-auto max-w-[900px] space-y-8 p-4 sm:p-6 lg:p-8">
       <PageHeader eyebrow="Have your say" title="Polls and elections" description="Your vote is secret. Nobody, including the administrators, can see who voted for whom." />
 
-      {isLoading ? (
-        <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}</div>
-      ) : isError ? (
+      {isLoading ? (<LoadingState kind="polls" />) : isError ? (
         <LoadError onRetry={() => refetch()} />
       ) : data.length === 0 ? (
-        <EmptyState icon={<Vote size={40} />} title="Nothing to vote on right now" description="When your institution opens an election or a poll for you, it shows up here and you will be told." />
+        <EmptyState scene="polls" steps={["Your institution opens a vote and tells you", "Read the choices and pick yours", "Results show here when they are released"]} title="Nothing to vote on right now" description="When your institution opens an election or a poll for you, it shows up here and you will be told." />
       ) : (
         <>
           {open.length > 0 && <Section title="Open for voting">{open.map((p) => <PollCard key={p.id} p={p} />)}</Section>}

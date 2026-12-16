@@ -3,8 +3,8 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/stages.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -34,7 +34,12 @@ class OrdersScreen extends ConsumerWidget {
           AsyncValue(:final value?) when value.items.isEmpty => ListView(
             children: [
               EmptyState(
-                icon: Icons.receipt_long_outlined,
+                scene: Scene.orders,
+                steps: const [
+                  'Pick something from the shop and pay',
+                  'Your institution gets it ready',
+                  'Follow it here until it reaches you',
+                ],
                 title: 'No orders yet',
                 message: 'Things you buy from the shop show here, from payment to delivery.',
                 action: 'Browse the shop',
@@ -69,14 +74,7 @@ class OrdersScreen extends ConsumerWidget {
           _ => ListView(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.xs),
             physics: const NeverScrollableScrollPhysics(),
-            children: const [
-              SkeletonScope(
-                label: 'Loading your orders',
-                child: PanelList(
-                  children: [SkeletonRow(leadingSize: 56), SkeletonRow(leadingSize: 56)],
-                ),
-              ),
-            ],
+            children: const [LoadingState(Loading.orders)],
           ),
         },
       ),

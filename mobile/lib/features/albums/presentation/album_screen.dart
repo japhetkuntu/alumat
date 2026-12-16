@@ -125,7 +125,7 @@ class _AlbumView extends ConsumerWidget {
           AsyncValue(:final value?) when value.items.isEmpty => [
             const SliverToBoxAdapter(
               child: EmptyState(
-                icon: Icons.photo_outlined,
+                scene: Scene.photos,
                 title: 'No photos in this album yet',
                 message: 'Photos appear here as soon as they are added.',
               ),

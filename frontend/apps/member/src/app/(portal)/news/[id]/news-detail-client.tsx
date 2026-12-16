@@ -1,18 +1,17 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Calendar, Pin } from "@alumni/ui";
 
 import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { RichTextViewer, richTextToPlain } from "@alumni/ui";
 import { MediaGallery, ZoomableImage } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getNewsPost } from "@/lib/member-api";
 import { SourceBadge } from "@/components/member/source-badge";
-import { Newspaper } from "@alumni/ui";
 import { ShareLinkButton, shareMessages } from "@alumni/ui";
 import { toast } from "sonner";
 
@@ -46,7 +45,7 @@ export default function NewsDetailPage() {
         <ArrowLeft size={15} /> Back to news
       </button>
       <EmptyState
-        icon={<Newspaper size={40} />}
+        scene="gone"
         title="Article not found"
         description="This article may have been removed or the link is invalid."
       />

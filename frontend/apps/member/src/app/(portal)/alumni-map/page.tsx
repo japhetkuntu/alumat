@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useMemo, useState } from "react";
 import { Button } from "@alumni/ui";
 import Link from "next/link";
@@ -9,7 +10,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Globe, Users, MapPin, Search } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { Input } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { getAlumniMap } from "@/lib/member-api";
 import { countryLabel } from "@/lib/country-centroids";
 
@@ -100,7 +100,7 @@ export default function AlumniMapPage() {
         <LoadError onRetry={() => refetch()} />
       ) : members.length === 0 ? (
         <EmptyState
-          icon={<Globe size={26} />}
+          scene="people"
           title="See where your community lives"
           description="The map shows members who choose to appear, placed at city level and never at an exact address. Add your location from your profile to be one of the first pins."
           action={<Link href="/profile"><Button size="sm" className="font-semibold">Add your location</Button></Link>}

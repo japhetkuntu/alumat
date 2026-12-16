@@ -87,7 +87,7 @@ void main() {
   late FakeJoinServer join;
 
   Future<void> openApp(WidgetTester tester, {SessionState saved = const SessionState()}) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     store = InMemorySessionStore(saved);
@@ -115,6 +115,14 @@ void main() {
       tester.enterText(find.widgetWithText(TextField, label), text);
 
   Future<void> tapText(WidgetTester tester, String text) async {
+    // A long form builds its rows lazily: scroll until the one wanted exists.
+    if (find.text(text).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        find.text(text),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     await tester.ensureVisible(find.text(text).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(text).last);

@@ -140,11 +140,11 @@ class _Posts extends ConsumerWidget {
         if (opening != null) _PostCard(post: opening, isOpening: true, tinted: true),
         const SizedBox(height: Gap.lg),
         if (replies.isEmpty && !posts.hasMore)
-          Text(
-            thread.isClosed
+          EmptyNote(
+            icon: Icons.chat_bubble_rounded,
+            text: thread.isClosed
                 ? 'No replies.'
                 : 'No replies yet. A line of advice, an answer or your own story is all it takes.',
-            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
           )
         else ...[
           Semantics(

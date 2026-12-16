@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
+import 'package:alumunion_app/core/state/drafts.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
@@ -161,15 +162,22 @@ class _IntroduceSheet extends ConsumerStatefulWidget {
 }
 
 class _IntroduceSheetState extends ConsumerState<_IntroduceSheet> {
-  final _reason = TextEditingController();
+  late final Map<String, String> _drafts = ref.read(draftsProvider);
+  late final _reason = TextEditingController(text: _drafts[_draftKey]);
   bool _busy = false;
   bool _sent = false;
+  String? _sentId;
   String? _error;
+
+  String get _draftKey => 'introduction:${widget.memberId}';
 
   @override
   void initState() {
     super.initState();
-    _reason.addListener(() => setState(() {}));
+    _reason.addListener(() {
+      _drafts[_draftKey] = _reason.text;
+      setState(() {});
+    });
   }
 
   @override
@@ -191,8 +199,37 @@ class _IntroduceSheetState extends ConsumerState<_IntroduceSheet> {
       _error = null;
     });
     try {
-      await ref.read(introActionsProvider).ask(widget.memberId, _reason.text);
-      if (mounted) setState(() => _sent = true);
+      final state = await ref.read(introActionsProvider).ask(widget.memberId, _reason.text);
+      _drafts.remove(_draftKey);
+      if (mounted) {
+        setState(() {
+          _sent = true;
+          _sentId = state.introductionId;
+        });
+      }
+    } on Object catch (e, stack) {
+      if (mounted) setState(() => _error = ApiException.messageFor(e, stack));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Takes the request straight back and returns to the note, still as it was written.
+  Future<void> _undo(String id) async {
+    final note = _reason.text;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(introActionsProvider).withdraw(id, widget.memberId);
+      _drafts[_draftKey] = note;
+      if (mounted) {
+        setState(() {
+          _sent = false;
+          _sentId = null;
+        });
+      }
     } on Object catch (e, stack) {
       if (mounted) setState(() => _error = ApiException.messageFor(e, stack));
     } finally {
@@ -222,9 +259,13 @@ class _IntroduceSheetState extends ConsumerState<_IntroduceSheet> {
                       "$first will see your note and can accept or decline. We'll let you know when they accept.",
                       style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
                     ),
+                    if (_error != null) ...[
+                      const SizedBox(height: Gap.md),
+                      Text(_error!, style: const TextStyle(color: AppColors.destructive)),
+                    ],
                     const SizedBox(height: Gap.lg),
                     FilledButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: _busy ? null : () => Navigator.pop(context),
                       child: const Text('Done'),
                     ),
                     const SizedBox(height: Gap.sm),
@@ -236,6 +277,13 @@ class _IntroduceSheetState extends ConsumerState<_IntroduceSheet> {
                       },
                       child: const Text('See your requests'),
                     ),
+                    if (_sentId case final id?) ...[
+                      const SizedBox(height: Gap.sm),
+                      TextButton(
+                        onPressed: _busy ? null : () => _undo(id),
+                        child: Text(_busy ? 'Taking it back…' : 'Changed your mind? Undo'),
+                      ),
+                    ],
                   ],
                 )
               : Column(
@@ -291,17 +339,46 @@ class _IntroduceSheetState extends ConsumerState<_IntroduceSheet> {
                       runSpacing: Gap.sm,
                       children: [
                         for (final s in widget.reconnect ? reconnectStarters : introStarters)
-                          ActionChip(label: Text(s), onPressed: () => _addStarter(s)),
+                          Material(
+                            color: AppColors.muted,
+                            borderRadius: BorderRadius.circular(Corner.control),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _addStarter(s),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                child: Text(s, style: theme.textTheme.bodySmall),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: Gap.md),
                       Text(_error!, style: const TextStyle(color: AppColors.destructive)),
+                      // Too many waiting: the way out is to take one back, so go to them.
+                      if (_error!.contains('waiting for an answer'))
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () {
+                              final router = GoRouter.of(context);
+                              Navigator.pop(context);
+                              router.go(Routes.connectionsRequests);
+                            },
+                            child: const Text('See the requests you’ve sent'),
+                          ),
+                        ),
                     ],
                     const SizedBox(height: Gap.lg),
                     FilledButton(
                       onPressed: _busy || length < introReasonMin ? null : _send,
                       child: Text(_busy ? 'Sending…' : 'Send request'),
+                    ),
+                    const SizedBox(height: Gap.xs),
+                    TextButton(
+                      onPressed: _busy ? null : () => Navigator.pop(context),
+                      child: const Text('Not now'),
                     ),
                     if (length < introReasonMin)
                       Padding(

@@ -11,9 +11,13 @@ String? appRouteFor(String? actionUrl) {
   final id = parts.length > 1 ? parts[1] : null;
   return switch (parts.first) {
     'dashboard' => Routes.home,
+    'notifications' => Routes.notifications,
     'events' => id == null ? Routes.events : Routes.event(id),
     'contributions' => id == null ? Routes.give : Routes.campaign(id),
-    'campaigns' => id == null ? Routes.give : Routes.campaign(id),
+    'campaigns' ||
+    'give' ||
+    'fundraiser' ||
+    'payment-campaign' => id == null ? Routes.give : Routes.campaign(id),
     'news' => id == null ? Routes.news : Routes.newsPost(id),
     'forum' => id == null ? Routes.forum : Routes.forumThread(id),
     'jobs' => id == null ? Routes.jobs : Routes.job(id),
@@ -29,6 +33,7 @@ String? appRouteFor(String? actionUrl) {
     'polls' => id == null ? Routes.polls : Routes.poll(id),
     'resources' => id == null ? Routes.resources : Routes.resource(id),
     'albums' => id == null ? Routes.albums : Routes.album(id),
+    'alumni-map' => Routes.alumniMap,
     'leaderboard' => Routes.leaderboard,
     'referrals' => Routes.referrals,
     'calendar' => Routes.calendar,

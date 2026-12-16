@@ -1,8 +1,8 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/communities/domain/community_models.dart';
@@ -77,7 +77,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
             const SizedBox(height: Gap.md),
             switch (list) {
               AsyncValue(:final value?) when value.isEmpty => const EmptyState(
-                icon: Icons.groups_outlined,
+                scene: Scene.groups,
                 title: 'Groups are smaller circles inside your community',
                 message: 'A group can be a chapter, a committee or a team, each with its own events and discussions. None have been created yet.',
               ),
@@ -96,16 +96,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                 onRetry: _refresh,
                 title: "Groups couldn't load",
               ),
-              _ => const SkeletonScope(
-                label: 'Loading groups',
-                child: PanelList(
-                  children: [
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                  ],
-                ),
-              ),
+              _ => const LoadingState(Loading.groups, count: 3),
             },
           ],
         ),
@@ -209,7 +200,7 @@ class _Groups extends StatelessWidget {
         ],
         if (shown.isEmpty)
           const EmptyState(
-            icon: Icons.search,
+            scene: Scene.search,
             title: 'No group matches that',
             message: 'Try another word.',
           ),

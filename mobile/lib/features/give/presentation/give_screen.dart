@@ -1,6 +1,7 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
@@ -20,7 +21,6 @@ class GiveScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final campaigns = ref.watch(openCampaignsProvider);
     final history = ref.watch(paymentHistoryProvider);
     final summary = ref.watch(contributionSummaryProvider).value;
@@ -47,16 +47,9 @@ class GiveScreen extends ConsumerWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: _Figure(
-                          'Given this year',
-                          Format.moneyFit(summary.totalPaidThisYear),
-                        ),
-                      ),
+                      Expanded(child: _Figure('Given this year', summary.totalPaidThisYear)),
                       const VerticalDivider(width: 1),
-                      Expanded(
-                        child: _Figure('Given in total', Format.moneyFit(summary.totalPaid)),
-                      ),
+                      Expanded(child: _Figure('Given in total', summary.totalPaid)),
                     ],
                   ),
                 ),
@@ -67,19 +60,26 @@ class GiveScreen extends ConsumerWidget {
             switch (campaigns) {
               AsyncValue(:final value?) when value.isEmpty => const Panel(
                 child: EmptyState(
-                  icon: Icons.volunteer_activism_outlined,
+                  scene: Scene.give,
                   title: 'Nothing to pay right now',
                   message: 'Dues and fundraisers show here when your community opens them.',
                 ),
               ),
-              AsyncValue(:final value?) => PanelList(
+              AsyncValue(:final value?) => Column(
                 children: [
-                  for (final c in value)
-                    CampaignTile(
-                      campaign: c,
-                      amount: c.amountFor(pensioner: pensioner),
-                      tag: paymentTag(c, latest[c.id], paid: paidIds.contains(c.id)),
-                      onTap: () => context.push(Routes.campaign(c.id)),
+                  // Fundraisers that have stopped taking money go last.
+                  for (final (i, c) in [
+                    ...value.where((c) => !c.ended),
+                    ...value.where((c) => c.ended),
+                  ].indexed)
+                    Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : Gap.md),
+                      child: CampaignTile(
+                        campaign: c,
+                        amount: c.amountFor(pensioner: pensioner),
+                        tag: paymentTag(c, latest[c.id], paid: paidIds.contains(c.id)),
+                        onTap: () => context.push(Routes.campaign(c.id)),
+                      ),
                     ),
                 ],
               ),
@@ -100,11 +100,11 @@ class GiveScreen extends ConsumerWidget {
             const SizedBox(height: Gap.xl),
             const SectionHeader('Payment history'),
             switch (history) {
-              AsyncValue(:final value?) when value.items.isEmpty => Padding(
-                padding: const EdgeInsets.only(bottom: Gap.xl),
-                child: Text(
-                  'No payments yet. Payments you make show here, with their receipts.',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+              AsyncValue(:final value?) when value.items.isEmpty => const Padding(
+                padding: EdgeInsets.only(bottom: Gap.xl),
+                child: EmptyNote(
+                  icon: Icons.receipt_long_rounded,
+                  text: 'No payments yet. Payments you make show here, with their receipts.',
                 ),
               ),
               AsyncValue(:final value?) => Column(
@@ -136,7 +136,7 @@ class _Figure extends StatelessWidget {
   const _Figure(this.label, this.value);
 
   final String label;
-  final String value;
+  final num value;
 
   @override
   Widget build(BuildContext context) {
@@ -148,10 +148,10 @@ class _Figure extends StatelessWidget {
         children: [
           Text(label, style: theme.textTheme.labelSmall),
           const SizedBox(height: 6),
-          Text(
+          CountUp(
             value,
+            format: Format.moneyFit,
             style: theme.textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures),
-            maxLines: 1,
           ),
         ],
       ),

@@ -8,9 +8,15 @@ import 'helpers.dart';
 
 /// A community's API with a little demo data, enough for every signed-in screen.
 class FakeMemberServer {
-  FakeMemberServer({this.disabledFeatures = const [], this.graduationYearMode}) {
-    adapter = FakeAdapter(_handle);
+  FakeMemberServer({this.disabledFeatures = const [], this.graduationYearMode, this.rewrite}) {
+    adapter = FakeAdapter((r) {
+      final (status, body) = _handle(r);
+      return (status, rewrite == null ? body : rewrite!(body));
+    });
   }
+
+  /// Changes every answer on its way out, for tests that need unusual data everywhere at once.
+  final Object? Function(Object? body)? rewrite;
 
   final List<String> disabledFeatures;
 
@@ -1640,6 +1646,71 @@ class FakeMemberServer {
     'results': results,
   };
 
+  /// Who has put themselves on the alumni map.
+  List<Map<String, Object?>> mapMembers = [
+    {
+      'id': 'm2',
+      'firstName': 'Kofi',
+      'lastName': 'Boateng',
+      'location': 'Kumasi, Ghana',
+      'latitude': 6.7,
+      'longitude': -1.6,
+      'graduationYear': 2018,
+    },
+    {
+      'id': 'm3',
+      'firstName': 'Esi',
+      'lastName': 'Sarpong',
+      'location': 'Kumasi, Ghana',
+      'latitude': 6.7,
+      'longitude': -1.6,
+      'graduationYear': 2015,
+    },
+    {
+      'id': 'm4',
+      'firstName': 'Afia',
+      'lastName': 'Owusu',
+      'location': 'London, UK',
+      'latitude': 51.5,
+      'longitude': -0.1,
+      'graduationYear': 2012,
+    },
+  ];
+
+  /// What the fundraiser `f1` has on top of the standard one, and who has given to it and pledged.
+  Map<String, Object?> fundraiserExtras = {};
+  List<String> supporters = [];
+  List<Map<String, Object?>> pledges = [];
+
+  Object? _cancelPledge(String id) {
+    pledges.removeWhere((x) => x['id'] == id);
+    return null;
+  }
+
+  Object? _pledge(Map<dynamic, dynamic> body) {
+    pledges.add({
+      'id': 'pl${pledges.length + 1}',
+      ...body.cast<String, Object?>(),
+      'paid': 0,
+      'outstanding': body['amount'],
+      'state': 'Pledged',
+    });
+    return pledges.last;
+  }
+
+  /// The groups the member may act for as a leader, and what they have sent as one.
+  List<Map<String, Object?>> ledGroups = [];
+  int messagesLeftToday = 3;
+  final leaderSent = <(String, Map<String, Object?>)>[];
+
+  Object? _leaderSent(String path, Object? body) {
+    leaderSent.add((
+      path,
+      body is FormData ? {for (final f in body.fields) f.key: f.value} : (body! as Map).cast(),
+    ));
+    return null;
+  }
+
   Map<String, Object?> _saveProfile(FormData form) {
     profileSaved = {for (final f in form.fields) f.key: f.value};
     return me;
@@ -1725,6 +1796,7 @@ class FakeMemberServer {
         ok({'disabledFeatures': disabledFeatures, 'graduationYearMode': ?graduationYearMode}),
       ),
       ('GET', 'auth/me') => (200, ok(me)),
+      ('POST', 'devicetokens') => (200, ok(null)),
       ('GET', 'contributions/membership/status') => (
         200,
         ok({'isMembershipActive': true, 'isCurrentYearPaid': false}),
@@ -1786,6 +1858,21 @@ class FakeMemberServer {
       ),
       ('POST', 'events/rsvp') => (200, ok(going.add((r.data as Map)['eventId'] as String))),
       ('DELETE', 'events/ev1/rsvp') => (200, ok(going.remove('ev1'))),
+      ('GET', 'news') when r.queryParameters.containsKey('communityId') => (
+        200,
+        ok(
+          paged([
+            if (r.queryParameters['communityId'] == 'g1')
+              {
+                'id': 'gn1',
+                'title': 'Chapter meets at Adum on Friday',
+                'content': '<p>We have the upstairs room from 6pm.</p>',
+                'category': 'News',
+                'createdAt': DateTime.now().toUtc().toIso8601String(),
+              },
+          ]),
+        ),
+      ),
       ('GET', 'news') => (
         200,
         ok(
@@ -1849,7 +1936,19 @@ class FakeMemberServer {
       ('GET', 'directory/suggestions') => (200, ok(<Object?>[])),
       ('GET', 'campaigns') => (200, ok(paged([dues, fundraiser]))),
       ('GET', 'campaigns/c1') => (200, ok(dues)),
-      ('GET', 'campaigns/f1') => (200, ok(fundraiser)),
+      ('GET', 'campaigns/f1') => (200, ok({...fundraiser, ...fundraiserExtras})),
+      ('GET', 'campaigns/f1/wall-of-support') => (
+        200,
+        ok([
+          for (final name in supporters) {'name': name},
+        ]),
+      ),
+      ('GET', 'pledges') => (200, ok(pledges)),
+      ('POST', 'pledges') => (200, ok(_pledge(r.data as Map))),
+      ('DELETE', final p) when p.startsWith('pledges/') => (
+        200,
+        ok(_cancelPledge(p.split('/').last)),
+      ),
       ('GET', 'contributions') => (
         200,
         ok(
@@ -1916,6 +2015,12 @@ class FakeMemberServer {
       (_, final p) when p == 'business-directory' || p.startsWith('business-directory/') =>
         _businesses(r),
       (_, final p) when p == 'jobs' || p.startsWith('jobs/') => _jobs(r),
+      ('GET', 'manage/groups') => (200, ok(ledGroups)),
+      ('GET', final p) when p.startsWith('manage/groups/') && p.endsWith('/channels') => (
+        200,
+        ok({'recipients': 13, 'leftToday': messagesLeftToday}),
+      ),
+      ('POST', final p) when p.startsWith('manage/groups/') => (200, ok(_leaderSent(p, r.data))),
       (_, final p) when p == 'communities' || p.startsWith('communities/') => _groups(r),
       (_, final p) when p == 'introductions' || p.startsWith('introductions/') => _introductions(r),
       (_, final p) when p.startsWith('mentorship/') => _mentorship(r),
@@ -1923,6 +2028,7 @@ class FakeMemberServer {
       (_, final p) when p == 'resources' || p.startsWith('resources/') => _resources(r),
       (_, final p) when p == 'albums' || p.startsWith('albums/') => _albums(r),
       (_, final p) when p == 'spotlights' || p.startsWith('spotlights/') => _spotlights(r),
+      ('GET', 'directory/map') => (200, ok(mapMembers)),
       ('GET', 'leaderboard') => (200, ok(leaderboard)),
       (_, final p) when p == 'referrals' || p.startsWith('referrals/') => _referrals(r),
       _ => (404, {'code': 404, 'message': 'Not found: $path'}),

@@ -1,8 +1,8 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/news/presentation/news_providers.dart';
 import 'package:alumunion_app/features/news/presentation/news_tile.dart';
@@ -29,7 +29,7 @@ class NewsScreen extends ConsumerWidget {
           AsyncValue(:final value?) when value.items.isEmpty => ListView(
             children: const [
               EmptyState(
-                icon: Icons.article_outlined,
+                scene: Scene.news,
                 title: 'No news yet',
                 message: 'Announcements from your community show here.',
               ),
@@ -56,18 +56,7 @@ class NewsScreen extends ConsumerWidget {
           _ => ListView(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.xs),
             physics: const NeverScrollableScrollPhysics(),
-            children: const [
-              SkeletonScope(
-                label: 'Loading news',
-                child: PanelList(
-                  children: [
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                  ],
-                ),
-              ),
-            ],
+            children: const [LoadingState(Loading.news)],
           ),
         },
       ),

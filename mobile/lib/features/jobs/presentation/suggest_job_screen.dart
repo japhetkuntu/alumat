@@ -115,6 +115,7 @@ class _SuggestJobScreenState extends ConsumerState<SuggestJobScreen> {
   Widget build(BuildContext context) {
     void changed(String _) => setState(() {});
     return FormPage(
+      guard: [_title, _company, _location, _link, _details],
       title: 'Suggest an opportunity',
       subtitle: 'Jobs, internships, scholarships, volunteering or business openings. An administrator reviews it before the community sees it.',
       children: [

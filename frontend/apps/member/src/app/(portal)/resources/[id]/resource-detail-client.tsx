@@ -1,11 +1,12 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useState } from "react";
 import { RichText, richTextToPlain } from "@alumni/ui";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, FileText, Link2, Download, ExternalLink, Copy, Bookmark, BookmarkCheck, ChevronRight } from "@alumni/ui";
+import { ArrowLeft, FileText, Link2, Download, ExternalLink, Bookmark, BookmarkCheck, ChevronRight } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { ShareLinkButton } from "@alumni/ui";
@@ -14,7 +15,6 @@ import { CardSkeleton } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getResource, getResources, trackResourceDownload } from "@/lib/member-api";
 import { SourceBadge } from "@/components/member/source-badge";
-import { EmptyState } from "@alumni/ui";
 import { ResourcePreview, resourcePreviewKind, webSafeUrl } from "@alumni/ui";
 import { ZoomableImage } from "@alumni/ui";
 import { toast } from "sonner";
@@ -93,7 +93,7 @@ export default function MemberResourceDetailPage() {
         <Link href="/resources">
           <Button variant="ghost" size="sm" className="mb-6"><ArrowLeft size={14} />Back to Resources</Button>
         </Link>
-        <EmptyState icon={<FileText size={48} />} title="Resource not found" description="This resource may have been removed or the link is incorrect." />
+        <EmptyState scene="gone" title="Resource not found" description="This resource may have been removed or the link is incorrect." />
       </div>
     );
   }

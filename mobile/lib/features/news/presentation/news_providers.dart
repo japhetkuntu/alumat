@@ -20,3 +20,7 @@ class NewsList extends _$NewsList {
 
 @riverpod
 Future<NewsPost> newsPost(Ref ref, String id) => ref.watch(newsRepositoryProvider).byId(id);
+
+@riverpod
+Future<List<NewsPost>> groupNews(Ref ref, String communityId) async =>
+    (await ref.watch(newsRepositoryProvider).forGroup(communityId)).items;

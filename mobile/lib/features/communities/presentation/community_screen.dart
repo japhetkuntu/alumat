@@ -12,11 +12,14 @@ import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/communities/domain/community_models.dart';
 import 'package:alumunion_app/features/communities/presentation/communities_providers.dart';
 import 'package:alumunion_app/features/communities/presentation/communities_screen.dart';
+import 'package:alumunion_app/features/communities/presentation/leader_tools.dart';
 import 'package:alumunion_app/features/events/presentation/event_tile.dart';
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
 import 'package:alumunion_app/features/forum/domain/forum_models.dart';
 import 'package:alumunion_app/features/forum/presentation/forum_providers.dart';
 import 'package:alumunion_app/features/forum/presentation/thread_tile.dart';
+import 'package:alumunion_app/features/news/presentation/news_providers.dart';
+import 'package:alumunion_app/features/news/presentation/news_tile.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,6 +81,7 @@ class CommunityScreen extends ConsumerWidget {
               ..invalidate(communityProvider(communityId))
               ..invalidate(communityMembersProvider(communityId))
               ..invalidate(communityEventsProvider(communityId))
+              ..invalidate(groupNewsProvider(communityId))
               ..invalidate(communityJoinRequestsProvider(communityId))
               ..invalidate(threadListProvider(ThreadQuery(communityId: communityId)));
             await ref.read(communityProvider(communityId).future);
@@ -144,9 +148,10 @@ class _CommunityView extends ConsumerWidget {
         _JoinPanel(community: c),
         if (description.isNotEmpty) ...[const SizedBox(height: Gap.lg), HtmlBody(description)],
         if (c.isMember) ...[
-          if (c.isLeader) _JoinRequests(communityId: c.id),
+          if (c.isLeader) ...[_JoinRequests(communityId: c.id), LeaderTools(community: c)],
           const SizedBox(height: Gap.xl),
           _Events(communityId: c.id),
+          _News(communityId: c.id),
           const SizedBox(height: Gap.xl),
           _Discussion(communityId: c.id),
           const SizedBox(height: Gap.xl),
@@ -340,7 +345,10 @@ class _Events extends ConsumerWidget {
       children: [
         const SectionHeader('Upcoming events'),
         switch (events) {
-          AsyncValue(:final value?) when value.isEmpty => const _Quiet('No upcoming events.'),
+          AsyncValue(:final value?) when value.isEmpty => const EmptyNote(
+            icon: Icons.event_rounded,
+            text: 'No upcoming events.',
+          ),
           AsyncValue(:final value?) => PanelList(
             children: [
               for (final e in value)
@@ -355,6 +363,34 @@ class _Events extends ConsumerWidget {
           _ => const SkeletonScope(child: PanelList(children: [SkeletonRow()])),
         },
       ],
+    );
+  }
+}
+
+/// The group's latest posts. The section is left out until there is one to show.
+class _News extends ConsumerWidget {
+  const _News({required this.communityId});
+
+  final String communityId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final posts = ref.watch(groupNewsProvider(communityId)).value ?? const [];
+    if (posts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader('News'),
+          PanelList(
+            children: [
+              for (final p in posts)
+                NewsTile(post: p, onTap: () => context.push(Routes.newsPost(p.id))),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -376,8 +412,9 @@ class _Discussion extends ConsumerWidget {
           onAction: () => context.push(Routes.forumNewIn(communityId)),
         ),
         switch (threads) {
-          AsyncValue(:final value?) when value.items.isEmpty => const _Quiet(
-            'No discussions yet. Start one: only members of this group see it.',
+          AsyncValue(:final value?) when value.items.isEmpty => const EmptyNote(
+            icon: Icons.forum_rounded,
+            text: 'No discussions yet. Start one: only members of this group see it.',
           ),
           AsyncValue(:final value?) => PanelList(
             children: [
@@ -439,7 +476,10 @@ class _Members extends ConsumerWidget {
       children: [
         SectionHeader('Members', subtitle: community.membersLabel),
         switch (members) {
-          AsyncValue(:final value?) when value.isEmpty => const _Quiet('No members yet.'),
+          AsyncValue(:final value?) when value.isEmpty => const EmptyNote(
+            icon: Icons.groups_rounded,
+            text: 'No members yet.',
+          ),
           AsyncValue(:final value?) => PanelList(
             children: [
               for (final m in [

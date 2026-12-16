@@ -12,7 +12,6 @@ import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { Textarea } from "@alumni/ui";
 import { FormSelect } from "@alumni/ui";
-import { Badge } from "@alumni/ui";
 import { Skeleton } from "@alumni/ui";
 import { formatCurrency } from "@alumni/ui";
 import { getServiceType, createServiceRequest } from "@/lib/member-api";

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/resources/domain/resource_models.dart';
 import 'package:alumunion_app/features/resources/presentation/resource_tile.dart';
@@ -93,14 +93,14 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
               AsyncValue(:final value?) when value.items.isEmpty =>
                 _query.isFiltered
                     ? EmptyState(
-                        icon: Icons.search,
+                        scene: Scene.search,
                         title: 'Nothing matches',
                         message: 'Try another search or category.',
                         action: 'Clear filters',
                         onAction: _clear,
                       )
                     : const EmptyState(
-                        icon: Icons.folder_open_outlined,
+                        scene: Scene.resources,
                         title: 'A shared library for members',
                         message: 'Your institution collects guides, templates, talks and useful links here. Nothing has been added yet.',
                       ),
@@ -124,12 +124,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                 onRetry: _refresh,
                 title: "Resources couldn't load",
               ),
-              _ => const SkeletonScope(
-                label: 'Loading resources',
-                child: PanelList(
-                  children: [SkeletonRow(), SkeletonRow(), SkeletonRow(), SkeletonRow()],
-                ),
-              ),
+              _ => const LoadingState(Loading.resources),
             },
           ],
         ),

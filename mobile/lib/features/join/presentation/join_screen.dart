@@ -6,6 +6,8 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/text/unbreakable.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/auth_page.dart';
+import 'package:alumunion_app/core/widgets/code_field.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
@@ -13,7 +15,6 @@ import 'package:alumunion_app/core/widgets/pick_field.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/features/join/data/join_repository.dart';
 import 'package:alumunion_app/features/join/domain/join_models.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,19 +87,20 @@ class _JoinProblem extends StatelessWidget {
       ),
       _ => ("Couldn't open sign-up", ApiException.messageFor(e), true),
     };
-    return FormPage(
+    return AuthPage(
+      icon: retry ? Icons.wifi_off_rounded : Icons.link_off_rounded,
       title: title,
       subtitle: message,
-      children: [
+      footer: [
         if (retry) ...[
           FilledButton(onPressed: onRetry, child: const Text('Try again')),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
         ],
-        OutlinedButton(
-          onPressed: () => context.go(Routes.welcome),
-          child: const Text('Back to the start'),
-        ),
       ],
+      action: OutlinedButton(
+        onPressed: () => context.go(Routes.welcome),
+        child: const Text('Back to the start'),
+      ),
     );
   }
 }
@@ -378,6 +380,17 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
 
   // ---- Layout.
 
+  String get _subtitle => switch (_step) {
+    _Step.about => 'As it appears on your records, so the community can find you.',
+    _Step.membership => 'This helps the community confirm you belong.',
+    _Step.password =>
+      "You'll use it with ${unbreakable(_email.text.trim())} to sign in to "
+          '${form.institution.name}.',
+    _Step.code =>
+      'Enter the 6-digit code we sent to ${unbreakable(_email.text.trim().toLowerCase())}. '
+          'It expires in 15 minutes.',
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -387,68 +400,65 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Scaffold(
-        appBar: AppBar(),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-            children: [
-              Row(
-                children: [
-                  InstitutionMark(institution: form.institution, size: 44),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Join ${form.institution.name}',
-                      style: theme.textTheme.titleMedium,
-                    ),
+      child: AuthPage(
+        contentKey: ValueKey(_step),
+        above: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                InstitutionMark(institution: form.institution, size: 44),
+                const SizedBox(width: Gap.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Join ${form.institution.name}', style: theme.textTheme.titleMedium),
+                      if (_step != _Step.code)
+                        Text('Step ${_index + 1} of $shown', style: theme.textTheme.bodySmall),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              if (_step != _Step.code) ...[
-                Text(
-                  'Step ${_index + 1} of $shown',
-                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.mutedForeground),
                 ),
-                const SizedBox(height: 8),
-                _Progress(done: _index + 1, of: shown),
-                const SizedBox(height: 20),
               ],
-              Text(_step.title, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              ..._stepFields(theme),
-              const SizedBox(height: 24),
-              FormError(_error),
-              if (_emailTaken) ...[
-                OutlinedButton(
-                  onPressed: () => context.push(Routes.password, extra: form.institution),
-                  child: const Text('Sign in instead'),
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (_notice != null)
-                Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(_notice!)),
-              BusyButton(
-                label: switch (_step) {
-                  _Step.password => 'Create account',
-                  _Step.code => 'Verify',
-                  _ => 'Continue',
-                },
-                busy: _busy,
-                onPressed: _continue,
-              ),
-              ..._afterButton(),
-            ],
-          ),
+            ),
+            const SizedBox(height: Gap.lg),
+            _Progress(done: _step == _Step.code ? shown : _index + 1, of: shown),
+          ],
         ),
+        title: _step.title,
+        subtitle: _subtitle,
+        error: _error,
+        footer: [
+          if (_emailTaken) ...[
+            OutlinedButton(
+              onPressed: () => context.push(Routes.password, extra: form.institution),
+              child: const Text('Sign in instead'),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (_notice != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.md),
+              child: Text(_notice!, textAlign: TextAlign.center),
+            ),
+        ],
+        action: BusyButton(
+          label: switch (_step) {
+            _Step.password => 'Create account',
+            _Step.code => 'Verify',
+            _ => 'Continue',
+          },
+          busy: _busy,
+          onPressed: _continue,
+        ),
+        children: [..._stepFields(theme), ..._afterButton()],
       ),
     );
   }
 
   List<Widget> _afterButton() => switch (_step) {
     _Step.about => [
-      const SizedBox(height: 12),
+      const SizedBox(height: Gap.sm),
       TextButton(
         onPressed: () => context.push(Routes.password, extra: form.institution),
         child: const Text('Already a member? Sign in'),
@@ -473,12 +483,9 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
   };
 
   List<Widget> _stepFields(ThemeData theme) {
-    final muted = theme.textTheme.bodyLarge?.copyWith(color: AppColors.mutedForeground);
     switch (_step) {
       case _Step.about:
         return [
-          Text('As it appears on your records, so the community can find you.', style: muted),
-          const SizedBox(height: 24),
           AutofillGroup(
             child: Column(
               children: [
@@ -514,8 +521,6 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
         ];
       case _Step.membership:
         return [
-          Text('This helps the community confirm you belong.', style: muted),
-          const SizedBox(height: 24),
           if (form.linkStudentId != null)
             _FixedValue(label: 'Student ID', value: form.linkStudentId!)
           else if (form.asksStudentId)
@@ -563,12 +568,6 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
         ];
       case _Step.password:
         return [
-          Text(
-            "You'll use it with ${unbreakable(_email.text.trim())} to sign in to "
-            '${form.institution.name}. At least 8 characters.',
-            style: muted,
-          ),
-          const SizedBox(height: 24),
           AutofillGroup(
             child: Column(
               children: [
@@ -595,29 +594,15 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
               ],
             ),
           ),
+          const SizedBox(height: Gap.xs),
+          PasswordChecks(password: _password, confirm: _confirm),
         ];
       case _Step.code:
         return [
-          Text(
-            'Enter the 6-digit code we sent to ${unbreakable(_email.text.trim().toLowerCase())}. '
-            'It expires in 15 minutes.',
-            style: muted,
-          ),
-          const SizedBox(height: 24),
-          TextField(
+          CodeField(
             controller: _code,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
-            style: const TextStyle(fontSize: 24, letterSpacing: 8, fontWeight: FontWeight.w600),
-            decoration: const InputDecoration(labelText: 'Code'),
-            onChanged: (value) {
-              if (value.length == 6) unawaited(_verify());
-            },
+            hasError: _error != null,
+            onCompleted: (_) => unawaited(_verify()),
           ),
         ];
     }
@@ -717,7 +702,7 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
   );
 }
 
-/// How far through the steps the member is: one bar per step.
+/// How far through the steps the member is: one bar per step, each filling as it is reached.
 class _Progress extends StatelessWidget {
   const _Progress({required this.done, required this.of});
 
@@ -730,9 +715,28 @@ class _Progress extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < of; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
+          if (i > 0) const SizedBox(width: 6),
           Expanded(
-            child: Container(height: 3, color: i < done ? colors.primary : AppColors.border),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: ColoredBox(
+                color: AppColors.border,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: i < done ? 1 : 0),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 380),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: value,
+                      child: Container(height: 5, color: colors.primary),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ],

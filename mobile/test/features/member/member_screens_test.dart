@@ -1,6 +1,7 @@
 import 'package:alumunion_app/app/app.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,7 @@ import '../../helpers.dart';
 
 void main() {
   Future<FakeMemberServer> signedIn(WidgetTester tester, {List<String> disabled = const []}) async {
-    tester.view.physicalSize = const Size(1170, 2532); // an iPhone screen at 3x
+    tester.view.physicalSize = const Size(1170, 2760); // an iPhone screen at 3x
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer(disabledFeatures: disabled);
@@ -29,13 +30,11 @@ void main() {
     return server;
   }
 
-  NavigationBar navBar(WidgetTester tester) => tester.widget(find.byType(NavigationBar));
-  List<String> tabLabels(WidgetTester tester) => [
-    for (final d in navBar(tester).destinations) (d as NavigationDestination).label,
-  ];
+  AppTabBar navBar(WidgetTester tester) => tester.widget(find.byType(AppTabBar));
+  List<String> tabLabels(WidgetTester tester) => [for (final d in navBar(tester).items) d.label];
 
   Future<void> openTab(WidgetTester tester, String label) async {
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text(label)));
     await tester.pumpAndSettle();
   }
 
@@ -55,7 +54,12 @@ void main() {
     expect(find.text('2026 Annual Dues'), findsOneWidget);
     expect(find.text('Homecoming Picnic'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('New library wing opens'), 300);
+    // The page itself; the row of events scrolls sideways inside it.
+    await tester.scrollUntilVisible(
+      find.text('New library wing opens'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Kwesi Boateng'), findsOneWidget);
   });
 

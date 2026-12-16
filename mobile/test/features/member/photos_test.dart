@@ -6,6 +6,7 @@ import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/viewer/link_target.dart';
 import 'package:alumunion_app/core/viewer/open_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -60,7 +61,7 @@ void main() {
   }
 
   Future<void> openTab(WidgetTester tester, String label) async {
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text(label)));
     await tester.pumpAndSettle();
   }
 
@@ -211,7 +212,7 @@ void main() {
 
     testWidgets('an album you cannot see reads as gone', (tester) async {
       await signedIn(tester);
-      final context = tester.element(find.byType(NavigationBar));
+      final context = tester.element(find.byType(AppTabBar));
       unawaited(GoRouterHelper(context).push('/albums/a-hidden'));
       await settle(tester);
       expect(find.text('This album is no longer here'), findsOneWidget);

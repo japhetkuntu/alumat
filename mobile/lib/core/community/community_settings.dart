@@ -51,6 +51,7 @@ enum Feature {
   events('Events'),
   news('News'),
   directory('Directory'),
+  alumniMap('AlumniMap'),
   jobs('Jobs'),
   forum('Forum'),
   communities('Communities'),

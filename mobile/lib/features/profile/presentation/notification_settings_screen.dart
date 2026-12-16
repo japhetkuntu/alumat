@@ -2,6 +2,7 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/profile/domain/profile_models.dart';
@@ -146,15 +147,10 @@ class _Switches extends ConsumerWidget {
         const SizedBox(height: Gap.md),
         SizedBox(
           width: double.infinity,
-          child: SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 'Weekly', label: Text('Weekly')),
-              ButtonSegment(value: 'Monthly', label: Text('Monthly')),
-              ButtonSegment(value: 'None', label: Text('Off')),
-            ],
-            selected: {prefs.digestFrequency},
-            onSelectionChanged: (s) => save(prefs.copyWith(digestFrequency: s.first)),
+          child: SegmentedTabs<String>(
+            options: const [('Weekly', 'Weekly'), ('Monthly', 'Monthly'), ('None', 'Off')],
+            selected: prefs.digestFrequency,
+            onChanged: (v) => save(prefs.copyWith(digestFrequency: v)),
           ),
         ),
       ],

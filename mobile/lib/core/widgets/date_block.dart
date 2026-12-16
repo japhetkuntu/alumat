@@ -17,9 +17,9 @@ class DateBlock extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border.fromBorderSide(BorderSide(color: AppColors.borderEmphasis)),
+        decoration: BoxDecoration(
+          color: primary.withValues(alpha: 0.09),
+          borderRadius: BorderRadius.circular(size * 0.26),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -28,7 +28,7 @@ class DateBlock extends StatelessWidget {
               DateFormat('MMM').format(local).toUpperCase(),
               style: TextStyle(
                 fontSize: size * 0.22,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 color: primary,
                 height: 1.1,
               ),
@@ -36,8 +36,8 @@ class DateBlock extends StatelessWidget {
             Text(
               '${local.day}',
               style: TextStyle(
-                fontSize: size * 0.40,
-                fontWeight: FontWeight.w600,
+                fontSize: size * 0.42,
+                fontWeight: FontWeight.w700,
                 color: AppColors.foreground,
                 height: 1.1,
                 fontFeatures: tabularFigures,

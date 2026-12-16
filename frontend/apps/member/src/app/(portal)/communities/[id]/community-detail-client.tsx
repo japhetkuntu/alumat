@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { MeetYourLeaders } from "@/components/member/leaders";
 import { useState } from "react";
 import { eventPriceLabel } from "@/lib/event-price";
@@ -20,7 +21,6 @@ import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { Textarea } from "@alumni/ui";
 import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { ConfirmModal } from "@alumni/ui";
 import { UserAvatar } from "@alumni/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@alumni/ui";
@@ -233,7 +233,7 @@ export default function CommunityDetailPage() {
   if (!community) {
     return (
       <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
-        <EmptyState icon={<Users size={40} />} title="Group not found" description="This group may have been removed." />
+        <EmptyState scene="gone" title="Group not found" description="This group may have been removed." />
       </div>
     );
   }
@@ -555,7 +555,7 @@ export default function CommunityDetailPage() {
           </DialogHeader>
           <div className="space-y-2 max-h-[60vh] overflow-y-auto -mx-1 px-1">
             {members.length === 0 ? (
-              <EmptyState icon={<Users size={32} />} title="No members yet" description="People appear here after they join and are approved." />
+              <EmptyState scene="people" title="No members yet" description="People appear here after they join and are approved." />
             ) : members.map((m) => (
               <div key={m.memberId} className="flex items-center justify-between gap-3 card px-3 py-2.5">
                 <div className="flex items-center gap-3 min-w-0">
@@ -585,7 +585,7 @@ export default function CommunityDetailPage() {
             </DialogHeader>
             <div className="space-y-2 max-h-[60vh] overflow-y-auto -mx-1 px-1">
               {joinRequests.length === 0 ? (
-                <EmptyState icon={<Users size={32} />} title="No pending requests" description="Requests to join appear here for you to approve or decline." />
+                <EmptyState scene="mentorRequests" title="No pending requests" description="Requests to join appear here for you to approve or decline." />
               ) : joinRequests.map((r) => (
                 <div key={r.membershipId} className="flex items-center justify-between gap-3 card px-3 py-2.5">
                   <div className="flex items-center gap-3 min-w-0">

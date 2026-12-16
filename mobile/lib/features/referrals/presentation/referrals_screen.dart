@@ -294,9 +294,9 @@ class _YourInvitations extends ConsumerWidget {
           },
         ),
         switch (mine) {
-          AsyncValue(:final value?) when value.isEmpty => Text(
-            'No one yet. Share your link or send an invitation above, and you can follow each one here.',
-            style: theme.textTheme.bodySmall,
+          AsyncValue(:final value?) when value.isEmpty => const EmptyNote(
+            icon: Icons.person_add_rounded,
+            text: 'No one yet. Share your link or send an invitation above, and you can follow each one here.',
           ),
           AsyncValue(:final value?) => PanelList(
             children: [for (final r in value) _InvitationRow(referral: r)],
@@ -376,9 +376,9 @@ class _TopReferrers extends ConsumerWidget {
       children: [
         const SectionHeader('Top referrers', subtitle: 'By points, for people who joined'),
         switch (board) {
-          AsyncValue(:final value?) when value.isEmpty => Text(
-            'No one has brought anyone in yet. The first person to do it tops this list.',
-            style: theme.textTheme.bodySmall,
+          AsyncValue(:final value?) when value.isEmpty => const EmptyNote(
+            icon: Icons.emoji_events_rounded,
+            text: 'No one has brought anyone in yet. The first person to do it tops this list.',
           ),
           AsyncValue(:final value?) => PanelList(
             children: [for (final s in value) _ReferrerRow(standing: s, mine: s.memberId == me)],

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/discard_guard.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
@@ -163,87 +164,91 @@ class _EditFormState extends ConsumerState<_EditForm> {
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
-          children: [
-            Row(
-              children: [
-                ClipOval(
-                  child: SizedBox.square(
-                    dimension: 72,
-                    child: _photoPath != null
-                        ? Image.file(File(_photoPath!), fit: BoxFit.cover)
-                        : PersonAvatar(name: p.fullName, photoUrl: p.profilePictureUrl, size: 72),
+    return DiscardGuard(
+      controllers: [_phone, _jobTitle, _company, _location, _linkedIn, _bio],
+      alsoChanged: _photoPath != null,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Edit profile')),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
+            children: [
+              Row(
+                children: [
+                  ClipOval(
+                    child: SizedBox.square(
+                      dimension: 72,
+                      child: _photoPath != null
+                          ? Image.file(File(_photoPath!), fit: BoxFit.cover)
+                          : PersonAvatar(name: p.fullName, photoUrl: p.profilePictureUrl, size: 72),
+                    ),
                   ),
-                ),
-                const SizedBox(width: Gap.lg),
-                OutlinedButton(
-                  onPressed: _choosePhoto,
-                  // The theme makes buttons full width; in a row this one sizes to its label.
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                  child: const Text('Change photo'),
-                ),
+                  const SizedBox(width: Gap.lg),
+                  OutlinedButton(
+                    onPressed: _choosePhoto,
+                    // The theme makes buttons full width; in a row this one sizes to its label.
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                    child: const Text('Change photo'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Gap.xl),
+              Text('${p.fullName}  ·  ${p.email}', style: theme.textTheme.bodySmall),
+              const SizedBox(height: Gap.xl),
+              field(_phone, 'Phone', keyboard: TextInputType.phone),
+              field(_jobTitle, 'Job title'),
+              field(_company, 'Company or organisation'),
+              field(_location, 'City or town'),
+              field(
+                _linkedIn,
+                'LinkedIn',
+                keyboard: TextInputType.url,
+                hint: 'https://linkedin.com/in/…',
+              ),
+              field(_bio, 'About you', maxLines: 6),
+              const SizedBox(height: Gap.sm),
+              const SectionHeader(
+                'In the directory',
+                subtitle: 'What other members can see. Your name and photo always show.',
+              ),
+              PanelList(
+                children: [
+                  SwitchListTile.adaptive(
+                    title: const Text('Email'),
+                    value: _showEmail,
+                    onChanged: (v) => setState(() => _showEmail = v),
+                  ),
+                  SwitchListTile.adaptive(
+                    title: const Text('Phone'),
+                    value: _showPhone,
+                    onChanged: (v) => setState(() => _showPhone = v),
+                  ),
+                  SwitchListTile.adaptive(
+                    title: const Text('Work'),
+                    value: _showCompany,
+                    onChanged: (v) => setState(() => _showCompany = v),
+                  ),
+                  SwitchListTile.adaptive(
+                    title: const Text('About you'),
+                    value: _showBio,
+                    onChanged: (v) => setState(() => _showBio = v),
+                  ),
+                  SwitchListTile.adaptive(
+                    title: const Text('Introductions'),
+                    subtitle: const Text('Members may ask to be introduced to you'),
+                    value: _introductions,
+                    onChanged: (v) => setState(() => _introductions = v),
+                  ),
+                ],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: Gap.lg),
+                Text(_error!, style: const TextStyle(color: AppColors.destructive)),
               ],
-            ),
-            const SizedBox(height: Gap.xl),
-            Text('${p.fullName}  ·  ${p.email}', style: theme.textTheme.bodySmall),
-            const SizedBox(height: Gap.xl),
-            field(_phone, 'Phone', keyboard: TextInputType.phone),
-            field(_jobTitle, 'Job title'),
-            field(_company, 'Company or organisation'),
-            field(_location, 'City or town'),
-            field(
-              _linkedIn,
-              'LinkedIn',
-              keyboard: TextInputType.url,
-              hint: 'https://linkedin.com/in/…',
-            ),
-            field(_bio, 'About you', maxLines: 6),
-            const SizedBox(height: Gap.sm),
-            const SectionHeader(
-              'In the directory',
-              subtitle: 'What other members can see. Your name and photo always show.',
-            ),
-            PanelList(
-              children: [
-                SwitchListTile.adaptive(
-                  title: const Text('Email'),
-                  value: _showEmail,
-                  onChanged: (v) => setState(() => _showEmail = v),
-                ),
-                SwitchListTile.adaptive(
-                  title: const Text('Phone'),
-                  value: _showPhone,
-                  onChanged: (v) => setState(() => _showPhone = v),
-                ),
-                SwitchListTile.adaptive(
-                  title: const Text('Work'),
-                  value: _showCompany,
-                  onChanged: (v) => setState(() => _showCompany = v),
-                ),
-                SwitchListTile.adaptive(
-                  title: const Text('About you'),
-                  value: _showBio,
-                  onChanged: (v) => setState(() => _showBio = v),
-                ),
-                SwitchListTile.adaptive(
-                  title: const Text('Introductions'),
-                  subtitle: const Text('Members may ask to be introduced to you'),
-                  value: _introductions,
-                  onChanged: (v) => setState(() => _introductions = v),
-                ),
-              ],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: Gap.lg),
-              Text(_error!, style: const TextStyle(color: AppColors.destructive)),
+              const SizedBox(height: Gap.xl),
+              BusyButton(label: 'Save', busy: _saving, onPressed: _save),
             ],
-            const SizedBox(height: Gap.xl),
-            BusyButton(label: 'Save', busy: _saving, onPressed: _save),
-          ],
+          ),
         ),
       ),
     );

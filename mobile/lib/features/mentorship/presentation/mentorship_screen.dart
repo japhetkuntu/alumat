@@ -4,10 +4,12 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
+import 'package:alumunion_app/core/state/drafts.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -150,7 +152,7 @@ class _FindTabState extends ConsumerState<_FindTab> {
           switch (mentors) {
             // Your own profile is on the Mentoring tab, not in the list of people to ask.
             AsyncValue(:final value?) when value.items.every((m) => m.memberId == me) => EmptyState(
-              icon: Icons.school_outlined,
+              scene: _query.isEmpty ? Scene.mentors : Scene.search,
               title: _query.isEmpty
                   ? 'No mentors with a free place right now'
                   : 'No mentors match “$_query”',
@@ -182,16 +184,7 @@ class _FindTabState extends ConsumerState<_FindTab> {
               onRetry: _refresh,
               title: "Mentors couldn't load",
             ),
-            _ => const SkeletonScope(
-              label: 'Loading mentors',
-              child: PanelList(
-                children: [
-                  SkeletonRow(leadingSize: 56),
-                  SkeletonRow(leadingSize: 56),
-                  SkeletonRow(leadingSize: 56),
-                ],
-              ),
-            ),
+            _ => const LoadingState(Loading.mentors, count: 3),
           },
         ],
       ),
@@ -287,14 +280,18 @@ class _RequestSheet extends ConsumerStatefulWidget {
 
 class _RequestSheetState extends ConsumerState<_RequestSheet> {
   late final _area = TextEditingController(text: widget.mentor.area);
-  final _message = TextEditingController();
+  late final Map<String, String> _drafts = ref.read(draftsProvider);
+  late final _message = TextEditingController(text: _drafts[_draftKey]);
   bool _busy = false;
   String? _error;
+
+  String get _draftKey => 'mentor:${widget.mentor.id}';
 
   @override
   void initState() {
     super.initState();
     _area.addListener(() => setState(() {}));
+    _message.addListener(() => _drafts[_draftKey] = _message.text);
   }
 
   @override
@@ -315,6 +312,7 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
       await ref
           .read(mentorshipActionsProvider)
           .request(widget.mentor, area: _area.text, message: _message.text);
+      _drafts.remove(_draftKey);
       navigator.pop(true);
       _say(messenger, "Request sent. You'll be told when ${widget.mentor.firstName} answers.");
     } on Object catch (e, stack) {
@@ -423,7 +421,12 @@ class _RequestsTab extends ConsumerWidget {
         children: [
           switch (requests) {
             AsyncValue(:final value?) when value.isEmpty => EmptyState(
-              icon: Icons.outbox_outlined,
+              scene: Scene.mentorRequests,
+              steps: const [
+                'Pick a mentor whose path interests you',
+                'Tell them what you would like help with',
+                'If they accept, you see how to reach them',
+              ],
               title: "You haven't asked anyone yet",
               message: 'Requests you send show here with their status. Once a mentor accepts, their contact details appear here too.',
               action: 'Find a mentor',
@@ -443,10 +446,7 @@ class _RequestsTab extends ConsumerWidget {
               onRetry: refresh,
               title: "Your requests couldn't load",
             ),
-            _ => const SkeletonScope(
-              label: 'Loading your requests',
-              child: PanelList(children: [SkeletonRow(), SkeletonRow()]),
-            ),
+            _ => const LoadingState(Loading.serviceRequests, count: 2),
           },
         ],
       ),

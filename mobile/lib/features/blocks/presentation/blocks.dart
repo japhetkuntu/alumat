@@ -1,8 +1,8 @@
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/blocks/data/blocks_repository.dart';
 import 'package:alumunion_app/features/blocks/domain/blocked_member.dart';
@@ -79,7 +79,7 @@ class BlockedMembersScreen extends ConsumerWidget {
           title: "Your blocked members couldn't load",
         ),
         AsyncValue(value: final list?) when list.isEmpty => const EmptyState(
-          icon: Icons.block,
+          scene: Scene.blocked,
           title: "You haven't blocked anyone",
           message: 'To block someone, open their thread or reply in the forum and choose Block from its menu.',
         ),
@@ -97,16 +97,7 @@ class BlockedMembersScreen extends ConsumerWidget {
         ),
         _ => const Padding(
           padding: EdgeInsets.all(Gap.page),
-          child: SkeletonScope(
-            label: 'Loading blocked members',
-            child: Column(
-              children: [
-                SkeletonRow(),
-                SizedBox(height: Gap.md),
-                SkeletonRow(),
-              ],
-            ),
-          ),
+          child: LoadingState(Loading.blocked, count: 2),
         ),
       },
     );

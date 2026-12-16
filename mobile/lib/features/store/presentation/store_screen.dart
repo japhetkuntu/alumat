@@ -1,8 +1,9 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
 import 'package:alumunion_app/features/store/domain/store_models.dart';
@@ -40,7 +41,7 @@ class StoreScreen extends ConsumerWidget {
           AsyncValue(:final value?) when value.items.isEmpty => ListView(
             children: const [
               EmptyState(
-                icon: Icons.storefront_outlined,
+                scene: Scene.shop,
                 title: 'Nothing in the shop yet',
                 message: 'Things your community sells, from merchandise to bookings, show here.',
               ),
@@ -90,24 +91,10 @@ class StoreScreen extends ConsumerWidget {
           AsyncValue(:final error?) => ListView(
             children: [ErrorState(error: error, onRetry: refresh, title: "The shop couldn't load")],
           ),
-          _ => GridView.builder(
+          _ => ListView(
             padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, 0),
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: _grid,
-            itemCount: 4,
-            itemBuilder: (_, _) => const SkeletonScope(
-              label: 'Loading the shop',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AspectRatio(aspectRatio: 1, child: Skeleton(height: double.infinity)),
-                  SizedBox(height: Gap.sm),
-                  Skeleton(width: 120),
-                  SizedBox(height: 6),
-                  Skeleton(width: 70),
-                ],
-              ),
-            ),
+            children: const [LoadingState(Loading.products)],
           ),
         },
       ),
@@ -116,13 +103,6 @@ class StoreScreen extends ConsumerWidget {
 
   static int _columns(BuildContext context) =>
       ((MediaQuery.sizeOf(context).width - 2 * Gap.page) / 240).ceil().clamp(2, 4);
-
-  static const _grid = SliverGridDelegateWithMaxCrossAxisExtent(
-    maxCrossAxisExtent: 240,
-    mainAxisSpacing: Gap.lg,
-    crossAxisSpacing: Gap.md,
-    childAspectRatio: 0.7,
-  );
 }
 
 /// The cart, with how many things are in it.
@@ -176,24 +156,20 @@ class ProductCard extends StatelessWidget {
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 2),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${p.pricesVary ? 'From ' : ''}${Format.money(p.fromPrice)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  if (p.priceLabel != null && p.priceLabel!.isNotEmpty)
-                    TextSpan(
-                      text: ' ${p.priceLabel}',
-                      style: const TextStyle(color: AppColors.mutedForeground),
-                    ),
-                ],
+            FitText(
+              '${p.pricesVary ? 'From ' : ''}${Format.money(p.fromPrice)}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: tabularFigures,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(fontFeatures: tabularFigures),
             ),
+            if (p.priceLabel != null && p.priceLabel!.isNotEmpty)
+              Text(
+                p.priceLabel!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall,
+              ),
             if (p.soldOut)
               Text(
                 'Sold out',

@@ -23,7 +23,7 @@ public class IntroductionsController(
     {
         var since = DateTime.UtcNow.AddDays(-30);
         var requests = await introRepo.CountAsync(i => i.CreatedAt > since);
-        var accepted = await introRepo.CountAsync(i => i.RespondedAt > since && i.Status != IntroductionStatuses.Declined && i.Status != IntroductionStatuses.Pending && i.Status != IntroductionStatuses.Withdrawn);
+        var accepted = await introRepo.CountAsync(i => i.RespondedAt > since && i.Status != IntroductionStatuses.Declined && i.Status != IntroductionStatuses.Pending && i.Status != IntroductionStatuses.Withdrawn && i.Status != IntroductionStatuses.WithdrawnAfterDecline);
         var active = await introRepo.CountAsync(i => i.Status == IntroductionStatuses.Accepted && i.LastMessageAt > since);
         var reports = await reportRepo.CountAsync(r => r.EntityType == ContentReportTypes.Introduction && r.Status == ContentReportStatuses.Open);
         return new IntroductionCountsResponse(requests, accepted, active, reports).ToOkApiResponse().ToActionResult();

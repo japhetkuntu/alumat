@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { YourRoles } from "@/components/member/your-roles";
 import { compressImage } from "@alumni/ui";
 import Link from "next/link";
@@ -8,11 +9,7 @@ import { ChangeEmailCard } from "@/components/member/change-email";
 import { useState, useRef, useEffect } from "react";
 import { InfoTip } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Camera, Eye, EyeOff, Loader2, Briefcase, Armchair, Award,
-  User, Lock, Bell, Link as LinkIcon, AlertCircle, RefreshCcw, UsersRound,
-} from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
+import { Camera, Eye, EyeOff, Loader2, Briefcase, Armchair, User, Lock, Bell, Link as LinkIcon, RefreshCcw, UsersRound } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@alumni/ui";
 import { Input } from "@alumni/ui";
@@ -428,7 +425,7 @@ export default function MemberProfilePage() {
     return (
       <div className="p-4 sm:p-6 lg:p-8 xl:p-10 max-w-6xl mx-auto">
         <EmptyState
-          icon={<AlertCircle size={40} />}
+          scene="gone"
           title="Couldn't load your profile"
           description="Something went wrong while fetching your profile. Please try again."
           action={

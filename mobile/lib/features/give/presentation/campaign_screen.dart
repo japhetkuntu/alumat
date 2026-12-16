@@ -10,6 +10,7 @@ import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/video_cards.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
+import 'package:alumunion_app/features/give/presentation/campaign_extras.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_tile.dart';
 import 'package:alumunion_app/features/give/presentation/checkout.dart';
 import 'package:alumunion_app/features/give/presentation/give_providers.dart';
@@ -82,7 +83,26 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
     super.dispose();
   }
 
-  double _suggested(bool pensioner) => c.amountFor(pensioner: pensioner);
+  List<Widget> get _actions => [
+    if (!c.isMembershipCampaign)
+      Padding(
+        padding: const EdgeInsets.only(right: Gap.sm),
+        child: ShareFundraiserButton(campaign: c),
+      ),
+  ];
+
+  /// The member's pledge here that is still being paid off.
+  Pledge? get _openPledge => c.pledgersOnly
+      ? ref
+            .watch(myPledgesProvider)
+            .value
+            ?.where((p) => p.campaignId == c.id && p.isOpen)
+            .firstOrNull
+      : null;
+
+  /// Someone paying off a pledge starts with what is still to come.
+  double _suggested(bool pensioner) =>
+      _openPledge?.outstanding ?? c.amountFor(pensioner: pensioner);
 
   /// What the Pay button pays: dues are fixed; a fundraiser takes the chosen or typed amount, else the suggestion.
   double _payAmount(bool pensioner) {
@@ -121,15 +141,32 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
     final suggested = _suggested(pensioner);
     final memberChooses = !c.isMembershipCampaign && suggested <= 0;
     final amount = _payAmount(pensioner);
+    final openPledge = _openPledge;
+    final checkingPledge = c.pledgersOnly && ref.watch(myPledgesProvider).isLoading;
+    final canGive = c.isOpen && (c.openToAll || openPledge != null);
+    final closedNote = canGive
+        ? null
+        : !c.isOpen
+        ? (c.isMembershipCampaign
+              ? 'These dues are no longer being collected.'
+              : 'This fundraiser has closed. Thank you to everyone who took part.')
+        : c.ended
+        ? "This fundraiser's deadline has passed, so it is no longer taking payments."
+        : checkingPledge
+        ? 'Checking your pledge…'
+        : c.takesPledges
+        ? 'This fundraiser takes pledges first. Make a pledge, then you can pay it off here.'
+        : 'The deadline has passed. Only members paying off a pledge they made before it can still give.';
 
     return Scaffold(
       body: CustomScrollView(
         slivers: [
           if (c.bannerImageUrl == null)
-            const SliverAppBar(pinned: true)
+            SliverAppBar(pinned: true, actions: _actions)
           else
             SliverAppBar(
               pinned: true,
+              actions: _actions,
               expandedHeight: 200,
               backgroundColor: AppColors.background,
               leading: const PhotoBackButton(),
@@ -182,21 +219,27 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                 ),
                 const SizedBox(height: 2),
                 Text('Due ${Format.date(c.deadline)}', style: theme.textTheme.bodySmall),
-                if (!c.isMembershipCampaign && !c.pledgeOnly) ...[
+                if (!c.isMembershipCampaign && canGive) ...[
                   const SizedBox(height: Gap.xl),
                   Text(
-                    memberChooses ? 'How much would you like to give?' : 'Amount',
+                    openPledge != null
+                        ? 'Pay off your pledge'
+                        : memberChooses
+                        ? 'How much would you like to give?'
+                        : 'Amount',
                     style: theme.textTheme.titleMedium,
                   ),
                   if (!memberChooses) ...[
                     const SizedBox(height: 2),
                     Text(
-                      'Suggested: ${Format.moneyWhole(suggested)}',
+                      openPledge != null
+                          ? '${Format.money(suggested)} still to go. Pay it all now or just a part.'
+                          : 'Suggested: ${Format.moneyWhole(suggested)}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
                   const SizedBox(height: Gap.md),
-                  if (!memberChooses)
+                  if (!memberChooses && openPledge == null)
                     Row(
                       spacing: Gap.sm,
                       children: [
@@ -227,6 +270,8 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                     ),
                   ),
                 ],
+                if (!c.isMembershipCampaign && (c.allowPledges || c.pledgeOnly || c.pledgersOnly))
+                  PledgeSection(campaign: c),
                 if ((c.description ?? '').trim().isNotEmpty) ...[
                   const SizedBox(height: Gap.xl),
                   Text('About', style: theme.textTheme.titleMedium),
@@ -239,6 +284,7 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                   const SizedBox(height: Gap.sm),
                   VideoCards(urls: [c.youtubeVideoUrl!], title: c.title),
                 ],
+                if (!c.isMembershipCampaign) Supporters(campaignId: c.id),
               ],
             ),
           ),
@@ -249,6 +295,7 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
         amount: amount,
         pensioner: pensioner,
         duesPaid: duesPaid,
+        closedNote: closedNote,
         pending: latest?.isPending ?? false,
         busy: _busy,
         onPay: amount > 0 ? () => _pay(amount) : null,
@@ -274,6 +321,7 @@ class _AmountChip extends StatelessWidget {
       child: Material(
         color: selected ? primary.withValues(alpha: 0.08) : AppColors.surface,
         shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Corner.control),
           side: BorderSide(color: selected ? primary : AppColors.border, width: 1.5),
         ),
         child: InkWell(
@@ -299,6 +347,7 @@ class _PayBar extends StatelessWidget {
     required this.amount,
     required this.pensioner,
     required this.duesPaid,
+    required this.closedNote,
     required this.pending,
     required this.busy,
     required this.onPay,
@@ -308,6 +357,9 @@ class _PayBar extends StatelessWidget {
   final double amount;
   final bool pensioner;
   final bool duesPaid;
+
+  /// Why there is nothing to pay here, when there isn't.
+  final String? closedNote;
   final bool pending;
   final bool busy;
   final VoidCallback? onPay;
@@ -324,9 +376,9 @@ class _PayBar extends StatelessWidget {
           Text('Your dues are paid', style: theme.textTheme.titleSmall),
         ],
       );
-    } else if (campaign.pledgeOnly) {
+    } else if (closedNote != null) {
       content = Text(
-        'This fundraiser takes pledges only. Make a pledge on the web portal.',
+        closedNote!,
         style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
         textAlign: TextAlign.center,
       );

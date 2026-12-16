@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useFilterCounts, withCount } from "@alumni/ui";
 
 import { useState } from "react";
@@ -18,8 +19,6 @@ import { Badge } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getJobs } from "@/lib/member-api";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { cn } from "@alumni/ui";
 import { SuggestOpportunity } from "@/components/member/suggest-opportunity";
 import { SourceBadge } from "@/components/member/source-badge";
@@ -115,15 +114,11 @@ export default function MemberJobsPage() {
       </div>
 
       {/* ── Grid ── */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : isError || !data ? (
+      {isLoading ? (<LoadingState kind="jobs" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />
       ) : jobs.length === 0 ? (
         <EmptyState
-          icon={<Briefcase size={40} />}
+          scene={hasFilters ? "search" : "jobs"}
           title={hasFilters ? "No jobs found" : "A job board from your own network"}
           description={hasFilters ? "Try adjusting your filters." : "Members and your institution post roles and referrals here, so leads come from people you trust. Nothing is open right now."}
           action={hasFilters ? <Button variant="outline" size="sm" className="font-semibold" onClick={clearFilters}>Clear filters</Button> : <NotifyMeButton />}

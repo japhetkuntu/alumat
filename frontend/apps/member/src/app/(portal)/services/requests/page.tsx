@@ -1,11 +1,12 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronDown, Clock, FileText, XCircle } from "@alumni/ui";
-import { Badge, Button, EmptyState, LoadError, PageHeader, Skeleton, cn, formatCurrency, formatDate } from "@alumni/ui";
+import { Badge, Button, LoadError, PageHeader, cn, formatCurrency, formatDate } from "@alumni/ui";
 import { getMyServiceRequests, getServiceRequestStatus, getServiceTypes } from "@/lib/member-api";
 import { handleApiError } from "@/lib/api-client";
 import { FilterTabs, StepList, StepProgress, UpdateTimeline } from "@/components/member/history-ui";
@@ -132,13 +133,11 @@ export default function MyServiceRequestsPage() {
     <div className="mx-auto max-w-[860px] space-y-5 p-4 sm:p-6 lg:p-8">
       <PageHeader eyebrow="Services" title="My requests" description="Every service you have asked for, and which step it is at. Your institution handles each one directly." />
 
-      {isLoading ? (
-        <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-36 w-full" />)}</div>
-      ) : isError || !data ? (
+      {isLoading ? (<LoadingState kind="serviceRequests" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />
       ) : requests.length === 0 ? (
         <EmptyState
-          icon={<FileText size={28} />}
+          scene="requests" steps={["Choose a service and fill in the form", "Pay, if it has a fee", "Follow each step here until it is done"]}
           title="No requests yet"
           description="When you request a service, each step shows up here from submitted to complete."
           action={<Link href="/services"><Button size="sm" className="font-semibold">Browse services</Button></Link>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { ReportButton } from "@/components/member/report-button";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -9,7 +10,6 @@ import { Button } from "@alumni/ui";
 import { ShareLinkButton, shareMessages } from "@alumni/ui";
 import { Card, CardContent } from "@alumni/ui";
 import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { ensureAbsoluteUrl } from "@alumni/ui";
 import { ZoomableImage } from "@alumni/ui";
 import { getBusinessListing } from "@/lib/member-api";
@@ -39,7 +39,7 @@ export default function BusinessListingDetailPage() {
         <Link href="/business-directory">
           <Button variant="ghost" size="sm" className="mb-6"><ArrowLeft size={14} />Back to Directory</Button>
         </Link>
-        <EmptyState icon={<Building2 size={48} />} title="Business not found" description="This listing may have been removed, unpublished, or the link is incorrect." />
+        <EmptyState scene="gone" title="Business not found" description="This listing may have been removed, unpublished, or the link is incorrect." />
       </div>
     );
   }

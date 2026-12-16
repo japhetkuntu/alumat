@@ -1,5 +1,6 @@
 import 'package:alumunion_app/core/api/api_call.dart';
 import 'package:alumunion_app/core/api/api_clients.dart';
+import 'package:alumunion_app/core/session/session.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -58,6 +59,11 @@ class MemberApi {
 /// Rebuilt when the member switches community, and everything that watches it reloads with it.
 @Riverpod(keepAlive: true)
 MemberApi memberApi(Ref ref) => MemberApi(ref.watch(memberClientProvider));
+
+/// The API of any saved account, not only the one being shown.
+@Riverpod(keepAlive: true)
+MemberApi accountApi(Ref ref, InstitutionSummary institution) =>
+    MemberApi(ref.watch(accountClientProvider(institution)));
 
 /// Reads a list field that may be missing.
 List<T> listOf<T>(Object? value, T Function(Map<String, dynamic>) item) =>

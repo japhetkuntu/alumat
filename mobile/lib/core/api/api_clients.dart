@@ -38,7 +38,13 @@ Dio memberClient(Ref ref) {
   if (institution == null) {
     throw StateError('memberClient used while signed out');
   }
+  return ref.watch(accountClientProvider(institution));
+}
 
+/// The signed-in client for any saved account. One per account, so two callers never refresh the
+/// same tokens at once.
+@Riverpod(keepAlive: true)
+Dio accountClient(Ref ref, InstitutionSummary institution) {
   final config = ref.watch(appConfigProvider);
   final base = _options(config.institutionApiBaseUrl(institution.slug));
   if (config.usesSlugHeader) base.headers['X-Institution-Slug'] = institution.slug;

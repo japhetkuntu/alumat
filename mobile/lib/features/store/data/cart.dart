@@ -178,6 +178,13 @@ class Cart extends _$Cart {
     ref.read(cartAnswersProvider.notifier).forget(key);
   }
 
+  /// Puts back a line that was just removed, where it was, with the answers it had.
+  void restore(CartLine line, int index, Answers? answers) {
+    if (state.any((l) => l.key == line.key)) return;
+    _set([...state]..insert(index.clamp(0, state.length), line));
+    if (answers != null) ref.read(cartAnswersProvider.notifier).set(line.key, answers);
+  }
+
   /// Empties the cart once its order is paid for.
   void clear() {
     _set(const []);

@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/text/unbreakable.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/auth_page.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
@@ -87,17 +88,19 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     final institution = ref.watch(publicInstitutionProvider(widget.slug)).value;
     return Theme(
       data: buildAppTheme(primaryColorHex: institution?.primaryColorHex),
-      child: FormPage(
-        leading: institution == null
-            ? null
-            : Align(
-                alignment: Alignment.centerLeft,
-                child: InstitutionMark(institution: institution, size: 56),
-              ),
+      child: AuthPage(
+        icon: Icons.lock_reset_rounded,
+        mark: institution == null ? null : InstitutionMark(institution: institution, size: 68),
         title: 'Set a new password',
         subtitle:
             'For ${unbreakable(widget.email)}'
-            '${institution == null ? '' : ' at ${institution.name}'}. At least 8 characters.',
+            '${institution == null ? '' : ' at ${institution.name}'}.',
+        error: _error,
+        action: BusyButton(
+          label: 'Save password',
+          busy: _busy,
+          onPressed: () => _save(institution),
+        ),
         children: [
           AutofillGroup(
             child: Column(
@@ -130,9 +133,8 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          FormError(_error),
-          BusyButton(label: 'Save password', busy: _busy, onPressed: () => _save(institution)),
+          const SizedBox(height: Gap.lg),
+          PasswordChecks(password: _password, confirm: _confirm),
         ],
       ),
     );

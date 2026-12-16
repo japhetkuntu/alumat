@@ -3,6 +3,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,7 +18,7 @@ void main() {
     WidgetTester tester, {
     void Function(FakeMemberServer)? setUp,
   }) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer();
@@ -34,7 +35,7 @@ void main() {
   }
 
   Future<void> openMore(WidgetTester tester) async {
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
   }
 
@@ -58,6 +59,45 @@ void main() {
     expect(find.text('Mark all read'), findsNothing);
   });
 
+  testWidgets('a notification that leads to a tab switches to that tab', (tester) async {
+    await openApp(
+      tester,
+      setUp: (server) =>
+          server.notifications.first['actionUrl'] = 'https://slug-a.example.test/events',
+    );
+
+    await tester.tap(find.byTooltip('Notifications, 1 unread'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Homecoming Picnic is in 10 days'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Mark all read'), findsNothing); // the notifications screen is gone
+    final bar = tester.widget<AppTabBar>(find.byType(AppTabBar));
+    expect(bar.selectedIndex, 3); // Events
+  });
+
+  testWidgets('an announcement opens as the full message, inside the app', (tester) async {
+    final server = await openApp(
+      tester,
+      setUp: (server) => server.notifications.first
+        ..['title'] = 'Founders Day is moving'
+        ..['body'] = "Saturday's service will be in the Great Hall at 10am."
+        ..['actionUrl'] = 'https://slug-a.example.test/notifications',
+    );
+
+    await tester.tap(find.byTooltip('Notifications, 1 unread'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Founders Day is moving'));
+    await tester.pumpAndSettle();
+
+    expect(server.paths, contains('PUT notifications/nt1/read'));
+    expect(
+      find.widgetWithText(SelectableText, "Saturday's service will be in the Great Hall at 10am."),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('turning a notification switch off saves it', (tester) async {
     final server = await openApp(tester);
     await openMore(tester);
@@ -74,7 +114,8 @@ void main() {
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Events'));
+    // "Events" is also a tab, so name the switch.
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Events'));
     await tester.pumpAndSettle();
     expect(server.preferences['eventReminders'], false);
 
@@ -107,6 +148,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'DELETE');
     await tester.pump();
     await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();
 

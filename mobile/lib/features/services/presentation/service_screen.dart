@@ -33,7 +33,7 @@ class ServiceScreen extends ConsumerWidget {
           appBar: AppBar(),
           body: error is ApiException && error.statusCode == 404
               ? EmptyState(
-                  icon: Icons.description_outlined,
+                  scene: Scene.gone,
                   title: 'No longer offered',
                   message: 'This service has been taken down or renamed.',
                   action: 'See all services',

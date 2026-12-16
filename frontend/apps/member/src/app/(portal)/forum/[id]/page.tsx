@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { ReportButton } from "@/components/member/report-button";
 import { Fragment, useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -13,7 +14,6 @@ import { Button } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { Textarea } from "@alumni/ui";
 import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { UserAvatar } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getThreadPosts, replyToThread, getForumThread, toggleHelpful } from "@/lib/member-api";
@@ -104,7 +104,7 @@ export default function ThreadDetailPage() {
         <ArrowLeft size={15} /> Back to forum
       </button>
       <EmptyState
-        icon={<MessageSquare size={40} />}
+        scene="gone"
         title="Thread not found"
         description="This thread may have been removed or the link is invalid."
       />
@@ -169,7 +169,7 @@ export default function ThreadDetailPage() {
       {/* ── Posts ── */}
       {posts.length === 0 ? (
         <EmptyState
-          icon={<MessageSquare size={40} />}
+          scene="forum"
           title="No replies yet"
           description="A reply can be advice, an answer or a personal story. Be the first to respond."
           action={<Button variant="outline" size="sm" className="font-semibold" onClick={() => document.getElementById("forum-reply")?.focus()}>Write a reply</Button>}

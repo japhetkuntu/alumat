@@ -136,6 +136,21 @@ One folder per feature (events, news, directory, contributions, …), each with 
 
 Three flavors: `dev` (localhost / `*.localhost`), `staging`, `prod`, each with its own bundle ID suffix, base domain and Firebase project. Config via `--dart-define-from-file`.
 
+### 3.6 Turning push on
+
+The app takes its Firebase settings from `env/<flavor>.json`, like the rest of its configuration. A build without them works as normal, just without push. Add these keys, using the values from the two config files the Firebase console gives for app ID `com.alumunion.app`:
+
+| Key | `google-services.json` (Android) | `GoogleService-Info.plist` (iPhone) |
+|---|---|---|
+| `FIREBASE_PROJECT_ID` | `project_info.project_id` | `PROJECT_ID` |
+| `FIREBASE_SENDER_ID` | `project_info.project_number` | `GCM_SENDER_ID` |
+| `FIREBASE_ANDROID_APP_ID` | `client[].client_info.mobilesdk_app_id` | |
+| `FIREBASE_ANDROID_API_KEY` | `client[].api_key[].current_key` | |
+| `FIREBASE_IOS_APP_ID` | | `GOOGLE_APP_ID` |
+| `FIREBASE_IOS_API_KEY` | | `API_KEY` |
+
+iPhone also needs an APNs key uploaded to the Firebase project, and the Push Notifications capability on the app ID (the entitlement is in `ios/Runner/Runner.entitlements`). The worker needs the service-account key in `FcmConfig__ServiceAccountJson`, a different one per environment; it never goes in this repository.
+
 ## 4. Backend work
 
 | # | Work | Size |
@@ -219,6 +234,11 @@ Done so far:
 - **Businesses.** In More as "Businesses" when the institution has the Business Directory feature. The directory lists live businesses with logo, place and a two-line summary, newest first, with search by name. A business page has its cover picture (tap for full screen), logo, who runs it, the place with a map link, what it does, and call, email, website and other-link buttons. Members can report a business. "List yours" / "Your business" opens the member's own listing: Waiting for review, Live, Hidden, Not approved (with what the reviewer said) or Taken down, each explained. The owner can start a listing, change it (a live one keeps showing as it is while the change waits for review, and the page says so), hide or show it, and withdraw one nobody has reviewed. The form takes name, place, description, phone, email, website, another link, a logo and a cover picture, and needs at least one of phone, email or website, as the server does. Notification links to `/business-directory`, `/business-directory/mine` and `/business-directory/{id}` open in the app.
   - Server fix: the directory list and a single business sent every owner's personal email address, the reviewer's notes and any edit still under review to all members. Members hide their email in the alumni directory unless they choose to show it, so this went around that choice. Other members now get the business, its own contact details and the owner's name only; the owner still sees everything under "mine". Two tests cover it.
 - Fundraiser and event pages: the back button now sits on a light square over the cover picture, as on shop products, so it shows on any photo. A fundraiser's cover picture, and any picture in its description, opens full screen. A fundraiser's video now shows.
+- **Alumni map.** In More as "Alumni map" when the institution has the Alumni Map feature. Members who chose to appear show as their photo on an OpenStreetMap map, grouped into numbered pins that split as you zoom in, with search and a list by place. A member adds themselves by moving the map under a pin (rounded to about 10 km), and can move or remove their pin. OpenStreetMap's public tiles are for development and light use: pick a tile provider before launch.
+- **Fundraisers.** A share button (the public page where the fundraiser has one), "With thanks to" from the wall of support, and pledges where the fundraiser allows them: amount and date, with cancel. Notification links to fundraisers open in the app.
+- **Group leaders.** A leader's own group page has "Lead this group": message everyone, create an event and post news, each shown only if their role has that privilege, plus inviting people. Fundraisers, jobs, resources and leading a year group stay on the web for now.
+- **Group news.** A group's page lists its five latest posts for its members. Server fix: a news post opened by id now follows the list's rule, so a group's post is 404 to anyone not approved in that group, and an unpublished post is 404 to members.
+- **App lock.** Settings → App lock, off by default, shown only when the phone has Face ID, a fingerprint or a passcode. It asks on launch and after 30 seconds away. The choice is per phone.
 
 ### Not planned for the app
 

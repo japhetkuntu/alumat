@@ -1,7 +1,10 @@
+import 'package:alumunion_app/app/open_route.dart';
 import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/date_block.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -10,7 +13,6 @@ import 'package:alumunion_app/features/calendar/presentation/calendar_providers.
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,7 +61,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           AsyncValue(:final value?) when value.isEmpty => ListView(
             children: [
               EmptyState(
-                icon: Icons.calendar_month_outlined,
+                scene: Scene.calendar,
                 title: 'Nothing scheduled yet',
                 message:
                     '${_sources(settings)} show here by date, so you can see what is coming '
@@ -104,14 +106,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       children: [
         SizedBox(
           width: double.infinity,
-          child: SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: true, label: Text('Mine')),
-              ButtonSegment(value: false, label: Text('Everything')),
-            ],
-            selected: {mineOnly},
-            onSelectionChanged: (v) => setState(() => _mineOnly = v.first),
+          child: SegmentedTabs<bool>(
+            options: const [(true, 'Mine'), (false, 'Everything')],
+            selected: mineOnly,
+            onChanged: (v) => setState(() => _mineOnly = v),
           ),
         ),
         const SizedBox(height: Gap.sm),
@@ -141,7 +139,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           onAction: _selected == today ? null : () => _select(today),
         ),
         if (onDay.isEmpty)
-          Panel(child: Text('Nothing on this day.', style: theme.textTheme.bodyMedium))
+          const EmptyNote(icon: Icons.event_available_rounded, text: 'Nothing on this day.')
         else
           PanelList(children: [for (final e in onDay) _EntryRow(e, today: today, showDate: false)]),
         const SizedBox(height: Gap.xl),
@@ -287,11 +285,15 @@ class _DayCell extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        child: Container(
+        borderRadius: BorderRadius.circular(Corner.control),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
           height: 48,
           margin: const EdgeInsets.all(1),
           decoration: BoxDecoration(
-            color: selected ? scheme.primary : null,
+            borderRadius: BorderRadius.circular(Corner.control),
+            color: selected ? scheme.primary : scheme.primary.withValues(alpha: 0),
             border: today && !selected ? Border.all(color: scheme.primary) : null,
           ),
           child: Column(
@@ -306,7 +308,11 @@ class _DayCell extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Container(width: 6, height: 6, color: marker),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: marker, shape: BoxShape.circle),
+              ),
             ],
           ),
         ),
@@ -346,7 +352,7 @@ class _EntryRow extends StatelessWidget {
       title: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(e.detail, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: tag,
-      onTap: () => context.push(e.route),
+      onTap: () => openRoute(context, e.route),
     );
   }
 }
@@ -361,6 +367,8 @@ class _CalendarSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
       children: [
+        const LoadingCaption(Loading.calendar),
+        const SizedBox(height: Gap.lg),
         const Skeleton(height: 40),
         const SizedBox(height: Gap.xl),
         const Skeleton(width: 140, height: 20),

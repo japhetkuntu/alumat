@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -326,10 +327,13 @@ class _PaymentResultScreenState extends State<PaymentResultScreen> {
                       children: [
                         Expanded(child: Text(widget.title, style: theme.textTheme.titleSmall)),
                         if (widget.amount != null)
-                          Text(
-                            Format.money(widget.amount!),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontFeatures: tabularFigures,
+                          Flexible(
+                            child: FitText(
+                              Format.money(widget.amount!),
+                              alignment: Alignment.centerRight,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontFeatures: tabularFigures,
+                              ),
                             ),
                           ),
                       ],

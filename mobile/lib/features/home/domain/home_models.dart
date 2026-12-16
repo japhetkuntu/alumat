@@ -88,6 +88,13 @@ abstract class Campaign with _$Campaign {
     @Default(0) int paidCount,
     int? totalEligibleMembers,
     @Default(false) bool pledgeOnly,
+    @Default(false) bool allowPledges,
+
+    /// Who may pay right now, from the fundraiser's settings and deadline: Anyone, PledgersOnly or Nobody.
+    @Default('Anyone') String givingAccess,
+
+    /// Whether new pledges are being taken right now.
+    @Default(false) bool takesPledges,
   }) = _Campaign;
 
   const Campaign._();
@@ -99,6 +106,15 @@ abstract class Campaign with _$Campaign {
       pensioner && pensionerAmountPerMember != null ? pensionerAmountPerMember! : amountPerMember;
 
   bool get isOpen => status == 'Active';
+
+  /// Whether anyone may give (or, for dues, pay) without having pledged first.
+  bool get openToAll => isMembershipCampaign || givingAccess == 'Anyone';
+
+  /// Only members paying off a pledge can pay.
+  bool get pledgersOnly => !isMembershipCampaign && givingAccess == 'PledgersOnly';
+
+  /// The deadline has passed and the fundraiser is set to take nothing after it.
+  bool get ended => !isMembershipCampaign && givingAccess == 'Nobody';
 
   /// A fundraiser with no target keeps collecting: show what is raised, with no bar.
   bool get openEnded => !isMembershipCampaign && targetAmount <= 0;

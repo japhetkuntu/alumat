@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/albums/domain/album_models.dart';
 import 'package:alumunion_app/features/albums/presentation/albums_providers.dart';
@@ -88,14 +88,14 @@ class _AlbumsScreenState extends ConsumerState<AlbumsScreen> {
                 SliverToBoxAdapter(
                   child: _query.isNotEmpty
                       ? EmptyState(
-                          icon: Icons.search,
+                          scene: Scene.search,
                           title: 'No album matches "$_query"',
                           message: 'Try a shorter word, or the name of the event.',
                           action: 'Clear search',
                           onAction: _clear,
                         )
                       : const EmptyState(
-                          icon: Icons.photo_library_outlined,
+                          scene: Scene.albums,
                           title: 'Photos from events and reunions',
                           message:
                               'When your institution shares photos from homecoming, dinners and visits, '
@@ -128,24 +128,9 @@ class _AlbumsScreenState extends ConsumerState<AlbumsScreen> {
                 ),
               ],
               _ => [
-                SliverPadding(
+                const SliverPadding(
                   padding: padding,
-                  sliver: SliverToBoxAdapter(
-                    child: SkeletonScope(
-                      label: 'Loading albums',
-                      child: GridView(
-                        gridDelegate: AlbumCard.gridFor(context),
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: const [
-                          _CardSkeleton(),
-                          _CardSkeleton(),
-                          _CardSkeleton(),
-                          _CardSkeleton(),
-                        ],
-                      ),
-                    ),
-                  ),
+                  sliver: SliverToBoxAdapter(child: LoadingState(Loading.albums)),
                 ),
               ],
             },
@@ -246,20 +231,4 @@ class AlbumCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CardSkeleton extends StatelessWidget {
-  const _CardSkeleton();
-
-  @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(child: Skeleton(height: double.infinity)),
-      SizedBox(height: Gap.sm),
-      Skeleton(width: 120, height: 14),
-      SizedBox(height: Gap.xs),
-      Skeleton(width: 60, height: 12),
-    ],
-  );
 }

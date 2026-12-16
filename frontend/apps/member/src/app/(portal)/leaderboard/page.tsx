@@ -1,13 +1,12 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useQuery } from "@tanstack/react-query";
 import { LoadError } from "@alumni/ui";
 import { Trophy, Medal, TrendingUp, Users, CreditCard, Calendar } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { formatCurrency } from "@alumni/ui";
 import { getLeaderboard } from "@/lib/member-api";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { useCohortLabels } from "@/components/member/member-layout";
 import { cn } from "@alumni/ui";
@@ -68,15 +67,11 @@ export default function LeaderboardPage() {
       />
 
       {/* ── List ── */}
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : isError || !entries ? (
+      {isLoading ? (<LoadingState kind="ranks" />) : isError || !entries ? (
         <LoadError onRetry={() => refetch()} />
       ) : !entries?.length ? (
         <EmptyState
-          icon={<Trophy size={40} />}
+          scene="leaderboard" steps={["Pay your dues or give to a fundraiser", "Come to events", "Your group climbs as others do the same"]}
           title={`No ${label.plural.toLowerCase()} to rank yet`}
           description={`${label.plural} are ranked by membership, giving and event attendance, and only members who gave a graduation year are counted. Rankings appear once members pay dues, contribute and RSVP.`}
         />

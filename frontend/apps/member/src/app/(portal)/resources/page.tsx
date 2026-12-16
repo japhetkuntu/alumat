@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useFilterCounts, withCount } from "@alumni/ui";
 
 import { useState } from "react";
@@ -8,7 +9,7 @@ import { NotifyMeButton } from "@/components/member/notify-me-button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Download, Link2, FileText, FolderOpen, ExternalLink, ArrowRight, X } from "@alumni/ui";
+import { Download, Link2, FileText, ExternalLink, ArrowRight, X } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Card, CardContent } from "@alumni/ui";
@@ -17,8 +18,6 @@ import { Input } from "@alumni/ui";
 import { FormSelect } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getResources, trackResourceDownload } from "@/lib/member-api";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { PageHeader, ChipRow } from "@alumni/ui";
 import { SourceBadge } from "@/components/member/source-badge";
 import { SourceFilterChips } from "@/components/member/source-filter-chips";
@@ -177,15 +176,11 @@ export default function MemberResourcesPage() {
         </ChipRow>
       </div>
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : resources.length === 0 ? (
+      {isLoading ? (<LoadingState kind="resources" />) : resources.length === 0 ? (
         (search || categoryFilter || typeFilter || addedAfter || addedBefore) ? (
-          <EmptyState icon={<FolderOpen size={48} />} title="No resources found" description="Try adjusting your search or filters." action={<Button variant="outline" size="sm" className="font-semibold" onClick={() => { setSearch(""); setCategoryFilter(""); setTypeFilter(""); setAddedAfter(""); setAddedBefore(""); setPage(1); }}>Clear filters</Button>} />
+          <EmptyState scene="search" title="No resources found" description="Try adjusting your search or filters." action={<Button variant="outline" size="sm" className="font-semibold" onClick={() => { setSearch(""); setCategoryFilter(""); setTypeFilter(""); setAddedAfter(""); setAddedBefore(""); setPage(1); }}>Clear filters</Button>} />
         ) : (
-          <EmptyState icon={<FolderOpen size={48} />} title="A shared library for members" description="Your institution collects guides, templates, articles and useful links here. Open a link or download a file straight from the list. Nothing has been added yet." action={<NotifyMeButton />} />
+          <EmptyState scene="resources" title="A shared library for members" description="Your institution collects guides, templates, articles and useful links here. Open a link or download a file straight from the list. Nothing has been added yet." action={<NotifyMeButton />} />
         )
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

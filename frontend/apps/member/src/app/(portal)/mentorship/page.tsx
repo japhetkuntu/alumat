@@ -1,6 +1,7 @@
 "use client";
 
-import { useFilterCounts, withCount } from "@alumni/ui";
+import { EmptyState, LoadingState } from "@/components/member/states";
+import { withCount } from "@alumni/ui";
 
 import { ReportButton } from "@/components/member/report-button";
 import { useState } from "react";
@@ -26,8 +27,6 @@ import {
   getIncomingMentorshipRequests, acceptMentorshipRequest,
   rejectMentorshipRequest,
 } from "@/lib/member-api";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -297,13 +296,9 @@ export default function MemberMentorshipPage() {
       ══════════════════════════════════════════════ */}
       {view === "find" && (
         <div className="space-y-5">
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}
-            </div>
-          ) : mentors.length === 0 ? (
+          {isLoading ? (<LoadingState kind="mentors" />) : mentors.length === 0 ? (
             <EmptyState
-              icon={<UserCheck size={40} />}
+              scene="mentors"
               title="Learn from members who have been there"
               description="Mentors are members who offer guidance in their field. Once a mentor is approved, you can send a request with a short note about what you need. Have experience to share? Become a mentor."
               action={<Button size="sm" className="font-semibold" onClick={() => setView("become")}>Become a mentor</Button>}
@@ -427,7 +422,7 @@ export default function MemberMentorshipPage() {
         <div>
           {requests.length === 0 ? (
             <EmptyState
-              icon={<Clock size={40} />}
+              scene="mentorRequests" steps={["Pick a mentor whose path interests you", "Tell them what you would like help with", "If they accept, you see how to reach them"]}
               title="Ask a mentor for guidance"
               description="Requests you send appear here with their status, so you can follow up. Find a mentor to send your first one."
               action={<Button size="sm" className="font-semibold" onClick={() => setView("find")}>Find a mentor</Button>}
@@ -502,7 +497,7 @@ export default function MemberMentorshipPage() {
         <div>
           {incoming.length === 0 ? (
             <EmptyState
-              icon={<Inbox size={40} />}
+              scene="conversations"
               title="Requests from mentees appear here"
               description="When a member asks you for guidance, you can accept or decline it here."
             />

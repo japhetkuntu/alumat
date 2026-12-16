@@ -1,7 +1,10 @@
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/pressable.dart';
+import 'package:alumunion_app/core/widgets/reveal.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A white, square, bordered surface: the app's one container style (the web's Card).
+/// A white rounded surface with no border: the app's one container style. The page behind it is
+/// a shade darker, which is all that sets it apart.
 class Panel extends StatelessWidget {
   const Panel({
     required this.child,
@@ -17,12 +20,13 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Padding(padding: padding, child: child);
-    return Material(
+    final surface = Material(
       color: AppColors.surface,
-      shape: const RoundedRectangleBorder(side: BorderSide(color: AppColors.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.card)),
       clipBehavior: Clip.antiAlias,
       child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );
+    return onTap == null ? surface : Pressable(child: surface);
   }
 }
 
@@ -74,7 +78,8 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Rows inside one panel, separated by hairlines rather than gaps.
+/// Rows inside one panel, separated by hairlines rather than gaps. The first few settle in one
+/// after the other when the list appears.
 class PanelList extends StatelessWidget {
   const PanelList({required this.children, super.key});
 
@@ -87,7 +92,7 @@ class PanelList extends StatelessWidget {
       children: [
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0) const Divider(height: 1, indent: Gap.lg),
-          children[i],
+          if (i < 6) Reveal(order: i, child: children[i]) else children[i],
         ],
       ],
     ),

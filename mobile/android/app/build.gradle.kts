@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // The app lock's system prompt needs an AppCompat theme on Android 8 and older.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

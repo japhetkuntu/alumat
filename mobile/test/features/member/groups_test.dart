@@ -5,6 +5,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +19,7 @@ void main() {
     WidgetTester tester, {
     List<String> disabled = const [],
   }) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer(disabledFeatures: disabled);
@@ -34,7 +35,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
     if (disabled.isEmpty) {
       await tester.tap(find.text('Groups'));
@@ -116,9 +117,16 @@ void main() {
 
     expect(find.text('Asking to join'), findsOneWidget);
     expect(find.text('Efua Asante'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Homecoming Picnic'),
+      find.byType(Scrollable).last,
+      const Offset(0, -200),
+    );
     expect(find.text('Homecoming Picnic'), findsOneWidget);
     expect(server.threadQueries.last['communityId'], 'g1');
 
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 800));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Approve'));
     await tester.pumpAndSettle();
     expect(find.text('Efua Asante is in.'), findsOneWidget);
@@ -143,6 +151,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kwesi Boateng was removed.'), findsOneWidget);
     expect(server.groupMembers['g1']!.map((m) => m['memberId']), ['member-a', 'd2']);
+  });
+
+  testWidgets("a group's page shows the group's news", (tester) async {
+    await openGroups(tester);
+    await tester.tap(find.text('Kumasi Chapter'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Chapter meets at Adum on Friday'),
+      find.byType(Scrollable).last,
+      const Offset(0, -200),
+    );
+    expect(find.text('News'), findsOneWidget);
+    expect(find.text('New library wing opens'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a discussion started in a group belongs to it', (tester) async {

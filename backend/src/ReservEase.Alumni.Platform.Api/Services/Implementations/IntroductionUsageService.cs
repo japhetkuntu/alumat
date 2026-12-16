@@ -47,7 +47,7 @@ public class IntroductionUsageService(
                     All = g.Count(),
                     Requests = g.Count(i => i.CreatedAt > since),
                     // The same definitions an institution admin sees (IntroductionsController.Counts), so the two never disagree.
-                    Accepted = g.Count(i => i.RespondedAt > since && i.Status != IntroductionStatuses.Declined && i.Status != IntroductionStatuses.Pending && i.Status != IntroductionStatuses.Withdrawn),
+                    Accepted = g.Count(i => i.RespondedAt > since && i.Status != IntroductionStatuses.Declined && i.Status != IntroductionStatuses.Pending && i.Status != IntroductionStatuses.Withdrawn && i.Status != IntroductionStatuses.WithdrawnAfterDecline),
                     Active = g.Count(i => i.Status == IntroductionStatuses.Accepted && i.LastMessageAt > since),
                     Last = g.Max(i => (DateTime?)i.CreatedAt),
                 }).ToListAsync()).ToDictionary(x => x.Id);

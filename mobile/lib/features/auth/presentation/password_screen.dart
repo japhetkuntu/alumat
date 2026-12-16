@@ -2,6 +2,8 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
+import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/auth_page.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/features/auth/data/auth_repository.dart';
@@ -121,49 +123,56 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => FormPage(
-    leading: Align(
-      alignment: Alignment.centerLeft,
-      child: InstitutionMark(institution: widget.institution, size: 56),
-    ),
-    title: 'Sign in to ${widget.institution.name}',
-    children: [
-      AutofillGroup(
-        child: Column(
-          children: [
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              autofillHints: const [AutofillHints.email, AutofillHints.username],
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'Email address'),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _password,
-              obscureText: _hidden,
-              autofillHints: const [AutofillHints.password],
-              textInputAction: TextInputAction.go,
-              onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: 'Password',
-                suffixIcon: IconButton(
-                  tooltip: _hidden ? 'Show password' : 'Hide password',
-                  icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                  onPressed: () => setState(() => _hidden = !_hidden),
+  Widget build(BuildContext context) => Theme(
+    // In the community's own colour, as its sign-up is.
+    data: buildAppTheme(primaryColorHex: widget.institution.primaryColorHex),
+    child: AuthPage(
+      mark: InstitutionMark(institution: widget.institution, size: 68),
+      title: 'Sign in to ${widget.institution.name}',
+      error: _error,
+      action: BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
+      children: [
+        AutofillGroup(
+          child: Column(
+            children: [
+              TextField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.email, AutofillHints.username],
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Email address',
+                  prefixIcon: Icon(Icons.alternate_email_rounded, size: 20),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              TextField(
+                controller: _password,
+                obscureText: _hidden,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.go,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+                  suffixIcon: IconButton(
+                    tooltip: _hidden ? 'Show password' : 'Hide password',
+                    icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      const SizedBox(height: 20),
-      FormError(_error),
-      BusyButton(label: 'Sign in', busy: _busy, onPressed: _submit),
-      const SizedBox(height: 12),
-      TextButton(onPressed: _forgot, child: const Text('Forgot password?')),
-    ],
+        const SizedBox(height: Gap.sm),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(onPressed: _forgot, child: const Text('Forgot password?')),
+        ),
+      ],
+    ),
   );
 }
 

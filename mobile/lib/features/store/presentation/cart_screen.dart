@@ -4,6 +4,7 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/forms/question.dart';
 import 'package:alumunion_app/core/forms/question_fields.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
@@ -168,7 +169,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       appBar: AppBar(title: Text(count == 0 ? 'Your cart' : 'Your cart ($count)')),
       body: cart.isEmpty
           ? EmptyState(
-              icon: Icons.shopping_bag_outlined,
+              scene: Scene.cart,
               title: 'Your cart is empty',
               message: 'Things you add from the shop wait here until you pay.',
               action: 'Browse the shop',
@@ -200,10 +201,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   const SizedBox(height: Gap.lg),
                   Row(
                     children: [
-                      Expanded(child: Text('Total', style: theme.textTheme.titleMedium)),
-                      Text(
-                        Format.money(total),
-                        style: theme.textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures),
+                      Text('Total', style: theme.textTheme.titleMedium),
+                      const SizedBox(width: Gap.md),
+                      Expanded(
+                        child: FitText(
+                          Format.money(total),
+                          alignment: Alignment.centerRight,
+                          style: theme.textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures),
+                        ),
                       ),
                     ],
                   ),
@@ -347,7 +352,24 @@ class _LineTile extends ConsumerWidget {
                   ),
                 const Spacer(),
                 TextButton(
-                  onPressed: () => cart.remove(key),
+                  onPressed: () {
+                    final removed = line.line;
+                    final index = ref.read(cartProvider).indexWhere((l) => l.key == key);
+                    final answers = ref.read(cartAnswersProvider)[key];
+                    cart.remove(key);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text('${p?.name ?? 'Item'} removed'),
+                          persist: false,
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            onPressed: () => cart.restore(removed, index, answers),
+                          ),
+                        ),
+                      );
+                  },
                   style: TextButton.styleFrom(foregroundColor: AppColors.destructive),
                   child: const Text('Remove'),
                 ),

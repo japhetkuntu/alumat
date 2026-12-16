@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useState } from "react";
 import { richTextToPlain } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -10,8 +11,6 @@ import { Input } from "@alumni/ui";
 import { toast } from "sonner";
 import { Button } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { getCommunities, joinCommunity, type Community } from "@/lib/member-api";
 import { handleApiError } from "@/lib/api-client";
 import { PageHeader } from "@alumni/ui";
@@ -158,12 +157,8 @@ export default function CommunitiesPage() {
         </div>
       )}
 
-      {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : communities.length === 0 ? (
-        <EmptyState icon={<Users size={40} />} title="Groups are smaller circles inside your community" description="A group can be a chapter, a committee or a team, each with its own news, events and discussions. None have been created yet. When it does, you can ask to join from this page." action={<NotifyMeButton />} />
+      {isLoading ? (<LoadingState kind="groups" />) : communities.length === 0 ? (
+        <EmptyState scene="groups" title="Groups are smaller circles inside your community" description="A group can be a chapter, a committee or a team, each with its own news, events and discussions. None have been created yet. When it does, you can ask to join from this page." action={<NotifyMeButton />} />
       ) : (
         <div className="space-y-8">
           {visible.length === 0 && (
