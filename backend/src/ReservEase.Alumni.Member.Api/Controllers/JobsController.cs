@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -29,6 +30,7 @@ public class JobsController(IMemberJobService jobService) : DefaultController
     [HttpPost("suggest")]
     [SwaggerOperation(Summary = "Suggest an opportunity", Description = "Held for administrator review; nobody else sees it until it is approved. At most 3 may wait at once.")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<JobDto>))]
+    [CheckLanguage("Title", "Company", "Location", "Description")]
     public async Task<IActionResult> Suggest([FromBody] SuggestOpportunityRequest request)
         => (await jobService.SuggestAsync(User.GetAccount().Id, request)).ToActionResult();
 

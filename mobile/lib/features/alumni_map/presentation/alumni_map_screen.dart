@@ -193,8 +193,7 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
                       child: const _Row(
                         icon: Icons.add_location_alt_rounded,
                         title: 'Add yourself to the map',
-                        detail:
-                            'Let members nearby find you. Only your town, never your address.',
+                        detail: 'Let members nearby find you. Only your town, never your address.',
                       ),
                     ),
                     const SizedBox(height: Gap.lg),

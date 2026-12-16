@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -37,6 +38,7 @@ public class SpotlightsController(ISpotlightService spotlightService) : DefaultC
     [SwaggerOperation(Summary = "Submit spotlight", Description = "Submit a spotlight nomination for admin review")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<SpotlightDto>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Title", "Story")]
     public async Task<IActionResult> SubmitSpotlight([FromBody] SubmitSpotlightRequest request)
     {
         var member = User.GetAccount();

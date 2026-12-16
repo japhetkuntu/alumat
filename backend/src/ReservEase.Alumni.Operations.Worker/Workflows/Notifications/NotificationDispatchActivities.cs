@@ -213,6 +213,15 @@ public class NotificationDispatchActivities(
             return admins.Select(a => a.Id).ToList();
         }, "resolve review request admin recipients", institutionId);
 
+    /// <summary>Who is emailed about a member's report. Every full administrator: a report has to be looked at within a day, so this is not one of the alerts that can be turned off.</summary>
+    [Activity("NotificationDispatch.ResolveReportEmailRecipients")]
+    public virtual Task<List<EmailContact>> ResolveReportEmailRecipientsAsync(string institutionId) =>
+        Wrap(async () =>
+        {
+            var admins = await adminRepo.GetAllAsync(a => a.InstitutionId == institutionId && !a.IsDisabled && a.Role == "SuperAdmin", ignoreQueryFilters: true);
+            return admins.Where(a => !string.IsNullOrWhiteSpace(a.Email)).Select(a => new EmailContact { Email = a.Email, Name = a.FirstName }).ToList();
+        }, "resolve report email recipients", institutionId);
+
     [Activity("NotificationDispatch.LoadMemberWithPreference")]
     public virtual Task<MemberWithPreference?> LoadMemberWithPreferenceAsync(string memberId) =>
         Wrap(async () =>

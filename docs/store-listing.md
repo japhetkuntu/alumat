@@ -122,7 +122,7 @@ Service providers acting for AlumUnion (hosting, Paystack, Firebase, Sentry) do 
 ## Age rating and content questions
 
 - Members must be 18 or over (the sign-up form requires it).
-- User-generated content: **yes** (forum, messages, listings). Moderation: report, block, and removal by community administrators.
+- User-generated content: **yes** (forum, messages, listings). Moderation: a language filter on what members write, report (including a member's profile), block, and review within 24 hours and removal by community administrators.
 - Messaging between users: **yes**, only after both sides agree.
 - Gambling, violence, sexual content, drugs: **none**.
 
@@ -136,7 +136,7 @@ AlumUnion is a membership app for alumni associations. Each association has its 
 
 Payments: dues pay for membership of a real-world alumni association, and donations go to that association's fundraisers. Event tickets and shop items are real-world goods and services. None unlock digital content in the app. Payments are processed by Paystack in an in-app browser.
 
-User-generated content: members can report posts, replies, conversations and listings, and block other members. Association administrators review reports and remove content.
+User-generated content: our terms (accepted at sign-up) have zero tolerance for objectionable content and abusive users. What members write is screened for objectionable language before it is posted. Members can report profiles, posts, replies, conversations and listings, and block other members (the ⋯ menu on a profile, post or conversation). Association administrators are alerted to every report, review it within 24 hours, remove content and suspend the member responsible.
 
 Account deletion: More > Settings > Delete account.
 ```

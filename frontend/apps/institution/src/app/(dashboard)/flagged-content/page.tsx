@@ -27,6 +27,7 @@ const TYPE_LABELS: Record<ContentReport["entityType"], string> = {
   BusinessListing: "Business listing",
   Spotlight: "Spotlight",
   Introduction: "Private conversation",
+  Member: "Member profile",
 };
 
 // Where an admin goes to look at, edit or remove the reported item.
@@ -39,6 +40,7 @@ function itemHref(r: ContentReport): string {
     case "BusinessListing": return "/business-directory";
     case "Spotlight": return "/spotlights";
     case "Introduction": return "/members";
+    case "Member": return `/members/${r.entityId}`;
   }
 }
 
@@ -111,7 +113,7 @@ export default function FlaggedContentPage() {
       <header>
         <h1 className="m-0 text-[20px] font-bold sm:text-[25px]">Flagged content</h1>
         <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">
-          Members can report forum threads and replies, mentor profiles, job posts, business listings, spotlights and private conversations. A private conversation reaches you only when one of the two members reports it, with the latest messages they chose to send. You review each report and decide what to do. AlumUnion provides the tool and does not moderate for you.
+          Members can report each other&apos;s profiles, forum threads and replies, mentor profiles, job posts, business listings, spotlights and private conversations. A private conversation reaches you only when one of the two members reports it, with the latest messages they chose to send. You review each report and decide what to do. Please do it within 24 hours: members are told you will, and the app stores require it. Remove what breaks the rules, and suspend a member who posted it. AlumUnion provides the tool and does not moderate for you.
         </p>
       </header>
 

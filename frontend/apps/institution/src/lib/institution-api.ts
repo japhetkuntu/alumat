@@ -2272,7 +2272,7 @@ export async function getPayoutForecast(): Promise<PayoutForecast> {
 
 export interface ContentReport {
   id: string;
-  entityType: "ForumThread" | "ForumPost" | "MentorProfile" | "Job" | "BusinessListing" | "Spotlight" | "Introduction";
+  entityType: "ForumThread" | "ForumPost" | "MentorProfile" | "Job" | "BusinessListing" | "Spotlight" | "Introduction" | "Member";
   entityId: string;
   entityTitle: string;
   reason: string;

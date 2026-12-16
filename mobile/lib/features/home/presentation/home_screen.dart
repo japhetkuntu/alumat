@@ -14,6 +14,7 @@ import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/reveal.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/features/badges/badges.dart';
 import 'package:alumunion_app/features/directory/presentation/member_tile.dart';
 import 'package:alumunion_app/features/events/data/events_repository.dart';
 import 'package:alumunion_app/features/events/presentation/event_card.dart';
@@ -46,7 +47,8 @@ class HomeScreen extends ConsumerWidget {
       ..invalidate(myRsvpsProvider)
       ..invalidate(eventListProvider(EventListKind.upcoming))
       ..invalidate(newsListProvider)
-      ..invalidate(unreadNotificationsProvider);
+      ..invalidate(unreadNotificationsProvider)
+      ..invalidate(myBadgesProvider);
     await ref.read(myProfileProvider.future).catchError((_) => const MemberProfile(id: ''));
   }
 

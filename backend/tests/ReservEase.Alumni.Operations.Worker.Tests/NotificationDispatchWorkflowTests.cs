@@ -278,6 +278,21 @@ public class NotificationDispatchWorkflowTests(TemporalFixture temporal)
     }
 
     [WorkflowFact]
+    public async Task A_members_report_is_emailed_to_every_full_administrator_even_one_who_turned_review_alerts_off()
+    {
+        var rig = new Rig();
+        await rig.Seed(new StaffEntity { Id = "boss", InstitutionId = Inst, Role = "SuperAdmin", Email = "boss@x.com" }, new StaffEntity { Id = "quiet", InstitutionId = Inst, Role = "SuperAdmin", Email = "quiet@x.com" },
+            new StaffEntity { Id = "scoped", InstitutionId = Inst, Role = "ScopedAdmin", Email = "scoped@x.com" },
+            new AdminNotificationPreference { InstitutionId = Inst, StaffId = "quiet", PendingApprovalAlerts = false });
+
+        await Send(rig, NotificationRequest.RequestAwaitingReview(Inst, "ContentReported", "A member sent a report", "Reported on 16 Dec 2026 for: Harassment or abuse. Please review it within 24 hours.", "ContentReport", "r1", "/flagged-content"));
+
+        Assert.Equal(["boss@x.com", "quiet@x.com"], rig.EmailsSent.Select(e => e.To.Single().Email).Order());
+        Assert.Contains("/flagged-content", System.Text.Json.JsonSerializer.Serialize(rig.EmailsSent[0].TemplateVariables));
+        Assert.Equal("boss", Assert.Single(await rig.Notes()).RecipientId);
+    }
+
+    [WorkflowFact]
     public async Task The_same_request_is_not_alerted_twice_but_a_later_one_about_the_same_item_is()
     {
         var rig = new Rig();

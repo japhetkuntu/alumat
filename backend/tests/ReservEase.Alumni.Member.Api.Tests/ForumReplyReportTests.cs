@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using ReservEase.Alumni.Temporal.Sdk;
+using MemberEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member;
 using ReservEase.Alumni.Member.Api.Controllers;
 using ReservEase.Alumni.Member.Api.Models;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
@@ -42,7 +45,8 @@ public class ForumReplyReportTests
         var controller = new ReportsController(
             new AlumniPgRepository<ContentReport>(db), new AlumniPgRepository<ForumThread>(db), new AlumniPgRepository<ForumPost>(db),
             new AlumniPgRepository<MentorProfile>(db), new AlumniPgRepository<Job>(db), new AlumniPgRepository<BusinessListing>(db),
-            new AlumniPgRepository<Spotlight>(db), NullLogger<ReportsController>.Instance);
+            new AlumniPgRepository<Spotlight>(db),
+            new AlumniPgRepository<MemberEntity>(db), Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), TestDb.Tenant(Tenant), NullLogger<ReportsController>.Instance);
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, memberId), new Claim(ClaimTypes.Name, "Ama Mensah"),
             new Claim(ClaimTypes.Role, "Member")], "test");
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } };
@@ -87,5 +91,45 @@ public class ForumReplyReportTests
         Assert.StartsWith("A member: aaa", title);
         Assert.EndsWith("…", title);
         Assert.Equal("A member: ".Length + 278, title.Length);
+    }
+
+    private static CreateContentReportRequest Profile(string id) =>
+        new() { EntityType = ContentReportTypes.Member, EntityId = id, EntityTitle = "anything the app says", Reason = "Inappropriate content" };
+
+    [Fact]
+    public async Task Reporting_a_profile_saves_the_members_real_name()
+    {
+        var name = Seed();
+        using (var seed = TestDb.Create(name, Tenant))
+        {
+            seed.Add(new MemberEntity { Id = "yaw", FirstName = "Yaw", LastName = "Darko", Status = "Active", InstitutionId = Tenant });
+            seed.SaveChanges();
+        }
+
+        Assert.Equal(200, Code(await As(name, "ama").Create(Profile("yaw"))));
+
+        using var db = TestDb.Create(name, Tenant);
+        var r = Assert.Single(await db.Set<ContentReport>().ToListAsync());
+        Assert.Equal((ContentReportTypes.Member, "yaw", "Yaw Darko"), (r.EntityType, r.EntityId, r.EntityTitle));
+    }
+
+    [Fact]
+    public async Task A_profile_the_directory_would_not_show_or_ones_own_cannot_be_reported()
+    {
+        var name = Seed();
+        using (var seed = TestDb.Create(name, Tenant))
+        {
+            seed.Add(new MemberEntity { Id = "waiting", FirstName = "Esi", Status = "Pending", InstitutionId = Tenant });
+            seed.Add(new MemberEntity { Id = "elsewhere", FirstName = "Kojo", Status = "Active", InstitutionId = "inst-2" });
+            seed.SaveChanges();
+        }
+
+        Assert.Equal(404, Code(await As(name, "ama").Create(Profile("waiting"))));
+        Assert.Equal(404, Code(await As(name, "ama").Create(Profile("elsewhere"))));
+        Assert.Equal(404, Code(await As(name, "ama").Create(Profile("nobody"))));
+        Assert.Equal(400, Code(await As(name, "ama").Create(Profile("ama"))));
+
+        using var db = TestDb.Create(name, Tenant);
+        Assert.Empty(await db.Set<ContentReport>().ToListAsync());
     }
 }

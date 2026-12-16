@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -175,6 +176,7 @@ public class MembersController(
     [SwaggerOperation(Summary = "Update profile", Description = "Update the current member's profile information")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<MemberProfileResponse>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Program", "Company", "JobTitle", "Location", "Bio", "House", "ClubsAndSocieties", "LeadershipRoles", "Achievements", "Skills", "Interests", "CustomFieldsJson")]
     public async Task<IActionResult> UpdateProfile([FromForm] UpdateProfileRequest request)
     {
         var member = User.GetAccount();

@@ -979,6 +979,9 @@ class FakeMemberServer {
     );
   }
 
+  /// The badges the member has earned.
+  List<Map<String, Object?>> badges = [];
+
   /// Stories the member sent in, as the server received them.
   final storiesSent = <Map<String, Object?>>[];
 
@@ -1965,6 +1968,7 @@ class FakeMemberServer {
           ]),
         ),
       ),
+      ('GET', 'badges') => (200, ok(badges)),
       ('GET', 'notifications') => (200, ok(paged(notifications))),
       ('GET', 'notifications/unread-count') => (
         200,

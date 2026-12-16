@@ -127,4 +127,45 @@ void main() {
     expect(find.text('Engineer at Ghana Water'), findsOneWidget);
     expect(find.text("Kwesi hasn't shared contact details in the directory."), findsOneWidget);
   });
+
+  testWidgets("a member's profile can be reported", (tester) async {
+    final server = await signedIn(tester);
+    await openDirectory(tester);
+    await tester.tap(find.text('Kwesi Boateng'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Report or block'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report profile'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('within 24 hours'), findsOneWidget);
+
+    await tester.tap(find.text('Inappropriate content'));
+    final send = find.text('Send report');
+    await tester.ensureVisible(send);
+    await tester.pumpAndSettle();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+
+    expect(server.reports.single['entityType'], 'Member');
+    expect(server.reports.single['reason'], 'Inappropriate content');
+  });
+
+  testWidgets('a member can be blocked from their profile, after being asked', (tester) async {
+    final server = await signedIn(tester);
+    await openDirectory(tester);
+    await tester.tap(find.text('Kwesi Boateng'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Report or block'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block member'));
+    await tester.pumpAndSettle();
+    expect(find.text('Block Kwesi Boateng?'), findsOneWidget);
+    expect(server.blocked, isEmpty);
+
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(server.blocked, hasLength(1));
+  });
 }
