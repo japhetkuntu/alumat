@@ -4,6 +4,7 @@ import 'package:alumunion_app/core/widgets/date_block.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/events/domain/event_models.dart';
+import 'package:alumunion_app/features/events/presentation/event_going.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,6 +58,11 @@ class EventCard extends StatelessWidget {
                     ),
                     child: DateBlock(event.startDate),
                   ),
+                ),
+                Positioned(
+                  right: Gap.md,
+                  bottom: Gap.md,
+                  child: EventCardFaces(event: event),
                 ),
                 if (going)
                   const Positioned(

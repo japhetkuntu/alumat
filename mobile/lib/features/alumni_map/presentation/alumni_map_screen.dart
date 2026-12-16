@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:alumunion_app/app/routes.dart';
-import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tile_map.dart';
 import 'package:alumunion_app/features/alumni_map/data/alumni_map_repository.dart';
 import 'package:flutter/services.dart';
@@ -60,7 +61,7 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
     final clusters = <(Offset, List<MapMember>)>[];
     for (final m in members) {
       final at = Mercator.project(m.point) * world.toDouble();
-      final near = clusters.where((c) => (c.$1 - at).distance < 52).firstOrNull;
+      final near = clusters.where((c) => (c.$1 - at).distance < 96).firstOrNull;
       if (near == null) {
         clusters.add((at, [m]));
       } else {
@@ -73,49 +74,33 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
   MapMarker _marker(List<MapMember> people) {
     final first = people.first;
     final spread = people.any((m) => m.point != first.point);
-    final primary = Theme.of(context).colorScheme.primary;
     final one = people.length == 1;
-    final size = one ? 48.0 : 46.0 + math.min(people.length, 30) / 2;
     return MapMarker(
       point: first.point,
-      size: size,
-      child: Semantics(
-        button: true,
-        label: one ? first.name : '${people.length} members',
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: () {
-            if (spread && _map.zoom < 9) {
-              unawaited(HapticFeedback.selectionClick());
-              _map.flyTo(first.point, _map.zoom + 2.5);
-            } else {
-              _show(people);
-            }
-          },
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: one ? Colors.white : primary,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [
-                BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3)),
-              ],
+      size: 152,
+      // The marker is centred on its place, so the pin fills the top half and its tip is the middle.
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          height: 76,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Semantics(
+              button: true,
+              label: one ? first.name : '${people.length} members',
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () {
+                  if (spread && _map.zoom < 9) {
+                    unawaited(HapticFeedback.selectionClick());
+                    _map.flyTo(first.point, _map.zoom + 2.5);
+                  } else {
+                    _show(people);
+                  }
+                },
+                child: _FacePin(people: people),
+              ),
             ),
-            child: one
-                ? ClipOval(
-                    child: PersonAvatar(name: first.name, photoUrl: first.photoUrl, size: size - 6),
-                  )
-                : Center(
-                    child: Text(
-                      '${people.length}',
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
           ),
         ),
       ),
@@ -235,17 +220,18 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
                       ],
                     ),
                   ] else if (all.isNotEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(Gap.lg),
-                      child: Text('Nobody on the map matches that.', textAlign: TextAlign.center),
+                    const EmptyState(
+                      scene: Scene.search,
+                      title: 'Nobody on the map matches that',
+                      message: 'Try another name, or a town or country.',
                     )
                   else
-                    const Padding(
-                      padding: EdgeInsets.all(Gap.lg),
-                      child: Text(
-                        "Nobody is on the map yet. You'd be the first.",
-                        textAlign: TextAlign.center,
-                      ),
+                    const EmptyState(
+                      scene: Scene.map,
+                      title: "Nobody is on the map yet. You'd be the first.",
+                      message:
+                          'As classmates add their town, you will see who lives near you, '
+                          'and who to look up when you travel.',
                     ),
                   if (joined) ...[
                     const SizedBox(height: Gap.lg),
@@ -260,32 +246,119 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
                   ],
                 ],
               ),
-              AsyncError(:final error) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(Gap.page),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        error is ApiException ? error.message : "Couldn't load the map.",
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: Gap.md),
-                      OutlinedButton(
-                        onPressed: () => ref.invalidate(mapMembersProvider),
-                        child: const Text('Try again'),
-                      ),
-                    ],
-                  ),
+              AsyncError(:final error) => SingleChildScrollView(
+                child: ErrorState(
+                  error: error,
+                  title: "The map couldn't load",
+                  onRetry: () => ref.invalidate(mapMembersProvider),
                 ),
               ),
-              _ => const Center(child: CircularProgressIndicator.adaptive()),
+              _ => ListView(
+                padding: const EdgeInsets.all(Gap.page),
+                children: const [LoadingState(Loading.map, count: 3)],
+              ),
             },
           ),
         ],
       ),
     );
   }
+}
+
+/// Classmates at a place: their faces in a pin, and how many there are when it is more than one.
+class _FacePin extends StatelessWidget {
+  const _FacePin({required this.people});
+
+  final List<MapMember> people;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final one = people.length == 1;
+    final face = one ? 46.0 : 34.0;
+    // Photos first: a face says more than initials.
+    final faces = [
+      ...people.where((m) => (m.photoUrl ?? '').isNotEmpty),
+      ...people.where((m) => (m.photoUrl ?? '').isEmpty),
+    ].take(3).toList();
+    const step = 22.0;
+    const shadow = [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))];
+    final color = one ? Colors.white : scheme.primary;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(32),
+            boxShadow: shadow,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: face + step * (faces.length - 1),
+                  height: face,
+                  child: Stack(
+                    children: [
+                      for (final (i, m) in faces.indexed.toList().reversed)
+                        Positioned(
+                          left: i * step,
+                          child: DecoratedBox(
+                            position: DecorationPosition.foreground,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: one ? null : Border.all(color: Colors.white, width: 1.5),
+                            ),
+                            child: PersonAvatar(name: m.name, photoUrl: m.photoUrl, size: face),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!one)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, right: 8),
+                    child: Text(
+                      '${people.length}',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        color: scheme.onPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        CustomPaint(size: const Size(16, 9), painter: _PinTail(color)),
+      ],
+    );
+  }
+}
+
+class _PinTail extends CustomPainter {
+  const _PinTail(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close(),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_PinTail old) => old.color != color;
 }
 
 class _Row extends StatelessWidget {

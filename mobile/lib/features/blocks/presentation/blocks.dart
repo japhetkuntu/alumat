@@ -1,9 +1,11 @@
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/blocks/data/blocks_repository.dart';
 import 'package:alumunion_app/features/blocks/domain/blocked_member.dart';
 import 'package:alumunion_app/features/forum/presentation/forum_providers.dart';
@@ -33,33 +35,26 @@ Future<bool> confirmAndBlock(
   required String name,
 }) async {
   final first = name.split(' ').first;
-  final sure = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text('Block $name?'),
-      content: Text(
-        "You won't see each other's forum threads or replies, and neither of you can start an introduction. "
-        "$first isn't told. You can unblock them in Settings.",
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: TextButton.styleFrom(foregroundColor: AppColors.destructive),
-          child: const Text('Block'),
-        ),
-      ],
-    ),
+  final sure = await askToConfirm(
+    context,
+    icon: Icons.block_rounded,
+    title: 'Block $name?',
+    message:
+        "You won't see each other's forum threads or replies, and neither of you can start an introduction. $first isn't told. You can unblock them in Settings.",
+    confirm: 'Block',
+    destructive: true,
   );
-  if (sure != true || !context.mounted) return false;
+  if (!sure || !context.mounted) return false;
   final messenger = ScaffoldMessenger.of(context);
   try {
     await ref.read(blocksRepositoryProvider).block(memberId);
     _refreshAfterBlockChange(ref);
-    messenger.showSnackBar(SnackBar(content: Text('$name is blocked.')));
+    messenger.showSnackBar(SnackBar(content: ToastContent('$name is blocked.')));
     return true;
   } on Object catch (e, stack) {
-    messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+    messenger.showSnackBar(
+      SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+    );
     return false;
   }
 }
@@ -122,9 +117,13 @@ class _BlockedRowState extends ConsumerState<_BlockedRow> {
     try {
       await ref.read(blocksRepositoryProvider).unblock(widget.member.id);
       _refreshAfterBlockChange(ref);
-      messenger.showSnackBar(SnackBar(content: Text('${widget.member.name} is unblocked.')));
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent('${widget.member.name} is unblocked.')),
+      );
     } on Object catch (e, stack) {
-      messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
       if (mounted) setState(() => _busy = false);
     }
   }

@@ -7,6 +7,7 @@ import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/communities/data/leader_repository.dart';
 import 'package:alumunion_app/features/communities/domain/community_models.dart';
 import 'package:alumunion_app/features/communities/presentation/communities_providers.dart';
@@ -53,7 +54,7 @@ class LeaderTools extends ConsumerWidget {
         ),
       );
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showSnackBar(SnackBar(content: ToastContent.error(e.message)));
     }
   }
 
@@ -120,7 +121,7 @@ mixin _Sends<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       if (!mounted) return;
       // Not maybePop: the discard guard would ask about text that has just been sent.
       Navigator.of(context).pop();
-      messenger.showSnackBar(SnackBar(content: Text(done)));
+      messenger.showSnackBar(SnackBar(content: ToastContent(done)));
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {

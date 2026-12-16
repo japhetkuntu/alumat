@@ -5,8 +5,10 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
@@ -104,27 +106,22 @@ class PledgeSection extends ConsumerWidget {
 
   Future<void> _cancel(BuildContext context, WidgetRef ref, Pledge pledge) async {
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel your pledge?'),
-        content: const Text("We'll stop reminding you about it. You can pledge again any time."),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel pledge'),
-          ),
-        ],
-      ),
+    final ok = await askToConfirm(
+      context,
+      icon: Icons.volunteer_activism_rounded,
+      title: 'Cancel your pledge?',
+      message: "We'll stop reminding you about it. You can pledge again any time.",
+      confirm: 'Cancel pledge',
+      cancel: 'Keep it',
+      destructive: true,
     );
-    if (!(ok ?? false)) return;
+    if (!ok) return;
     try {
       await ref.read(giveRepositoryProvider).cancelPledge(pledge.id);
       ref.invalidate(myPledgesProvider);
-      messenger.showSnackBar(const SnackBar(content: Text('Pledge cancelled')));
+      messenger.showSnackBar(const SnackBar(content: ToastContent('Pledge cancelled')));
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      messenger.showSnackBar(SnackBar(content: ToastContent.error(e.message)));
     }
   }
 
@@ -235,7 +232,9 @@ class _PledgeSheetState extends ConsumerState<_PledgeSheet> {
       if (!mounted) return;
       Navigator.pop(context);
       messenger.showSnackBar(
-        const SnackBar(content: Text("Thank you. We'll remind you as your date gets close.")),
+        const SnackBar(
+          content: ToastContent("Thank you. We'll remind you as your date gets close."),
+        ),
       );
     } on ApiException catch (e) {
       if (mounted) {

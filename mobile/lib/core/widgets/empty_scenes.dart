@@ -12,6 +12,7 @@ enum Scene {
   conversations,
   forum,
   people,
+  map,
   search,
   jobs,
   news,
@@ -73,6 +74,14 @@ class _P {
 }
 
 const _scenes = <Scene, List<_P>>{
+  Scene.map: [
+    _P(0, 8, 210, 132, _Ink.paper, r: 22, turn: -0.04),
+    _P(-42, -8, 92, 52, _Ink.faint, r: 24, turn: 0.2),
+    _P(54, 36, 80, 44, _Ink.faint, r: 22, turn: -0.15),
+    _P.dot(-48, -10, 34, _Ink.soft, icon: Icons.person_rounded),
+    _P.dot(58, 36, 34, _Ink.soft, icon: Icons.person_rounded),
+    _P.dot(16, -42, 62, _Ink.solid, icon: Icons.location_on_rounded, iconInk: _Ink.paper),
+  ],
   // A calendar page with one day picked out.
   Scene.events: [
     _P(0, 2, 150, 128, _Ink.paper, r: 18),

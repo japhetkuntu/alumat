@@ -155,7 +155,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'End conversation');
     expect(find.text('End this conversation?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'End conversation'));
+    await tester.tap(find.widgetWithText(FilledButton, 'End conversation'));
     await tester.pumpAndSettle();
 
     expect(server.intros.first['status'], 'Ended');

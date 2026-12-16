@@ -21,6 +21,7 @@ public class MemberEventService(
     IAlumniPgRepository<MemberEntity> memberRepo,
     IAlumniPgRepository<CommunityMembership> membershipRepo,
     IAlumniPgRepository<Community> communityRepo,
+    IAlumniPgRepository<MemberBlock> blockRepo,
     ITemporalClientProvider temporalProvider,
     ILogger<MemberEventService> logger) : IMemberEventService
 {
@@ -153,6 +154,46 @@ public class MemberEventService(
         {
             logger.LogError(e, "Error retrieving event {EventId}", eventId);
             return ApiResponseExtensions.ToServerErrorApiResponse<AlumniEventDto>("Failed to retrieve event");
+        }
+    }
+
+    /// <summary>More faces than this is a directory, not a glance.</summary>
+    private const int MaxAttendeesShown = 60;
+
+    public async Task<IApiResponse<EventAttendeesDto>> GetAttendeesAsync(string eventId, string memberId)
+    {
+        try
+        {
+            var ev = await eventRepo.GetByIdAsync(eventId);
+            if (ev is null || !await CanSeeAsync(ev, memberId))
+                return ApiResponseExtensions.ToNotFoundApiResponse<EventAttendeesDto>("Event not found");
+
+            var going = (await rsvpRepo.GetAllAsync(r => r.EventId == eventId && r.Status == EventRsvpStatuses.Confirmed))
+                .Select(r => r.MemberId).Distinct().ToList();
+            if (going.Count == 0)
+                return new EventAttendeesDto(0, []).ToOkApiResponse();
+
+            // A block hides two people from each other, whichever of them made it.
+            var blocked = (await blockRepo.GetAllAsync(b => b.BlockerId == memberId || b.BlockedId == memberId))
+                .Select(b => b.BlockerId == memberId ? b.BlockedId : b.BlockerId).ToHashSet();
+            var visible = going.Where(id => id != memberId && !blocked.Contains(id)).ToList();
+            var people = (await memberRepo.GetAllAsync(m => visible.Contains(m.Id) && m.Status == "Active")).ToList();
+            var myYear = (await memberRepo.GetByIdAsync(memberId))?.GraduationYear ?? 0;
+
+            // Classmates first, then faces: those are the people who make someone want to go.
+            var shown = people
+                .OrderByDescending(m => myYear > 0 && m.GraduationYear == myYear)
+                .ThenByDescending(m => !string.IsNullOrEmpty(m.ProfilePictureUrl))
+                .ThenBy(m => m.FirstName)
+                .Take(MaxAttendeesShown)
+                .Select(m => new EventAttendeeDto(m.Id, $"{m.FirstName} {m.LastName}".Trim(), m.ProfilePictureUrl, m.GraduationYear > 0 ? m.GraduationYear : null))
+                .ToList();
+            return new EventAttendeesDto(going.Count, shown).ToOkApiResponse();
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error listing attendees for event {EventId}", eventId);
+            return ApiResponseExtensions.ToServerErrorApiResponse<EventAttendeesDto>("Failed to load who is going");
         }
     }
 

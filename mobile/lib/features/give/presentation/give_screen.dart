@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -54,6 +55,25 @@ class GiveScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (summary.totalPaid > 0) ...[
+                const SizedBox(height: Gap.md),
+                Panel(
+                  onTap: () => context.push(Routes.givingStory),
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_graph_rounded, color: Theme.of(context).colorScheme.primary),
+                      const SizedBox(width: Gap.md),
+                      Expanded(
+                        child: Text(
+                          'See your giving story',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 20),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: Gap.xl),
             ],
             const SectionHeader('Dues and fundraisers'),
@@ -90,12 +110,7 @@ class GiveScreen extends ConsumerWidget {
                   title: "Dues and fundraisers couldn't load",
                 ),
               ),
-              _ => const SkeletonScope(
-                label: 'Loading dues and fundraisers',
-                child: PanelList(
-                  children: [SkeletonRow(leadingSize: 0), SkeletonRow(leadingSize: 0)],
-                ),
-              ),
+              _ => const LoadingState(Loading.giving, count: 2),
             },
             const SizedBox(height: Gap.xl),
             const SectionHeader('Payment history'),

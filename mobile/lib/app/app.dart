@@ -2,6 +2,7 @@ import 'package:alumunion_app/app/push_gate.dart';
 import 'package:alumunion_app/app/router.dart';
 import 'package:alumunion_app/app/splash/splash_gate.dart';
 import 'package:alumunion_app/app/update_gate.dart';
+import 'package:alumunion_app/core/home_widget/home_widget.dart';
 import 'package:alumunion_app/core/lock/app_lock_gate.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
@@ -29,7 +30,9 @@ class AlumUnionApp extends ConsumerWidget {
       theme: buildAppTheme(primaryColorHex: color),
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => UpdateGate(
-        child: PushGate(child: AppLockGate(child: child ?? const SizedBox.shrink())),
+        child: PushGate(
+          child: HomeWidgetGate(child: AppLockGate(child: child ?? const SizedBox.shrink())),
+        ),
       ),
     );
   }

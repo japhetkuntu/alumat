@@ -7,6 +7,7 @@ import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:alumunion_app/features/give/presentation/checkout.dart';
 import 'package:alumunion_app/features/store/data/cart.dart';
@@ -361,7 +362,7 @@ class _LineTile extends ConsumerWidget {
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
                         SnackBar(
-                          content: Text('${p?.name ?? 'Item'} removed'),
+                          content: ToastContent('${p?.name ?? 'Item'} removed'),
                           persist: false,
                           action: SnackBarAction(
                             label: 'Undo',

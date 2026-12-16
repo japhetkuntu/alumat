@@ -1,10 +1,12 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/businesses/data/businesses_repository.dart';
 import 'package:alumunion_app/features/businesses/domain/business_models.dart';
 import 'package:alumunion_app/features/businesses/presentation/business_screen.dart';
@@ -97,9 +99,11 @@ class _ListingState extends ConsumerState<_Listing> {
       ref
         ..invalidate(myBusinessProvider)
         ..invalidate(businessListProvider);
-      messenger.showSnackBar(SnackBar(content: Text(done)));
+      messenger.showSnackBar(SnackBar(content: ToastContent(done)));
     } on Object catch (e, stack) {
-      messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -114,20 +118,17 @@ class _ListingState extends ConsumerState<_Listing> {
   }
 
   Future<void> _withdraw() async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Withdraw your listing?'),
-        content: const Text(
+    final sure = await askToConfirm(
+      context,
+      icon: Icons.storefront_rounded,
+      title: 'Withdraw your listing?',
+      message:
           "It won't be reviewed, and what you wrote is deleted. You can start a new one later.",
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Withdraw')),
-        ],
-      ),
+      confirm: 'Withdraw',
+      cancel: 'Keep it',
+      destructive: true,
     );
-    if (sure != true) return;
+    if (!sure) return;
     await _run(() => ref.read(businessesRepositoryProvider).withdraw(b.id), 'Listing withdrawn.');
   }
 

@@ -4,8 +4,8 @@ A draft to paste into App Store Connect and Play Console. Change any wording you
 
 ## Fix before submitting
 
-1. **Privacy policy.** `/privacy` does not mention push notifications (Google Firebase receives a device token and the text of each notification) or crash reports (Sentry, once it is switched on). Both stores compare the policy with the privacy answers. Add both to sections 2 and 4.
-2. **Account deletion web page.** Play requires a public web address where someone can ask for their account to be deleted without installing the app. Deletion exists in the app; there is no web page for it yet.
+1. **Privacy policy.** Push notifications and crash reports are now covered in `/privacy`. Deploy the website so the live page shows them.
+2. **Account deletion web page.** Written at `/delete-account`. Deploy the website, then give Play `https://alumunion.com/delete-account` as the deletion URL.
 3. **A demo community in production** for Apple's and Google's reviewers, with a member account that signs in with a password (reviewers cannot read an emailed code). Put the login in the review notes below.
 4. **iPad.** If the iPad build is left on, Apple also asks for iPad screenshots. For the first release, setting the app to iPhone only is simpler.
 5. **Demo photos.** The screenshots contain stock photos of people used as demo members. Check you are happy with their licence for store marketing, or swap them for photos you own.

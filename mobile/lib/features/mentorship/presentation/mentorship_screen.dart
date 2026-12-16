@@ -7,6 +7,7 @@ import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/state/drafts.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
@@ -14,6 +15,7 @@ import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/mentorship/domain/mentorship_models.dart';
 import 'package:alumunion_app/features/mentorship/presentation/mentorship_providers.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
@@ -22,9 +24,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-void _say(ScaffoldMessengerState messenger, String text) => messenger
+void _say(ScaffoldMessengerState messenger, String text, {bool error = false}) => messenger
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text)));
+  ..showSnackBar(SnackBar(content: error ? ToastContent.error(text) : ToastContent(text)));
 
 /// Find a mentor, follow the requests you sent, and (as a mentor) answer the ones you receive.
 class MentorshipScreen extends ConsumerStatefulWidget {
@@ -742,25 +744,16 @@ class _IncomingCardState extends ConsumerState<_IncomingCard> {
   Future<void> _decide({required bool accept}) async {
     final r = widget.request;
     final first = r.menteeDisplayName.split(' ').first;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(accept ? 'Accept $first as a mentee?' : "Decline $first's request?"),
-        content: Text(
-          accept
-              ? '$first is told and gets the contact details on your mentor profile. This takes one of your places.'
-              : "$first is told you can't take them on right now.",
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(accept ? 'Accept' : 'Decline'),
-          ),
-        ],
-      ),
+    final sure = await askToConfirm(
+      context,
+      icon: Icons.school_rounded,
+      title: accept ? 'Accept $first as a mentee?' : "Decline $first's request?",
+      message: accept
+          ? '$first is told and gets the contact details on your mentor profile. This takes one of your places.'
+          : "$first is told you can't take them on right now.",
+      confirm: accept ? 'Accept' : 'Decline',
     );
-    if (sure != true || !mounted) return;
+    if (!sure || !mounted) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -770,7 +763,7 @@ class _IncomingCardState extends ConsumerState<_IncomingCard> {
         accept ? 'Accepted. $first has been told.' : 'Declined. $first has been told.',
       );
     } on Object catch (e, stack) {
-      _say(messenger, ApiException.messageFor(e, stack));
+      _say(messenger, ApiException.messageFor(e, stack), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

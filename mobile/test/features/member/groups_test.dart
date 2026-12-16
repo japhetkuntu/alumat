@@ -147,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove from group'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
     await tester.pumpAndSettle();
     expect(find.text('Kwesi Boateng was removed.'), findsOneWidget);
     expect(server.groupMembers['g1']!.map((m) => m['memberId']), ['member-a', 'd2']);
@@ -196,14 +196,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Football Team'));
     await tester.pumpAndSettle();
-    expect(find.text('Members'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Members'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
 
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave group'));
     await tester.pumpAndSettle();
     expect(find.text('Leave this group?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Leave group'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave group'));
     await tester.pumpAndSettle();
     expect(find.text('You left the group.'), findsOneWidget);
     expect(find.text('Join group'), findsOneWidget);

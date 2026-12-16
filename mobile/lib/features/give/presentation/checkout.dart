@@ -5,8 +5,10 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +39,9 @@ Future<PaymentOutcome?> runCheckout(
   try {
     checkout = await start(returnUrl.toString());
   } on Object catch (e, stack) {
-    messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+    messenger.showSnackBar(
+      SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+    );
     return null;
   }
 
@@ -130,18 +134,16 @@ class _PaystackCheckoutScreenState extends State<PaystackCheckoutScreen> {
           widget.returnUrl.path.replaceAll(RegExp(r'/+$'), '');
 
   Future<void> _leave() async {
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Leave checkout?'),
-        content: const Text('If you have already paid, the payment is still recorded.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Leave')),
-        ],
-      ),
+    final leave = await askToConfirm(
+      context,
+      icon: Icons.lock_clock_rounded,
+      title: 'Leave checkout?',
+      message: 'If you have already paid, the payment is still recorded.',
+      confirm: 'Leave',
+      cancel: 'Stay',
+      safeFirst: true,
     );
-    if ((leave ?? false) && mounted) Navigator.pop(context, false);
+    if (leave && mounted) Navigator.pop(context, false);
   }
 
   @override

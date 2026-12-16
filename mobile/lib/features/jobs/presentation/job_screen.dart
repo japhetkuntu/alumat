@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -221,6 +222,7 @@ class _JobSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.all(Gap.page),
     child: SkeletonScope(
+      caption: LoadingCaption(Loading.job),
       label: 'Loading job',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

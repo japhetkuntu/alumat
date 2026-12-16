@@ -5,9 +5,11 @@ import 'package:alumunion_app/core/state/paged_list.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/blocks/presentation/blocks.dart';
 import 'package:alumunion_app/features/forum/domain/forum_models.dart';
 import 'package:alumunion_app/features/forum/presentation/forum_providers.dart';
@@ -117,8 +119,9 @@ class _Posts extends ConsumerWidget {
         await ref.read(threadPostsProvider(thread.id).notifier).toggleHelpful(post.id);
       } on Object catch (e, stack) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))));
         }
       }
     }
@@ -338,9 +341,11 @@ class _ReplyBoxState extends ConsumerState<_ReplyBox> {
       await ref.read(threadPostsProvider(widget.thread.id).notifier).reply(content);
       _text.clear();
       if (mounted) FocusScope.of(context).unfocus();
-      messenger.showSnackBar(const SnackBar(content: Text('Reply posted.')));
+      messenger.showSnackBar(const SnackBar(content: ToastContent('Reply posted.')));
     } on Object catch (e, stack) {
-      messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -433,6 +438,7 @@ class _ThreadSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.all(Gap.page),
     child: SkeletonScope(
+      caption: LoadingCaption(Loading.thread),
       label: 'Loading thread',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

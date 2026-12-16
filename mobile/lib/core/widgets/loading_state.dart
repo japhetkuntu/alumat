@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
@@ -26,7 +28,25 @@ enum Loading {
   businesses('Visiting member businesses', Icons.storefront_rounded, _Shape.rows),
   groups('Gathering your groups', Icons.groups_rounded, _Shape.rows),
   calendar('Lining up your dates', Icons.calendar_month_rounded, _Shape.dated),
-  blocked('Checking your blocked list', Icons.verified_user_rounded, _Shape.people);
+  blocked('Checking your blocked list', Icons.verified_user_rounded, _Shape.people),
+  map('Finding members on the map', Icons.public_rounded, _Shape.people),
+  giving('Seeing what’s open for giving', Icons.volunteer_activism_rounded, _Shape.rows),
+
+  // One thing being opened. These caption a page's own skeleton.
+  event('Getting the event details', Icons.event_rounded, _Shape.rows),
+  fundraiser('Opening the fundraiser', Icons.volunteer_activism_rounded, _Shape.rows),
+  job('Opening the role', Icons.work_rounded, _Shape.rows),
+  article('Opening the story', Icons.campaign_rounded, _Shape.rows),
+  thread('Opening the discussion', Icons.forum_rounded, _Shape.rows),
+  group('Opening the group', Icons.groups_rounded, _Shape.rows),
+  poll('Getting the ballot ready', Icons.how_to_vote_rounded, _Shape.rows),
+  business('Opening the business', Icons.storefront_rounded, _Shape.rows),
+  story('Opening their story', Icons.star_rounded, _Shape.rows),
+  resource('Fetching it from the library', Icons.folder_rounded, _Shape.rows),
+  product('Taking it off the shelf', Icons.shopping_bag_rounded, _Shape.rows),
+  service('Getting the service details', Icons.description_rounded, _Shape.rows),
+  chat('Opening your chat', Icons.chat_bubble_rounded, _Shape.rows),
+  invites('Getting your invite link', Icons.person_add_rounded, _Shape.rows);
 
   Loading(this.message, this.icon, this._shape);
 
@@ -283,8 +303,19 @@ class _LoadingCaptionState extends State<LoadingCaption> with SingleTickerProvid
     duration: const Duration(milliseconds: 900),
   )..repeat(reverse: true);
 
+  /// Past this the wait is worth acknowledging, so it doesn't look stuck.
+  Timer? _patience;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _patience = Timer(const Duration(seconds: 7), () => setState(() => _slow = true));
+  }
+
   @override
   void dispose() {
+    _patience?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -315,9 +346,13 @@ class _LoadingCaptionState extends State<LoadingCaption> with SingleTickerProvid
           ),
         const SizedBox(width: Gap.sm),
         Flexible(
-          child: Text(
-            widget.kind.message,
-            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: Text(
+              _slow ? 'Taking longer than usual. Hang on…' : widget.kind.message,
+              key: ValueKey(_slow),
+              style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+            ),
           ),
         ),
       ],

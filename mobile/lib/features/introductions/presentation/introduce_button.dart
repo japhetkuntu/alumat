@@ -6,6 +6,7 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/state/drafts.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
 import 'package:alumunion_app/features/introductions/presentation/introductions_providers.dart';
 import 'package:flutter/services.dart';
@@ -35,11 +36,11 @@ class _IntroduceButtonState extends ConsumerState<IntroduceButton> {
       await action();
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(done)));
+        ..showSnackBar(SnackBar(content: ToastContent(done)));
     } on Object catch (e, stack) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+        ..showSnackBar(SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

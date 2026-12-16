@@ -1,5 +1,6 @@
 import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/core/api/auth_interceptor.dart';
+import 'package:alumunion_app/core/api/connection.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:dio/dio.dart';
@@ -17,7 +18,12 @@ BaseOptions _options(String baseUrl) => BaseOptions(
 
 /// For calls not tied to an institution: app sign-in before one is chosen.
 @Riverpod(keepAlive: true)
-Dio platformClient(Ref ref) => Dio(_options(ref.watch(appConfigProvider).platformApiBaseUrl));
+Dio platformClient(Ref ref) =>
+    Dio(_options(ref.watch(appConfigProvider).platformApiBaseUrl))
+      ..interceptors.add(_connection(ref));
+
+ConnectionInterceptor _connection(Ref ref) =>
+    ConnectionInterceptor(() => ref.read(connectionProvider.notifier));
 
 /// A client for one institution's API, without signing in (theme, password sign-in, sign-up,
 /// redeeming a sign-in code).
@@ -26,7 +32,7 @@ Dio institutionPublicClient(Ref ref, String slug) {
   final config = ref.watch(appConfigProvider);
   final dio = Dio(_options(config.institutionApiBaseUrl(slug)));
   if (config.usesSlugHeader) dio.options.headers['X-Institution-Slug'] = slug;
-  return dio;
+  return dio..interceptors.add(_connection(ref));
 }
 
 /// The signed-in client for the account being shown. Rebuilt when the member switches account.
@@ -57,6 +63,7 @@ Dio accountClient(Ref ref, InstitutionSummary institution) {
   }
 
   return Dio(base)
+    ..interceptors.add(_connection(ref))
     ..interceptors.add(
       AuthInterceptor(
         readTokens: tokens,

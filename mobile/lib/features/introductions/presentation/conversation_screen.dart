@@ -6,9 +6,12 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/state/drafts.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/blocks/presentation/blocks.dart';
 import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
 import 'package:alumunion_app/features/introductions/presentation/introduce_button.dart';
@@ -22,9 +25,9 @@ import 'package:material_ui/material_ui.dart';
 /// Messages from one member to the next within this many minutes sit together without a time under each.
 const _groupGap = Duration(minutes: 5);
 
-void _say(ScaffoldMessengerState messenger, String text) => messenger
+void _say(ScaffoldMessengerState messenger, String text, {bool error = false}) => messenger
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text)));
+  ..showSnackBar(SnackBar(content: error ? ToastContent.error(text) : ToastContent(text)));
 
 /// One introduction: the request while it waits, then the private chat.
 class ConversationScreen extends ConsumerStatefulWidget {
@@ -76,6 +79,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       _ => Scaffold(
         appBar: AppBar(),
         body: const SkeletonScope(
+          caption: LoadingCaption(Loading.chat),
           label: 'Loading the conversation',
           child: Padding(
             padding: EdgeInsets.all(Gap.page),
@@ -191,6 +195,7 @@ class _Menu extends ConsumerWidget {
         case _Action.end:
           if (!await _confirm(
             context,
+            icon: Icons.chat_bubble_outline_rounded,
             title: 'End this conversation?',
             message:
                 'Neither of you will be able to send more messages. You can both still read what was said, '
@@ -221,36 +226,26 @@ class _Menu extends ConsumerWidget {
           _say(messenger, 'Unblocked. You can message each other again.');
       }
     } on Object catch (e, stack) {
-      _say(messenger, ApiException.messageFor(e, stack));
+      _say(messenger, ApiException.messageFor(e, stack), error: true);
     }
   }
 }
 
 Future<bool> _confirm(
   BuildContext context, {
+  required IconData icon,
   required String title,
   required String message,
   required String confirm,
   bool destructive = false,
-}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: destructive
-                ? TextButton.styleFrom(foregroundColor: AppColors.destructive)
-                : null,
-            child: Text(confirm),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+}) async => await askToConfirm(
+  context,
+  icon: icon,
+  title: title,
+  message: message,
+  confirm: confirm,
+  destructive: destructive,
+);
 
 /// Someone asked to be introduced: who, why, and Accept or Decline.
 class _IncomingRequest extends ConsumerStatefulWidget {
@@ -273,6 +268,7 @@ class _IncomingRequestState extends ConsumerState<_IncomingRequest> {
     if (!accept &&
         !await _confirm(
           context,
+          icon: Icons.person_off_rounded,
           title: 'Decline this request?',
           message:
               "${item.other.firstName} won't be told. You can't undo this, so if you're not sure, "
@@ -301,7 +297,7 @@ class _IncomingRequestState extends ConsumerState<_IncomingRequest> {
         unawaited(router.pushReplacement(Routes.conversation(target)));
       }
     } on Object catch (e, stack) {
-      _say(messenger, ApiException.messageFor(e, stack));
+      _say(messenger, ApiException.messageFor(e, stack), error: true);
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -390,6 +386,7 @@ class _WaitingState extends ConsumerState<_Waiting> {
     final router = GoRouter.of(context);
     if (!await _confirm(
       context,
+      icon: Icons.undo_rounded,
       title: 'Withdraw your request?',
       message: "${item.other.firstName} won't see it. You can ask again later.",
       confirm: 'Withdraw',
@@ -403,7 +400,7 @@ class _WaitingState extends ConsumerState<_Waiting> {
       _say(messenger, 'Request withdrawn.');
       _leave(router);
     } on Object catch (e, stack) {
-      _say(messenger, ApiException.messageFor(e, stack));
+      _say(messenger, ApiException.messageFor(e, stack), error: true);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -497,7 +494,7 @@ class _ChatState extends ConsumerState<_Chat> {
     try {
       await ref.read(conversationProvider(_id).notifier).loadOlder();
     } on Object {
-      _say(messenger, "Couldn't load earlier messages.");
+      _say(messenger, "Couldn't load earlier messages.", error: true);
     } finally {
       if (mounted) setState(() => _loadingOlder = false);
     }
@@ -520,7 +517,7 @@ class _ChatState extends ConsumerState<_Chat> {
     } on Object catch (e, stack) {
       // Put the words back so nothing typed is lost.
       if (_text.text.isEmpty) _text.text = body;
-      _say(messenger, ApiException.messageFor(e, stack));
+      _say(messenger, ApiException.messageFor(e, stack), error: true);
     }
   }
 
@@ -828,7 +825,7 @@ class _ClosedNoticeState extends ConsumerState<_ClosedNotice> {
       await action();
       _say(messenger, done);
     } on Object catch (e, stack) {
-      _say(messenger, ApiException.messageFor(e, stack));
+      _say(messenger, ApiException.messageFor(e, stack), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

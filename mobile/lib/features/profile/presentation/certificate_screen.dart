@@ -13,6 +13,7 @@ import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
@@ -87,7 +88,7 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen> {
     } on Object catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(ApiException.messageFor(e))));
+            .showSnackBar(SnackBar(content: ToastContent.error(ApiException.messageFor(e))));
       }
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -247,8 +248,11 @@ class CertificateSheet extends StatelessWidget {
           height: 1.25,
           decoration: TextDecoration.none,
         );
+    final number = profile.memberNumber ?? '';
+    // A long number gets a line of its own: in the row, it would shrink every other detail with it.
+    final longNumber = number.length > 16;
     final details = <(String, String)>[
-      if ((profile.memberNumber ?? '').isNotEmpty) ('MEMBER NO.', profile.memberNumber!),
+      if (number.isNotEmpty && !longNumber) ('MEMBER NO.', number),
       if (settings.hasGraduationYears && (profile.graduationYear ?? 0) > 0)
         ('YEAR', settings.yearLabel(profile.graduationYear!)),
       ('DUES PAID', Format.money(paid.amount)),
@@ -317,6 +321,22 @@ class CertificateSheet extends StatelessWidget {
                 style: text(15, color: AppColors.mutedForeground),
               ),
               const Spacer(),
+              if (longNumber) ...[
+                Text(
+                  'MEMBER NO.',
+                  style: text(
+                    10,
+                    weight: FontWeight.w600,
+                    color: brand,
+                  ).copyWith(letterSpacing: 1.5),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(number, style: text(14, weight: FontWeight.w600)),
+                ),
+                const SizedBox(height: 14),
+              ],
               // Shrinks rather than overflows when a community's details run long.
               FittedBox(
                 fit: BoxFit.scaleDown,

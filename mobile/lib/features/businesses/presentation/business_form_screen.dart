@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/choice_sheet.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/businesses/data/businesses_repository.dart';
 import 'package:alumunion_app/features/businesses/domain/business_models.dart';
 import 'package:alumunion_app/features/businesses/presentation/businesses_providers.dart';
@@ -100,25 +102,13 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
   }
 
   Future<void> _pick({required bool logo}) async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from photos'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-          ],
-        ),
-      ),
+    final source = await showChoices<ImageSource>(
+      context,
+      title: 'Add a picture',
+      choices: const [
+        Choice(ImageSource.gallery, Icons.photo_library_rounded, 'Choose from photos'),
+        Choice(ImageSource.camera, Icons.photo_camera_rounded, 'Take a photo'),
+      ],
     );
     if (source == null) return;
     final picked = await ImagePicker().pickImage(
@@ -172,7 +162,7 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
         ..invalidate(myBusinessProvider)
         ..invalidate(businessListProvider);
       router.pop();
-      messenger.showSnackBar(SnackBar(content: Text(_doneMessage(existing))));
+      messenger.showSnackBar(SnackBar(content: ToastContent(_doneMessage(existing))));
     } on Object catch (e, stack) {
       if (mounted) {
         setState(() {

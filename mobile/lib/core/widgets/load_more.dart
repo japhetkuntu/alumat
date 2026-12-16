@@ -56,13 +56,18 @@ class _LoadMoreFooterState extends State<LoadMoreFooter> {
       );
     }
     if (!list.hasMore) return const SizedBox(height: Gap.xl);
-    return const Padding(
-      padding: EdgeInsets.all(Gap.xl),
-      child: Center(
-        child: SizedBox.square(
-          dimension: 22,
-          child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-        ),
+    return Padding(
+      padding: const EdgeInsets.all(Gap.xl),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+          ),
+          const SizedBox(width: Gap.md),
+          Text('Loading more', style: Theme.of(context).textTheme.bodySmall),
+        ],
       ),
     );
   }

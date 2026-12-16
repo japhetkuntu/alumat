@@ -1,5 +1,6 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/community/community_settings.dart';
+import 'package:alumunion_app/core/widgets/connection_banner.dart';
 import 'package:alumunion_app/core/widgets/discard_guard.dart';
 import 'package:alumunion_app/features/introductions/presentation/introductions_providers.dart';
 import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
@@ -82,22 +83,28 @@ class _AppFrameState extends ConsumerState<AppFrame> {
       body: widget.child,
       bottomNavigationBar: typing
           ? null
-          : AppTabBar(
-              selectedIndex: selected < 0 ? 0 : selected,
-              onSelected: (i) async {
-                final path = visible[i].path;
-                if (path == widget.location) return;
-                if (!await ref.read(unsavedWorkProvider).okToLeave(context)) return;
-                if (context.mounted) context.go(path);
-              },
-              items: [
-                for (final t in visible)
-                  AppTabItem(
-                    label: t.label,
-                    icon: t.icon,
-                    selectedIcon: t.selectedIcon,
-                    badge: t.path == Routes.connections ? waiting : 0,
-                  ),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ConnectionBanner(),
+                AppTabBar(
+                  selectedIndex: selected < 0 ? 0 : selected,
+                  onSelected: (i) async {
+                    final path = visible[i].path;
+                    if (path == widget.location) return;
+                    if (!await ref.read(unsavedWorkProvider).okToLeave(context)) return;
+                    if (context.mounted) context.go(path);
+                  },
+                  items: [
+                    for (final t in visible)
+                      AppTabItem(
+                        label: t.label,
+                        icon: t.icon,
+                        selectedIcon: t.selectedIcon,
+                        badge: t.path == Routes.connections ? waiting : 0,
+                      ),
+                  ],
+                ),
               ],
             ),
     );

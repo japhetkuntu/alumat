@@ -9,6 +9,7 @@ import 'package:alumunion_app/core/widgets/auth_page.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/join/data/join_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -74,7 +75,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       context.go(Routes.welcome);
       if (institution != null) unawaited(context.push(Routes.password, extra: institution));
       messenger.showSnackBar(
-        const SnackBar(content: Text('Password changed. Sign in with your new password.')),
+        const SnackBar(content: ToastContent('Password changed. Sign in with your new password.')),
       );
     } on Object catch (e, stack) {
       if (mounted) setState(() => _error = ApiException.messageFor(e, stack));

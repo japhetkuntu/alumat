@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
@@ -23,8 +24,9 @@ class AppTabItem {
 
 /// The app's bottom tab bar.
 ///
-/// A soft wash of the community's colour sits behind the current tab's icon and slides to the
-/// next tab when it changes. An icon dips under the finger while pressed.
+/// A soft tile of the community's colour sits behind the current tab's icon and label, and slides
+/// to the next tab when it changes. A tab dips under the finger while pressed, and its icon pops
+/// when it becomes the current one.
 class AppTabBar extends StatelessWidget {
   const AppTabBar({
     required this.items,
@@ -38,9 +40,9 @@ class AppTabBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   static const _height = 60.0;
-  static const _markWidth = 58.0;
-  static const _markHeight = 32.0;
-  static const _markTop = 7.0;
+  static const _markInset = 4.0;
+  static const _markTop = 4.0;
+  static const double _markHeight = _height - 2 * _markTop;
 
   @override
   Widget build(BuildContext context) {
@@ -63,16 +65,16 @@ class AppTabBar extends StatelessWidget {
                 return Stack(
                   children: [
                     AnimatedPositioned(
-                      duration: still ? Duration.zero : const Duration(milliseconds: 320),
+                      duration: still ? Duration.zero : const Duration(milliseconds: 360),
                       curve: Curves.easeOutCubic,
-                      left: slot * selectedIndex + (slot - _markWidth) / 2,
+                      left: slot * selectedIndex + _markInset,
                       top: _markTop,
-                      width: _markWidth,
+                      width: slot - 2 * _markInset,
                       height: _markHeight,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
+                          color: primary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(18),
                         ),
                       ),
                     ),
@@ -122,7 +124,7 @@ class _TabButtonState extends State<_TabButton> {
     final still = MediaQuery.disableAnimationsOf(context);
     final item = widget.item;
     final on = widget.selected;
-    final color = on ? primary : AppColors.mutedForeground;
+    final color = on ? primary : AppColors.foreground.withValues(alpha: 0.82);
 
     return Semantics(
       button: true,
@@ -139,46 +141,50 @@ class _TabButtonState extends State<_TabButton> {
           unawaited(HapticFeedback.selectionClick());
           widget.onTap();
         },
-        child: Column(
-          children: [
-            const SizedBox(height: AppTabBar._markTop),
-            SizedBox(
-              height: AppTabBar._markHeight,
-              child: Center(
-                child: AnimatedScale(
-                  scale: _pressed && !still ? 0.84 : 1,
-                  duration: const Duration(milliseconds: 140),
-                  curve: Curves.easeOut,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(on ? item.selectedIcon : item.icon, size: 24, color: color),
-                      if (item.badge > 0) Positioned(top: -5, left: 14, child: _Badge(item.badge)),
-                    ],
+        child: AnimatedScale(
+          scale: _pressed && !still ? 0.9 : 1,
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOut,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: on ? 1 : 0),
+                duration: still ? Duration.zero : const Duration(milliseconds: 360),
+                builder: (_, t, child) => Transform.scale(
+                  // Up and back down on the way in; nothing on the way out.
+                  scale: on ? 1 + 0.14 * math.sin(t * math.pi) : 1,
+                  child: child,
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(on ? item.selectedIcon : item.icon, size: 27, color: color),
+                    if (item.badge > 0) Positioned(top: -5, left: 16, child: _Badge(item.badge)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppTabBar._markInset + 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    // The bar has a fixed height; large system text is capped to fit it.
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: color,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  // The bar has a fixed height; large system text is capped to fit it.
-                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.2,
-                    fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                    color: color,
-                  ),
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

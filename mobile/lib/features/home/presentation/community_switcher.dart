@@ -13,7 +13,10 @@ import 'package:material_ui/material_ui.dart';
 /// The community the member is in, as the Home header. Tapping it lists their other
 /// communities, so switching is one tap from the first screen.
 class CommunitySwitcherButton extends ConsumerWidget {
-  const CommunitySwitcherButton({required this.institution, super.key});
+  const CommunitySwitcherButton({required this.institution, this.color, super.key});
+
+  /// The text colour, when the button sits on the community's own colour.
+  final Color? color;
 
   final InstitutionSummary institution;
 
@@ -31,18 +34,31 @@ class CommunitySwitcherButton extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              InstitutionMark(institution: institution, size: 30),
+              if (color == null)
+                InstitutionMark(institution: institution, size: 30)
+              else
+                // A light rim, or a mark in the community's colour would vanish into the header.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: color!.withValues(alpha: 0.55), width: 1.5),
+                    borderRadius: BorderRadius.circular(Corner.small + 2),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1.5),
+                    child: InstitutionMark(institution: institution, size: 30),
+                  ),
+                ),
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
                   institution.name,
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(color: color),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 2),
-              const Icon(Icons.expand_more, size: 20, color: AppColors.mutedForeground),
+              Icon(Icons.expand_more, size: 20, color: color ?? AppColors.mutedForeground),
             ],
           ),
         ),

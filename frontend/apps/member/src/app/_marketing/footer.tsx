@@ -64,6 +64,7 @@ export function MarketingFooter() {
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <Link href="/terms" className="text-[14px] font-medium transition-colors hover:text-foreground" style={{ color: "var(--muted-foreground)" }}>Terms</Link>
             <Link href="/privacy" className="text-[14px] font-medium transition-colors hover:text-foreground" style={{ color: "var(--muted-foreground)" }}>Privacy</Link>
+            <Link href="/delete-account" className="text-[14px] font-medium transition-colors hover:text-foreground" style={{ color: "var(--muted-foreground)" }}>Delete your account</Link>
             <Link href="/institution-agreement" className="text-[14px] font-medium transition-colors hover:text-foreground" style={{ color: "var(--muted-foreground)" }}>Institution Agreement</Link>
           </div>
         </div>

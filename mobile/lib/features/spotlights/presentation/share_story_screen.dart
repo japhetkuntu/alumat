@@ -1,6 +1,7 @@
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/spotlights/data/spotlights_repository.dart';
 import 'package:alumunion_app/features/spotlights/presentation/spotlights_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,7 +54,9 @@ class _ShareStoryScreenState extends ConsumerState<ShareStoryScreen> {
       router.pop(true);
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Thank you. The team will read it and let you know when it is published.'),
+          content: ToastContent(
+            'Thank you. The team will read it and let you know when it is published.',
+          ),
         ),
       );
     } on Object catch (e, stack) {

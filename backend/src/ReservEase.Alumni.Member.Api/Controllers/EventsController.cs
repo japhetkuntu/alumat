@@ -37,6 +37,14 @@ public class EventsController(IMemberEventService eventService, IEventTicketServ
         return result.ToActionResult();
     }
 
+    // Names and faces of other members, so it is off wherever the community has turned the directory off.
+    [HttpGet("{eventId}/attendees")]
+    [RequireFeature(InstitutionFeatures.Directory)]
+    [SwaggerOperation(Summary = "Who is going", Description = "Members with a confirmed seat at the event")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<EventAttendeesDto>))]
+    public async Task<IActionResult> GetAttendees(string eventId)
+        => (await eventService.GetAttendeesAsync(eventId, User.GetAccount().Id)).ToActionResult();
+
     [HttpPost("rsvp")]
     [SwaggerOperation(Summary = "RSVP", Description = "Register attendance for an event")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]

@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/feature_tile.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
@@ -65,6 +66,7 @@ class MoreScreen extends ConsumerWidget {
         tile(Icons.leaderboard_rounded, 'Leaderboard', Routes.leaderboard),
       if (settings.has(Feature.referrals))
         tile(Icons.person_add_rounded, 'Referrals', Routes.referrals),
+      tile(Icons.qr_code_2_rounded, 'Member card', Routes.memberCard),
       if (settings.has(Feature.contributions))
         tile(Icons.workspace_premium_rounded, 'Membership certificate', Routes.certificate),
     ];
@@ -180,17 +182,13 @@ class MoreScreen extends ConsumerWidget {
     String name,
     Future<void> Function() signOut,
   ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Sign out of $name?'),
-        content: const Text('Your other communities stay signed in.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
-        ],
-      ),
+    final ok = await askToConfirm(
+      context,
+      icon: Icons.logout_rounded,
+      title: 'Sign out of $name?',
+      message: 'Your other communities stay signed in.',
+      confirm: 'Sign out',
     );
-    if (ok ?? false) await signOut();
+    if (ok) await signOut();
   }
 }

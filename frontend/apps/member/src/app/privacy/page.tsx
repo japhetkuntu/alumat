@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LegalPageShell, Section } from "@/components/member/legal-page-shell";
 
 export const metadata = {
@@ -7,7 +8,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" effectiveDate="25 August 2026">
+    <LegalPageShell title="Privacy Policy" effectiveDate="16 December 2026">
       <Section heading="1. Scope of this policy">
         <p>
           This policy explains how AlumUnion (&quot;we&quot;, &quot;us&quot;), a company registered in Ghana, handles
@@ -41,6 +42,11 @@ export default function PrivacyPage() {
             our payment processor;</li>
           <li>Notification preferences: whether you&apos;ve opted in to SMS alerts, and the number they&apos;re sent
             to;</li>
+          <li>Push notifications, only if you allow them: a token that identifies your phone or browser to the
+            notification service, linked to your account so we know where to send your notifications;</li>
+          <li>Crash reports from the mobile app: if the app fails, a report of the error, your device model,
+            operating system and app version, so we can fix it. We configure these reports to leave out your name,
+            email address, account and screenshots;</li>
           <li>Technical data: IP address, browser/device type, and basic usage logs, collected automatically for
             security and to keep the service running.</li>
         </ul>
@@ -59,7 +65,7 @@ export default function PrivacyPage() {
             initiate, sending you the account emails needed to operate the service (like password resets and
             payment receipts);</li>
           <li><strong style={{ color: "var(--foreground)" }}>Consent</strong>: showing your location on the
-            Member Map, sending you SMS notifications, and any marketing communications. You can withdraw this
+            Member Map, sending you SMS or push notifications, and any marketing communications. You can withdraw this
             consent at any time from your profile settings, and we stop that specific use going forward;</li>
           <li><strong style={{ color: "var(--foreground)" }}>Legitimate interest</strong>: keeping the Platform
             secure (fraud prevention, abuse detection), improving reliability, and maintaining audit logs of
@@ -78,6 +84,12 @@ export default function PrivacyPage() {
             directly with them);</li>
           <li><strong style={{ color: "var(--foreground)" }}>Arkesel</strong>: delivers SMS notifications when
             you have opted in; they receive your phone number and the message content, nothing more.</li>
+          <li><strong style={{ color: "var(--foreground)" }}>Push notification services</strong>: Google (Firebase Cloud
+            Messaging), Apple (on iPhone and iPad) or your browser&apos;s provider deliver notifications if you have
+            allowed them. They receive the token for your device and the title and text of each notification. You can
+            turn these off in your phone or browser settings at any time;</li>
+          <li><strong style={{ color: "var(--foreground)" }}>Sentry</strong> (Functional Software, Inc.): receives the
+            crash reports described above, when crash reporting is enabled, so we can find and fix faults in the app;</li>
           <li><strong style={{ color: "var(--foreground)" }}>Cloud hosting and storage providers</strong>{" "}
             (including DigitalOcean): store the Platform&apos;s database and uploaded files (like profile photos
             and fundraiser banners) securely;</li>
@@ -111,6 +123,12 @@ export default function PrivacyPage() {
           period, except where we are required to retain payment or transaction records for longer under
           Ghanaian financial record-keeping obligations, or where data has already been anonymised or aggregated
           in a way that no longer identifies you (for example, in overall giving statistics).
+        </p>
+        <p>
+          You can delete your own account at any time, in the app or on your Institution&apos;s portal.{" "}
+          <Link href="/delete-account" className="font-semibold underline underline-offset-2" style={{ color: "var(--primary)" }}>
+            How to delete your account, what is removed and what is kept
+          </Link>.
         </p>
       </Section>
 

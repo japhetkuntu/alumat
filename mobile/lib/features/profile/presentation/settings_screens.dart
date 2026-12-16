@@ -7,6 +7,7 @@ import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/profile/data/profile_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -139,7 +140,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       confirmHaptic();
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Password changed')));
+            .showSnackBar(const SnackBar(content: ToastContent('Password changed')));
         context.pop();
       }
     } on Object catch (e) {
@@ -223,7 +224,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       await ref.read(sessionControllerProvider.notifier).signOutCurrent(remember: false);
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Your account has been deleted.')));
+            .showSnackBar(const SnackBar(content: ToastContent('Your account has been deleted.')));
         context.go(Routes.home);
       }
     } on Object catch (e) {

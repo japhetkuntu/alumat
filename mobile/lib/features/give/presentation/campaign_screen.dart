@@ -4,12 +4,14 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/photo_header.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/video_cards.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
+import 'package:alumunion_app/features/give/presentation/amount_keypad.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_extras.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_tile.dart';
 import 'package:alumunion_app/features/give/presentation/checkout.dart';
@@ -17,7 +19,6 @@ import 'package:alumunion_app/features/give/presentation/give_providers.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,6 +44,7 @@ class CampaignScreen extends ConsumerWidget {
           body: const Padding(
             padding: EdgeInsets.all(Gap.page),
             child: SkeletonScope(
+              caption: LoadingCaption(Loading.fundraiser),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -71,17 +73,10 @@ class _CampaignView extends ConsumerStatefulWidget {
 }
 
 class _CampaignViewState extends ConsumerState<_CampaignView> {
-  final _custom = TextEditingController();
   double? _chosen;
   bool _busy = false;
 
   Campaign get c => widget.campaign;
-
-  @override
-  void dispose() {
-    _custom.dispose();
-    super.dispose();
-  }
 
   List<Widget> get _actions => [
     if (!c.isMembershipCampaign)
@@ -107,8 +102,6 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
   /// What the Pay button pays: dues are fixed; a fundraiser takes the chosen or typed amount, else the suggestion.
   double _payAmount(bool pensioner) {
     if (c.isMembershipCampaign) return _suggested(pensioner);
-    final typed = double.tryParse(_custom.text.trim());
-    if (typed != null && typed > 0) return typed;
     return _chosen ?? _suggested(pensioner);
   }
 
@@ -239,6 +232,14 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                     ),
                   ],
                   const SizedBox(height: Gap.md),
+                  AmountField(
+                    label: memberChooses
+                        ? 'Tap to enter an amount'
+                        : 'Tap to enter your own amount',
+                    amount: amount,
+                    onChanged: (v) => setState(() => _chosen = v),
+                  ),
+                  const SizedBox(height: Gap.md),
                   if (!memberChooses && openPledge == null)
                     Row(
                       spacing: Gap.sm,
@@ -247,28 +248,13 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                           Expanded(
                             child: _AmountChip(
                               amount: (suggested * mult).roundToDouble(),
-                              selected:
-                                  _custom.text.isEmpty &&
-                                  amount == (suggested * mult).roundToDouble(),
-                              onTap: () => setState(() {
-                                _custom.clear();
-                                _chosen = (suggested * mult).roundToDouble();
-                              }),
+                              selected: amount == (suggested * mult).roundToDouble(),
+                              onTap: () =>
+                                  setState(() => _chosen = (suggested * mult).roundToDouble()),
                             ),
                           ),
                       ],
                     ),
-                  const SizedBox(height: Gap.md),
-                  TextField(
-                    controller: _custom,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: memberChooses ? 'Amount' : 'Or enter your own amount',
-                      prefixText: 'GH₵ ',
-                    ),
-                  ),
                 ],
                 if (!c.isMembershipCampaign && (c.allowPledges || c.pledgeOnly || c.pledgersOnly))
                   PledgeSection(campaign: c),

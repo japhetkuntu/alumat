@@ -11,6 +11,7 @@ import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/stages.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/services/data/services_repository.dart';
 import 'package:alumunion_app/features/services/domain/service_models.dart';
 import 'package:alumunion_app/features/services/presentation/services_providers.dart';
@@ -186,7 +187,7 @@ class _RequestScreenState extends ConsumerState<RequestScreen> {
       ref.invalidate(myRequestsProvider);
       messenger.showSnackBar(
         SnackBar(
-          content: Text(switch (status.status) {
+          content: ToastContent(switch (status.status) {
             'Successful' => 'Payment received. Your request is on its way.',
             'Failed' => 'The payment did not go through. Nothing was charged.',
             _ => 'Paystack has not confirmed this payment yet. Try again in a few minutes.',
@@ -194,7 +195,9 @@ class _RequestScreenState extends ConsumerState<RequestScreen> {
         ),
       );
     } on Object catch (e, stack) {
-      messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
     } finally {
       if (mounted) setState(() => _checking = false);
     }
