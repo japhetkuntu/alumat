@@ -55,6 +55,8 @@ abstract final class Routes {
   static const spotlights = '/spotlights';
   static const leaderboard = '/leaderboard';
   static const referrals = '/referrals';
+  static const alumniMap = '/alumni-map';
+  static const alumniMapJoin = '/alumni-map/me';
   static const calendar = '/calendar';
   static const store = '/shop';
   static const storeCart = '/shop/cart';

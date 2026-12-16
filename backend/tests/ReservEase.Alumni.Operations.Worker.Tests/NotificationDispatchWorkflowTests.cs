@@ -746,6 +746,24 @@ public class NotificationDispatchWorkflowTests(TemporalFixture temporal)
         Assert.Equal("https://umat.members.test/jobs/j1", message.Data["actionUrl"]);
     }
 
+    [WorkflowTheory]
+    [InlineData("forum", "New Reply to Your Thread", "/forum/t1")]
+    [InlineData("mentorship", "New Mentorship Request", "/mentorship")]
+    public async Task A_forum_reply_and_a_mentorship_request_reach_the_members_phone(string which, string title, string link)
+    {
+        var rig = new Rig();
+        await rig.Seed(Person("a"), Person("b"), Phone("a"), Phone("b"));
+
+        await Send(rig, which == "forum"
+            ? NotificationRequest.ForumReply(Inst, "a", "Kofi", "Best first job?", "t1")
+            : NotificationRequest.MentorshipRequestReceived(Inst, "a", "Esi", "Engineering", "r1"));
+
+        var (token, message) = Assert.Single(rig.AppPushes);
+        Assert.Equal("fcm-a", token);
+        Assert.Equal(title, message.Title);
+        Assert.Equal($"https://umat.members.test{link}", message.Data["actionUrl"]);
+    }
+
     [WorkflowFact]
     public async Task Staff_alerts_never_go_to_the_member_app()
     {

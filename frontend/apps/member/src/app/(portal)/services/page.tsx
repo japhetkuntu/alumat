@@ -1,16 +1,16 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import Link from "next/link";
 import { richTextToPlain } from "@alumni/ui";
 import { LoadError } from "@alumni/ui";
 import { NotifyMeButton } from "@/components/member/notify-me-button";
 import { useQuery } from "@tanstack/react-query";
-import { FileText, Receipt, ArrowRight, GraduationCap, ScrollText, Award, Languages, Stamp } from "@alumni/ui";
+import { Receipt, ArrowRight, GraduationCap, ScrollText, Award, Languages, Stamp } from "@alumni/ui";
 import { Card, CardContent } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { Skeleton } from "@alumni/ui";
 import { formatCurrency } from "@alumni/ui";
 import { getServiceTypes } from "@/lib/member-api";
@@ -64,14 +64,10 @@ export default function ServicesPage() {
         </Link>
       </div>
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {Array.from({ length: 3 }).map((_, i) => <ServiceCardSkeleton key={i} />)}
-        </div>
-      ) : isError || !data ? (
+      {isLoading ? (<LoadingState kind="services" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />
       ) : services.length === 0 ? (
-        <EmptyState icon={<FileText size={28} />} title="Request official documents online" description="Your institution can offer services such as transcripts or attestation letters. You fill in a form, pay any fee, and follow the request until it is done. No services are set up yet." action={<NotifyMeButton />} />
+        <EmptyState scene="services" title="Request official documents online" description="Your institution can offer services such as transcripts or attestation letters. You fill in a form, pay any fee, and follow the request until it is done. No services are set up yet." action={<NotifyMeButton />} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {services.map((s) => {

@@ -113,7 +113,9 @@ public class MemberNewsService(
             logger.LogInformation("GetPostById for postId: {PostId}", postId);
 
             var post = await newsRepo.GetByIdAsync(postId);
-            if (post is null)
+            // The same rule as the list: published, and a group's post only for that group's approved members.
+            if (post is null || post.Status != "Published"
+                || (post.CommunityId is not null && !await IsApprovedCommunityMemberAsync(post.CommunityId, memberId)))
                 return ApiResponseExtensions.ToNotFoundApiResponse<NewsPostDto>("Post not found");
 
             if (post.YearGroups is { Count: > 0 })

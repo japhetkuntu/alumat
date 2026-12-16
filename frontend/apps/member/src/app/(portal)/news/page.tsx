@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useFilterCounts, withCount } from "@alumni/ui";
 
 import { useState } from "react";
@@ -14,8 +15,6 @@ import { Badge } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getNewsPosts } from "@/lib/member-api";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import Link from "next/link";
 import { cn } from "@alumni/ui";
 import { SourceBadge } from "@/components/member/source-badge";
@@ -75,15 +74,11 @@ export default function MemberNewsPage() {
       </ChipRow>
 
       {/* ── Grid ── */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : isError || !data ? (
+      {isLoading ? (<LoadingState kind="news" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />
       ) : posts.length === 0 ? (
         <EmptyState
-          icon={<Newspaper size={40} />}
+          scene="news"
           title="News from your institution"
           description="Announcements, achievements and important notices are published here. Nothing has been posted yet."
           action={<NotifyMeButton />}

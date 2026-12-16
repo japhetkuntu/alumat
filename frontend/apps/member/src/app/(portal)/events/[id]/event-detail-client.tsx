@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { RichText } from "@alumni/ui";
 import { useParams, useRouter } from "next/navigation";
@@ -19,7 +20,6 @@ import { getEventById, rsvpEvent, cancelRsvp, getMyRsvps, buyEventTicket } from 
 import { SourceBadge } from "@/components/member/source-badge";
 import { EventUpdates } from "@/components/member/event-updates";
 import { handleApiError } from "@/lib/api-client";
-import { EmptyState } from "@alumni/ui";
 import type { AlumniEvent, EventPriceOption, EventRegistration } from "@/types";
 import { eventPriceLabel } from "@/lib/event-price";
 
@@ -134,7 +134,7 @@ export default function EventDetailPage() {
         <ArrowLeft size={15} /> Back to events
       </Button>
       <EmptyState
-        icon={<Calendar size={40} />}
+        scene="gone"
         title="Event not found"
         description="This event may have been removed or the link is incorrect."
       />

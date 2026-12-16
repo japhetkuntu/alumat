@@ -728,7 +728,7 @@ export default function MemberDashboardPage() {
       const entry = r.data as { community: Community; campaigns: Campaign[] } | undefined;
       if (!entry) return [];
       return entry.campaigns
-        .filter((c) => c.status === "Active" && !c.isMembershipCampaign)
+        .filter((c) => c.status === "Active" && !c.isMembershipCampaign && c.givingAccess !== "Nobody")
         .map((c) => ({ campaign: c, community: entry.community }));
     });
 
@@ -739,7 +739,8 @@ export default function MemberDashboardPage() {
       : c.amountPerMember;
 
   const currentYear = new Date().getFullYear();
-  const activeCampaigns = (contributionsEnabled ? campaigns.data?.results ?? [] : []).filter((c) => c.status === "Active");
+  // "Open" leaves out fundraisers whose deadline has passed and whose settings take no payments after it.
+  const activeCampaigns = (contributionsEnabled ? campaigns.data?.results ?? [] : []).filter((c) => c.status === "Active" && c.givingAccess !== "Nobody");
   const contributionsList = contributions.data?.results ?? [];
   const paidMembershipCampaignIds = new Set(contributionSummary.data?.paidCampaignIds ?? []);
 

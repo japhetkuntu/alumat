@@ -1,25 +1,45 @@
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/fit_text.dart';
+import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A thin, square progress bar in the community's colour.
+/// A rounded progress bar in the community's colour, which fills up as it appears.
 class ProgressLine extends StatelessWidget {
   const ProgressLine(this.value, {super.key});
 
   final double value;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 4,
-    child: LinearProgressIndicator(
-      value: value,
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: value),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 900),
+    curve: Curves.easeOutCubic,
+    builder: (context, v, _) => LinearProgressIndicator(
+      value: v,
+      minHeight: 8,
       backgroundColor: AppColors.muted,
-      borderRadius: BorderRadius.zero,
+      borderRadius: BorderRadius.circular(4),
     ),
   );
+}
+
+/// How long is left to give, in words a person would use.
+String deadlineText(DateTime deadline, [DateTime? now]) {
+  final today = DateUtils.dateOnly(now ?? DateTime.now());
+  final days = DateUtils.dateOnly(deadline.toLocal()).difference(today).inHours ~/ 24;
+  return switch (days) {
+    0 => 'last day today',
+    1 => 'ends tomorrow',
+    > 1 && <= 30 => '$days days left',
+    _ => 'due ${Format.date(deadline)}',
+  };
 }
 
 /// "GH₵1,200 raised of GH₵5,000", "42 of 150 members paid", or, with no target, "GH₵800 raised so far".
@@ -63,55 +83,112 @@ class CampaignTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     final c = campaign;
-    return InkWell(
+    final image = c.bannerImageUrl;
+    final empty = ColoredBox(
+      color: Color.alphaBlend(primary.withValues(alpha: 0.10), AppColors.surface),
+      child: Center(
+        child: Icon(
+          c.isMembershipCampaign ? Icons.badge_rounded : Icons.volunteer_activism,
+          size: 40,
+          color: primary,
+        ),
+      ),
+    );
+    final hasImage = image != null && image.isNotEmpty;
+    return Panel(
+      padding: EdgeInsets.zero,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Fundraisers are about something you can see; dues without a picture stay compact.
+          if (hasImage || !c.isMembershipCampaign)
+            SizedBox(
+              height: hasImage ? 156 : 96,
+              child: hasImage
+                  ? CachedNetworkImage(
+                      imageUrl: image,
+                      fit: BoxFit.cover,
+                      placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                      errorWidget: (_, _, _) => empty,
+                    )
+                  : empty,
+            ),
+          Padding(
+            padding: const EdgeInsets.all(Gap.lg),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        [
-                          if (c.isMembershipCampaign) 'Membership dues',
-                          ?c.communityName,
-                        ].join(' · ').ifEmpty('Fundraiser'),
-                        style: theme.textTheme.labelSmall,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            [
+                              if (c.isMembershipCampaign) 'Membership dues',
+                              ?c.communityName,
+                            ].join(' · ').ifEmpty('Fundraiser'),
+                            style: theme.textTheme.labelSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(c.title, style: theme.textTheme.titleMedium),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(c.title, style: theme.textTheme.titleSmall?.copyWith(fontSize: 15)),
-                    ],
-                  ),
+                    ),
+                    if (tag != null) ...[const SizedBox(width: Gap.sm), tag!],
+                  ],
                 ),
-                const SizedBox(width: Gap.md),
+                const SizedBox(height: Gap.md),
+                if (!c.openEnded) ...[ProgressLine(c.progress), const SizedBox(height: Gap.sm)],
                 Text(
-                  amount > 0 ? Format.moneyFit(amount) : 'You choose',
-                  style: theme.textTheme.titleSmall?.copyWith(fontFeatures: tabularFigures),
+                  '${campaignProgressText(c)} · '
+                  '${c.ended ? 'ended ${Format.date(c.deadline)}' : deadlineText(c.deadline)}',
+                  style: theme.textTheme.bodySmall?.copyWith(fontFeatures: tabularFigures),
+                ),
+                const SizedBox(height: Gap.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FitText(
+                        c.ended
+                            ? 'Ended'
+                            : c.pledgersOnly
+                            ? (c.takesPledges ? 'Pledge first' : 'Pledgers only')
+                            : amount > 0
+                            ? Format.moneyFit(amount)
+                            : 'You choose',
+                        style: theme.textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures),
+                      ),
+                    ),
+                    const SizedBox(width: Gap.md),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: c.openToAll ? primary : AppColors.muted,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        c.isMembershipCampaign
+                            ? 'View dues'
+                            : c.openToAll
+                            ? 'Give'
+                            : 'View',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: c.openToAll ? theme.colorScheme.onPrimary : AppColors.foreground,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: Gap.md),
-            if (!c.openEnded) ...[ProgressLine(c.progress), const SizedBox(height: 6)],
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${campaignProgressText(c)} · due ${Format.date(c.deadline)}',
-                    style: theme.textTheme.bodySmall?.copyWith(fontFeatures: tabularFigures),
-                  ),
-                ),
-                if (tag != null) ...[const SizedBox(width: Gap.sm), tag!],
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

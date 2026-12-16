@@ -1,6 +1,7 @@
 import 'package:alumunion_app/app/app.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +29,7 @@ void main() {
   testWidgets('signed out, the app opens on the welcome screen', (tester) async {
     await pumpApp(tester, const SessionState());
 
-    expect(find.text('Sign in to your community'), findsOneWidget);
+    expect(find.text('Join a community'), findsOneWidget);
     expect(find.text('Continue with email'), findsOneWidget);
   });
 
@@ -43,7 +44,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, SessionState(sessions: [session('a')], currentInstitutionId: 'a'));
-    final bar = find.byType(NavigationBar);
+    final bar = find.byType(AppTabBar);
 
     // More, then Settings, then Notifications: three pages deep.
     await tester.tap(find.descendant(of: bar, matching: find.text('More')));
@@ -61,17 +62,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(bar, findsOneWidget);
     // The tab it came from is still the one lit.
-    expect(tester.widget<NavigationBar>(bar).selectedIndex, 4);
+    expect(tester.widget<AppTabBar>(bar).selectedIndex, 4);
 
     await tester.tap(find.descendant(of: bar, matching: find.text('Events')));
     await tester.pumpAndSettle();
-    expect(tester.widget<NavigationBar>(bar).selectedIndex, 3);
+    expect(tester.widget<AppTabBar>(bar).selectedIndex, 3);
     expect(find.text('Upcoming'), findsOneWidget); // the Events tab's own first page
 
     // Back on More, the pages left behind are gone: its first page shows.
     await tester.tap(find.descendant(of: bar, matching: find.text('More')));
     await tester.pumpAndSettle();
     expect(find.text('Your communities'), findsOneWidget);
+  });
+
+  testWidgets('Back from a tab goes to Home, and Back from a page goes back one page', (
+    tester,
+  ) async {
+    await pumpApp(tester, SessionState(sessions: [session('a')], currentInstitutionId: 'a'));
+    final bar = find.byType(AppTabBar);
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.descendant(of: bar, matching: find.text('More')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    await back();
+    expect(tester.widget<AppTabBar>(bar).selectedIndex, 4, reason: 'Settings closed onto More');
+    await back();
+    expect(tester.widget<AppTabBar>(bar).selectedIndex, 0, reason: 'More gave way to Home');
   });
 
   testWidgets('switching account from More changes what home shows', (tester) async {
@@ -117,7 +146,7 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to your community'), findsOneWidget);
+    expect(find.text('Join a community'), findsOneWidget);
     expect(find.text('Institution a'), findsOneWidget);
     expect(find.text('Use an email code instead'), findsOneWidget);
     expect(store.saved.sessions, isEmpty);

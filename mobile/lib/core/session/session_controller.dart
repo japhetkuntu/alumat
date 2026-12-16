@@ -1,3 +1,4 @@
+import 'package:alumunion_app/core/push/device_registration.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -36,6 +37,9 @@ class SessionController extends _$SessionController {
   Future<void> signOutCurrent({bool remember = true}) async {
     final current = _now.current;
     if (current == null) return;
+    await ref
+        .read(deviceRegistrationProvider)
+        .remove(current, othersRemain: _without(current.institution.id).isNotEmpty);
     final remaining = _without(current.institution.id);
     await _save(
       _now.copyWith(

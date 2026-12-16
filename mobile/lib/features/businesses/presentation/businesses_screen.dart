@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/businesses/presentation/business_widgets.dart';
 import 'package:alumunion_app/features/businesses/presentation/businesses_providers.dart';
@@ -95,14 +95,19 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
               AsyncValue(:final value?) when value.items.isEmpty =>
                 _query.isNotEmpty
                     ? EmptyState(
-                        icon: Icons.search,
+                        scene: Scene.search,
                         title: 'No businesses match',
                         message: 'Try another name.',
                         action: 'Clear search',
                         onAction: _clear,
                       )
                     : EmptyState(
-                        icon: Icons.storefront_outlined,
+                        scene: Scene.businesses,
+                        steps: const [
+                          'Add what you sell or offer, and how to reach you',
+                          'Your institution checks the listing',
+                          'Members find you here and get in touch',
+                        ],
                         title: 'No businesses yet',
                         message: 'Members list the businesses they run here, so others can find and support them.',
                         action: hasOwn ? null : 'List your business',
@@ -128,12 +133,7 @@ class _BusinessesScreenState extends ConsumerState<BusinessesScreen> {
                 onRetry: _refresh,
                 title: "Businesses couldn't load",
               ),
-              _ => const SkeletonScope(
-                label: 'Loading businesses',
-                child: PanelList(
-                  children: [SkeletonRow(), SkeletonRow(), SkeletonRow(), SkeletonRow()],
-                ),
-              ),
+              _ => const LoadingState(Loading.businesses),
             },
           ],
         ),

@@ -46,6 +46,8 @@ public static class IntroductionStatuses
     /// <summary>The recipient said no. The requester is not told: they simply see no reply.</summary>
     public const string Declined = "Declined";
     public const string Withdrawn = "Withdrawn";
+    /// <summary>A declined request the requester then withdrew. Looks withdrawn to them, but still counts towards the wait before they can ask again.</summary>
+    public const string WithdrawnAfterDecline = "WithdrawnAfterDecline";
     /// <summary>An accepted conversation that either side closed. No more messages.</summary>
     public const string Ended = "Ended";
 }

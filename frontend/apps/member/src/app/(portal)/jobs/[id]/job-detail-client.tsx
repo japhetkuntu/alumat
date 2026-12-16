@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { ReportButton } from "@/components/member/report-button";
 import { RichText } from "@alumni/ui";
 import { useState } from "react";
@@ -12,7 +13,6 @@ import {
 import { Badge } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { ShareLinkButton, shareMessages } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { ensureAbsoluteUrl } from "@alumni/ui";
 import { ZoomableImage } from "@alumni/ui";
@@ -70,7 +70,7 @@ export default function MemberJobDetailPage() {
         <ArrowLeft size={15} /> Back to jobs
       </Button>
       <EmptyState
-        icon={<Briefcase size={40} />}
+        scene="gone"
         title="Job not found"
         description="This listing may have been removed or the link is incorrect."
       />

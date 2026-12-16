@@ -1,11 +1,12 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Minus, Package, Plus, ShoppingBag, ShoppingCart } from "@alumni/ui";
-import { Button, EmptyState, FitImage, Skeleton, formatCurrency } from "@alumni/ui";
+import { ArrowLeft, Minus, Package, Plus } from "@alumni/ui";
+import { Button, FitImage, Skeleton, formatCurrency } from "@alumni/ui";
 import { checkoutStoreCart, getStoreProducts } from "@/lib/member-api";
 import { handleApiError } from "@/lib/api-client";
 import { lineStock, lineUnitPrice, useCartSummary, useStoreCart, type CartLine } from "@/hooks/use-store-cart";
@@ -112,7 +113,7 @@ export default function StoreCartPage() {
 
       {cart.length === 0 ? (
         <EmptyState
-          icon={<ShoppingCart size={40} />}
+          scene="cart"
           title="Your cart is empty"
           description="Items you add from the store wait here until you check out."
           action={<Link href="/store"><Button>Browse the store</Button></Link>}

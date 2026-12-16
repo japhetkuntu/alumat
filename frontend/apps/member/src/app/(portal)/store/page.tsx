@@ -1,15 +1,14 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { NotifyMeButton } from "@/components/member/notify-me-button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ShoppingBag, ShoppingCart, Package, Receipt } from "@alumni/ui";
+import { ShoppingCart, Package, Receipt } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Card, CardContent } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { formatCurrency } from "@alumni/ui";
 import { getStoreProducts } from "@/lib/member-api";
 import { useStoreCart } from "@/hooks/use-store-cart";
@@ -67,12 +66,8 @@ export default function StorePage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {Array.from({ length: 8 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : products.length === 0 ? (
-        <EmptyState icon={<ShoppingBag size={40} />} title="The community store" description="Your institution sells merchandise and other items here, and the money supports the community. No products have been added yet." action={<NotifyMeButton />} />
+      {isLoading ? (<LoadingState kind="products" />) : products.length === 0 ? (
+        <EmptyState scene="shop" title="The community store" description="Your institution sells merchandise and other items here, and the money supports the community. No products have been added yet." action={<NotifyMeButton />} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {products.map((p) => {

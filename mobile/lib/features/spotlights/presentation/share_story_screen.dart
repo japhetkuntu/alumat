@@ -70,6 +70,7 @@ class _ShareStoryScreenState extends ConsumerState<ShareStoryScreen> {
   Widget build(BuildContext context) {
     void changed(String _) => setState(() {});
     return FormPage(
+      guard: [_title, _story],
       title: 'Share your story',
       subtitle:
           'A new job, an award, a business, community work: whatever you are proud of. '

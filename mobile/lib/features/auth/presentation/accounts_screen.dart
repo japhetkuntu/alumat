@@ -2,8 +2,9 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/text/unbreakable.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
-import 'package:alumunion_app/core/widgets/form_page.dart';
+import 'package:alumunion_app/core/widgets/auth_page.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
+import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/features/auth/domain/sign_in_models.dart';
 import 'package:alumunion_app/features/auth/presentation/email_sign_in_flow.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,49 +50,57 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     final email = ref.watch(emailSignInFlowProvider.select((s) => s.email));
 
     if (accounts.isEmpty) {
-      return FormPage(
+      return AuthPage(
+        icon: Icons.person_search_outlined,
         title: 'No community found',
         subtitle:
             "${unbreakable(email)} isn't linked to any community. You may have registered with a "
             'different email. If you are new, use the sign-up link your institution shared.',
-        children: [
-          OutlinedButton(
-            onPressed: () => context.go(Routes.welcome),
-            child: const Text('Try another email'),
-          ),
-        ],
+        action: FilledButton(
+          onPressed: () => context.go(Routes.welcome),
+          child: const Text('Try another email'),
+        ),
       );
     }
 
-    return FormPage(
+    final theme = Theme.of(context);
+    return AuthPage(
+      icon: Icons.groups_outlined,
       title: 'Choose a community',
       subtitle:
           '${unbreakable(email)} has an account in each of these. Pick one to open now; '
           'you can add the others later from More.',
+      error: _error,
       children: [
-        FormError(_error),
         for (final account in accounts) ...[
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              leading: InstitutionMark(institution: account.institution),
-              title: Text(account.name),
-              subtitle: account.status == AccountStatus.pending
-                  ? const Text(
-                      'Waiting for approval',
-                      style: TextStyle(color: AppColors.mutedForeground),
-                    )
-                  : null,
-              trailing: _busyId == account.institutionId
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.chevron_right),
-              onTap: _busyId == null ? () => _choose(account) : null,
+          Panel(
+            onTap: _busyId == null ? () => _choose(account) : null,
+            child: Row(
+              children: [
+                InstitutionMark(institution: account.institution, size: 48),
+                const SizedBox(width: Gap.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(account.name, style: theme.textTheme.titleMedium),
+                      if (account.status == AccountStatus.pending)
+                        Text('Waiting for approval', style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Gap.sm),
+                if (_busyId == account.institutionId)
+                  const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  const Icon(Icons.chevron_right, color: AppColors.mutedForeground),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Gap.md),
         ],
       ],
     );

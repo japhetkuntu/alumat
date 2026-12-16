@@ -5,6 +5,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:alumunion_app/features/spotlights/domain/spotlight_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,7 +52,7 @@ void main() {
 
   Future<FakeMemberServer> openSpotlights(WidgetTester tester) async {
     final server = await signedIn(tester);
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
     await tapText(tester, 'Spotlights');
     return server;
@@ -154,7 +155,7 @@ void main() {
 
   testWidgets('a community without spotlights has no row for them', (tester) async {
     await signedIn(tester, disabled: ['Spotlights']);
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
     expect(find.text('Spotlights'), findsNothing);
   });

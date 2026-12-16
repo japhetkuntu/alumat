@@ -1,9 +1,10 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, EmptyState, LoadError, PageHeader } from "@alumni/ui";
+import { ChevronRight, LoadError, PageHeader } from "@alumni/ui";
 import { useManageGroups } from "@/hooks/use-manage-groups";
 import { groupHref } from "@/components/member/manage-parts";
 
@@ -24,7 +25,7 @@ export default function ManagePage() {
         ) : isError ? (
           <LoadError onRetry={() => refetch()} />
         ) : groups.length === 0 ? (
-          <EmptyState title="You don't manage any groups" description="When an administrator gives you a role that comes with access, the group appears here." />
+          <EmptyState scene="groups" title="You don't manage any groups" description="When an administrator gives you a role that comes with access, the group appears here." />
         ) : groups.map((g) => (
           <Link key={`${g.scopeType}-${g.scopeId}`} href={groupHref(g)}
             className="flex min-h-[88px] items-center gap-3 rounded-[18px] border border-border bg-background p-4 transition active:scale-[0.99] hover:border-primary/40 hover:bg-muted/30 sm:p-5">

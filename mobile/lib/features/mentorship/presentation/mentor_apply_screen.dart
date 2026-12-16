@@ -96,6 +96,7 @@ class _MentorApplyScreenState extends ConsumerState<MentorApplyScreen> {
     void changed(String _) => setState(() {});
     final again = _previous?.isRejected ?? false;
     return FormPage(
+      guard: [_area, _bio, _linkedIn, _phone],
       title: again ? 'Update your mentor profile' : 'Become a mentor',
       subtitle: again
           ? 'Your last application was not approved. Change what you need and send it again.'

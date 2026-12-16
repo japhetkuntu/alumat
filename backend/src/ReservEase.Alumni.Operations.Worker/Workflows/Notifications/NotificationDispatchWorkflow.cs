@@ -536,6 +536,8 @@ public class NotificationDispatchWorkflow : INotificationDispatchWorkflow
             CreatedBy = "system",
         };
         await Workflow.ExecuteActivityAsync((NotificationDispatchActivities a) => a.CreateNotificationAsync(request.InstitutionId, notification), NotificationActivityOptions.DatabaseWrite);
+        if (Workflow.Patched("mentorship-request-push"))
+            await SendPushIfEligibleAsync(notification.RecipientId, "Member", notification.Title, notification.Body, notification.ActionUrl);
     }
 
     private async Task ProcessMentorshipRequestDecisionAsync(NotificationRequest request)
@@ -636,6 +638,8 @@ public class NotificationDispatchWorkflow : INotificationDispatchWorkflow
             CreatedBy = "system",
         };
         await Workflow.ExecuteActivityAsync((NotificationDispatchActivities a) => a.CreateNotificationAsync(request.InstitutionId, notification), NotificationActivityOptions.DatabaseWrite);
+        if (Workflow.Patched("forum-reply-push"))
+            await SendPushIfEligibleAsync(notification.RecipientId, "Member", notification.Title, notification.Body, notification.ActionUrl);
     }
 
     /// <summary>

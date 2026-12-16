@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useState, useCallback, useEffect } from "react";
 import { RichText } from "@alumni/ui";
 import { useParams } from "next/navigation";
@@ -9,7 +10,6 @@ import { ArrowLeft, ChevronRight, Images, ImageOff } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { ShareLinkButton, shareMessages } from "@alumni/ui";
 import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { PhotoAlbumGallery } from "@alumni/ui";
 import { toast } from "sonner";
@@ -80,7 +80,7 @@ export default function MemberAlbumDetailPage() {
         <Link href="/albums">
           <Button variant="ghost" size="sm" className="mb-6"><ArrowLeft size={14} />Back to Albums</Button>
         </Link>
-        <EmptyState icon={<Images size={48} />} title="Album not found" description="This album may have been removed or the link is incorrect." />
+        <EmptyState scene="gone" title="Album not found" description="This album may have been removed or the link is incorrect." />
       </div>
     );
   }
@@ -147,7 +147,7 @@ export default function MemberAlbumDetailPage() {
           ))}
         </div>
       ) : allPhotos.length === 0 ? (
-        <EmptyState icon={<Images size={40} />} title="No photos in this album yet" description="Check back later. Photos may still be uploading." />
+        <EmptyState scene="photos" title="No photos in this album yet" description="Check back later. Photos may still be uploading." />
       ) : (
         <PhotoAlbumGallery
           photos={allPhotos.map((p) => ({ id: p.id, url: p.url, caption: p.caption }))}

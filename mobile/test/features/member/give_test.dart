@@ -4,6 +4,7 @@ import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,11 +13,15 @@ import '../../fake_member_api.dart';
 import '../../helpers.dart';
 
 void main() {
-  Future<FakeMemberServer> openGive(WidgetTester tester) async {
+  Future<FakeMemberServer> openGive(
+    WidgetTester tester, {
+    void Function(FakeMemberServer)? setUp,
+  }) async {
     tester.view.physicalSize = const Size(1170, 2760);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final server = FakeMemberServer();
+    setUp?.call(server);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -29,7 +34,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Give')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('Give')));
     await tester.pumpAndSettle();
     return server;
   }
@@ -45,6 +50,165 @@ void main() {
       tester.getTopLeft(find.text('2026 Annual Dues')).dy,
       lessThan(tester.getTopLeft(find.text('Science Lab Fund')).dy),
     );
+  });
+
+  Future<FakeMemberServer> openFundraiser(
+    WidgetTester tester,
+    void Function(FakeMemberServer) setUp,
+  ) async {
+    final server = await openGive(tester, setUp: setUp);
+    await tester.tap(find.text('Science Lab Fund'));
+    await tester.pumpAndSettle();
+    return server;
+  }
+
+  testWidgets('a fundraiser thanks the givers who chose to be named', (tester) async {
+    await openFundraiser(tester, (s) => s.supporters = ['Kofi Boateng', 'Esi Sarpong']);
+
+    expect(find.byTooltip('Share'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('With thanks to'), findsOneWidget);
+    expect(find.text('Esi Sarpong'), findsOneWidget);
+    expect(find.text('Kofi Boateng'), findsOneWidget);
+  });
+
+  testWidgets('a fundraiser that takes no pledges offers none', (tester) async {
+    await openFundraiser(tester, (_) {});
+
+    expect(find.text('Pledge to give later'), findsNothing);
+  });
+
+  testWidgets('a pledge needs an amount and a date, then shows on the fundraiser', (tester) async {
+    final server = await openFundraiser(
+      tester,
+      (s) => s.fundraiserExtras = {'allowPledges': true, 'takesPledges': true},
+    );
+
+    await tester.ensureVisible(find.text('Pledge to give later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pledge to give later'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Make my pledge'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the amount you plan to give.'), findsOneWidget);
+    expect(server.pledges, isEmpty);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Amount').last, '250');
+    await tester.tap(find.text('In 3 months'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Make my pledge'));
+    await tester.pumpAndSettle();
+
+    expect(server.pledges.single['amount'], 250);
+    expect(server.pledges.single['campaignId'], 'f1');
+    expect(find.text('You pledged GH₵250.00'), findsOneWidget);
+  });
+
+  testWidgets('a pledge can be cancelled, after confirming', (tester) async {
+    final server = await openFundraiser(
+      tester,
+      (s) => s
+        ..fundraiserExtras = {'allowPledges': true, 'takesPledges': true}
+        ..pledges = [
+          {
+            'id': 'pl1',
+            'campaignId': 'f1',
+            'amount': 100,
+            'dueDate': '2030-01-01T00:00:00Z',
+            'state': 'Pledged',
+          },
+        ],
+    );
+
+    await tester.ensureVisible(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(server.pledges, hasLength(1));
+
+    await tester.tap(find.text('Cancel pledge'));
+    await tester.pumpAndSettle();
+    expect(server.pledges, isEmpty);
+    expect(find.text('Pledge to give later'), findsOneWidget);
+  });
+
+  group('once the deadline has passed', () {
+    final past = DateTime.now().subtract(const Duration(days: 20)).toUtc().toIso8601String();
+    final openPledge = {
+      'id': 'pl1',
+      'campaignId': 'f1',
+      'amount': 300,
+      'paid': 100,
+      'outstanding': 200,
+      'dueDate': '2030-01-01T00:00:00Z',
+      'state': 'PartPaid',
+    };
+
+    testWidgets('a fundraiser set to keep taking gifts still does', (tester) async {
+      await openFundraiser(
+        tester,
+        (s) => s.fundraiserExtras = {'deadline': past, 'givingAccess': 'Anyone'},
+      );
+
+      expect(find.text('Pay GH₵50.00'), findsOneWidget);
+    });
+
+    testWidgets('one set to take nothing offers no way to pay or pledge', (tester) async {
+      await openFundraiser(
+        tester,
+        (s) =>
+            s.fundraiserExtras = {'deadline': past, 'givingAccess': 'Nobody', 'allowPledges': true},
+      );
+
+      expect(find.textContaining('no longer taking payments'), findsOneWidget);
+      expect(find.textContaining('Pay GH'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Pledge to give later'), findsNothing);
+    });
+
+    testWidgets('one for pledgers only turns away a member who never pledged', (tester) async {
+      await openFundraiser(
+        tester,
+        (s) => s.fundraiserExtras = {'deadline': past, 'givingAccess': 'PledgersOnly'},
+      );
+
+      expect(find.textContaining('Only members paying off a pledge'), findsOneWidget);
+      expect(find.textContaining('Pay GH'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('one for pledgers only lets a member pay what is left of their pledge', (
+      tester,
+    ) async {
+      final server = await openFundraiser(
+        tester,
+        (s) => s
+          ..fundraiserExtras = {'deadline': past, 'givingAccess': 'PledgersOnly'}
+          ..pledges = [openPledge],
+      );
+
+      expect(find.text('Pay off your pledge'), findsOneWidget);
+      expect(find.text('Pay GH₵200.00'), findsOneWidget);
+      expect(server.payments, isEmpty);
+    });
+  });
+
+  testWidgets('a pledge-first fundraiser asks for a pledge before any payment', (tester) async {
+    await openFundraiser(
+      tester,
+      (s) => s.fundraiserExtras = {
+        'pledgeOnly': true,
+        'allowPledges': true,
+        'givingAccess': 'PledgersOnly',
+        'takesPledges': true,
+      },
+    );
+
+    expect(find.textContaining('takes pledges first'), findsOneWidget);
+    expect(find.text('Make a pledge'), findsOneWidget);
+    expect(find.textContaining('Pay GH'), findsNothing);
   });
 
   testWidgets('giving twice the suggested amount sends that amount and confirms it', (

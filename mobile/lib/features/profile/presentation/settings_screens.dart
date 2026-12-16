@@ -1,6 +1,7 @@
 import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
+import 'package:alumunion_app/core/lock/app_lock.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
@@ -45,6 +46,7 @@ class SettingsScreen extends ConsumerWidget {
               row('Blocked members', () => context.push(Routes.blockedMembers)),
             ],
           ),
+          const _AppLockRow(),
           const SizedBox(height: Gap.xl),
           PanelList(
             children: [
@@ -61,6 +63,31 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.deleteAccount),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The switch for the app lock. Left out on a phone with no Face ID, fingerprint or passcode.
+class _AppLockRow extends ConsumerWidget {
+  const _AppLockRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final method = ref.watch(appLockMethodProvider).value;
+    if (method == null) return const SizedBox.shrink();
+    final enabled = ref.watch(appLockEnabledProvider).value ?? false;
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.xl),
+      child: PanelList(
+        children: [
+          SwitchListTile.adaptive(
+            title: const Text('App lock'),
+            subtitle: Text('Ask for your $method when you open the app'),
+            value: enabled,
+            onChanged: (on) => ref.read(appLockEnabledProvider.notifier).change(enabled: on),
           ),
         ],
       ),

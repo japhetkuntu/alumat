@@ -157,9 +157,10 @@ class IntroActions {
     if (memberId != null) _ref.invalidate(introStateProvider(memberId));
   }
 
-  Future<void> ask(String memberId, String reason) async {
-    await _repo.ask(memberId, reason);
+  Future<IntroState> ask(String memberId, String reason) async {
+    final state = await _repo.ask(memberId, reason);
     _changed(memberId: memberId);
+    return state;
   }
 
   /// Returns the conversation to open after accepting.

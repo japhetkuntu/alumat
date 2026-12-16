@@ -5,9 +5,9 @@ import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/pick_field.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/forum/domain/forum_models.dart';
 import 'package:alumunion_app/features/forum/presentation/forum_providers.dart';
@@ -152,12 +152,12 @@ class _ForumScreenState extends ConsumerState<ForumScreen> {
               AsyncValue(:final value?) when value.items.isEmpty =>
                 filtered
                     ? const EmptyState(
-                        icon: Icons.search,
+                        scene: Scene.search,
                         title: 'No threads match',
                         message: 'Try another search, category or sort.',
                       )
                     : EmptyState(
-                        icon: Icons.forum_outlined,
+                        scene: Scene.forum,
                         title: 'The forum is where members talk',
                         message: 'Ask for advice, share news or start a conversation with people from your community.',
                         action: 'Start the first thread',
@@ -183,12 +183,7 @@ class _ForumScreenState extends ConsumerState<ForumScreen> {
                 onRetry: _refresh,
                 title: "The forum couldn't load",
               ),
-              _ => const SkeletonScope(
-                label: 'Loading threads',
-                child: PanelList(
-                  children: [SkeletonRow(), SkeletonRow(), SkeletonRow(), SkeletonRow()],
-                ),
-              ),
+              _ => const LoadingState(Loading.threads, count: 3),
             },
           ],
         ),

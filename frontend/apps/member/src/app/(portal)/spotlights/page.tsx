@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useCohortPhrase } from "@/components/member/member-layout";
 import { ReportButton } from "@/components/member/report-button";
 import { useState } from "react";
@@ -21,7 +22,6 @@ import { CardSkeleton } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { Textarea } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import type { Spotlight } from "@/types";
 import { PageHeader } from "@alumni/ui";
 import { useVisualViewportHeight } from "@/hooks/use-visual-viewport-height";
@@ -369,13 +369,9 @@ export default function SpotlightsPage() {
       {/* ── Featured tab ── */}
       {tab === "featured" && (
         <>
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
-            </div>
-          ) : spotlights.length === 0 ? (
+          {isLoading ? (<LoadingState kind="stories" />) : spotlights.length === 0 ? (
             <EmptyState
-              icon={<Star size={40} />}
+              scene="spotlights"
               title="Spotlights celebrate members"
               description="Featured stories highlight what members have achieved, from careers to community work. Share yours and let the community celebrate with you."
               action={
@@ -406,7 +402,7 @@ export default function SpotlightsPage() {
             </div>
           ) : !mySpotlights?.length ? (
             <EmptyState
-              icon={<Star size={40} />}
+              scene="story" steps={["Write what happened, in your own words", "Your institution reads and approves it", "It is published here for the community"]}
               title="Your submissions appear here"
               description="Send in your story for review. Once approved it can be featured for the whole community to see, and you can follow its status here."
               action={

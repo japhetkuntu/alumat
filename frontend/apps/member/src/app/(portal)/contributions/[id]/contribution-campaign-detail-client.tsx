@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useState } from "react";
 import { RichText } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -28,7 +29,6 @@ import {
 } from "@/lib/member-api";
 import { SourceBadge } from "@/components/member/source-badge";
 import { handleApiError } from "@/lib/api-client";
-import { EmptyState } from "@alumni/ui";
 import type { Campaign } from "@/types";
 import { PaymentRedirectOverlay } from "@/components/member/payment-redirect-overlay";
 import { useDisabledFeatures } from "@/components/member/member-layout";
@@ -129,7 +129,7 @@ export default function CampaignDetailPage() {
         <ArrowLeft size={15} /> Back
       </Button>
       <EmptyState
-        icon={<CreditCard size={40} />}
+        scene="gone"
         title="Not found"
         description="This may have ended or the link is incorrect."
       />

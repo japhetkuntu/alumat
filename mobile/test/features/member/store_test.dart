@@ -8,6 +8,7 @@ import 'package:alumunion_app/core/forms/question_fields.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:alumunion_app/features/store/data/cart.dart';
 import 'package:alumunion_app/features/store/data/store_repository.dart';
 import 'package:alumunion_app/features/store/domain/store_models.dart';
@@ -44,7 +45,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Shop'));
     await tester.pumpAndSettle();
@@ -169,6 +170,11 @@ void main() {
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your cart is empty'), findsNothing);
+    expect(find.text('No longer in the shop'), findsOneWidget);
   });
 
   testWidgets('a file question offers a photo or a document, and is needed before paying', (

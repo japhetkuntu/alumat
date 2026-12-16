@@ -1,4 +1,5 @@
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/discard_guard.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The layout every sign-in step shares: a heading, a line of explanation, then the form.
@@ -8,8 +9,16 @@ class FormPage extends StatelessWidget {
     required this.children,
     this.subtitle,
     this.leading,
+    this.guard,
+    this.guardAlso = false,
     super.key,
   });
+
+  /// The fields to ask about before the page is left with them changed. Null never asks.
+  final List<TextEditingController>? guard;
+
+  /// Something besides text has changed, such as a chosen photo.
+  final bool guardAlso;
 
   final String title;
   final String? subtitle;
@@ -18,6 +27,14 @@ class FormPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final page = _page(context);
+    final fields = guard;
+    return fields == null
+        ? page
+        : DiscardGuard(controllers: fields, alsoChanged: guardAlso, child: page);
+  }
+
+  Widget _page(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(),

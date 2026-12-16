@@ -173,7 +173,7 @@ public class MemberIntroductionService(
             if (between.FirstOrDefault(i => i.Status == IntroductionStatuses.Pending && i.RecipientId == me.Id) is { } incoming)
                 return new IntroductionStateDto("incoming", incoming.Id).ToOkApiResponse();
             var cooling = DateTime.UtcNow.AddDays(-AskAgainAfterDays);
-            if (between.FirstOrDefault(i => i.RequesterId == me.Id && (i.Status == IntroductionStatuses.Pending || (i.Status == IntroductionStatuses.Declined && i.CreatedAt > cooling))) is { } mine)
+            if (between.FirstOrDefault(i => i.RequesterId == me.Id && (i.Status == IntroductionStatuses.Pending || (i.Status == IntroductionStatuses.Declined && (i.RespondedAt ?? i.CreatedAt) > cooling))) is { } mine)
                 return new IntroductionStateDto("pending", mine.Id, mine.CreatedAt).ToOkApiResponse();
             // A conversation I ended can be reopened by me. One the other person ended can only be asked for again, like any new introduction.
             if (between.FirstOrDefault(i => i.Status == IntroductionStatuses.Ended && i.EndedById == me.Id) is { } ended)
@@ -213,7 +213,7 @@ public class MemberIntroductionService(
             if (between.Any(i => i.Status == IntroductionStatuses.Pending && i.RecipientId == me.Id))
                 return ApiResponseExtensions.ToConflictApiResponse<IntroductionStateDto>("They've already asked to be introduced to you. Check your requests.");
             var cooling = DateTime.UtcNow.AddDays(-AskAgainAfterDays);
-            if (between.Any(i => i.RequesterId == me.Id && (i.Status == IntroductionStatuses.Pending || (i.Status == IntroductionStatuses.Declined && i.CreatedAt > cooling))))
+            if (between.Any(i => i.RequesterId == me.Id && (i.Status == IntroductionStatuses.Pending || (i.Status == IntroductionStatuses.Declined && (i.RespondedAt ?? i.CreatedAt) > cooling))))
                 return ApiResponseExtensions.ToConflictApiResponse<IntroductionStateDto>("You've already asked. They'll see your note when they next visit.");
             if (between.Any(i => i.Status == IntroductionStatuses.Ended && i.EndedById == me.Id))
                 return ApiResponseExtensions.ToConflictApiResponse<IntroductionStateDto>("You ended this conversation, so you can simply resume it.");
@@ -223,6 +223,18 @@ public class MemberIntroductionService(
             var dayAgo = DateTime.UtcNow.AddDays(-1);
             if (await introRepo.CountAsync(i => i.RequesterId == me.Id && i.CreatedAt > dayAgo) >= MaxNewPerDay)
                 return ApiResponseExtensions.ToBadRequestApiResponse<IntroductionStateDto>("You've sent a lot of requests today. Please try again tomorrow.");
+
+            // They were declined, withdrew, and are asking again inside the wait. Refusing would give the decline away, so this looks like any
+            // other request to them, and the person who said no hears nothing: no row in their list, no notice.
+            if (between.FirstOrDefault(i => i.RequesterId == me.Id && i.Status == IntroductionStatuses.WithdrawnAfterDecline && (i.RespondedAt ?? i.CreatedAt) > cooling) is { } turnedDown)
+            {
+                turnedDown.Status = IntroductionStatuses.Declined;
+                turnedDown.Reason = protector.Protect(reason, FieldContext(turnedDown.Id, ReasonField));
+                turnedDown.CreatedAt = turnedDown.LastActivityAt = DateTime.UtcNow;
+                turnedDown.UpdatedBy = me.Id;
+                await introRepo.UpdateAsync(turnedDown);
+                return new IntroductionStateDto("pending", turnedDown.Id, turnedDown.CreatedAt).ToCreatedApiResponse("Request sent");
+            }
 
             var intro = new Introduction { RequesterId = me.Id, RecipientId = request.MemberId, CreatedBy = me.Id };
             intro.Reason = protector.Protect(reason, FieldContext(intro.Id, ReasonField));
@@ -338,7 +350,7 @@ public class MemberIntroductionService(
         try
         {
             var intro = await introRepo.GetByIdAsync(id);
-            if (intro is null || !IsParty(intro, me.Id) || intro.Status is IntroductionStatuses.Withdrawn)
+            if (intro is null || !IsParty(intro, me.Id) || intro.Status is IntroductionStatuses.Withdrawn or IntroductionStatuses.WithdrawnAfterDecline)
                 return ApiResponseExtensions.ToNotFoundApiResponse<IntroductionDetailDto>("This conversation isn't available.");
             var otherId = OtherId(intro, me.Id);
             var people = await PeopleAsync([otherId]);
@@ -463,7 +475,8 @@ public class MemberIntroductionService(
             var intro = await introRepo.GetByIdAsync(id);
             if (intro is null || intro.RequesterId != me.Id) return ApiResponseExtensions.ToNotFoundApiResponse<object>("Request not found.");
             if (intro.Status is not (IntroductionStatuses.Pending or IntroductionStatuses.Declined)) return ApiResponseExtensions.ToConflictApiResponse<object>("This request can't be withdrawn.");
-            intro.Status = IntroductionStatuses.Withdrawn;
+            // A declined request keeps counting towards the wait before asking again, or withdrawing it would be a way round the no.
+            intro.Status = intro.Status == IntroductionStatuses.Declined ? IntroductionStatuses.WithdrawnAfterDecline : IntroductionStatuses.Withdrawn;
             intro.UpdatedBy = me.Id;
             await introRepo.UpdateAsync(intro);
             Tell(intro.RecipientId, "closed", id);

@@ -4,17 +4,19 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/reveal.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/directory/presentation/member_tile.dart';
 import 'package:alumunion_app/features/events/data/events_repository.dart';
-import 'package:alumunion_app/features/events/presentation/event_tile.dart';
+import 'package:alumunion_app/features/events/presentation/event_card.dart';
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/community_switcher.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
+import 'package:alumunion_app/features/home/presentation/quick_actions.dart';
 import 'package:alumunion_app/features/news/presentation/news_providers.dart';
 import 'package:alumunion_app/features/news/presentation/news_tile.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
@@ -97,9 +99,11 @@ class HomeScreen extends ConsumerWidget {
               )
             else ...[
               if (settings.has(Feature.contributions)) const Reveal(order: 2, child: _DuesToPay()),
-              const SizedBox(height: Gap.lg),
-              Reveal(order: 3, child: _Figures(settings: settings)),
-              if (settings.has(Feature.events)) const Reveal(order: 4, child: _UpcomingEvents()),
+              const SizedBox(height: Gap.xl),
+              Reveal(order: 2, child: QuickActions(settings: settings)),
+              if (settings.has(Feature.events)) const Reveal(order: 3, child: _UpcomingEvents()),
+              Reveal(order: 4, child: _Figures(settings: settings)),
+              const SizedBox(height: Gap.xl),
               const Reveal(order: 5, child: _NewPeople()),
               if (settings.has(Feature.news)) const Reveal(order: 6, child: _LatestNews()),
             ],
@@ -314,7 +318,7 @@ class _DuesToPay extends ConsumerWidget {
                         children: [
                           Text(c.title, style: theme.textTheme.bodySmall),
                           const SizedBox(height: 2),
-                          Text(
+                          FitText(
                             Format.money(c.amountFor(pensioner: pensioner)),
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontFeatures: tabularFigures,
@@ -361,24 +365,28 @@ class _Figures extends ConsumerWidget {
       if (money) ...[
         _Figure(
           'Given this year',
-          summary!.whenData((s) => Format.moneyFit(s.totalPaidThisYear)),
+          summary!.whenData((s) => s.totalPaidThisYear),
+          Format.moneyFit,
           () => context.go(Routes.give),
         ),
         _Figure(
           'Given in total',
-          summary.whenData((s) => Format.moneyFit(s.totalPaid)),
+          summary.whenData((s) => s.totalPaid),
+          Format.moneyFit,
           () => context.go(Routes.give),
         ),
       ],
       if (events) ...[
         _Figure(
           'Upcoming events',
-          upcoming!.whenData((l) => '${l.totalCount}'),
+          upcoming!.whenData((l) => l.totalCount),
+          _count,
           () => context.go(Routes.events),
         ),
         _Figure(
           'Events you joined',
-          rsvps!.whenData((r) => '${r.length}'),
+          rsvps!.whenData((r) => r.length),
+          _count,
           () => context.go(Routes.events),
         ),
       ],
@@ -415,11 +423,14 @@ class _Figures extends ConsumerWidget {
   }
 }
 
+String _count(num value) => '${value.round()}';
+
 class _Figure {
-  const _Figure(this.label, this.value, this.onTap);
+  const _Figure(this.label, this.value, this.format, this.onTap);
 
   final String label;
-  final AsyncValue<String> value;
+  final AsyncValue<num> value;
+  final String Function(num value) format;
   final VoidCallback onTap;
 }
 
@@ -438,10 +449,10 @@ class _FigureCell extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           switch (value) {
-            AsyncValue(:final value?) => Text(
+            AsyncValue(:final value?) => CountUp(
               value,
+              format: figure.format,
               style: theme.textTheme.headlineSmall?.copyWith(fontFeatures: tabularFigures),
-              maxLines: 1,
             ),
             AsyncValue(hasError: true) => Text('—', style: theme.textTheme.headlineSmall),
             _ => const SkeletonScope(child: Skeleton(width: 70, height: 28)),
@@ -461,7 +472,7 @@ class _UpcomingEvents extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(eventListProvider(EventListKind.upcoming));
     final rsvps = ref.watch(myRsvpsProvider).value ?? const {};
-    final events = list.value?.items.take(3).toList() ?? const [];
+    final events = list.value?.items.take(6).toList() ?? const [];
     if (list.hasValue && events.isEmpty) return const SizedBox.shrink();
 
     return Padding(
@@ -489,15 +500,32 @@ class _UpcomingEvents extends ConsumerWidget {
               ),
             )
           else
-            PanelList(
-              children: [
-                for (final e in events)
-                  EventTile(
-                    event: e,
-                    going: rsvps.containsKey(e.id),
-                    onTap: () => context.push(Routes.event(e.id)),
+            LayoutBuilder(
+              builder: (context, box) {
+                // Wide enough to read, narrow enough that the next one peeks in and invites a swipe.
+                final width = events.length == 1 ? box.maxWidth : box.maxWidth * 0.8;
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (i, e) in events.indexed)
+                        Padding(
+                          padding: EdgeInsets.only(left: i == 0 ? 0 : Gap.md),
+                          child: SizedBox(
+                            width: width,
+                            child: EventCard(
+                              event: e,
+                              going: rsvps.containsKey(e.id),
+                              onTap: () => context.push(Routes.event(e.id)),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                );
+              },
             ),
         ],
       ),

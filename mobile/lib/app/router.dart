@@ -4,6 +4,8 @@ import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/features/albums/presentation/album_screen.dart';
 import 'package:alumunion_app/features/albums/presentation/albums_screen.dart';
+import 'package:alumunion_app/features/alumni_map/presentation/alumni_map_join_screen.dart';
+import 'package:alumunion_app/features/alumni_map/presentation/alumni_map_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/accounts_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/code_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/email_screen.dart';
@@ -200,6 +202,8 @@ GoRouter router(Ref ref) {
             builder: (_, state) => ResourceScreen(resourceId: state.pathParameters['id']!),
           ),
           GoRoute(path: Routes.albums, builder: (_, _) => const AlbumsScreen()),
+          GoRoute(path: Routes.alumniMap, builder: (_, _) => const AlumniMapScreen()),
+          GoRoute(path: Routes.alumniMapJoin, builder: (_, _) => const AlumniMapJoinScreen()),
           GoRoute(path: Routes.leaderboard, builder: (_, _) => const LeaderboardScreen()),
           GoRoute(path: Routes.calendar, builder: (_, _) => const CalendarScreen()),
           GoRoute(path: Routes.services, builder: (_, _) => const ServicesScreen()),
@@ -281,5 +285,27 @@ GoRouter router(Ref ref) {
 }
 
 StatefulShellBranch _tab(String path, Widget Function(GoRouterState) screen) => StatefulShellBranch(
-  routes: [GoRoute(path: path, builder: (_, state) => screen(state))],
+  routes: [
+    GoRoute(
+      path: path,
+      builder: (_, state) =>
+          path == Routes.home ? screen(state) : _BackToHome(child: screen(state)),
+    ),
+  ],
 );
+
+/// On Android, Back from a tab goes to Home, and only Back from Home leaves the app.
+class _BackToHome extends StatelessWidget {
+  const _BackToHome({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) context.go(Routes.home);
+    },
+    child: child,
+  );
+}

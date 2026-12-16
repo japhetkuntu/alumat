@@ -3,6 +3,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,12 +33,12 @@ void main() {
   }
 
   Future<void> openMore(WidgetTester tester) async {
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
   }
 
   Finder tab(String label) =>
-      find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+      find.descendant(of: find.byType(AppTabBar), matching: find.text(label));
 
   Future<void> openConnections(WidgetTester tester) async {
     await tester.tap(tab('Connections'));
@@ -54,15 +55,11 @@ void main() {
   testWidgets('Connections is the middle tab and counts what is waiting', (tester) async {
     await signedIn(tester);
     final labels = [
-      for (final d in tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations)
-        (d as NavigationDestination).label,
+      for (final d in tester.widget<AppTabBar>(find.byType(AppTabBar)).items) d.label,
     ];
     expect(labels, ['Home', 'Give', 'Connections', 'Events', 'More']);
     // One unread chat and one request.
-    expect(
-      find.descendant(of: find.byType(NavigationBar), matching: find.text('2')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: find.byType(AppTabBar), matching: find.text('2')), findsOneWidget);
   });
 
   testWidgets('Connections is hidden when the community turned introductions off', (tester) async {
@@ -138,6 +135,13 @@ void main() {
     await tapText(tester, 'Efua Asante');
     await tapText(tester, 'Decline');
 
+    // It can't be undone, so a stray tap changes nothing.
+    expect(find.text('Decline this request?'), findsOneWidget);
+    await tapText(tester, 'Cancel');
+    expect(server.intros[1]['status'], 'Pending');
+    await tapText(tester, 'Decline');
+    await tapText(tester, 'Decline'); // the dialog's button
+
     expect(server.intros[1]['status'], 'Declined');
     expect(find.text("Declined. They won't be told."), findsOneWidget);
     expect(find.text('Nobody is waiting on you.'), findsOneWidget);
@@ -204,6 +208,65 @@ void main() {
     await tapText(tester, 'Done');
     expect(find.textContaining('Request sent just now'), findsOneWidget);
     expect(find.text('Withdraw request'), findsOneWidget);
+  });
+
+  testWidgets('a request sent by mistake can be undone at once, with the note still there', (
+    tester,
+  ) async {
+    final server = await signedIn(tester);
+    await openMore(tester);
+    await tapText(tester, 'Directory');
+    await tapText(tester, 'Kwesi Boateng');
+    await tapText(tester, 'Ask Kwesi for an introduction');
+    const note = "We're from the same programme and I'd love to connect.";
+    await tapText(tester, note);
+    await tapText(tester, 'Send request');
+    expect(find.text('Request sent'), findsOneWidget);
+
+    await tapText(tester, 'Changed your mind? Undo');
+
+    expect(server.intros.last['status'], 'Withdrawn');
+    expect(find.text('Request sent'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, note);
+  });
+
+  testWidgets('a half-written note is still there after closing the sheet', (tester) async {
+    await signedIn(tester);
+    await openMore(tester);
+    await tapText(tester, 'Directory');
+    await tapText(tester, 'Kwesi Boateng');
+    await tapText(tester, 'Ask Kwesi for an introduction');
+    await tester.enterText(find.byType(TextField), 'We met at homecoming and');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Not now');
+    expect(find.byType(TextField), findsNothing);
+
+    await tapText(tester, 'Ask Kwesi for an introduction');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'We met at homecoming and',
+    );
+  });
+
+  testWidgets('a waiting request has its Withdraw button on the page, and it asks first', (
+    tester,
+  ) async {
+    final server = await signedIn(tester);
+    await openMore(tester);
+    await tapText(tester, 'Directory');
+    await tapText(tester, 'Kwesi Boateng');
+    await tapText(tester, 'Ask Kwesi for an introduction');
+    await tapText(tester, "We're from the same programme and I'd love to connect.");
+    await tapText(tester, 'Send request');
+    await tapText(tester, 'See your requests');
+    await tapText(tester, 'No reply yet');
+
+    await tapText(tester, 'Withdraw request');
+    expect(find.text('Withdraw your request?'), findsOneWidget);
+    await tapText(tester, 'Withdraw');
+
+    expect(server.intros.last['status'], 'Withdrawn');
+    expect(find.text('Request withdrawn.'), findsOneWidget);
   });
 
   test('notification links to connections open in the app', () {

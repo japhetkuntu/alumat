@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/text/unbreakable.dart';
+import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/auth_page.dart';
 import 'package:alumunion_app/core/widgets/code_field.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/features/auth/domain/sign_in_models.dart';
@@ -95,23 +97,28 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   @override
   Widget build(BuildContext context) {
     final email = ref.watch(emailSignInFlowProvider.select((s) => s.email));
-    return FormPage(
+    return AuthPage(
+      icon: Icons.mark_email_unread_outlined,
       title: 'Check your email',
       subtitle:
           'Enter the 6-digit code we sent to ${unbreakable(email)}. It expires in 10 minutes. '
           "If it isn't in your inbox, look in spam.",
+      error: _error,
+      footer: [
+        if (_notice != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Text(_notice!, textAlign: TextAlign.center),
+          ),
+      ],
+      action: BusyButton(label: 'Continue', busy: _busy, onPressed: _verify),
       children: [
         CodeField(
           controller: _code,
           hasError: _error != null,
           onCompleted: (_) => unawaited(_verify()),
         ),
-        const SizedBox(height: 20),
-        FormError(_error),
-        if (_notice != null)
-          Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(_notice!)),
-        BusyButton(label: 'Continue', busy: _busy, onPressed: _verify),
-        const SizedBox(height: 12),
+        const SizedBox(height: Gap.lg),
         TextButton(
           onPressed: _wait > 0 ? null : _resend,
           child: Text(_wait > 0 ? 'Send a new code in ${_wait}s' : 'Send a new code'),

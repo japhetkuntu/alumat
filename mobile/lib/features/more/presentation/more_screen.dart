@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/feature_tile.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
@@ -27,6 +28,46 @@ class MoreScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final name =
         profile?.fullName ?? '${current.member.firstName} ${current.member.lastName}'.trim();
+
+    Widget tile(IconData icon, String title, String route) =>
+        FeatureTile(icon: icon, label: title, onTap: () => context.push(route));
+    final tiles = [
+      // It shows events and payment deadlines: with neither switched on it has nothing.
+      if (settings.has(Feature.calendar) &&
+          (settings.has(Feature.events) || settings.has(Feature.contributions)))
+        tile(Icons.calendar_month_rounded, 'Calendar', Routes.calendar),
+      if (settings.has(Feature.directory))
+        tile(Icons.people_alt_rounded, 'Directory', Routes.directory),
+      if (settings.has(Feature.alumniMap))
+        tile(Icons.public_rounded, 'Alumni map', Routes.alumniMap),
+      if (settings.has(Feature.communities))
+        tile(Icons.groups_rounded, 'Groups', Routes.communities),
+      if (settings.has(Feature.forum)) tile(Icons.forum_rounded, 'Forum', Routes.forum),
+      if (settings.has(Feature.mentorship))
+        tile(Icons.school_rounded, 'Mentorship', Routes.mentorship),
+      if (settings.has(Feature.photoAlbums))
+        tile(Icons.photo_library_rounded, 'Photo albums', Routes.albums),
+      if (settings.has(Feature.news)) tile(Icons.article_rounded, 'News', Routes.news),
+      if (settings.has(Feature.jobs)) tile(Icons.work_rounded, 'Jobs', Routes.jobs),
+      if (settings.has(Feature.store)) tile(Icons.storefront_rounded, 'Shop', Routes.store),
+      if (settings.has(Feature.businessDirectory))
+        tile(Icons.store_mall_directory_rounded, 'Businesses', Routes.businesses),
+      if (settings.has(Feature.services))
+        tile(Icons.description_rounded, 'Services', Routes.services),
+      if (settings.has(Feature.polls))
+        tile(Icons.how_to_vote_rounded, 'Polls and elections', Routes.polls),
+      if (settings.has(Feature.resources))
+        tile(Icons.folder_rounded, 'Resources', Routes.resources),
+      if (settings.has(Feature.spotlights))
+        tile(Icons.star_rounded, 'Spotlights', Routes.spotlights),
+      // Year groups are what it ranks: a community without years has nothing to show there.
+      if (settings.has(Feature.leaderboard) && settings.hasGraduationYears)
+        tile(Icons.leaderboard_rounded, 'Leaderboard', Routes.leaderboard),
+      if (settings.has(Feature.referrals))
+        tile(Icons.person_add_rounded, 'Referrals', Routes.referrals),
+      if (settings.has(Feature.contributions))
+        tile(Icons.workspace_premium_rounded, 'Membership certificate', Routes.certificate),
+    ];
 
     Widget row(IconData icon, String title, String route, {Widget? trailing}) => ListTile(
       leading: Icon(icon),
@@ -61,6 +102,21 @@ class MoreScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Gap.xl),
+          if (tiles.isNotEmpty) ...[
+            Panel(
+              padding: const EdgeInsets.fromLTRB(Gap.sm, Gap.lg, Gap.sm, Gap.sm),
+              child: LayoutBuilder(
+                builder: (context, box) => Wrap(
+                  runSpacing: Gap.md,
+                  children: [
+                    for (final t in tiles)
+                      SizedBox(width: (box.maxWidth / 4).floorToDouble(), child: t),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: Gap.lg),
+          ],
           PanelList(
             children: [
               row(
@@ -69,39 +125,6 @@ class MoreScreen extends ConsumerWidget {
                 Routes.notifications,
                 trailing: unread > 0 ? UnreadCount(unread) : null,
               ),
-              // It shows events and payment deadlines: with neither switched on it has nothing.
-              if (settings.has(Feature.calendar) &&
-                  (settings.has(Feature.events) || settings.has(Feature.contributions)))
-                row(Icons.calendar_month_outlined, 'Calendar', Routes.calendar),
-              if (settings.has(Feature.contributions))
-                row(Icons.workspace_premium_outlined, 'Membership certificate', Routes.certificate),
-              if (settings.has(Feature.directory))
-                row(Icons.people_outline, 'Directory', Routes.directory),
-              if (settings.has(Feature.communities))
-                row(Icons.groups_outlined, 'Groups', Routes.communities),
-              if (settings.has(Feature.forum)) row(Icons.forum_outlined, 'Forum', Routes.forum),
-              if (settings.has(Feature.mentorship))
-                row(Icons.school_outlined, 'Mentorship', Routes.mentorship),
-              if (settings.has(Feature.polls))
-                row(Icons.how_to_vote_outlined, 'Polls and elections', Routes.polls),
-              if (settings.has(Feature.resources))
-                row(Icons.folder_open_outlined, 'Resources', Routes.resources),
-              // Year groups are what it ranks: a community without years has nothing to show there.
-              if (settings.has(Feature.leaderboard) && settings.hasGraduationYears)
-                row(Icons.leaderboard_outlined, 'Leaderboard', Routes.leaderboard),
-              if (settings.has(Feature.referrals))
-                row(Icons.person_add_alt, 'Referrals', Routes.referrals),
-              if (settings.has(Feature.spotlights))
-                row(Icons.star_outline, 'Spotlights', Routes.spotlights),
-              if (settings.has(Feature.photoAlbums))
-                row(Icons.photo_library_outlined, 'Photo albums', Routes.albums),
-              if (settings.has(Feature.services))
-                row(Icons.description_outlined, 'Services', Routes.services),
-              if (settings.has(Feature.store)) row(Icons.storefront_outlined, 'Shop', Routes.store),
-              if (settings.has(Feature.jobs)) row(Icons.work_outline, 'Jobs', Routes.jobs),
-              if (settings.has(Feature.businessDirectory))
-                row(Icons.store_mall_directory_outlined, 'Businesses', Routes.businesses),
-              if (settings.has(Feature.news)) row(Icons.article_outlined, 'News', Routes.news),
               row(Icons.settings_outlined, 'Settings', Routes.settings),
             ],
           ),

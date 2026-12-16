@@ -133,7 +133,12 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen> {
       body = ListView(
         children: [
           EmptyState(
-            icon: Icons.workspace_premium_outlined,
+            scene: Scene.certificate,
+            steps: const [
+              'Pay your membership dues',
+              'Your payment is confirmed',
+              'Your certificate appears here to save or share',
+            ],
             title: 'No certificate yet',
             message: 'Once your membership dues are paid, your certificate shows here.',
             action: 'Go to Give',

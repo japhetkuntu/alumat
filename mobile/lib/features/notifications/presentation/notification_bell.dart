@@ -34,20 +34,22 @@ class UnreadCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
     return ExcludeSemantics(
       child: Container(
-        constraints: const BoxConstraints(minWidth: 16),
-        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-        color: primary,
+        constraints: const BoxConstraints(minWidth: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppColors.destructive,
+          borderRadius: BorderRadius.circular(9),
+        ),
         child: Text(
           count > 99 ? '99+' : '$count',
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
             height: 1.3,
-            color: foregroundOn(primary),
+            color: Colors.white,
             fontFeatures: tabularFigures,
           ),
         ),

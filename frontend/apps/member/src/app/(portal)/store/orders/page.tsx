@@ -1,11 +1,12 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ShoppingBag, Package, ChevronDown, Clock, XCircle } from "@alumni/ui";
-import { Badge, Button, EmptyState, FitImage, LoadError, PageHeader, Skeleton, cn, formatCurrency, formatDate } from "@alumni/ui";
+import { Package, ChevronDown, Clock, XCircle } from "@alumni/ui";
+import { Badge, Button, FitImage, LoadError, PageHeader, cn, formatCurrency, formatDate } from "@alumni/ui";
 import { getMyStoreOrders, getStoreOrderStatus } from "@/lib/member-api";
 import { handleApiError } from "@/lib/api-client";
 import { FilterTabs, StepList, StepProgress, UpdateTimeline } from "@/components/member/history-ui";
@@ -210,13 +211,11 @@ export default function MyStoreOrdersPage() {
     <div className="mx-auto max-w-[860px] space-y-5 p-4 sm:p-6 lg:p-8">
       <PageHeader eyebrow="Store" title="My orders" description="Everything you have bought from the store, and where each order is." />
 
-      {isLoading ? (
-        <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40 w-full" />)}</div>
-      ) : isError || !data ? (
+      {isLoading ? (<LoadingState kind="orders" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />
       ) : orders.length === 0 ? (
         <EmptyState
-          icon={<ShoppingBag size={32} />}
+          scene="orders" steps={["Pick something from the shop and pay", "Your institution gets it ready", "Follow it here until it reaches you"]}
           title="No orders yet"
           description="Things you buy from the store show up here, from payment through to delivery."
           action={<Link href="/store"><Button size="sm" className="font-semibold">Browse the store</Button></Link>}

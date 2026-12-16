@@ -57,6 +57,23 @@ update "Members" set "JobTitle" = 'Operations Manager', "Company" = 'Zipline', "
 update "Members" set "JobTitle" = 'Metallurgist', "Company" = 'Newmont Ghana', "Location" = 'Kenyasi' where "Id" = 'dir-8';
 update "Members" set "JobTitle" = 'Mining Engineer', "Company" = 'Golden Star Wassa', "Location" = 'Takoradi' where "Id" = 'dir-116';
 
+-- A few people have put themselves on the alumni map, at town level.
+update "Members" m set "ShowOnAlumniMap" = true, "Location" = p.place, "MapLatitude" = p.lat, "MapLongitude" = p.lng
+from (values
+  ('6b029fd7f7cf46a785bf9bf6da8064d4', 'Kumasi, Ghana',   6.7, -1.6),
+  ('96c96a61b689459e874a1288a62fafc8', 'Obuasi, Ghana',   6.2, -1.7),
+  ('dir-130', 'Tarkwa, Ghana',   5.3, -2.0),
+  ('dir-116', 'Takoradi, Ghana', 4.9, -1.8),
+  ('dir-21',  'Accra, Ghana',    5.6, -0.2),
+  ('dir-30',  'Accra, Ghana',    5.6, -0.2),
+  ('dir-12',  'Accra, Ghana',    5.6, -0.2),
+  ('dir-8',   'Kenyasi, Ghana',  7.0, -2.4),
+  ('dir-40',  'London, UK',     51.5, -0.1),
+  ('dir-4',   'Toronto, Canada', 43.7, -79.4),
+  ('dir-27',  'Perth, Australia', -32.0, 115.9)
+) as p(id, place, lat, lng)
+where m."Id" = p.id;
+
 -- ───────────────────────── Groups ─────────────────────────
 delete from "ForumPosts" where "Id" like 'demo-%';
 delete from "ForumThreads" where "Id" like 'demo-%';

@@ -1,6 +1,7 @@
 import 'package:alumunion_app/app/app.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,13 +30,11 @@ void main() {
     return server;
   }
 
-  NavigationBar navBar(WidgetTester tester) => tester.widget(find.byType(NavigationBar));
-  List<String> tabLabels(WidgetTester tester) => [
-    for (final d in navBar(tester).destinations) (d as NavigationDestination).label,
-  ];
+  AppTabBar navBar(WidgetTester tester) => tester.widget(find.byType(AppTabBar));
+  List<String> tabLabels(WidgetTester tester) => [for (final d in navBar(tester).items) d.label];
 
   Future<void> openTab(WidgetTester tester, String label) async {
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text(label)));
     await tester.pumpAndSettle();
   }
 
@@ -55,7 +54,12 @@ void main() {
     expect(find.text('2026 Annual Dues'), findsOneWidget);
     expect(find.text('Homecoming Picnic'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('New library wing opens'), 300);
+    // The page itself; the row of events scrolls sideways inside it.
+    await tester.scrollUntilVisible(
+      find.text('New library wing opens'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Kwesi Boateng'), findsOneWidget);
   });
 
@@ -94,9 +98,6 @@ void main() {
     expect(find.text("You're going"), findsOneWidget);
     expect(find.text('13 people going · 87 spaces left'), findsOneWidget);
 
-    // The "You're going" snackbar floats over the button for a few seconds.
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel RSVP'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel RSVP').last); // the dialog's button

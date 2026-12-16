@@ -2,6 +2,7 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
+import 'package:alumunion_app/core/widgets/celebrate.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/photo_grid.dart';
@@ -297,13 +298,18 @@ class _ActionBar extends ConsumerStatefulWidget {
 class _ActionBarState extends ConsumerState<_ActionBar> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() action, String done) async {
+  Future<void> _run(Future<void> Function() action, String done, {String? celebration}) async {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
+    final overlay = Overlay.of(context, rootOverlay: true);
     try {
       await action();
-      confirmHaptic();
-      messenger.showSnackBar(SnackBar(content: Text(done)));
+      if (celebration != null) {
+        celebrate(overlay, title: celebration, message: done);
+      } else {
+        confirmHaptic();
+        messenger.showSnackBar(SnackBar(content: Text(done)));
+      }
     } on Object catch (e, stack) {
       messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
     } finally {
@@ -422,7 +428,8 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
             ? null
             : () => _run(
                 () => ref.read(myRsvpsProvider.notifier).rsvp(event),
-                "You're going. It's in your Going list.",
+                "It's in your Going list.",
+                celebration: 'See you there',
               ),
         child: const Text("I'm going"),
       );

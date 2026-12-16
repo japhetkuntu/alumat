@@ -1,10 +1,11 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { use, useCallback, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, EmptyState } from "@alumni/ui";
+import { ChevronLeft } from "@alumni/ui";
 import { useManageGroups } from "@/hooks/use-manage-groups";
 import { scopeTypeFromSlug } from "@/components/member/manage-parts";
 import { SectionNav, SectionSkeleton, type SectionTab } from "@/components/member/manage-ui";
@@ -97,7 +98,7 @@ export default function ManageGroupPage({ params }: { params: Promise<{ type: st
       {groups.isLoading ? (
         <div className="h-20 animate-pulse rounded-[18px] bg-muted/60" aria-busy="true" />
       ) : !group ? (
-        <EmptyState title="You can't manage this group" description="Either it doesn't exist, or your role doesn't include access to it." />
+        <EmptyState scene="gone" title="You can't manage this group" description="Either it doesn't exist, or your role doesn't include access to it." />
       ) : (
         <>
           <header className="flex items-center gap-1">

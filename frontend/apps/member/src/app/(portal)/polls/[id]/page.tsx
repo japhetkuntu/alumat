@@ -1,12 +1,13 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Check, Clock, Lock, Vote } from "@alumni/ui";
-import { Badge, Button, CardSkeleton, EmptyState, LoadError, Progress, ReadMore, cn } from "@alumni/ui";
+import { ArrowLeft, ArrowRight, Check, Clock, Lock } from "@alumni/ui";
+import { Badge, Button, CardSkeleton, LoadError, Progress, ReadMore, cn } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { handleApiError } from "@/lib/api-client";
 import {
@@ -319,7 +320,7 @@ export default function PollPage() {
 
   if (poll.isLoading) return <div className="mx-auto max-w-[760px] space-y-4 p-4 sm:p-6 lg:p-8"><CardSkeleton /><CardSkeleton /></div>;
   if (poll.isError || !body) {
-    return <div className="mx-auto max-w-[760px] p-4 sm:p-6 lg:p-8"><EmptyState icon={<Vote size={40} />} title="We could not find that poll" description="It may have closed and been put away, or it is not open to you." action={<Link href="/polls"><Button variant="outline">All polls</Button></Link>} /></div>;
+    return <div className="mx-auto max-w-[760px] p-4 sm:p-6 lg:p-8"><EmptyState scene="gone" title="We could not find that poll" description="It may have closed and been put away, or it is not open to you." action={<Link href="/polls"><Button variant="outline">All polls</Button></Link>} /></div>;
   }
 
   return (

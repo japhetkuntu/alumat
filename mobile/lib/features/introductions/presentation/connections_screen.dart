@@ -5,8 +5,8 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
@@ -74,8 +74,8 @@ class _ConnectionsScreenState extends ConsumerState<ConnectionsScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label),
-          if (count > 0) ...[const SizedBox(width: Gap.sm), UnreadCount(count)],
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          if (count > 0) ...[const SizedBox(width: 6), UnreadCount(count)],
         ],
       ),
     );
@@ -85,8 +85,18 @@ class _ConnectionsScreenState extends ConsumerState<ConnectionsScreen>
         bottom: TabBar(
           controller: _tabs,
           labelStyle: Theme.of(context).textTheme.labelLarge,
-          indicatorColor: Theme.of(context).colorScheme.primary,
           indicatorSize: TabBarIndicatorSize.tab,
+          indicator: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(Corner.control),
+          ),
+          indicatorPadding: const EdgeInsets.symmetric(horizontal: Gap.xs, vertical: 4),
+          dividerColor: Colors.transparent,
+          splashBorderRadius: BorderRadius.circular(Corner.control),
+          labelColor: AppColors.foreground,
+          unselectedLabelColor: AppColors.mutedForeground,
+          padding: const EdgeInsets.symmetric(horizontal: Gap.page - Gap.xs),
+          labelPadding: const EdgeInsets.symmetric(horizontal: Gap.sm),
           tabs: [tab('Chats', summary.unreadChats), tab('Requests', summary.incomingRequests)],
         ),
       ),
@@ -144,11 +154,14 @@ class _ChatsTabState extends ConsumerState<_ChatsTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.page, Gap.md, Gap.page, Gap.xxl),
         children: [
-          Text(
-            'Ask a member for an introduction. If they accept, you can chat privately.',
-            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
-          ),
-          const SizedBox(height: Gap.md),
+          // Only until they have a chat: after that the list explains itself.
+          if (loaded != null && loaded.items.isEmpty && _query.isEmpty) ...[
+            Text(
+              'Ask a member for an introduction. If they accept, you can chat privately.',
+              style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+            ),
+            const SizedBox(height: Gap.md),
+          ],
           if (searchable) ...[
             TextField(
               controller: _search,
@@ -165,9 +178,14 @@ class _ChatsTabState extends ConsumerState<_ChatsTab> {
             AsyncValue(:final value?)
                 when value.items.isEmpty && _query.isEmpty && widget.archivedCount == 0 =>
               EmptyState(
-                icon: Icons.chat_bubble_outline,
+                scene: Scene.conversations,
+                steps: const [
+                  'Find someone in the directory',
+                  'Ask to connect and say who you are',
+                  'When they accept, your chat opens here',
+                ],
                 title: 'No conversations yet',
-                message: 'Find someone in the directory and ask for an introduction. Your chat opens here once they accept.',
+                message: 'Private chats with other members live here.',
                 action: 'Open the directory',
                 onAction: () => context.push(Routes.directory),
               ),
@@ -238,7 +256,7 @@ class _Archived extends ConsumerWidget {
         row: (c) => _ChatRow(item: c, archived: true),
       ),
       AsyncValue(:final error?) => Text(ApiException.messageFor(error)),
-      _ => const _ListSkeleton(rows: 2),
+      _ => const _ListSkeleton(rows: 2, kind: Loading.requests),
     };
   }
 }
@@ -273,7 +291,7 @@ class _RequestsTab extends ConsumerWidget {
         row: row,
       ),
       AsyncValue(:final error?) => quiet(ApiException.messageFor(error)),
-      _ => const _ListSkeleton(rows: 2),
+      _ => const _ListSkeleton(rows: 2, kind: Loading.requests),
     };
     return RefreshIndicator.adaptive(
       onRefresh: onRefresh,
@@ -415,7 +433,10 @@ class _ChatRow extends StatelessWidget {
                             width: 10,
                             height: 10,
                             margin: const EdgeInsets.only(left: Gap.sm),
-                            color: theme.colorScheme.primary,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
                     ],
@@ -496,13 +517,11 @@ class _RequestRow extends StatelessWidget {
 }
 
 class _ListSkeleton extends StatelessWidget {
-  const _ListSkeleton({this.rows = 4});
+  const _ListSkeleton({this.rows = 4, this.kind = Loading.chats});
 
   final int rows;
+  final Loading kind;
 
   @override
-  Widget build(BuildContext context) => SkeletonScope(
-    label: 'Loading conversations',
-    child: PanelList(children: [for (var i = 0; i < rows; i++) const SkeletonRow(leadingSize: 48)]),
-  );
+  Widget build(BuildContext context) => LoadingState(kind, count: rows);
 }

@@ -1,13 +1,14 @@
 import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/app/open_route.dart';
+import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/notifications/domain/notification_models.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
@@ -50,7 +51,7 @@ class NotificationsScreen extends ConsumerWidget {
           AsyncValue(:final value?) when value.items.isEmpty => ListView(
             children: const [
               EmptyState(
-                icon: Icons.notifications_none,
+                scene: Scene.notifications,
                 title: 'Nothing new',
                 message: 'Reminders, replies and news from your community show here.',
               ),
@@ -79,19 +80,7 @@ class NotificationsScreen extends ConsumerWidget {
           _ => ListView(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.xs),
             physics: const NeverScrollableScrollPhysics(),
-            children: const [
-              SkeletonScope(
-                label: 'Loading notifications',
-                child: PanelList(
-                  children: [
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                  ],
-                ),
-              ),
-            ],
+            children: const [LoadingState(Loading.notifications, count: 5)],
           ),
         },
       ),
@@ -113,6 +102,18 @@ class NotificationsScreen extends ConsumerWidget {
     // Not awaited: the screen it leads to opens at once.
     ref.read(notificationListProvider.notifier).markRead(n.id).ignore();
     final route = appRouteFor(n.actionUrl);
+    // An announcement has nowhere else to go: the message is the whole thing, so show all of it.
+    if (route == Routes.notifications) {
+      showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => _Message(notification: n),
+      ).ignore();
+      return;
+    }
     if (route != null) {
       openRoute(context, route);
       return;
@@ -126,6 +127,40 @@ class NotificationsScreen extends ConsumerWidget {
         title: n.title,
       );
     }
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.notification});
+
+  final AppNotification notification;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        Gap.page,
+        0,
+        Gap.page,
+        Gap.xl + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(notification.title, style: theme.textTheme.titleLarge),
+            const SizedBox(height: Gap.xs),
+            Text(Format.ago(notification.createdAt), style: theme.textTheme.labelSmall),
+            if (notification.body.isNotEmpty) ...[
+              const SizedBox(height: Gap.lg),
+              SelectableText(notification.body, style: theme.textTheme.bodyLarge),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
 

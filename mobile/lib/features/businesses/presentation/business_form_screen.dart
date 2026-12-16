@@ -210,6 +210,8 @@ class _BusinessFormScreenState extends ConsumerState<BusinessFormScreen> {
       alignLabelWithHint: true,
     );
     return FormPage(
+      guard: [_name, _location, _description, _phone, _email, _website, _other],
+      guardAlso: _logoPath != null || _bannerPath != null,
       title: existing == null ? 'List your business' : 'Change your listing',
       subtitle: existing?.isApproved ?? false
           ? 'An administrator checks changes before members see them. Until then your listing stays as it is.'

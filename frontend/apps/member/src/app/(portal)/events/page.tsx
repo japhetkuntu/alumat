@@ -1,18 +1,16 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useState } from "react";
 import { SegmentedControl, ConfirmModal } from "@alumni/ui";
 import { NotifyMeButton } from "@/components/member/notify-me-button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Calendar } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
 import { toast } from "sonner";
 import { PageHeader } from "@alumni/ui";
 import { getEvents, rsvpEvent, cancelRsvp, getMyRsvps } from "@/lib/member-api";
 import { handleApiError } from "@/lib/api-client";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { MemberEventCard } from "@/components/member/member-event-card";
 import { SourceFilterChips } from "@/components/member/source-filter-chips";
 
@@ -103,13 +101,9 @@ export default function MemberEventsPage() {
       </div>
 
       {/* ── Grid ── */}
-      {isLoading ? (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
-          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : events.length === 0 ? (
+      {isLoading ? (<LoadingState kind="events" />) : events.length === 0 ? (
         <EmptyState
-          icon={<Calendar size={40} />}
+          scene="events"
           title="Events bring your community together"
           description="Reunions, annual dinners, chapter meetings and career evenings are posted here. RSVP with one tap and see who else is going. Nothing is scheduled yet."
           action={<NotifyMeButton />}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useFilterCounts, withCount } from "@alumni/ui";
+import { LoadingState } from "@/components/member/states";
 
 import { useState } from "react";
 import { ChipRow } from "@alumni/ui";
@@ -277,21 +277,7 @@ export default function NotificationsPage() {
 
       {/* ── Notification list ── */}
       <div className="card overflow-hidden">
-        {isLoading ? (
-          <div>
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex items-start gap-4 px-4 sm:px-5 py-4 border-b animate-pulse"
-                style={{ borderColor: "var(--border)" }}>
-                <div className="w-9 h-9 rounded-full shrink-0" style={{ background: "var(--secondary)" }} />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3 rounded w-1/4" style={{ background: "var(--secondary)" }} />
-                  <div className="h-4 rounded w-3/4" style={{ background: "var(--secondary)" }} />
-                  <div className="h-3 rounded w-1/2" style={{ background: "var(--secondary)" }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
+        {isLoading ? (<LoadingState kind="notifications" />) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-14 text-center px-4 gap-3">
             <div className="w-12 h-12 rounded-full flex items-center justify-center"
               style={{ background: "var(--secondary)" }}>

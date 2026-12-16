@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useState } from "react";
 import { richTextToPlain } from "@alumni/ui";
 import { LoadError } from "@alumni/ui";
@@ -10,8 +11,6 @@ import { Images, ImageOff } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
 import { Card, CardContent } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
-import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { getAlbums } from "@/lib/member-api";
 
@@ -36,14 +35,10 @@ export default function MemberAlbumsPage() {
         description="Relive the moments: browse photo albums from events, gatherings, and reunions."
       />
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : isError || !data ? (
+      {isLoading ? (<LoadingState kind="albums" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />
       ) : albums.length === 0 ? (
-        <EmptyState icon={<Images size={48} />} title="Photo albums from your community" description="Albums collect pictures from reunions, events and meetups so members can look back on them together. When your institution shares one, it shows up here." action={<NotifyMeButton />} />
+        <EmptyState scene="albums" title="Photo albums from your community" description="Albums collect pictures from reunions, events and meetups so members can look back on them together. When your institution shares one, it shows up here." action={<NotifyMeButton />} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
           {albums.map((album) => (

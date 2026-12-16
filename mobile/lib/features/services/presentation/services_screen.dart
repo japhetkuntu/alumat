@@ -3,8 +3,8 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/text/plain_text.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/services/domain/service_models.dart';
 import 'package:alumunion_app/features/services/presentation/services_providers.dart';
@@ -43,7 +43,7 @@ class ServicesScreen extends ConsumerWidget {
           AsyncValue(:final value?) when value.items.isEmpty => ListView(
             children: const [
               EmptyState(
-                icon: Icons.description_outlined,
+                scene: Scene.services,
                 title: 'No services yet',
                 message: 'When your institution offers services such as transcripts or letters, you can request and pay for them here.',
               ),
@@ -75,18 +75,7 @@ class ServicesScreen extends ConsumerWidget {
           _ => ListView(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.xs),
             physics: const NeverScrollableScrollPhysics(),
-            children: const [
-              SkeletonScope(
-                label: 'Loading services',
-                child: PanelList(
-                  children: [
-                    SkeletonRow(leadingSize: 56),
-                    SkeletonRow(leadingSize: 56),
-                    SkeletonRow(leadingSize: 56),
-                  ],
-                ),
-              ),
-            ],
+            children: const [LoadingState(Loading.services)],
           ),
         },
       ),

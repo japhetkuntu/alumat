@@ -3,6 +3,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,7 +35,7 @@ void main() {
   }
 
   Future<void> openMore(WidgetTester tester) async {
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('More')));
+    await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
   }
 
@@ -72,8 +73,29 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Mark all read'), findsNothing); // the notifications screen is gone
-    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    final bar = tester.widget<AppTabBar>(find.byType(AppTabBar));
     expect(bar.selectedIndex, 3); // Events
+  });
+
+  testWidgets('an announcement opens as the full message, inside the app', (tester) async {
+    final server = await openApp(
+      tester,
+      setUp: (server) => server.notifications.first
+        ..['title'] = 'Founders Day is moving'
+        ..['body'] = "Saturday's service will be in the Great Hall at 10am."
+        ..['actionUrl'] = 'https://slug-a.example.test/notifications',
+    );
+
+    await tester.tap(find.byTooltip('Notifications, 1 unread'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Founders Day is moving'));
+    await tester.pumpAndSettle();
+
+    expect(server.paths, contains('PUT notifications/nt1/read'));
+    expect(
+      find.widgetWithText(SelectableText, "Saturday's service will be in the Great Hall at 10am."),
+      findsOneWidget,
+    );
   });
 
   testWidgets('turning a notification switch off saves it', (tester) async {

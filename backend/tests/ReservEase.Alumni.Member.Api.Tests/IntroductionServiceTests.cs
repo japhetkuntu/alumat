@@ -154,6 +154,52 @@ public class IntroductionServiceTests
     }
 
     [Fact]
+    public async Task Withdrawing_a_declined_request_is_not_a_way_round_the_wait()
+    {
+        var rig = new Rig();
+        var id = (await rig.Service.RequestAsync(new("kofi", Note), rig.Ama)).Data!.IntroductionId!;
+        await rig.Service.RespondAsync(id, false, rig.Kofi);
+
+        Assert.True((await rig.Service.WithdrawAsync(id, rig.Ama)).Succeeded());
+        Assert.Empty((await rig.Service.ListAsync("sent", null, 25, null, rig.Ama)).Data!.Items);
+        Assert.Equal("none", (await rig.Service.GetStateAsync("kofi", rig.Ama)).Data!.State);
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            // To Ama it looks sent, so she can't tell she was declined. Kofi gets nothing.
+            var again = await rig.Service.RequestAsync(new("kofi", Note), rig.Ama);
+            Assert.True(again.Succeeded());
+            Assert.Equal("pending", again.Data!.State);
+            Assert.Equal("Pending", Assert.Single((await rig.Service.ListAsync("sent", null, 25, null, rig.Ama)).Data!.Items).Status);
+            Assert.Empty((await rig.Service.ListAsync("incoming", null, 25, null, rig.Kofi)).Data!.Items);
+            Assert.False((await rig.Service.RespondAsync(id, true, rig.Kofi)).Succeeded());
+            Assert.Equal(1, rig.Notices);
+            Assert.True((await rig.Service.WithdrawAsync(id, rig.Ama)).Succeeded());
+        }
+
+        using (var db = TestDb.Create(rig.DbName, Tenant))
+        {
+            db.Set<Introduction>().First(i => i.Id == id).RespondedAt = DateTime.UtcNow.AddDays(-31);
+            await db.SaveChangesAsync();
+        }
+        rig.Fresh();
+        var afterTheWait = await rig.Service.RequestAsync(new("kofi", Note), rig.Ama);
+        Assert.True(afterTheWait.Succeeded());
+        Assert.NotEqual(id, afterTheWait.Data!.IntroductionId);
+        Assert.Single((await rig.Service.ListAsync("incoming", null, 25, null, rig.Kofi)).Data!.Items);
+    }
+
+    [Fact]
+    public async Task Withdrawing_a_request_nobody_answered_lets_you_ask_again_at_once()
+    {
+        var rig = new Rig();
+        var id = (await rig.Service.RequestAsync(new("kofi", Note), rig.Ama)).Data!.IntroductionId!;
+        Assert.True((await rig.Service.WithdrawAsync(id, rig.Ama)).Succeeded());
+        Assert.True((await rig.Service.RequestAsync(new("kofi", Note), rig.Ama)).Succeeded());
+        Assert.Single((await rig.Service.ListAsync("incoming", null, 25, null, rig.Kofi)).Data!.Items);
+    }
+
+    [Fact]
     public async Task Only_the_person_asked_can_answer_and_nobody_can_chat_before_a_yes()
     {
         var rig = new Rig();

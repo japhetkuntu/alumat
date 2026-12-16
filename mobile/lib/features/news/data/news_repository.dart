@@ -15,6 +15,13 @@ class NewsRepository {
     query: {'page': page, 'pageSize': pageSize},
   );
 
+  /// The latest posts for one group. Only its approved members can read them.
+  Future<Paged<NewsPost>> forGroup(String communityId) => _api.get(
+    'news',
+    (d) => Paged.fromJson(d, NewsPost.fromJson),
+    query: {'communityId': communityId, 'pageSize': 5},
+  );
+
   Future<NewsPost> byId(String id) =>
       _api.get('news/$id', (d) => NewsPost.fromJson(d! as Map<String, dynamic>));
 }

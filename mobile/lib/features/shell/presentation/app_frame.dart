@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/community/community_settings.dart';
-import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/discard_guard.dart';
 import 'package:alumunion_app/features/introductions/presentation/introductions_providers.dart';
-import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
-import 'package:flutter/services.dart';
+import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +21,7 @@ class _Tab {
 }
 
 const _tabs = [
-  _Tab(Routes.home, 'Home', Icons.home_outlined, Icons.home),
+  _Tab(Routes.home, 'Home', Icons.home_outlined, Icons.home_rounded),
   _Tab(
     Routes.give,
     'Give',
@@ -36,12 +33,12 @@ const _tabs = [
   _Tab(
     Routes.connections,
     'Connections',
-    Icons.chat_bubble_outline,
-    Icons.chat_bubble,
+    Icons.chat_bubble_outline_rounded,
+    Icons.chat_bubble_rounded,
     Feature.introductions,
   ),
-  _Tab(Routes.events, 'Events', Icons.event_outlined, Icons.event, Feature.events),
-  _Tab(Routes.more, 'More', Icons.menu, Icons.menu),
+  _Tab(Routes.events, 'Events', Icons.event_outlined, Icons.event_rounded, Feature.events),
+  _Tab(Routes.more, 'More', Icons.menu_rounded, Icons.menu_rounded),
 ];
 
 /// The signed-in frame: the tab bar, under every page a member can be on.
@@ -78,19 +75,6 @@ class _AppFrameState extends ConsumerState<AppFrame> {
         ? ref.watch(introSummaryProvider).value?.waiting ?? 0
         : 0;
 
-    Widget icon(_Tab t, IconData data) => t.path == Routes.connections && waiting > 0
-        ? Semantics(
-            label: '$waiting waiting',
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(data),
-                Positioned(top: -4, right: -10, child: UnreadCount(waiting)),
-              ],
-            ),
-          )
-        : Icon(data);
-
     // With the keyboard up the bar would only take room from what is being typed.
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
 
@@ -98,28 +82,23 @@ class _AppFrameState extends ConsumerState<AppFrame> {
       body: widget.child,
       bottomNavigationBar: typing
           ? null
-          : DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.borderSubtle)),
-              ),
-              child: NavigationBar(
-                selectedIndex: selected < 0 ? 0 : selected,
-                onDestinationSelected: (i) {
-                  final path = visible[i].path;
-                  if (path == widget.location) return;
-                  // A light tick, as on the phone's own tab bars.
-                  unawaited(HapticFeedback.selectionClick());
-                  context.go(path);
-                },
-                destinations: [
-                  for (final t in visible)
-                    NavigationDestination(
-                      icon: icon(t, t.icon),
-                      selectedIcon: icon(t, t.selectedIcon),
-                      label: t.label,
-                    ),
-                ],
-              ),
+          : AppTabBar(
+              selectedIndex: selected < 0 ? 0 : selected,
+              onSelected: (i) async {
+                final path = visible[i].path;
+                if (path == widget.location) return;
+                if (!await ref.read(unsavedWorkProvider).okToLeave(context)) return;
+                if (context.mounted) context.go(path);
+              },
+              items: [
+                for (final t in visible)
+                  AppTabItem(
+                    label: t.label,
+                    icon: t.icon,
+                    selectedIcon: t.selectedIcon,
+                    badge: t.path == Routes.connections ? waiting : 0,
+                  ),
+              ],
             ),
     );
   }

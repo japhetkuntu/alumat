@@ -265,6 +265,15 @@ function CampaignCard({
   const memberChooses = !isMembership && amount <= 0;
   const hasAmount = payAmount > 0;
   const quickMultiples = [1.5, 2, 3];
+  // Who the fundraiser takes money from right now (its pledge and after-deadline settings). A card can only take an
+  // ordinary gift; paying off a pledge happens on the fundraiser's own page, which knows the member's pledge.
+  const access = isMembership ? "Anyone" : (c.givingAccess ?? "Anyone");
+  const open = access === "Anyone";
+  const closedNote = access === "Nobody"
+    ? "This fundraiser's deadline has passed, so it is no longer taking payments."
+    : c.takesPledges
+      ? "This fundraiser takes pledges first. Open it to make a pledge, or to pay off one you made."
+      : "The deadline has passed. Only members paying off a pledge they made before it can still give.";
 
   const pct = isMembership && c.totalEligibleMembers
     ? Math.round((c.paidCount / c.totalEligibleMembers) * 100)
@@ -364,7 +373,7 @@ function CampaignCard({
               </p>
             </div>
           </div>
-          {!isMembership && !membershipPaid && !memberChooses && (
+          {open && !isMembership && !membershipPaid && !memberChooses && (
             <button
               type="button"
               onClick={() => setAdjusting((v) => !v)}
@@ -377,7 +386,7 @@ function CampaignCard({
           )}
 
           {/* Quick amount picker — one extra tap to give more, never in the way of the default one-tap pay flow below. */}
-          {(adjusting || memberChooses) && !isMembership && !membershipPaid && (
+          {open && (adjusting || memberChooses) && !isMembership && !membershipPaid && (
             <div className="flex flex-wrap items-center gap-1.5 px-4 pb-3 pt-0.5 animate-in fade-in slide-in-from-top-1 duration-200">
               {!memberChooses && quickMultiples.map((mult) => {
                 const value = Math.round(amount * mult);
@@ -423,7 +432,7 @@ function CampaignCard({
         {/* Make it monthly — logged-in members only; recurring needs an
             identity to re-charge later. Mirrors the public campaign share
             page's identical toggle. */}
-        {!isMembership && !membershipPaid && recurringGivingEnabled && (
+        {open && !isMembership && !membershipPaid && recurringGivingEnabled && (
           <label className="flex items-start gap-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -438,6 +447,13 @@ function CampaignCard({
               </span>
             </span>
           </label>
+        )}
+
+        {!open && (
+          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl" style={{ background: "var(--secondary)", border: "1px solid var(--border)" }}>
+            <AlertCircle size={16} className="shrink-0 mt-0.5" style={{ color: "var(--muted-foreground)" }} />
+            <p className="text-[13px] text-pretty" style={{ color: "var(--muted-foreground)" }}>{closedNote}</p>
+          </div>
         )}
 
         {/* Membership paid confirmation */}
@@ -494,7 +510,7 @@ function CampaignCard({
             </Link>
           )}
 
-          {!membershipPaid && (
+          {open && !membershipPaid && (
             <Button
               className={`whitespace-nowrap px-3 font-bold text-[13.5px] gap-2 ${makeMonthly ? "basis-full sm:basis-0 sm:flex-1" : "flex-1"}`}
               // Inline, because the page's touch-target rule (min-width: 44px on every button) outranks a class: the button must never be narrower than its text.
@@ -609,6 +625,9 @@ export default function MemberContributionsPage() {
     .sort((a, b) => {
       const aHasPaid = allContributions.some((co) => co.campaignId === a.id && co.status !== "Rejected");
       const bHasPaid = allContributions.some((co) => co.campaignId === b.id && co.status !== "Rejected");
+      // Fundraisers that have stopped taking money go last.
+      const aEnded = a.givingAccess === "Nobody", bEnded = b.givingAccess === "Nobody";
+      if (aEnded !== bEnded) return aEnded ? 1 : -1;
       if (aHasPaid !== bHasPaid) return aHasPaid ? 1 : -1;
       if (a.isMembershipCampaign !== b.isMembershipCampaign) return a.isMembershipCampaign ? -1 : 1;
       return 0;

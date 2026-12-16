@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
+import 'package:alumunion_app/core/state/drafts.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
@@ -139,7 +140,10 @@ class _Loaded extends ConsumerWidget {
   }
 }
 
-enum _Action { withdraw, resume, end, report, block, unblock }
+/// Leaves a conversation that no longer exists for this member, wherever they opened it from.
+void _leave(GoRouter router) => router.canPop() ? router.pop() : router.go(Routes.connections);
+
+enum _Action { resume, end, report, block, unblock }
 
 class _Menu extends ConsumerWidget {
   const _Menu({required this.item});
@@ -151,7 +155,6 @@ class _Menu extends ConsumerWidget {
     final first = item.other.firstName;
     final blocked = item.condition == IntroCondition.blocked;
     final entries = <(_Action, String)>[
-      if (item.waitingForThem) (_Action.withdraw, 'Withdraw request'),
       if (item.condition == IntroCondition.ended && item.endedByMe)
         (_Action.resume, 'Resume conversation'),
       if (item.status == 'Accepted' && item.condition == IntroCondition.open)
@@ -182,32 +185,19 @@ class _Menu extends ConsumerWidget {
     final other = item.other;
     try {
       switch (action) {
-        case _Action.withdraw:
-          if (!await _confirm(
-            context,
-            title: 'Withdraw your request?',
-            message: "${other.firstName} won't see it. You can ask again later.",
-            confirm: 'Withdraw',
-          )) {
-            return;
-          }
-          await actions.withdraw(item.id, other.id);
-          _say(messenger, 'Request withdrawn.');
-          if (context.mounted) context.pop();
         case _Action.resume:
           await actions.resume(item.id, other.id);
           _say(messenger, 'Conversation resumed.');
         case _Action.end:
-          if (!context.mounted ||
-              !await _confirm(
-                context,
-                title: 'End this conversation?',
-                message:
-                    'Neither of you will be able to send more messages. You can both still read what was said, '
-                    'and you can resume it later.',
-                confirm: 'End conversation',
-                destructive: true,
-              )) {
+          if (!await _confirm(
+            context,
+            title: 'End this conversation?',
+            message:
+                'Neither of you will be able to send more messages. You can both still read what was said, '
+                'and you can resume it later.',
+            confirm: 'End conversation',
+            destructive: true,
+          )) {
             return;
           }
           await actions.end(item.id, other.id);
@@ -276,15 +266,29 @@ class _IncomingRequestState extends ConsumerState<_IncomingRequest> {
   bool? _busy;
 
   Future<void> _answer({required bool accept}) async {
-    setState(() => _busy = accept);
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     final item = widget.item;
+    // Accept and Decline sit together, and a decline can't be undone: check it was meant.
+    if (!accept &&
+        !await _confirm(
+          context,
+          title: 'Decline this request?',
+          message:
+              "${item.other.firstName} won't be told. You can't undo this, so if you're not sure, "
+              'leave it for now.',
+          confirm: 'Decline',
+          destructive: true,
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = accept);
     try {
       final target = await ref.read(introActionsProvider).answer(item, accept: accept);
       if (!accept) {
         _say(messenger, "Declined. They won't be told.");
-        router.pop();
+        _leave(router);
         return;
       }
       _say(
@@ -367,14 +371,46 @@ class _IncomingRequestState extends ConsumerState<_IncomingRequest> {
   }
 }
 
-/// This member asked; nothing to do but wait or withdraw.
-class _Waiting extends StatelessWidget {
+/// This member asked; nothing to do but wait, or take it back.
+class _Waiting extends ConsumerStatefulWidget {
   const _Waiting({required this.item});
 
   final IntroItem item;
 
   @override
+  ConsumerState<_Waiting> createState() => _WaitingState();
+}
+
+class _WaitingState extends ConsumerState<_Waiting> {
+  bool _busy = false;
+
+  Future<void> _withdraw() async {
+    final item = widget.item;
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    if (!await _confirm(
+      context,
+      title: 'Withdraw your request?',
+      message: "${item.other.firstName} won't see it. You can ask again later.",
+      confirm: 'Withdraw',
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(introActionsProvider).withdraw(item.id, item.other.id);
+      _say(messenger, 'Request withdrawn.');
+      _leave(router);
+    } on Object catch (e, stack) {
+      _say(messenger, ApiException.messageFor(e, stack));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
     final theme = Theme.of(context);
     final first = item.other.firstName;
     return ListView(
@@ -398,9 +434,13 @@ class _Waiting extends StatelessWidget {
         ],
         const SizedBox(height: Gap.lg),
         Text(
-          "You'll be able to chat as soon as they accept, and we'll let you know. "
-          'To take it back, use Withdraw request in the menu.',
+          "You'll be able to chat as soon as they accept, and we'll let you know.",
           style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+        ),
+        const SizedBox(height: Gap.xl),
+        OutlinedButton(
+          onPressed: _busy ? null : _withdraw,
+          child: Text(_busy ? 'Withdrawing…' : 'Withdraw request'),
         ),
       ],
     );
@@ -418,7 +458,8 @@ class _Chat extends ConsumerStatefulWidget {
 }
 
 class _ChatState extends ConsumerState<_Chat> {
-  final _text = TextEditingController();
+  late final Map<String, String> _drafts = ref.read(draftsProvider);
+  late final _text = TextEditingController(text: _drafts['chat:$_id']);
   final _focus = FocusNode();
   final _scroll = ScrollController();
   bool _loadingOlder = false;
@@ -426,7 +467,10 @@ class _ChatState extends ConsumerState<_Chat> {
   @override
   void initState() {
     super.initState();
-    _text.addListener(() => setState(() {}));
+    _text.addListener(() {
+      _drafts['chat:$_id'] = _text.text;
+      setState(() {});
+    });
     _scroll.addListener(_maybeLoadOlder);
   }
 
@@ -576,8 +620,11 @@ class _ChatState extends ConsumerState<_Chat> {
               child: Opacity(
                 opacity: sending ? 0.6 : 1,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  color: m.mine ? theme.colorScheme.primary : AppColors.muted,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: m.mine ? theme.colorScheme.primary : AppColors.surface,
+                    borderRadius: BorderRadius.circular(Corner.card),
+                  ),
                   child: SelectableText(
                     m.body,
                     style: theme.textTheme.bodyLarge?.copyWith(
@@ -748,7 +795,7 @@ class _Composer extends StatelessWidget {
             IconButton.filled(
               tooltip: 'Send message',
               style: IconButton.styleFrom(
-                shape: const RoundedRectangleBorder(),
+                shape: const CircleBorder(),
                 fixedSize: const Size.square(48),
               ),
               onPressed: empty ? null : onSend,

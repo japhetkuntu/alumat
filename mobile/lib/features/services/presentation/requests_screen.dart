@@ -6,8 +6,8 @@ import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/stages.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -41,7 +41,12 @@ class RequestsScreen extends ConsumerWidget {
           AsyncValue(:final value?) when value.items.isEmpty => ListView(
             children: [
               EmptyState(
-                icon: Icons.description_outlined,
+                scene: Scene.requests,
+                steps: const [
+                  'Choose a service and fill in the form',
+                  'Pay, if it has a fee',
+                  'Follow each step here until it is done',
+                ],
                 title: 'No requests yet',
                 message: 'When you request a service, each step shows here from sent to done.',
                 action: 'See services',
@@ -77,14 +82,7 @@ class RequestsScreen extends ConsumerWidget {
           _ => ListView(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.xs),
             physics: const NeverScrollableScrollPhysics(),
-            children: const [
-              SkeletonScope(
-                label: 'Loading your requests',
-                child: PanelList(
-                  children: [SkeletonRow(leadingSize: 48), SkeletonRow(leadingSize: 48)],
-                ),
-              ),
-            ],
+            children: const [LoadingState(Loading.serviceRequests)],
           ),
         },
       ),

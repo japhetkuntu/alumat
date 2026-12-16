@@ -1,8 +1,8 @@
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/polls/domain/poll_models.dart';
@@ -48,7 +48,12 @@ class PollsScreen extends ConsumerWidget {
             ...switch (polls) {
               AsyncValue(:final value?) when value.isEmpty => [
                 const EmptyState(
-                  icon: Icons.how_to_vote_outlined,
+                  scene: Scene.polls,
+                  steps: [
+                    'Your institution opens a vote and tells you',
+                    'Read the choices and pick yours',
+                    'Results show here when they are released',
+                  ],
                   title: 'Nothing to vote on right now',
                   message: 'When your institution opens an election or a poll for you, it shows here and you are told.',
                 ),
@@ -57,12 +62,7 @@ class PollsScreen extends ConsumerWidget {
               AsyncValue(:final error?) => [
                 ErrorState(error: error, onRetry: refresh, title: "Polls couldn't load"),
               ],
-              _ => [
-                const SkeletonScope(
-                  label: 'Loading polls',
-                  child: PanelList(children: [SkeletonRow(), SkeletonRow(), SkeletonRow()]),
-                ),
-              ],
+              _ => [const LoadingState(Loading.polls, count: 3)],
             },
           ],
         ),

@@ -11,6 +11,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   dio: ^5.11.1
   file_selector: ^1.1.0
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
@@ -22,10 +24,13 @@ dependencies:
   image_picker: ^1.2.4
   intl: ^0.20.3
   json_annotation: ^4.12.0
+  local_auth: ^3.0.4
   material_ui: ^1.13.0
+  package_info_plus: ^10.2.2
   path_provider: ^2.1.6
   pdfrx: ^3.7.0
   riverpod_annotation: ^4.0.8
+  sentry_flutter: ^10.8.0
   share_plus: ^13.3.1
   url_launcher: ^6.3.3
   webview_flutter: ^4.14.1

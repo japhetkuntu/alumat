@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -12,7 +13,6 @@ import { Badge } from "@alumni/ui";
 import { UserAvatar } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { CardSkeleton } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { LoadError } from "@alumni/ui";
 import { cn } from "@alumni/ui";
 import { getReferralInfo, getMyReferrals, getReferralLeaderboard, sendReferralInvite } from "@/lib/member-api";
@@ -212,7 +212,7 @@ export default function ReferralsPage() {
           </div>
         ) : !leaderboard || leaderboard.length === 0 ? (
           <EmptyState
-            icon={<Trophy size={32} />}
+            scene="leaderboard"
             title="No referrals yet"
             description="Be the first — share your link above and you'll top this list."
           />

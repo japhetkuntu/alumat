@@ -2,7 +2,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/spotlights/domain/spotlight_models.dart';
@@ -101,7 +101,7 @@ class _StoriesTab extends ConsumerWidget {
         AsyncValue(:final value?) when value.items.isEmpty => ListView(
           children: [
             EmptyState(
-              icon: Icons.star_outline,
+              scene: Scene.spotlights,
               title: 'Spotlights celebrate members',
               message:
                   'Stories of what members have done, from careers to community work. '
@@ -153,7 +153,12 @@ class _YoursTab extends ConsumerWidget {
         AsyncValue(:final value?) when value.isEmpty => ListView(
           children: [
             EmptyState(
-              icon: Icons.edit_note,
+              scene: Scene.story,
+              steps: const [
+                'Write what happened, in your own words',
+                'Your institution reads and approves it',
+                'It is published here for the community',
+              ],
               title: 'Your stories appear here',
               message:
                   'Send in your story and follow it here while it is reviewed. '
@@ -242,34 +247,9 @@ class _ListSkeleton extends StatelessWidget {
   const _ListSkeleton();
 
   @override
-  Widget build(BuildContext context) => SkeletonScope(
-    label: 'Loading stories',
-    child: ListView(
-      padding: const EdgeInsets.fromLTRB(Gap.page, Gap.lg, Gap.page, Gap.lg),
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        for (var i = 0; i < 2; i++) ...[
-          const AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Skeleton(height: double.infinity),
-          ),
-          const SizedBox(height: Gap.md),
-          const Row(
-            children: [
-              ClipOval(child: Skeleton(width: 40, height: 40)),
-              SizedBox(width: Gap.md),
-              Skeleton(width: 140),
-            ],
-          ),
-          const SizedBox(height: Gap.md),
-          const Skeleton(width: 240, height: 18),
-          const SizedBox(height: Gap.sm),
-          const Skeleton(),
-          const SizedBox(height: Gap.xs),
-          const Skeleton(width: 200),
-          const SizedBox(height: Gap.xl),
-        ],
-      ],
-    ),
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(Gap.page),
+    physics: const NeverScrollableScrollPhysics(),
+    children: const [LoadingState(Loading.stories)],
   );
 }

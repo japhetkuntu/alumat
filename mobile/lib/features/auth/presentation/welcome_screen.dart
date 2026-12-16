@@ -6,7 +6,9 @@ import 'package:alumunion_app/core/viewer/open_link.dart';
 import 'package:alumunion_app/core/widgets/brand_mark.dart';
 import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/pressable.dart';
+import 'package:alumunion_app/core/widgets/reveal.dart';
+import 'package:alumunion_app/features/auth/presentation/welcome_picture.dart';
 import 'package:alumunion_app/features/join/join_links.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -31,131 +33,144 @@ class WelcomeScreen extends ConsumerWidget {
     void openWeb(String path, String title) =>
         openLink(context, config.platformWebUrl(path), title: title);
 
-    final brand = ColoredBox(
-      color: AppColors.platformPrimary,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, Gap.xxl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const BrandMark(size: 32),
-                  const SizedBox(width: Gap.md),
-                  Text(
-                    'AlumUnion',
-                    style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              const SizedBox(height: Gap.xl),
-              const _CardPreview(),
-              const Spacer(),
-              const SizedBox(height: Gap.xl),
-              Text(
-                'Your dues, events and classmates, in one place.',
-                style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white),
-              ),
-              const SizedBox(height: Gap.md),
-              Text(
-                'For members of alumni associations that run on AlumUnion.',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.82),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    final signIn = SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Sign in to your community', style: theme.textTheme.titleLarge),
-            const SizedBox(height: Gap.lg),
-            if (last != null) ...[
-              Panel(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
-                onTap: () => context.push(Routes.password, extra: last),
-                child: Row(
-                  children: [
-                    InstitutionMark(institution: last, size: 44),
-                    const SizedBox(width: Gap.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(last.name, style: theme.textTheme.titleMedium),
-                          Text('Sign in with your password', style: theme.textTheme.bodySmall),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right, color: AppColors.mutedForeground),
-                  ],
-                ),
-              ),
-              const SizedBox(height: Gap.md),
-            ],
-            FilledButton(
-              onPressed: () => context.push(Routes.email),
-              child: Text(last == null ? 'Continue with email' : 'Use an email code instead'),
-            ),
-            const SizedBox(height: Gap.sm),
-            Text(
-              "We'll email you a 6-digit code. No password needed.",
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: Gap.lg),
-            const Divider(height: 1),
-            const SizedBox(height: Gap.sm),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('New here?', style: theme.textTheme.bodyMedium),
-                TextButton(
-                  onPressed: () => _showJoinHelp(context),
-                  child: const Text('Join a community'),
-                ),
-              ],
-            ),
-            _Terms(
-              onTerms: () => openWeb('terms', 'Terms of use'),
-              onPrivacy: () => openWeb('privacy', 'Privacy policy'),
-            ),
-          ],
-        ),
-      ),
-    );
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Light status-bar text over the blue.
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
+        backgroundColor: AppColors.platformPrimary,
         body: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
+          builder: (context, constraints) {
+            // On a short phone the picture goes, so the buttons are on screen without scrolling.
+            final roomy = constraints.maxHeight >= (last == null ? 780 : 1000);
+            final hero = SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, 28),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: brand),
-                    signIn,
+                    Reveal(
+                      child: Row(
+                        children: [
+                          const BrandMark(size: 32),
+                          const SizedBox(width: Gap.md),
+                          Text(
+                            'AlumUnion',
+                            style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    if (roomy) ...[
+                      const SizedBox(height: Gap.lg),
+                      const Center(child: WelcomePicture()),
+                      const Spacer(),
+                    ],
+                    const SizedBox(height: Gap.xl),
+                    Reveal(
+                      order: 4,
+                      child: Text(
+                        'Your dues, events and classmates, in one place.',
+                        style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Reveal(
+                      order: 5,
+                      child: Text(
+                        'For members of alumni associations that run on AlumUnion.',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.82),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ),
+            );
+
+            final ways = Material(
+              color: AppColors.background,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(Corner.sheet)),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (last != null) ...[
+                        Text('Welcome back', style: theme.textTheme.titleLarge),
+                        const SizedBox(height: Gap.md),
+                        Panel(
+                          padding: const EdgeInsets.all(Gap.md),
+                          onTap: () => context.push(Routes.password, extra: last),
+                          child: Row(
+                            children: [
+                              InstitutionMark(institution: last, size: 48),
+                              const SizedBox(width: Gap.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(last.name, style: theme.textTheme.titleMedium),
+                                    Text(
+                                      'Sign in with your password',
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right, color: AppColors.mutedForeground),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: Gap.md),
+                      ],
+                      Pressable(
+                        child: FilledButton.icon(
+                          onPressed: () => context.push(Routes.email),
+                          icon: const Icon(Icons.mail_outline_rounded, size: 20),
+                          label: Text(
+                            last == null ? 'Continue with email' : 'Use an email code instead',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Pressable(
+                        child: OutlinedButton(
+                          onPressed: () => _showJoinHelp(context),
+                          child: const Text('Join a community'),
+                        ),
+                      ),
+                      const SizedBox(height: Gap.sm),
+                      _Terms(
+                        onTerms: () => openWeb('terms', 'Terms of use'),
+                        onPrivacy: () => openWeb('privacy', 'Privacy policy'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+
+            return SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: hero),
+                      ways,
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -169,90 +184,6 @@ class WelcomeScreen extends ConsumerWidget {
     isScrollControlled: true,
     builder: (_) => _JoinSheet(onOpen: (location) => context.push(location)),
   );
-}
-
-/// A member's card as Home shows it, with made-up details, so the first screen shows the app
-/// itself rather than a picture. Decorative: screen readers skip it.
-class _CardPreview extends StatelessWidget {
-  const _CardPreview();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    Widget fact(String label, String value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: theme.textTheme.labelSmall),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w500,
-            fontFeatures: tabularFigures,
-          ),
-        ),
-      ],
-    );
-    return ExcludeSemantics(
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: Colors.black.withValues(alpha: 0.12)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(Gap.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        color: AppColors.muted,
-                        alignment: Alignment.center,
-                        child: Text('AM', style: theme.textTheme.titleSmall),
-                      ),
-                      const SizedBox(width: Gap.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Ama Mensah', style: theme.textTheme.titleMedium),
-                            Text('Class of 2015', style: theme.textTheme.bodySmall),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Gap.md),
-                  const Divider(height: 1),
-                  const SizedBox(height: Gap.md),
-                  Row(
-                    children: [
-                      Expanded(child: fact('Member number', 'ALU-2015-0142')),
-                      const Tag('Active member', tone: TagTone.success),
-                    ],
-                  ),
-                  const SizedBox(height: Gap.md),
-                  Row(
-                    children: [
-                      Expanded(child: fact('2026 dues', 'Paid on 14 Feb')),
-                      Expanded(child: fact('Next event', 'Homecoming, 7 Mar')),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// "By continuing you agree to the Terms of use and Privacy policy", each a link, wrapping as
@@ -324,6 +255,13 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
     super.dispose();
   }
 
+  Future<void> _paste() async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+    if (!mounted || text == null || text.isEmpty) return;
+    _link.text = text;
+    setState(() => _error = null);
+  }
+
   void _open() {
     final location = appLocationForText(_link.text, ref.read(appConfigProvider));
     if (location == null || !location.startsWith('/join/')) {
@@ -365,6 +303,8 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
               },
               decoration: InputDecoration(
                 labelText: 'Sign-up link',
+                fillColor: AppColors.muted,
+                suffixIcon: TextButton(onPressed: _paste, child: const Text('Paste')),
                 errorText: _error,
                 errorMaxLines: 3,
               ),

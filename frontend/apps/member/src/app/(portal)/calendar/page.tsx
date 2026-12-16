@@ -1,14 +1,14 @@
 "use client";
 
+import { EmptyState } from "@/components/member/states";
 import { useMemo, useState } from "react";
 import { LoadError } from "@alumni/ui";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { format, isBefore, isToday, startOfDay } from "date-fns";
-import { CalendarDays, PartyPopper, CreditCard, CheckCircle2, Clock, MapPin, X } from "@alumni/ui";
+import { PartyPopper, CreditCard, CheckCircle2, Clock, MapPin, X } from "@alumni/ui";
 import { PageHeader, Card, CardContent } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
-import { EmptyState } from "@alumni/ui";
 import { cn, formatCurrency } from "@alumni/ui";
 import {
   getEvents, getMyRsvps, getMyCampaigns, getMyContributionSummary, getMyMembershipStatus,
@@ -59,9 +59,9 @@ function useCalendarItems() {
         date: c.deadline,
         href: "/contributions",
         meta: c.amountPerMember > 0 ? `${formatCurrency(c.amountPerMember)} per member` : "Give any amount",
-        mine: !paidCampaignIds.has(c.id),
+        mine: !paidCampaignIds.has(c.id) && c.givingAccess !== "Nobody",
         done: paidCampaignIds.has(c.id),
-        badge: paidCampaignIds.has(c.id) ? "Paid" : "Payment due",
+        badge: paidCampaignIds.has(c.id) ? "Paid" : c.givingAccess === "Nobody" ? "Ended" : "Payment due",
       }));
 
     return [...events, ...campaigns].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -196,7 +196,7 @@ export default function CalendarPage() {
         <LoadError onRetry={refetch} />
       ) : items.length === 0 ? (
         <EmptyState
-          icon={<CalendarDays size={26} />}
+          scene="calendar"
           title="Everything coming up, in one place"
           description={`${emptySources || "Activities"} from your institution appear on this calendar, so you can see what is coming and what needs your action. Nothing is scheduled yet.`}
         />

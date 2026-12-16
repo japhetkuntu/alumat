@@ -190,41 +190,6 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
       focusedBorder: fieldBorder.copyWith(borderSide: BorderSide(color: primary, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.surface,
-      surfaceTintColor: Colors.transparent,
-      // No pill behind the selected tab: its filled icon and bold label say enough.
-      indicatorColor: Colors.transparent,
-      elevation: 0,
-      height: 64,
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontFamily: _font,
-          fontSize: 12,
-          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
-          color: states.contains(WidgetState.selected)
-              ? AppColors.foreground
-              : AppColors.mutedForeground,
-        ),
-      ),
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(
-          size: 22,
-          color: states.contains(WidgetState.selected) ? primary : AppColors.mutedForeground,
-        ),
-      ),
-    ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: SegmentedButton.styleFrom(
-        shape: control,
-        side: BorderSide.none,
-        backgroundColor: AppColors.surface,
-        selectedBackgroundColor: AppColors.foreground,
-        selectedForegroundColor: Colors.white,
-        foregroundColor: AppColors.foreground,
-        textStyle: const TextStyle(fontFamily: _font, fontSize: 14, fontWeight: FontWeight.w600),
-      ),
-    ),
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.control)),
       backgroundColor: AppColors.surface,

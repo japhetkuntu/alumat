@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/jobs/domain/job_models.dart';
 import 'package:alumunion_app/features/jobs/presentation/job_tile.dart';
@@ -105,14 +105,14 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
               AsyncValue(:final value?) when value.items.isEmpty =>
                 _query.isFiltered
                     ? EmptyState(
-                        icon: Icons.search,
+                        scene: Scene.search,
                         title: 'No jobs match',
                         message: 'Try another search or type.',
                         action: 'Clear filters',
                         onAction: _clear,
                       )
                     : EmptyState(
-                        icon: Icons.work_outline,
+                        scene: Scene.jobs,
                         title: 'A job board from your own network',
                         message: 'Members and your institution post roles and referrals here, so leads come from people you trust. Nothing is open right now.',
                         action: 'Suggest an opportunity',
@@ -138,17 +138,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                 onRetry: _refresh,
                 title: "Jobs couldn't load",
               ),
-              _ => const SkeletonScope(
-                label: 'Loading jobs',
-                child: PanelList(
-                  children: [
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                    SkeletonRow(leadingSize: 0),
-                  ],
-                ),
-              ),
+              _ => const LoadingState(Loading.jobs),
             },
           ],
         ),

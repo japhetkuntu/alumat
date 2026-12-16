@@ -1,12 +1,13 @@
 "use client";
 
+import { EmptyState, LoadingState } from "@/components/member/states";
 import { useFilterCounts, withCount } from "@alumni/ui";
 
 import { useState } from "react";
 import { ChipRow, SegmentedControl } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { Plus, MessageSquare, Pin, Lock, Clock, Search } from "@alumni/ui";
+import { Plus, MessageSquare, Pin, Lock, Search } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { FormSheet } from "@alumni/ui";
@@ -16,10 +17,8 @@ import { FormSelect } from "@alumni/ui";
 import { Textarea } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getForumCategories, getForumThreads, createThread } from "@/lib/member-api";
-import { CardSkeleton } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
 import { toast } from "sonner";
-import { EmptyState } from "@alumni/ui";
 import Link from "next/link";
 import { cn } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
@@ -260,13 +259,9 @@ export default function MemberForumPage() {
       </div>
 
       {/* ── Thread list ── */}
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => <CardSkeleton key={i} />)}
-        </div>
-      ) : threads.length === 0 ? (
+      {isLoading ? (<LoadingState kind="threads" />) : threads.length === 0 ? (
         <EmptyState
-          icon={<MessageSquare size={40} />}
+          scene={search ? "search" : "forum"}
           title={search ? "No threads match your search" : "The forum is where members talk"}
           description={search ? "Try a different search term." : "Ask for advice, share news or start a conversation with people from your institution. Start the first discussion."}
           action={!search ? (

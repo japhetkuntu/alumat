@@ -5,8 +5,8 @@ import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/state/paged_list.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
-import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/directory/domain/directory_models.dart';
 import 'package:alumunion_app/features/directory/presentation/directory_providers.dart';
@@ -126,14 +126,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                 _ => ListView(
                   physics: const NeverScrollableScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-                  children: const [
-                    SkeletonScope(
-                      label: 'Loading members',
-                      child: PanelList(
-                        children: [SkeletonRow(), SkeletonRow(), SkeletonRow(), SkeletonRow()],
-                      ),
-                    ),
-                  ],
+                  children: const [LoadingState(Loading.people)],
                 ),
               },
             ),
@@ -169,7 +162,7 @@ class _Results extends StatelessWidget {
       return ListView(
         children: [
           EmptyState(
-            icon: Icons.person_search_outlined,
+            scene: query.isEmpty ? Scene.people : Scene.search,
             title: query.isEmpty ? 'No members to show yet' : 'No one matches "$query"',
             message: query.isEmpty ? null : 'Try a first or last name, or a company.',
           ),

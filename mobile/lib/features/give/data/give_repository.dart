@@ -1,4 +1,5 @@
 import 'package:alumunion_app/core/api/api_call.dart';
+import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/api/member_api.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
@@ -19,6 +20,43 @@ class GiveRepository {
 
   Future<Campaign> campaign(String id) =>
       _api.get('campaigns/$id', (d) => Campaign.fromJson(asMap(d)));
+
+  /// The names of givers who chose to be thanked publicly.
+  Future<List<String>> supporters(String id) => _api.get(
+    'campaigns/$id/wall-of-support',
+    (d) => [
+      for (final e in d as List<dynamic>? ?? const [])
+        if ((asMap(e)['name'] as String? ?? '').trim().isNotEmpty) asMap(e)['name'] as String,
+    ],
+  );
+
+  /// Whether the community published this fundraiser for anyone to see. If that can't be told,
+  /// it counts as not published.
+  Future<bool> hasPublicPage(String id) async {
+    try {
+      return await _api.get('campaigns/$id/public-page', (_) => true);
+    } on ApiException {
+      return false;
+    }
+  }
+
+  Future<List<Pledge>> pledges() => _api.get(
+    'pledges',
+    (d) => [for (final e in d as List<dynamic>? ?? const []) Pledge.fromJson(asMap(e))],
+  );
+
+  Future<void> pledge(String campaignId, double amount, DateTime due) => _api.post(
+    'pledges',
+    (_) {},
+    body: {
+      'campaignId': campaignId,
+      'amount': amount,
+      // A calendar date: sending local midnight as an instant could land on the day before.
+      'dueDate': DateTime.utc(due.year, due.month, due.day).toIso8601String(),
+    },
+  );
+
+  Future<void> cancelPledge(String id) => _api.delete('pledges/$id');
 
   Future<Paged<Contribution>> contributions({int page = 1, int pageSize = 20}) => _api.get(
     'contributions',
@@ -59,6 +97,13 @@ class GiveRepository {
   Future<PaymentStatus> ticketStatus(String reference) =>
       _api.get('events/tickets/$reference/status', (d) => PaymentStatus.fromJson(asMap(d)));
 }
+
+@riverpod
+Future<List<String>> supporters(Ref ref, String campaignId) =>
+    ref.watch(giveRepositoryProvider).supporters(campaignId);
+
+@riverpod
+Future<List<Pledge>> myPledges(Ref ref) => ref.watch(giveRepositoryProvider).pledges();
 
 @Riverpod(keepAlive: true)
 GiveRepository giveRepository(Ref ref) => GiveRepository(ref.watch(memberApiProvider));

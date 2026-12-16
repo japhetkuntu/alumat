@@ -2,6 +2,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/auth_page.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/features/auth/presentation/email_sign_in_flow.dart';
 import 'package:flutter/services.dart';
@@ -58,11 +59,14 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => FormPage(
+  Widget build(BuildContext context) => AuthPage(
+    icon: Icons.mail_outline_rounded,
     title: "What's your email?",
     subtitle:
         'Use the address your alumni association has for you. '
         "We'll email it a 6-digit code to sign in.",
+    error: _error,
+    action: BusyButton(label: 'Send code', busy: _busy, onPressed: _submit),
     children: [
       TextField(
         controller: _email,
@@ -72,12 +76,12 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
         autocorrect: false,
         autofillHints: const [AutofillHints.email],
         inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
-        decoration: const InputDecoration(labelText: 'Email address'),
+        decoration: const InputDecoration(
+          labelText: 'Email address',
+          prefixIcon: Icon(Icons.alternate_email_rounded, size: 20),
+        ),
         onSubmitted: (_) => _submit(),
       ),
-      const SizedBox(height: 20),
-      FormError(_error),
-      BusyButton(label: 'Send code', busy: _busy, onPressed: _submit),
       const SizedBox(height: Gap.lg),
       Text(
         "If you belong to more than one community, you'll choose which one to open next.",
