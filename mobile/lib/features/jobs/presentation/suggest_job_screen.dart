@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/pick_field.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/jobs/data/jobs_repository.dart';
 import 'package:alumunion_app/features/jobs/domain/job_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,7 +99,7 @@ class _SuggestJobScreenState extends ConsumerState<SuggestJobScreen> {
       router.pop();
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Thank you. An administrator will review it before it is shared.'),
+          content: ToastContent('Thank you. An administrator will review it before it is shared.'),
         ),
       );
     } on Object catch (e, stack) {

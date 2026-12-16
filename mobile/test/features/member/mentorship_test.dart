@@ -2,6 +2,7 @@ import 'package:alumunion_app/app/app.dart';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
 import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,7 +172,7 @@ void main() {
     expect(find.text('Esi Sarpong'), findsOneWidget);
     await tapText(tester, 'Accept');
     expect(find.text('Accept Esi as a mentee?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Accept'));
+    await tester.tap(find.descendant(of: find.byType(ConfirmCard), matching: find.text('Accept')));
     await tester.pumpAndSettle();
 
     expect(server.incomingMentorship.first['status'], 'Accepted');
@@ -186,7 +187,7 @@ void main() {
     await openMentorship(tester);
     await tapText(tester, 'Mentoring');
     await tapText(tester, 'Decline');
-    await tester.tap(find.widgetWithText(TextButton, 'Decline'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
     await tester.pumpAndSettle();
     expect(server.incomingMentorship.first['status'], 'Rejected');
     expect(find.text('Declined'), findsOneWidget);

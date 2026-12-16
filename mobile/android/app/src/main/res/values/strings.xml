@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="member_widget_label">Member card</string>
+    <string name="member_widget_description">Your membership and your community\'s next event.</string>
+</resources>

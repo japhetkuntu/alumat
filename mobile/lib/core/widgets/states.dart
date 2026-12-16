@@ -1,8 +1,10 @@
 import 'package:alumunion_app/core/api/api_exception.dart';
+import 'package:alumunion_app/core/api/connection.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/empty_scenes.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/reveal.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:alumunion_app/core/widgets/empty_scenes.dart' show Scene;
@@ -17,26 +19,86 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final e = error;
+    if (e is ApiException && e.offline) {
+      return Consumer(
+        builder: (context, ref, _) {
+          // Whatever failed for want of a connection loads itself once there is one.
+          ref.listen(connectionProvider, (was, online) {
+            if (online && was == false) onRetry();
+          });
+          return _view(
+            context,
+            icon: Icons.wifi_off_rounded,
+            heading: "You're offline",
+            message:
+                "Check your Wi-Fi or mobile data. This will load by itself once you're connected.",
+          );
+        },
+      );
+    }
+    return _view(
+      context,
+      icon: Icons.cloud_off_rounded,
+      heading: title ?? "This couldn't load",
+      message: ApiException.messageFor(error),
+    );
+  }
+
+  Widget _view(
+    BuildContext context, {
+    required IconData icon,
+    required String heading,
+    required String message,
+  }) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title ?? "This couldn't load", style: theme.textTheme.titleMedium),
-          const SizedBox(height: Gap.xs),
-          Text(
-            ApiException.messageFor(error),
-            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+      padding: const EdgeInsets.symmetric(horizontal: Gap.page, vertical: Gap.xxl),
+      child: Center(
+        child: Reveal(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 112,
+                height: 112,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.07),
+                  shape: BoxShape.circle,
+                ),
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(Corner.sheet),
+                  ),
+                  child: Icon(icon, size: 38, color: primary),
+                ),
+              ),
+              const SizedBox(height: Gap.lg),
+              Text(heading, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+              const SizedBox(height: Gap.xs),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: Gap.lg),
+              FilledButton.icon(
+                onPressed: onRetry,
+                style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+                label: const Text('Try again'),
+              ),
+            ],
           ),
-          const SizedBox(height: Gap.lg),
-          OutlinedButton(
-            onPressed: onRetry,
-            style: OutlinedButton.styleFrom(minimumSize: const Size(120, 44)),
-            child: const Text('Try again'),
-          ),
-        ],
+        ),
       ),
     );
   }

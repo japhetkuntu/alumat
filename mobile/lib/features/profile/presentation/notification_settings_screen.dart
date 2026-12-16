@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/segmented_tabs.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/profile/domain/profile_models.dart';
 import 'package:alumunion_app/features/profile/presentation/profile_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,8 +66,9 @@ class _Switches extends ConsumerWidget {
         await ref.read(notificationSettingsProvider.notifier).change(next);
       } on Object catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('Not saved. ${ApiException.messageFor(e)}')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: ToastContent.error('Not saved. ${ApiException.messageFor(e)}')),
+          );
         }
       }
     }

@@ -213,6 +213,37 @@ ThemeData buildAppTheme({String? primaryColorHex}) {
       backgroundColor: AppColors.foreground,
       contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
     ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 10,
+      shadowColor: AppColors.foreground.withValues(alpha: 0.18),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.card)),
+      menuPadding: const EdgeInsets.symmetric(vertical: 6),
+      position: PopupMenuPosition.under,
+      textStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+      side: const BorderSide(color: AppColors.borderEmphasis, width: 1.5),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.sheet)),
+      headerBackgroundColor: primary,
+      headerForegroundColor: onPrimary,
+      dividerColor: Colors.transparent,
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: AppColors.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.sheet)),
+      hourMinuteShape: control,
+      dayPeriodShape: control,
+      dialBackgroundColor: AppColors.muted,
+    ),
     // Dialogs and sheets sit on a dimmed screen: the scrim separates them, not a shadow.
     dialogTheme: DialogThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corner.sheet)),

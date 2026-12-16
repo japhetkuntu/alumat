@@ -4,10 +4,12 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/photo_header.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/stages.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/store/data/cart.dart';
 import 'package:alumunion_app/features/store/domain/store_models.dart';
 import 'package:alumunion_app/features/store/presentation/store_providers.dart';
@@ -45,6 +47,7 @@ class ProductScreen extends ConsumerWidget {
         _ => Scaffold(
           appBar: AppBar(),
           body: const SkeletonScope(
+            caption: LoadingCaption(Loading.product),
             label: 'Loading the item',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +139,7 @@ class _ProductViewState extends ConsumerState<_ProductView> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
+          content: ToastContent(
             capped
                 ? 'Your cart has all $stock that are left'
                 : 'Added to your cart ($inCart in it)',

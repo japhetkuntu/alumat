@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/communities/domain/community_models.dart';
 import 'package:alumunion_app/features/communities/presentation/communities_providers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -13,9 +14,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows a short message in place of any still up, so quick actions don't queue behind each other.
-void say(ScaffoldMessengerState messenger, String text) => messenger
+void say(ScaffoldMessengerState messenger, String text, {bool error = false}) => messenger
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text)));
+  ..showSnackBar(SnackBar(content: error ? ToastContent.error(text) : ToastContent(text)));
 
 /// Says how joining went: some groups let people straight in, others wait for a leader.
 void showJoinOutcome(ScaffoldMessengerState messenger, Community after) =>
@@ -50,7 +51,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
     try {
       showJoinOutcome(messenger, await ref.read(communityActionsProvider).join(c.id));
     } on Object catch (e, stack) {
-      say(messenger, ApiException.messageFor(e, stack));
+      say(messenger, ApiException.messageFor(e, stack), error: true);
     } finally {
       if (mounted) setState(() => _joining = null);
     }

@@ -2,6 +2,7 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/pick_field.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/mentorship/domain/mentorship_models.dart';
 import 'package:alumunion_app/features/mentorship/presentation/mentorship_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +80,9 @@ class _MentorApplyScreenState extends ConsumerState<MentorApplyScreen> {
           );
       router.pop();
       messenger.showSnackBar(
-        const SnackBar(content: Text("Sent for review. You'll be told once it's approved.")),
+        const SnackBar(
+          content: ToastContent("Sent for review. You'll be told once it's approved."),
+        ),
       );
     } on Object catch (e, stack) {
       if (mounted) {

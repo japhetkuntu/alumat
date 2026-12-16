@@ -30,7 +30,7 @@ public class MemberEventServiceTests
             var db = TestDb.Create(DbName, Tenant);
             return Service = new MemberEventService(
                 new AlumniPgRepository<AlumniEvent>(db), new AlumniPgRepository<EventRsvp>(db), new AlumniPgRepository<MemberEntity>(db),
-                new AlumniPgRepository<CommunityMembership>(db), new AlumniPgRepository<Community>(db), Temporal.Object, NullLogger<MemberEventService>.Instance);
+                new AlumniPgRepository<CommunityMembership>(db), new AlumniPgRepository<Community>(db), new AlumniPgRepository<MemberBlock>(db), Temporal.Object, NullLogger<MemberEventService>.Instance);
         }
 
         public AlumniDbContext Db() => TestDb.Create(DbName, Tenant);
@@ -51,6 +51,44 @@ public class MemberEventServiceTests
 
     private static EventRsvp Rsvp(string eventId, string memberId, string status = "Confirmed") =>
         new() { Id = $"r-{eventId}-{memberId}", EventId = eventId, MemberId = memberId, Status = status };
+
+    // ── Who is going ────────────────────────────────────────────────────
+
+    private static MemberEntity Other(string id, int year = 2001, string status = "Active") =>
+        new() { Id = id, FirstName = id, LastName = "Test", Email = $"{id}@x.com", GraduationYear = year, Status = status };
+
+    [Fact]
+    public async Task Attendees_are_confirmed_active_members_with_classmates_first()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person(), Event(), Other("aaa"), Other("zoe", 2015), Other("gone", status: "Suspended"), Other("maybe"),
+            Rsvp("e1", "m1"), Rsvp("e1", "aaa"), Rsvp("e1", "zoe"), Rsvp("e1", "gone"), Rsvp("e1", "maybe", "Cancelled"));
+
+        var result = (await rig.Service.GetAttendeesAsync("e1", "m1")).Data!;
+
+        Assert.Equal(4, result.Total);
+        Assert.Equal(["zoe", "aaa"], result.People.Select(p => p.Id));
+    }
+
+    [Theory]
+    [InlineData("m1", "aaa")]
+    [InlineData("aaa", "m1")]
+    public async Task Attendees_leave_out_anyone_there_is_a_block_with(string blocker, string blocked)
+    {
+        var rig = new Rig();
+        await rig.Seed(Person(), Event(), Other("aaa"), Rsvp("e1", "aaa"), new MemberBlock { BlockerId = blocker, BlockedId = blocked });
+
+        Assert.Empty((await rig.Service.GetAttendeesAsync("e1", "m1")).Data!.People);
+    }
+
+    [Fact]
+    public async Task Attendees_of_an_event_for_another_year_group_are_not_found()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person(), Event(years: [1999]), Other("aaa", 1999), Rsvp("e1", "aaa"));
+
+        Assert.Equal(404, (await rig.Service.GetAttendeesAsync("e1", "m1")).Code);
+    }
 
     // ── Several RSVP prices ─────────────────────────────────────────────
 

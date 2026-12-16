@@ -13,6 +13,7 @@ import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/pick_field.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/join/data/join_repository.dart';
 import 'package:alumunion_app/features/join/domain/join_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -337,14 +338,16 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
           await ref.read(sessionControllerProvider.notifier).signedIn(session);
           if (!mounted) return;
           context.go(Routes.home);
-          messenger.showSnackBar(SnackBar(content: Text('Welcome to ${form.institution.name}')));
+          messenger.showSnackBar(
+            SnackBar(content: ToastContent('Welcome to ${form.institution.name}')),
+          );
         case AwaitingReview():
           context.go(Routes.pending, extra: form.institution);
         case ApprovedSignInNeeded():
           context.go(Routes.welcome);
           unawaited(context.push(Routes.password, extra: form.institution));
           messenger.showSnackBar(
-            const SnackBar(content: Text('Your account is ready. Sign in to continue.')),
+            const SnackBar(content: ToastContent('Your account is ready. Sign in to continue.')),
           );
       }
     });

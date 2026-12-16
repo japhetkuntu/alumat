@@ -7,13 +7,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// The bell in Home's top bar, with how many notifications are unread.
 class NotificationBell extends ConsumerWidget {
-  const NotificationBell({super.key});
+  const NotificationBell({this.color, super.key});
+
+  /// The bell's colour, when it sits on something other than a plain top bar.
+  final Color? color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
     return IconButton(
       tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread unread',
+      color: color,
       onPressed: () => context.push(Routes.notifications),
       icon: Stack(
         clipBehavior: Clip.none,

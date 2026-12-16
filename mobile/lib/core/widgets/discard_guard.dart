@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,26 +16,16 @@ class UnsavedWork {
   Future<bool> okToLeave(BuildContext context) async => !any || await confirmDiscard(context);
 }
 
-Future<bool> confirmDiscard(BuildContext context) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard your changes?'),
-        content: const Text("What you've entered here hasn't been saved."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.destructive),
-            child: const Text('Discard'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+Future<bool> confirmDiscard(BuildContext context) async => await askToConfirm(
+  context,
+  icon: Icons.edit_off_rounded,
+  title: 'Discard your changes?',
+  message: "What you've entered here hasn't been saved.",
+  confirm: 'Discard',
+  cancel: 'Keep editing',
+  destructive: true,
+  safeFirst: true,
+);
 
 /// Asks before a form is left with something in it that hasn't been saved: by the back button,
 /// Android's back gesture, or (through [unsavedWorkProvider]) a tap on the tab bar.

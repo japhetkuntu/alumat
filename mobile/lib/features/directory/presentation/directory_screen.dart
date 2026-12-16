@@ -11,6 +11,7 @@ import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/features/directory/domain/directory_models.dart';
 import 'package:alumunion_app/features/directory/presentation/directory_providers.dart';
 import 'package:alumunion_app/features/directory/presentation/member_tile.dart';
+import 'package:alumunion_app/features/directory/presentation/suggestion_cards.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -152,6 +153,11 @@ class _Results extends StatelessWidget {
   final CommunitySettings settings;
   final VoidCallback onLoadMore;
 
+  static Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+    child: child,
+  );
+
   String? _year(DirectoryMember m) => settings.hasGraduationYears && m.graduationYear > 0
       ? settings.yearLabel(m.graduationYear)
       : null;
@@ -172,39 +178,34 @@ class _Results extends StatelessWidget {
     final total = list.totalCount;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.symmetric(horizontal: Gap.page),
       children: [
         if (suggestions.isNotEmpty) ...[
-          const SectionHeader('People you may know'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Gap.page),
+            child: SectionHeader('People you may know'),
+          ),
+          SuggestionCards(suggestions: suggestions.take(10).toList()),
+          const SizedBox(height: Gap.xl),
+        ],
+        _inset(
+          SectionHeader(
+            query.isEmpty ? 'Everyone' : 'Results',
+            subtitle: total == 1 ? '1 member' : '$total members',
+          ),
+        ),
+        _inset(
           PanelList(
             children: [
-              for (final s in suggestions.take(5))
+              for (final m in list.items)
                 MemberTile(
-                  name: s.member.fullName,
-                  photoUrl: s.member.profilePictureUrl,
-                  line1: s.member.role ?? _year(s.member),
-                  line2: s.reasons.isEmpty ? null : s.reasons.first,
-                  onTap: () => context.push(Routes.member, extra: s.member),
+                  name: m.fullName,
+                  photoUrl: m.profilePictureUrl,
+                  line1: m.role,
+                  line2: [?_year(m), if ((m.location ?? '').isNotEmpty) m.location!].join(' · '),
+                  onTap: () => context.push(Routes.member, extra: m),
                 ),
             ],
           ),
-          const SizedBox(height: Gap.xl),
-        ],
-        SectionHeader(
-          query.isEmpty ? 'Everyone' : 'Results',
-          subtitle: total == 1 ? '1 member' : '$total members',
-        ),
-        PanelList(
-          children: [
-            for (final m in list.items)
-              MemberTile(
-                name: m.fullName,
-                photoUrl: m.profilePictureUrl,
-                line1: m.role,
-                line2: [?_year(m), if ((m.location ?? '').isNotEmpty) m.location!].join(' · '),
-                onTap: () => context.push(Routes.member, extra: m),
-              ),
-          ],
         ),
         LoadMoreFooter(list: list, onLoadMore: onLoadMore),
       ],

@@ -88,6 +88,9 @@ builder.Services.AddScoped<IContributionService, ContributionService>();
 builder.Services.AddScoped<IPaymentReturnUrlPolicy, PaymentReturnUrlPolicy>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IMemberEventService, MemberEventService>();
+builder.Services.AddScoped<IMemberCardService>(sp => new MemberCardService(
+    sp.GetRequiredService<ReservEase.Alumni.PostgresDb.Sdk.Repositories.IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member>>(),
+    sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ReservEase.Alumni.Common.Sdk.Options.BearerTokenConfig>>()));
 builder.Services.AddScoped<IMemberJobService, MemberJobService>();
 builder.Services.AddScoped<IMemberNewsService, MemberNewsService>();
 builder.Services.AddScoped<IMemberForumService, MemberForumService>();

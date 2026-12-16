@@ -6,6 +6,7 @@ import 'package:alumunion_app/core/forms/question_fields.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/stages.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -48,6 +49,7 @@ class ServiceScreen extends ConsumerWidget {
         _ => Scaffold(
           appBar: AppBar(),
           body: const SkeletonScope(
+            caption: LoadingCaption(Loading.service),
             label: 'Loading the service',
             child: Padding(
               padding: EdgeInsets.all(Gap.page),

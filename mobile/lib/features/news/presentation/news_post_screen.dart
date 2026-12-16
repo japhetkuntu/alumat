@@ -1,6 +1,7 @@
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/photo_grid.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -30,6 +31,7 @@ class NewsPostScreen extends ConsumerWidget {
         _ => const Padding(
           padding: EdgeInsets.all(Gap.page),
           child: SkeletonScope(
+            caption: LoadingCaption(Loading.article),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

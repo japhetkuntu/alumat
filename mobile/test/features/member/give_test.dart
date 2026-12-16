@@ -73,6 +73,25 @@ void main() {
     expect(find.text('Kofi Boateng'), findsOneWidget);
   });
 
+  testWidgets('any amount can be typed on the keypad', (tester) async {
+    await openFundraiser(tester, (_) {});
+
+    final field = find.textContaining('Tap to enter');
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    for (final key in ['1', '2', '5', '0', '.', '5']) {
+      await tester.tap(find.text(key).last);
+      await tester.pump();
+    }
+    expect(find.text('GH₵1,250.5'), findsOneWidget);
+    await tester.tap(find.text('Use this amount'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pay GH₵1,250.50'), findsOneWidget);
+  });
+
   testWidgets('a fundraiser that takes no pledges offers none', (tester) async {
     await openFundraiser(tester, (_) {});
 
@@ -239,7 +258,7 @@ void main() {
 
     await tester.tap(find.text('2026 Annual Dues'));
     await tester.pumpAndSettle();
-    expect(find.text('Or enter your own amount'), findsNothing); // dues are a fixed amount
+    expect(find.text('Tap to enter your own amount'), findsNothing); // dues are a fixed amount
     await tester.tap(find.text('Pay GH₵150.00'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));

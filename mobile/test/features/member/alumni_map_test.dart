@@ -89,7 +89,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'nobody at all');
     await tester.pumpAndSettle();
-    expect(find.text('Nobody on the map matches that.'), findsOneWidget);
+    expect(find.text('Nobody on the map matches that'), findsOneWidget);
   });
 
   testWidgets('with nobody on it yet, it invites the first', (tester) async {

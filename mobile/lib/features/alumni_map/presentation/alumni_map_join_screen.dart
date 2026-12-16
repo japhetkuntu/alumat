@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/tile_map.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/alumni_map/data/alumni_map_repository.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:flutter/services.dart';
@@ -65,7 +67,7 @@ class _AlumniMapJoinScreenState extends ConsumerState<AlumniMapJoinScreen> {
       unawaited(HapticFeedback.mediumImpact());
       if (!mounted) return;
       context.pop();
-      messenger.showSnackBar(SnackBar(content: Text(done)));
+      messenger.showSnackBar(SnackBar(content: ToastContent(done)));
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -88,21 +90,15 @@ class _AlumniMapJoinScreenState extends ConsumerState<AlumniMapJoinScreen> {
   }
 
   Future<void> _remove() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Take yourself off the map?'),
-        content: const Text('Your pin is deleted. You can add it again any time.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Take me off'),
-          ),
-        ],
-      ),
+    final ok = await askToConfirm(
+      context,
+      icon: Icons.location_off_rounded,
+      title: 'Take yourself off the map?',
+      message: 'Your pin is deleted. You can add it again any time.',
+      confirm: 'Take me off',
+      destructive: true,
     );
-    if (ok ?? false) await _run((r) => r.leave(), "You're off the map");
+    if (ok) await _run((r) => r.leave(), "You're off the map");
   }
 
   @override

@@ -31,6 +31,7 @@ import 'package:alumunion_app/features/forum/presentation/new_thread_screen.dart
 import 'package:alumunion_app/features/forum/presentation/thread_screen.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_screen.dart';
 import 'package:alumunion_app/features/give/presentation/give_screen.dart';
+import 'package:alumunion_app/features/give/presentation/giving_story_screen.dart';
 import 'package:alumunion_app/features/home/presentation/home_screen.dart';
 import 'package:alumunion_app/features/introductions/presentation/connections_screen.dart';
 import 'package:alumunion_app/features/introductions/presentation/conversation_screen.dart';
@@ -42,6 +43,7 @@ import 'package:alumunion_app/features/join/join_links.dart';
 import 'package:alumunion_app/features/join/presentation/join_screen.dart';
 import 'package:alumunion_app/features/join/presentation/reset_password_screen.dart';
 import 'package:alumunion_app/features/leaderboard/presentation/leaderboard_screen.dart';
+import 'package:alumunion_app/features/member_card/member_card_screen.dart';
 import 'package:alumunion_app/features/mentorship/presentation/mentor_apply_screen.dart';
 import 'package:alumunion_app/features/mentorship/presentation/mentorship_screen.dart';
 import 'package:alumunion_app/features/more/presentation/more_screen.dart';
@@ -62,6 +64,7 @@ import 'package:alumunion_app/features/services/presentation/requests_screen.dar
 import 'package:alumunion_app/features/services/presentation/service_screen.dart';
 import 'package:alumunion_app/features/services/presentation/services_screen.dart';
 import 'package:alumunion_app/features/shell/presentation/app_frame.dart';
+import 'package:alumunion_app/features/shell/presentation/tab_fade.dart';
 import 'package:alumunion_app/features/spotlights/presentation/share_story_screen.dart';
 import 'package:alumunion_app/features/spotlights/presentation/spotlight_screen.dart';
 import 'package:alumunion_app/features/spotlights/presentation/spotlights_screen.dart';
@@ -169,6 +172,8 @@ GoRouter router(Ref ref) {
           GoRoute(path: Routes.deleteAccount, builder: (_, _) => const DeleteAccountScreen()),
           GoRoute(path: Routes.blockedMembers, builder: (_, _) => const BlockedMembersScreen()),
           GoRoute(path: Routes.certificate, builder: (_, _) => const CertificateScreen()),
+          GoRoute(path: Routes.memberCard, builder: (_, _) => const MemberCardScreen()),
+          GoRoute(path: Routes.givingStory, builder: (_, _) => const GivingStoryScreen()),
           GoRoute(path: Routes.forum, builder: (_, _) => const ForumScreen()),
           GoRoute(
             path: Routes.forumNew,
@@ -264,8 +269,10 @@ GoRouter router(Ref ref) {
             builder: (_, state) => MemberScreen(member: state.extra! as DirectoryMember),
           ),
           // The branches never change; AppShell shows only the tabs this community has switched on.
-          StatefulShellRoute.indexedStack(
+          StatefulShellRoute(
             builder: (_, _, shell) => shell,
+            navigatorContainerBuilder: (_, shell, children) =>
+                TabFade(index: shell.currentIndex, children: children),
             branches: [
               _tab(Routes.home, (_) => const HomeScreen()),
               _tab(Routes.give, (_) => const GiveScreen()),

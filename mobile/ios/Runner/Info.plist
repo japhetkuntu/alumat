@@ -4,6 +4,8 @@
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a photo for your profile.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Your member card tilts as you move your phone.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock the app with Face ID, if you turn on the app lock.</string>
 	<key>NSCameraUsageDescription</key>

@@ -3,6 +3,8 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/features/leaderboard/domain/leaderboard_models.dart';
+import 'package:alumunion_app/features/leaderboard/presentation/leaderboard_screen.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
 import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,15 +54,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets("the member's own year is spelled out up top", (tester) async {
+  testWidgets("the member's own year is pinned, with what would move it up", (tester) async {
     await signedIn(tester);
     await openLeaderboard(tester);
 
-    expect(find.text('Your year'), findsNWidgets(2)); // the summary, and the tag on its row
+    expect(
+      find.text('If 2 more classmates pay their dues, Class of 2020 moves up to 1st.'),
+      findsOneWidget,
+    );
     expect(find.textContaining('3rd'), findsOneWidget);
     expect(find.textContaining('of 4'), findsOneWidget);
     expect(find.text('8 of 13 paid dues'), findsOneWidget);
-    expect(find.text('GH₵2,200'), findsOneWidget);
   });
 
   testWidgets('every year is listed in the order the server ranked them', (tester) async {
@@ -70,7 +74,7 @@ void main() {
     final years = ['Class of 2016', 'Class of 2018', 'Class of 2020', 'Class of 2012'];
     final tops = [for (final y in years) tester.getTopLeft(find.text(y).last).dy];
     expect(tops, [...tops]..sort());
-    expect(find.text('71%'), findsOneWidget);
+    expect(find.text('71%'), findsNWidgets(2)); // on the podium, and in the list
     expect(find.text('7 members · 8 RSVPs'), findsOneWidget);
     expect(find.text('GH₵1,050 given'), findsOneWidget);
   });
@@ -103,6 +107,47 @@ void main() {
     await signedIn(tester, yearMode: 'Off');
     await openMore(tester);
     expect(find.text('Leaderboard'), findsNothing);
+  });
+
+  group('what would move a year up', () {
+    YearGroupStanding year(int y, int paid, int of) => YearGroupStanding(
+      yearGroup: y,
+      totalMembers: of,
+      membershipPaidCount: paid,
+      membershipRate: (paid / of * 1000).round() / 10,
+    );
+
+    test('the fewest classmates that clearly pass the year above', () {
+      final board = [year(2014, 9, 10), year(2019, 8, 10), year(2020, 7, 10)];
+      expect(
+        climbNudge(board, 2, '2020'),
+        'If 2 more classmates pay their dues, 2020 moves up to 2nd.',
+      );
+    });
+
+    test('one classmate is singular', () {
+      final board = [year(2014, 7, 10), year(2020, 7, 10)];
+      expect(
+        climbNudge(board, 1, '2020'),
+        'If 1 more classmate pays their dues, 2020 moves up to 1st.',
+      );
+    });
+
+    test('nothing is promised when dues alone cannot do it', () {
+      final board = [year(2014, 10, 10), year(2020, 7, 10)];
+      expect(climbNudge(board, 1, '2020'), isNull);
+    });
+
+    test('nothing is said before anyone has paid', () {
+      expect(climbNudge([year(2014, 0, 10), year(2020, 0, 10)], 1, '2020'), isNull);
+    });
+
+    test('the leading year is told so', () {
+      expect(
+        climbNudge([year(2020, 7, 10), year(2014, 2, 10)], 0, '2020'),
+        contains('in the lead'),
+      );
+    });
   });
 
   test('ranks read as ordinals', () {

@@ -1,5 +1,6 @@
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/reports/data/reports_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
       navigator.pop();
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Thank you. Your report has been sent to the administrators.'),
+          content: ToastContent('Thank you. Your report has been sent to the administrators.'),
         ),
       );
     } on Object catch (e, stack) {

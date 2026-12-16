@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -147,6 +148,7 @@ class _StorySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SkeletonScope(
+    caption: const LoadingCaption(Loading.story),
     label: 'Loading story',
     child: ListView(
       physics: const NeverScrollableScrollPhysics(),

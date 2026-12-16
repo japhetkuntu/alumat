@@ -3,15 +3,20 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/celebrate.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/photo_grid.dart';
 import 'package:alumunion_app/core/widgets/photo_header.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/core/widgets/video_cards.dart';
+import 'package:alumunion_app/features/events/data/events_repository.dart';
 import 'package:alumunion_app/features/events/domain/event_models.dart';
+import 'package:alumunion_app/features/events/presentation/event_going.dart';
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
 import 'package:alumunion_app/features/give/data/give_repository.dart';
 import 'package:alumunion_app/features/give/presentation/checkout.dart';
@@ -126,7 +131,11 @@ class _EventView extends ConsumerWidget {
                       detail: 'See it on the map',
                       onTap: () => openLink(context, _mapUri(event), title: event.venue),
                     ),
-                  _Fact(icon: Icons.people_outline, title: _attendance(event)),
+                  EventGoing(
+                    event: event,
+                    going: rsvp != null,
+                    fallback: _Fact(icon: Icons.people_outline, title: _attendance(event)),
+                  ),
                   if (event.isTicketed && event.onSale.isNotEmpty) ...[
                     const SizedBox(height: Gap.lg),
                     Text('Tickets', style: theme.textTheme.titleMedium),
@@ -308,33 +317,28 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
         celebrate(overlay, title: celebration, message: done);
       } else {
         confirmHaptic();
-        messenger.showSnackBar(SnackBar(content: Text(done)));
+        messenger.showSnackBar(SnackBar(content: ToastContent(done)));
       }
     } on Object catch (e, stack) {
-      messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _cancel() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel your RSVP?'),
-        content: const Text(
-          'Your place goes back to the list. You can RSVP again while there is room.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Cancel RSVP'),
-          ),
-        ],
-      ),
+    final ok = await askToConfirm(
+      context,
+      icon: Icons.event_busy_rounded,
+      title: 'Cancel your RSVP?',
+      message: 'Your place goes back to the list. You can RSVP again while there is room.',
+      confirm: 'Cancel RSVP',
+      cancel: 'Keep it',
+      destructive: true,
     );
-    if (ok ?? false) {
+    if (ok) {
       await _run(
         () => ref.read(myRsvpsProvider.notifier).cancel(widget.event.id),
         'Your RSVP is cancelled.',
@@ -377,6 +381,7 @@ class _ActionBarState extends ConsumerState<_ActionBar> {
       ref
         ..invalidate(myRsvpsProvider)
         ..invalidate(eventDetailProvider(event.id))
+        ..invalidate(eventAttendeesProvider(event.id))
         ..invalidate(paymentHistoryProvider);
     }
   }
@@ -474,6 +479,7 @@ class _DetailSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.all(Gap.page),
     child: SkeletonScope(
+      caption: LoadingCaption(Loading.event),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

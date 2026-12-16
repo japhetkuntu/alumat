@@ -24,6 +24,8 @@ abstract final class Routes {
   static const member = '/member';
 
   static const campaignDetail = '/campaign/:id';
+  static const givingStory = '/giving-story';
+  static const memberCard = '/member-card';
   static const notifications = '/notifications';
   static const profile = '/profile';
   static const editProfile = '/profile/edit';

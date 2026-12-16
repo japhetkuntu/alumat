@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/pick_field.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/forum/data/forum_repository.dart';
 import 'package:alumunion_app/features/forum/domain/forum_models.dart';
 import 'package:alumunion_app/features/forum/presentation/forum_providers.dart';
@@ -66,7 +67,7 @@ class _NewThreadScreenState extends ConsumerState<NewThreadScreen> {
           );
       ref.invalidate(threadListProvider);
       unawaited(router.pushReplacement(Routes.forumThread(thread.id)));
-      messenger.showSnackBar(const SnackBar(content: Text('Thread posted.')));
+      messenger.showSnackBar(const SnackBar(content: ToastContent('Thread posted.')));
     } on Object catch (e, stack) {
       if (mounted) {
         setState(() {

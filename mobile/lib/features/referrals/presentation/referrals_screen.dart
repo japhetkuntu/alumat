@@ -5,10 +5,12 @@ import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/referrals/data/referrals_repository.dart';
 import 'package:alumunion_app/features/referrals/domain/referral_models.dart';
 import 'package:alumunion_app/features/referrals/presentation/referrals_providers.dart';
@@ -135,7 +137,7 @@ class _YourLink extends ConsumerWidget {
                     await Clipboard.setData(ClipboardData(text: '$link'));
                     if (context.mounted) {
                       ScaffoldMessenger.of(context)
-                          .showSnackBar(const SnackBar(content: Text('Link copied')));
+                          .showSnackBar(const SnackBar(content: ToastContent('Link copied')));
                     }
                   },
                   icon: const Icon(Icons.copy, size: 18),
@@ -242,7 +244,7 @@ class _InviteByEmailState extends ConsumerState<_InviteByEmail> {
         ..invalidate(myReferralsProvider);
       _email.clear();
       FocusManager.instance.primaryFocus?.unfocus();
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      messenger.showSnackBar(SnackBar(content: ToastContent(message)));
     } on Object catch (e, stack) {
       if (mounted) setState(() => _error = ApiException.messageFor(e, stack));
     } finally {
@@ -479,6 +481,7 @@ class _ReferralsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SkeletonScope(
+    caption: const LoadingCaption(Loading.invites),
     label: 'Loading referrals',
     child: ListView(
       physics: const NeverScrollableScrollPhysics(),

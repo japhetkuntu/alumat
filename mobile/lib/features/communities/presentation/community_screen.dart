@@ -4,7 +4,9 @@ import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -31,30 +33,22 @@ class CommunityScreen extends ConsumerWidget {
   final String communityId;
 
   Future<void> _leave(BuildContext context, WidgetRef ref, Community c) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Leave this group?'),
-        content: Text(
+    final sure = await askToConfirm(
+      context,
+      icon: Icons.logout_rounded,
+      title: 'Leave this group?',
+      message:
           "You'll stop seeing ${c.name}'s events and discussions. You can ask to join again later.",
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.destructive),
-            child: const Text('Leave group'),
-          ),
-        ],
-      ),
+      confirm: 'Leave group',
+      destructive: true,
     );
-    if (sure != true || !context.mounted) return;
+    if (!sure || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(communityActionsProvider).leave(c.id);
       say(messenger, 'You left the group.');
     } on Object catch (e, stack) {
-      say(messenger, ApiException.messageFor(e, stack));
+      say(messenger, ApiException.messageFor(e, stack), error: true);
     }
   }
 
@@ -181,7 +175,7 @@ class _JoinPanelState extends ConsumerState<_JoinPanel> {
     try {
       await action(messenger);
     } on Object catch (e, stack) {
-      say(messenger, ApiException.messageFor(e, stack));
+      say(messenger, ApiException.messageFor(e, stack), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -263,7 +257,7 @@ class _JoinRequests extends ConsumerWidget {
           .decide(communityId, r.membershipId, approve: approve);
       say(messenger, approve ? '${r.memberName} is in.' : 'Request declined.');
     } on Object catch (e, stack) {
-      say(messenger, ApiException.messageFor(e, stack));
+      say(messenger, ApiException.messageFor(e, stack), error: true);
     }
   }
 
@@ -375,20 +369,26 @@ class _News extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final posts = ref.watch(groupNewsProvider(communityId)).value ?? const [];
-    if (posts.isEmpty) return const SizedBox.shrink();
+    final posts = ref.watch(groupNewsProvider(communityId)).value;
+    if (posts == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: Gap.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SectionHeader('News'),
-          PanelList(
-            children: [
-              for (final p in posts)
-                NewsTile(post: p, onTap: () => context.push(Routes.newsPost(p.id))),
-            ],
-          ),
+          if (posts.isEmpty)
+            const EmptyNote(
+              icon: Icons.campaign_rounded,
+              text: 'No news in this group yet. Posts from its leaders show here.',
+            )
+          else
+            PanelList(
+              children: [
+                for (final p in posts)
+                  NewsTile(post: p, onTap: () => context.push(Routes.newsPost(p.id))),
+              ],
+            ),
         ],
       ),
     );
@@ -440,30 +440,22 @@ class _Members extends ConsumerWidget {
   final Community community;
 
   Future<void> _remove(BuildContext context, WidgetRef ref, CommunityMember m) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Remove ${m.name}?'),
-        content: Text(
+    final sure = await askToConfirm(
+      context,
+      icon: Icons.person_remove_rounded,
+      title: 'Remove ${m.name}?',
+      message:
           "${m.name} will no longer see ${community.name}'s events and discussions. They can ask to join again.",
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.destructive),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+      confirm: 'Remove',
+      destructive: true,
     );
-    if (sure != true || !context.mounted) return;
+    if (!sure || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(communityActionsProvider).remove(community.id, m.memberId);
       say(messenger, '${m.name} was removed.');
     } on Object catch (e, stack) {
-      say(messenger, ApiException.messageFor(e, stack));
+      say(messenger, ApiException.messageFor(e, stack), error: true);
     }
   }
 
@@ -529,6 +521,7 @@ class _CommunitySkeleton extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.all(Gap.page),
     child: SkeletonScope(
+      caption: LoadingCaption(Loading.group),
       label: 'Loading group',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

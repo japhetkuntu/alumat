@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/forms/question.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/choice_sheet.dart';
 import 'package:alumunion_app/core/widgets/pick_field.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -118,31 +120,19 @@ class _QuestionFieldsState extends State<QuestionFields> {
   static const int _maxFileBytes = 10 * 1024 * 1024;
 
   Future<void> _pickFile(Question f, bool delivery) async {
-    final source = await showModalBottomSheet<_FileSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
-              onTap: () => Navigator.pop(context, _FileSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from your photos'),
-              onTap: () => Navigator.pop(context, _FileSource.photos),
-            ),
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: const Text('Choose a document'),
-              subtitle: const Text('PDF, Word or a picture, up to 10 MB'),
-              onTap: () => Navigator.pop(context, _FileSource.document),
-            ),
-          ],
+    final source = await showChoices<_FileSource>(
+      context,
+      title: 'Attach a file',
+      choices: const [
+        Choice(_FileSource.camera, Icons.photo_camera_rounded, 'Take a photo'),
+        Choice(_FileSource.photos, Icons.photo_library_rounded, 'Choose from your photos'),
+        Choice(
+          _FileSource.document,
+          Icons.description_rounded,
+          'Choose a document',
+          'PDF, Word or a picture, up to 10 MB',
         ),
-      ),
+      ],
     );
     if (source == null) return;
     final String? path;
@@ -158,7 +148,9 @@ class _QuestionFieldsState extends State<QuestionFields> {
     if (path == null || !mounted) return;
     if (File(path).lengthSync() > _maxFileBytes) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That file is over 10 MB. Choose a smaller one.')),
+        const SnackBar(
+          content: ToastContent.error('That file is over 10 MB. Choose a smaller one.'),
+        ),
       );
       return;
     }

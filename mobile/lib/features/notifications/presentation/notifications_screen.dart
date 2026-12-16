@@ -10,6 +10,7 @@ import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/notifications/domain/notification_models.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
 import 'package:alumunion_app/features/notifications/presentation/notifications_providers.dart';
@@ -93,7 +94,7 @@ class NotificationsScreen extends ConsumerWidget {
     } on Object catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(ApiException.messageFor(e))));
+            .showSnackBar(SnackBar(content: ToastContent.error(ApiException.messageFor(e))));
       }
     }
   }

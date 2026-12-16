@@ -9,6 +9,7 @@ import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
 import 'package:alumunion_app/features/introductions/presentation/introductions_providers.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
@@ -349,7 +350,7 @@ class _PagedState extends State<_Paged> {
                       await widget.onMore();
                     } on Object catch (e, stack) {
                       messenger.showSnackBar(
-                        SnackBar(content: Text(ApiException.messageFor(e, stack))),
+                        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
                       );
                     }
                   },

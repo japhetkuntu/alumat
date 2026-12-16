@@ -5,6 +5,7 @@ import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/contact_button.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/photo_header.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -38,6 +39,7 @@ class BusinessScreen extends ConsumerWidget {
         _ => Scaffold(
           appBar: AppBar(),
           body: const SkeletonScope(
+            caption: LoadingCaption(Loading.business),
             label: 'Loading business',
             child: Padding(
               padding: EdgeInsets.all(Gap.page),

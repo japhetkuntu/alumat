@@ -28,10 +28,13 @@ class Skeleton extends StatelessWidget {
 /// Drives the pulse for every [Skeleton] below it, and hides them all from screen readers behind
 /// one "Loading" label.
 class SkeletonScope extends StatefulWidget {
-  const SkeletonScope({required this.child, this.label = 'Loading', super.key});
+  const SkeletonScope({required this.child, this.label = 'Loading', this.caption, super.key});
 
   final Widget child;
   final String label;
+
+  /// Floats near the bottom of a full-page skeleton, to say what is loading.
+  final Widget? caption;
 
   static Animation<double>? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_Pulse>()?.animation;
@@ -59,7 +62,7 @@ class _SkeletonScopeState extends State<SkeletonScope> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return Semantics(
+    final skeleton = Semantics(
       label: widget.label,
       child: ExcludeSemantics(
         child: _Pulse(
@@ -67,6 +70,37 @@ class _SkeletonScopeState extends State<SkeletonScope> with SingleTickerProvider
           child: widget.child,
         ),
       ),
+    );
+    final caption = widget.caption;
+    if (caption == null) return skeleton;
+    return Stack(
+      children: [
+        skeleton,
+        Positioned(
+          left: Gap.page,
+          right: Gap.page,
+          bottom: Gap.xxl,
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(Corner.sheet),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.foreground.withValues(alpha: 0.08),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.sm, Gap.sm, Gap.lg, Gap.sm),
+                child: caption,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

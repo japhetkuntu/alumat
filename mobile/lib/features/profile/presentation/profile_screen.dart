@@ -3,6 +3,7 @@ import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/member_id.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -114,11 +115,26 @@ class _ProfileView extends ConsumerWidget {
               const Tag('Membership active', tone: TagTone.success)
             else if (settings.has(Feature.contributions))
               const Tag('Membership not active', tone: TagTone.warning),
-            if ((profile.memberNumber ?? '').isNotEmpty) Tag('No. ${profile.memberNumber}'),
             if (settings.hasGraduationYears && (profile.graduationYear ?? 0) > 0)
               Tag(settings.yearLabel(profile.graduationYear!)),
           ],
         ),
+        if ((profile.memberNumber ?? '').isNotEmpty) ...[
+          const SizedBox(height: Gap.md),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Member number', style: theme.textTheme.labelSmall),
+                const SizedBox(height: Gap.xs),
+                MemberIdText(
+                  profile.memberNumber!,
+                  style: theme.textTheme.titleMedium!.copyWith(fontFeatures: tabularFigures),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (profile.isMembershipActive && profile.membershipExpiry != null) ...[
           const SizedBox(height: Gap.sm),
           Text(

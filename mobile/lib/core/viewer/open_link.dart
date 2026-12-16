@@ -6,6 +6,7 @@ import 'package:alumunion_app/core/viewer/link_target.dart';
 import 'package:alumunion_app/core/viewer/pdf_screen.dart';
 import 'package:alumunion_app/core/viewer/video_screen.dart';
 import 'package:alumunion_app/core/viewer/web_page_screen.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,8 +52,9 @@ Future<void> _openSystem(BuildContext context, Uri uri) async {
     opened = false;
   }
   if (!opened && context.mounted) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text("Couldn't open that on this phone.")));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: ToastContent.error("Couldn't open that on this phone.")),
+    );
   }
 }
 

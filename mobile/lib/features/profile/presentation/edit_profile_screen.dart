@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/choice_sheet.dart';
 import 'package:alumunion_app/core/widgets/discard_guard.dart';
 import 'package:alumunion_app/core/widgets/form_page.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:alumunion_app/features/profile/data/profile_repository.dart';
@@ -72,25 +74,13 @@ class _EditFormState extends ConsumerState<_EditForm> {
   }
 
   Future<void> _choosePhoto() async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from photos'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-          ],
-        ),
-      ),
+    final source = await showChoices<ImageSource>(
+      context,
+      title: 'Your profile photo',
+      choices: const [
+        Choice(ImageSource.gallery, Icons.photo_library_rounded, 'Choose from photos'),
+        Choice(ImageSource.camera, Icons.photo_camera_rounded, 'Take a photo'),
+      ],
     );
     if (source != null) await _pickPhoto(source);
   }
@@ -130,7 +120,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
       ref.invalidate(myProfileProvider);
       confirmHaptic();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile saved')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: ToastContent('Profile saved')));
         context.pop();
       }
     } on Object catch (e) {

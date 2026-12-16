@@ -2,10 +2,12 @@ import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_tile.dart' show ProgressLine;
 import 'package:alumunion_app/features/polls/data/polls_repository.dart';
 import 'package:alumunion_app/features/polls/domain/poll_models.dart';
@@ -56,6 +58,7 @@ class PollScreen extends ConsumerWidget {
               : "The poll couldn't load",
         ),
         _ => const SkeletonScope(
+          caption: LoadingCaption(Loading.poll),
           label: 'Loading the poll',
           child: Padding(
             padding: EdgeInsets.all(Gap.page),
@@ -205,13 +208,15 @@ class _BallotState extends ConsumerState<_Ballot> {
       await ref.read(pollsRepositoryProvider).vote(id, {
         for (final p in _positions) p.id: _answers[p.id]!,
       });
-      messenger.showSnackBar(const SnackBar(content: Text('Your vote has been recorded.')));
+      messenger.showSnackBar(const SnackBar(content: ToastContent('Your vote has been recorded.')));
       ref
         ..invalidate(pollProvider(id))
         ..invalidate(pollsProvider)
         ..invalidate(pollResultsProvider(id));
     } on Object catch (e, stack) {
-      messenger.showSnackBar(SnackBar(content: Text(ApiException.messageFor(e, stack))));
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
       final status = e is ApiException ? e.statusCode : null;
       // A refusal (the ballot changed, voting closed, already voted) means the answers no longer
       // match the poll, so start again from what it is now. A dropped connection says nothing
