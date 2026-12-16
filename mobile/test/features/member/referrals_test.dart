@@ -87,6 +87,7 @@ void main() {
 
     expect(find.text('35'), findsOneWidget);
     expect(find.text('3rd'), findsOneWidget);
+    await scrollTo(tester, find.text('Joined').first);
     expect(find.text('Joined'), findsWidgets);
     expect(find.text('Paid dues'), findsWidgets);
   });

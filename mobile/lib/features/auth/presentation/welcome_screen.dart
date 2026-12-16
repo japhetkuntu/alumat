@@ -71,7 +71,7 @@ class WelcomeScreen extends ConsumerWidget {
                     Reveal(
                       order: 4,
                       child: Text(
-                        'Your dues, events and classmates, in one place.',
+                        'Your dues, events and people, in one place.',
                         style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white),
                       ),
                     ),
@@ -79,7 +79,7 @@ class WelcomeScreen extends ConsumerWidget {
                     Reveal(
                       order: 5,
                       child: Text(
-                        'For members of alumni associations that run on AlumUnion.',
+                        'For members of associations and communities that run on AlumUnion.',
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: Colors.white.withValues(alpha: 0.82),
                         ),

@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// What a screen is waiting for. Each has its own words and the shape of the content to come.
 enum Loading {
-  people('Finding your classmates', Icons.person_search_rounded, _Shape.people),
+  people('Finding your people', Icons.person_search_rounded, _Shape.people),
   events('Checking what’s on', Icons.event_rounded, _Shape.dated),
   threads('Catching up on the conversation', Icons.forum_rounded, _Shape.threads),
   chats('Opening your messages', Icons.chat_bubble_rounded, _Shape.people),
@@ -287,7 +287,7 @@ class LoadingState extends StatelessWidget {
   };
 }
 
-/// "Finding your classmates", with its icon breathing gently. Sits above a skeleton.
+/// "Finding your people", with its icon breathing gently. Sits above a skeleton.
 class LoadingCaption extends StatefulWidget {
   const LoadingCaption(this.kind, {super.key});
 

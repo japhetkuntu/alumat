@@ -38,7 +38,7 @@ public class DirectorySuggestionsTests
         Assert.Equal(["both", "group", "year"], list.Select(s => s.Member.Id));
         Assert.Contains("In Accra Chapter", list[0].Reasons);
         Assert.Contains("Studied BSc Mining", list[0].Reasons);
-        Assert.Contains("Class of 2015", list[0].Reasons);
+        Assert.Contains("Your year, 2015", list[0].Reasons);
         Assert.DoesNotContain(list, s => s.Member.Id is "me" or "stranger");
     }
 

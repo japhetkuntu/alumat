@@ -124,7 +124,7 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
       ..sort((a, b) => b.value.length.compareTo(a.value.length));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Alumni map')),
+      appBar: AppBar(title: const Text('Community map')),
       body: Column(
         children: [
           Expanded(
@@ -194,7 +194,7 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
                         icon: Icons.add_location_alt_rounded,
                         title: 'Add yourself to the map',
                         detail:
-                            'Let classmates nearby find you. Only your town, never your address.',
+                            'Let members nearby find you. Only your town, never your address.',
                       ),
                     ),
                     const SizedBox(height: Gap.lg),
@@ -230,7 +230,7 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
                       scene: Scene.map,
                       title: "Nobody is on the map yet. You'd be the first.",
                       message:
-                          'As classmates add their town, you will see who lives near you, '
+                          'As members add their town, you will see who lives near you, '
                           'and who to look up when you travel.',
                     ),
                   if (joined) ...[
@@ -265,7 +265,7 @@ class _AlumniMapScreenState extends ConsumerState<AlumniMapScreen> {
   }
 }
 
-/// Classmates at a place: their faces in a pin, and how many there are when it is more than one.
+/// Members at a place: their faces in a pin, and how many there are when it is more than one.
 class _FacePin extends StatelessWidget {
   const _FacePin({required this.people});
 

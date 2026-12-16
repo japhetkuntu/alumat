@@ -8,6 +8,7 @@ import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
+import 'package:alumunion_app/core/widgets/message_composer.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -41,23 +42,38 @@ class ConversationScreen extends ConsumerStatefulWidget {
 
 class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Timer? _poll;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    // New messages arrive while the chat is open. Polling stops on its own once nothing can be sent.
-    _poll = Timer.periodic(const Duration(seconds: 5), (_) {
-      final detail = ref.read(conversationProvider(widget.id)).value;
-      if (detail == null || !detail.canSend) return;
-      unawaited(
-        ref.read(conversationProvider(widget.id).notifier).poll().catchError((Object _) {}),
-      );
-    });
+    _startPolling();
+    // No point asking for messages while the app is in the background; ask at once on coming back.
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _poll?.cancel(),
+      onShow: () {
+        _check();
+        _startPolling();
+      },
+    );
+  }
+
+  // New messages arrive while the chat is open. Polling does nothing once nothing can be sent.
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _check());
+  }
+
+  void _check() {
+    final detail = ref.read(conversationProvider(widget.id)).value;
+    if (detail == null || !detail.canSend) return;
+    unawaited(ref.read(conversationProvider(widget.id).notifier).poll().catchError((Object _) {}));
   }
 
   @override
   void dispose() {
     _poll?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -459,16 +475,17 @@ class _ChatState extends ConsumerState<_Chat> {
   late final _text = TextEditingController(text: _drafts['chat:$_id']);
   final _focus = FocusNode();
   final _scroll = ScrollController();
+  final ValueNotifier<bool> _scrolledUp = ValueNotifier(false);
   bool _loadingOlder = false;
 
   @override
   void initState() {
     super.initState();
-    _text.addListener(() {
-      _drafts['chat:$_id'] = _text.text;
-      setState(() {});
+    _text.addListener(() => _drafts['chat:$_id'] = _text.text);
+    _scroll.addListener(() {
+      _scrolledUp.value = _scroll.offset > 500;
+      _maybeLoadOlder();
     });
-    _scroll.addListener(_maybeLoadOlder);
   }
 
   @override
@@ -476,6 +493,7 @@ class _ChatState extends ConsumerState<_Chat> {
     _text.dispose();
     _focus.dispose();
     _scroll.dispose();
+    _scrolledUp.dispose();
     super.dispose();
   }
 
@@ -500,25 +518,33 @@ class _ChatState extends ConsumerState<_Chat> {
     }
   }
 
-  Future<void> _send() async {
+  void _toLatest() {
+    if (!_scroll.hasClients) return;
+    _scroll
+        .animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut)
+        .ignore();
+  }
+
+  Future<void> _deliver(Future<void> Function(Conversation chat) how) async {
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(HapticFeedback.lightImpact());
+    _toLatest();
+    try {
+      await how(ref.read(conversationProvider(_id).notifier));
+    } on Object catch (e, stack) {
+      // The message is still in the chat, marked as not sent, with its own buttons: a toast would only
+      // cover them. One is shown when the server refused it, because then the reason matters.
+      final reason = ApiException.messageFor(e, stack);
+      final code = e is ApiException ? e.statusCode ?? 0 : 0;
+      if (code >= 400 && code < 500) _say(messenger, reason, error: true);
+    }
+  }
+
+  void _send() {
     final body = _text.text.trim();
     if (body.isEmpty) return;
     _text.clear();
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(conversationProvider(_id).notifier).send(body);
-      if (_scroll.hasClients) {
-        await _scroll.animateTo(
-          0,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
-      }
-    } on Object catch (e, stack) {
-      // Put the words back so nothing typed is lost.
-      if (_text.text.isEmpty) _text.text = body;
-      _say(messenger, ApiException.messageFor(e, stack), error: true);
-    }
+    unawaited(_deliver((chat) => chat.send(body)));
   }
 
   @override
@@ -527,9 +553,9 @@ class _ChatState extends ConsumerState<_Chat> {
     final item = detail.item;
     final messages = detail.messages;
     final first = item.other.firstName;
-
-    // Built oldest first, then reversed so the list starts at the newest.
-    final rows = <Widget>[
+    final own = messages.where((m) => m.mine && !m.id.startsWith('local-'));
+    final lastOwn = own.isEmpty ? null : own.last.id;
+    final head = <Widget>[
       if (detail.hasMoreBefore)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Gap.md),
@@ -551,105 +577,227 @@ class _ChatState extends ConsumerState<_Chat> {
             _focus.requestFocus();
           },
         ),
-      ..._bubbles(messages, detail.otherReadAt),
     ];
 
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            controller: _scroll,
-            reverse: true,
-            padding: const EdgeInsets.fromLTRB(Gap.page, Gap.md, Gap.page, Gap.md),
-            children: rows.reversed.toList(),
+          child: Stack(
+            children: [
+              // Reversed, so it starts at the newest, and built as it scrolls: a long history costs nothing.
+              ListView.builder(
+                controller: _scroll,
+                reverse: true,
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(Gap.page, Gap.md, Gap.page, Gap.md),
+                itemCount: messages.length + head.length,
+                itemBuilder: (context, index) {
+                  if (index >= messages.length) {
+                    return head[head.length - 1 - (index - messages.length)];
+                  }
+                  final i = messages.length - 1 - index;
+                  return _MessageRow(
+                    key: ValueKey(messages[i].id),
+                    message: messages[i],
+                    previous: i > 0 ? messages[i - 1] : null,
+                    next: i < messages.length - 1 ? messages[i + 1] : null,
+                    seenAt: messages[i].id == lastOwn ? detail.otherReadAt : null,
+                    onRetry: () => unawaited(_deliver((chat) => chat.retry(messages[i]))),
+                    onDiscard: () =>
+                        ref.read(conversationProvider(_id).notifier).discard(messages[i]),
+                  );
+                },
+              ),
+              Positioned(
+                right: Gap.md,
+                bottom: Gap.md,
+                child: ValueListenableBuilder(
+                  valueListenable: _scrolledUp,
+                  builder: (context, up, child) => IgnorePointer(
+                    ignoring: !up,
+                    child: ExcludeSemantics(
+                      excluding: !up,
+                      child: AnimatedScale(
+                        scale: up ? 1 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        child: child,
+                      ),
+                    ),
+                  ),
+                  child: IconButton(
+                    tooltip: 'Go to the latest message',
+                    onPressed: _toLatest,
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.surface,
+                      shape: const CircleBorder(),
+                      elevation: 3,
+                      shadowColor: Colors.black38,
+                    ),
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         if (detail.canSend)
-          _Composer(controller: _text, focus: _focus, first: first, onSend: _send)
+          MessageComposer(
+            controller: _text,
+            focusNode: _focus,
+            hint: 'Message $first',
+            sendTooltip: 'Send message',
+            maxLength: introMessageMax,
+            onSend: _send,
+          )
         else
           _ClosedNotice(item: item),
       ],
     );
   }
+}
 
-  List<Widget> _bubbles(List<IntroMessage> messages, DateTime? otherReadAt) {
+bool _sameDay(DateTime a, DateTime b) {
+  final x = a.toLocal();
+  final y = b.toLocal();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}
+
+// Unicode property escapes are valid here because of `unicode: true`, which the lint does not see.
+final _emojiOnly = RegExp(
+  // Unicode property escapes are valid with `unicode: true`, which the lint does not take into account.
+  // ignore: valid_regexps
+  r'^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200D|\uFE0F|\s)+$',
+  unicode: true,
+);
+
+/// Up to three emoji and nothing else: shown large, without a bubble.
+bool isJustEmoji(String text) =>
+    text.isNotEmpty && text.characters.length <= 3 && _emojiOnly.hasMatch(text);
+
+/// One message with whatever belongs around it: the day above, the time below.
+class _MessageRow extends StatelessWidget {
+  const _MessageRow({
+    required this.message,
+    required this.previous,
+    required this.next,
+    required this.seenAt,
+    required this.onRetry,
+    required this.onDiscard,
+    super.key,
+  });
+
+  final IntroMessage message;
+  final IntroMessage? previous;
+  final IntroMessage? next;
+
+  /// When the other member last looked, given only for this member's newest message.
+  final DateTime? seenAt;
+  final VoidCallback onRetry;
+  final VoidCallback onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final own = messages.where((m) => m.mine && !m.id.startsWith('local-'));
-    final lastOwn = own.isEmpty ? null : own.last.id;
-    final out = <Widget>[];
-    for (var i = 0; i < messages.length; i++) {
-      final m = messages[i];
-      final prev = i > 0 ? messages[i - 1] : null;
-      final next = i < messages.length - 1 ? messages[i + 1] : null;
-      final local = m.createdAt.toLocal();
-      bool sameDay(DateTime a, DateTime b) {
-        final x = a.toLocal();
-        final y = b.toLocal();
-        return x.year == y.year && x.month == y.month && x.day == y.day;
-      }
+    final m = message;
+    final prev = previous;
+    final after = next;
+    final newDay = prev == null || !_sameDay(prev.createdAt, m.createdAt);
+    final joinsPrev =
+        !newDay && prev.mine == m.mine && m.createdAt.difference(prev.createdAt) < _groupGap;
+    final joinsNext =
+        after != null &&
+        after.mine == m.mine &&
+        _sameDay(after.createdAt, m.createdAt) &&
+        after.createdAt.difference(m.createdAt) < _groupGap;
+    final failed = m.id.startsWith(failedPrefix);
+    final sending = !failed && m.id.startsWith('local-');
+    final read = seenAt;
+    final seen = read != null && !read.isBefore(m.createdAt);
 
-      final newDay = prev == null || !sameDay(prev.createdAt, m.createdAt);
-      final joinsPrev =
-          !newDay && prev.mine == m.mine && m.createdAt.difference(prev.createdAt) < _groupGap;
-      final joinsNext =
-          next != null &&
-          next.mine == m.mine &&
-          sameDay(next.createdAt, m.createdAt) &&
-          next.createdAt.difference(m.createdAt) < _groupGap;
-      final sending = m.id.startsWith('local-');
-      final seen = m.id == lastOwn && otherReadAt != null && !otherReadAt.isBefore(m.createdAt);
-
-      if (newDay) {
-        out.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Gap.lg),
-            child: Center(child: Text(Format.chatDay(local), style: theme.textTheme.labelSmall)),
-          ),
-        );
-      }
-      out.add(
-        Padding(
-          padding: EdgeInsets.only(top: joinsPrev ? 2 : Gap.md),
-          child: Align(
-            alignment: m.mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-              child: Opacity(
-                opacity: sending ? 0.6 : 1,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: m.mine ? theme.colorScheme.primary : AppColors.surface,
-                    borderRadius: BorderRadius.circular(Corner.card),
-                  ),
-                  child: SelectableText(
-                    m.body,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: m.mine ? theme.colorScheme.onPrimary : AppColors.foreground,
-                    ),
-                  ),
-                ),
+    // Messages sent together read as one: the corners between them tighten.
+    const round = Radius.circular(20);
+    const tight = Radius.circular(6);
+    final mine = m.mine;
+    final corners = BorderRadius.only(
+      topLeft: !mine && joinsPrev ? tight : round,
+      topRight: mine && joinsPrev ? tight : round,
+      bottomLeft: !mine ? tight : round,
+      bottomRight: mine ? tight : round,
+    );
+    final big = isJustEmoji(m.body);
+    var bubble = big
+        ? SelectableText(m.body, style: const TextStyle(fontSize: 44, height: 1.2))
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            decoration: BoxDecoration(
+              color: mine ? theme.colorScheme.primary : AppColors.surface,
+              borderRadius: corners,
+            ),
+            child: SelectableText(
+              m.body,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: mine ? theme.colorScheme.onPrimary : AppColors.foreground,
               ),
             ),
-          ),
-        ),
+          );
+    bubble = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+      child: Opacity(opacity: sending || failed ? 0.6 : 1, child: bubble),
+    );
+    if (sending && !MediaQuery.disableAnimationsOf(context)) {
+      bubble = TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutBack,
+        builder: (_, t, child) =>
+            Transform.scale(scale: 0.85 + 0.15 * t, alignment: Alignment.bottomRight, child: child),
+        child: bubble,
       );
-      if (!joinsNext) {
-        out.add(
+    }
+
+    final small = theme.textTheme.labelSmall?.copyWith(color: AppColors.mutedForeground);
+    return Column(
+      crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        if (newDay)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Gap.lg),
+            child: Center(
+              child: Text(Format.chatDay(m.createdAt.toLocal()), style: theme.textTheme.labelSmall),
+            ),
+          ),
+        Padding(
+          padding: EdgeInsets.only(top: joinsPrev ? 2 : Gap.md),
+          child: bubble,
+        ),
+        if (failed)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 16, color: AppColors.destructive),
+              const SizedBox(width: 6),
+              Text('Not sent', style: small?.copyWith(color: AppColors.destructive)),
+              TextButton(onPressed: onRetry, child: const Text('Try again')),
+              TextButton(
+                onPressed: onDiscard,
+                style: TextButton.styleFrom(foregroundColor: AppColors.mutedForeground),
+                child: const Text('Delete'),
+              ),
+            ],
+          )
+        else if (!joinsNext)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               sending
                   ? 'Sending…'
-                  : '${Format.time(m.createdAt)}${seen ? ' · Seen ${Format.time(otherReadAt)}' : ''}',
-              textAlign: m.mine ? TextAlign.right : TextAlign.left,
-              style: theme.textTheme.labelSmall?.copyWith(color: AppColors.mutedForeground),
+                  : '${Format.time(m.createdAt)}${seen ? ' · Seen ${Format.time(read)}' : ''}',
+              style: small,
             ),
           ),
-        );
-      }
-    }
-    return out;
+      ],
+    );
   }
 }
 
@@ -747,62 +895,6 @@ class _Starters extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Composer extends StatelessWidget {
-  const _Composer({
-    required this.controller,
-    required this.focus,
-    required this.first,
-    required this.onSend,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focus;
-  final String first;
-  final VoidCallback onSend;
-
-  @override
-  Widget build(BuildContext context) {
-    final empty = controller.text.trim().isEmpty;
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.sm, Gap.sm),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                focusNode: focus,
-                minLines: 1,
-                maxLines: 5,
-                maxLength: introMessageMax,
-                maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(hintText: 'Message $first', counterText: ''),
-              ),
-            ),
-            const SizedBox(width: Gap.sm),
-            IconButton.filled(
-              tooltip: 'Send message',
-              style: IconButton.styleFrom(
-                shape: const CircleBorder(),
-                fixedSize: const Size.square(48),
-              ),
-              onPressed: empty ? null : onSend,
-              icon: const Icon(Icons.send),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Why nothing can be sent, and what the member can do about it.

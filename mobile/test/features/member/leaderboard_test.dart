@@ -3,6 +3,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/features/leaderboard/domain/leaderboard_models.dart';
 import 'package:alumunion_app/features/leaderboard/presentation/leaderboard_screen.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
@@ -59,7 +60,7 @@ void main() {
     await openLeaderboard(tester);
 
     expect(
-      find.text('If 2 more classmates pay their dues, Class of 2020 moves up to 1st.'),
+      find.text('If 2 more members pay their dues, Class of 2020 moves up to 1st.'),
       findsOneWidget,
     );
     expect(find.textContaining('3rd'), findsOneWidget);
@@ -72,7 +73,16 @@ void main() {
     await openLeaderboard(tester);
 
     final years = ['Class of 2016', 'Class of 2018', 'Class of 2020', 'Class of 2012'];
-    final tops = [for (final y in years) tester.getTopLeft(find.text(y).last).dy];
+    // In the list, not on the podium above it.
+    final list = find.byType(PanelList);
+    await tester.scrollUntilVisible(
+      find.descendant(of: list, matching: find.text(years.last)),
+      120,
+    );
+    final tops = [
+      for (final y in years)
+        tester.getTopLeft(find.descendant(of: list, matching: find.text(y))).dy,
+    ];
     expect(tops, [...tops]..sort());
     expect(find.text('71%'), findsNWidgets(2)); // on the podium, and in the list
     expect(find.text('7 members · 8 RSVPs'), findsOneWidget);
@@ -117,19 +127,19 @@ void main() {
       membershipRate: (paid / of * 1000).round() / 10,
     );
 
-    test('the fewest classmates that clearly pass the year above', () {
+    test('the fewest members that clearly pass the year above', () {
       final board = [year(2014, 9, 10), year(2019, 8, 10), year(2020, 7, 10)];
       expect(
         climbNudge(board, 2, '2020'),
-        'If 2 more classmates pay their dues, 2020 moves up to 2nd.',
+        'If 2 more members pay their dues, 2020 moves up to 2nd.',
       );
     });
 
-    test('one classmate is singular', () {
+    test('one member is singular', () {
       final board = [year(2014, 7, 10), year(2020, 7, 10)];
       expect(
         climbNudge(board, 1, '2020'),
-        'If 1 more classmate pays their dues, 2020 moves up to 1st.',
+        'If 1 more member pays their dues, 2020 moves up to 1st.',
       );
     });
 

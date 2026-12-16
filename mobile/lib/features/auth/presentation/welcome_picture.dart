@@ -172,7 +172,7 @@ class _WelcomePictureState extends State<WelcomePicture> with SingleTickerProvid
                                 color: blue,
                               ),
                               const SizedBox(width: Gap.md),
-                              lines('Ama Mensah', 'Class of 2015'),
+                              lines('Ama Mensah', 'Member since 2015'),
                             ],
                           ),
                           const SizedBox(height: 12),

@@ -38,7 +38,7 @@ class LeaderboardScreen extends ConsumerWidget {
                 steps: [
                   'Pay your dues or give to a fundraiser',
                   'Come to events',
-                  'Your year group climbs as classmates do the same',
+                  'Your year group climbs as others in it do the same',
                 ],
                 title: 'No one to rank yet',
                 message:
@@ -72,7 +72,7 @@ String? climbNudge(List<YearGroupStanding> standings, int index, String label) {
     final rate = ((mine.membershipPaidCount + more) / mine.totalMembers * 1000).round() / 10;
     if (rate <= above.membershipRate) continue;
     final ahead = standings.where((s) => s != mine && s.membershipRate >= rate).length;
-    final who = more == 1 ? '1 more classmate pays their' : '$more more classmates pay their';
+    final who = more == 1 ? '1 more member pays their' : '$more more members pay their';
     return 'If $who dues, $label moves up to ${Format.ordinal(ahead + 1)}.';
   }
   return null;

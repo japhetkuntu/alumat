@@ -112,7 +112,7 @@ export function ProfileStrengthCard() {
         <Ring percent={percent} />
         <div className="min-w-0">
           <h2 id="profile-strength-heading" className="font-[family-name:var(--font-display)] text-[18px] font-semibold leading-snug sm:text-[19px]">{headline}</h2>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{done.length} of {count} done. A fuller profile helps classmates and mentors find you.</p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{done.length} of {count} done. A fuller profile helps other members and mentors find you.</p>
         </div>
       </div>
 

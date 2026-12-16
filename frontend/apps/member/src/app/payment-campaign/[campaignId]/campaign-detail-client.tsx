@@ -426,7 +426,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
 
             <div className="mt-8 flex items-center gap-3 border-t border-border/60 pt-6">
               <ShareLinkButton url={shareUrl} title={campaign.title} shareLabel="Share this page" onSuccess={(r) => r === "copied" && toast.success("Link copied")} />
-              <span className="text-[13px] text-muted-foreground">{isDues ? "Remind a classmate." : "Every share helps."}</span>
+              <span className="text-[13px] text-muted-foreground">{isDues ? "Remind another member." : "Every share helps."}</span>
             </div>
           </div>
         </div>

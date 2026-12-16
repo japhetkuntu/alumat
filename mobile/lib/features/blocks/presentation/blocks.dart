@@ -1,4 +1,5 @@
 import 'package:alumunion_app/core/api/api_exception.dart';
+import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/confirm.dart';
@@ -131,10 +132,13 @@ class _BlockedRowState extends ConsumerState<_BlockedRow> {
   @override
   Widget build(BuildContext context) {
     final m = widget.member;
+    final settings = ref.watch(communitySettingsProvider).orDefault;
     return ListTile(
       leading: PersonAvatar(name: m.name, photoUrl: m.photoUrl, size: 40),
       title: Text(m.name),
-      subtitle: m.graduationYear == null ? null : Text('Class of ${m.graduationYear}'),
+      subtitle: settings.hasGraduationYears && (m.graduationYear ?? 0) > 0
+          ? Text(settings.yearLabel(m.graduationYear!))
+          : null,
       trailing: OutlinedButton(
         onPressed: _busy ? null : _unblock,
         style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),

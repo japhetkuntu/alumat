@@ -149,7 +149,7 @@ public class ScheduledJobsActivities(
                 var classmates = member.GraduationYear > 0 && bucket.NewMembersByYear.TryGetValue(member.GraduationYear, out var joined) ? joined : 0;
                 if (classmates > 0 && member.CreatedAt >= (frequency == "Monthly" ? now.AddDays(-30) : now.AddDays(-7))) classmates--;
                 var people = classmates > 0
-                    ? new DigestItem($"{classmates} new {(classmates == 1 ? "classmate" : "classmates")} joined", $"From your year, {member.GraduationYear}. Say hello in the directory.", null)
+                    ? new DigestItem($"{classmates} new {(classmates == 1 ? "member" : "members")} from your year joined", $"They are in {member.GraduationYear} with you. Say hello in the directory.", null)
                     : null;
 
                 var mine = groupsByMember.TryGetValue(member.Id, out var myGroups)

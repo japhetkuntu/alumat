@@ -981,7 +981,7 @@ public class MemberAuthService(
             else if (member.MapLatitude is null || member.MapLongitude is null)
             {
                 return ApiResponseExtensions.ToBadRequestApiResponse<MemberProfileResponse>(
-                    "Location is required to appear on the Alumni Map. Please allow location access and try again.");
+                    "Location is required to appear on the Community Map. Please allow location access and try again.");
             }
 
             if (request.EmploymentStatus is "Employed" or "Pensioner")

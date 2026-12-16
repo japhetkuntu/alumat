@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
+import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/celebrate.dart';
+import 'package:alumunion_app/core/widgets/confirm.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -271,49 +274,147 @@ class _RequestsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final incoming = ref.watch(introBoxListProvider(IntroBox.incoming));
     final sent = ref.watch(introBoxListProvider(IntroBox.sent));
-    final theme = Theme.of(context);
-    Widget quiet(String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: Gap.sm),
-      child: Text(
-        text,
-        style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
-      ),
-    );
     Widget section(
       AsyncValue<IntroList> list,
       IntroBox box,
-      String empty,
-      Widget Function(IntroItem) row,
+      Widget empty,
+      Widget Function(IntroItem) card,
     ) => switch (list) {
-      AsyncValue(:final value?) when value.items.isEmpty => quiet(empty),
+      AsyncValue(:final value?) when value.items.isEmpty => empty,
       AsyncValue(:final value?) => _Paged(
         list: value,
+        separate: true,
         onMore: () => ref.read(introBoxListProvider(box).notifier).loadMore(),
-        row: row,
+        row: card,
       ),
-      AsyncValue(:final error?) => quiet(ApiException.messageFor(error)),
+      AsyncValue(:final error?) => _Quiet(
+        icon: Icons.cloud_off_rounded,
+        title: ApiException.messageFor(error),
+      ),
       _ => const _ListSkeleton(rows: 2, kind: Loading.requests),
     };
+    final waiting = incoming.value?.items.length ?? 0;
     return RefreshIndicator.adaptive(
       onRefresh: onRefresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.page, Gap.md, Gap.page, Gap.xxl),
         children: [
-          const SectionHeader('Waiting for you'),
+          _Heading('Waiting for you', count: waiting),
           section(
             incoming,
             IntroBox.incoming,
-            'Nobody is waiting on you.',
-            (r) => _RequestRow(item: r),
+            const _Quiet(
+              icon: Icons.done_all_rounded,
+              title: 'Nobody is waiting on you.',
+              message: 'When someone asks to connect, their note shows up here.',
+            ),
+            (r) => _IncomingCard(key: ValueKey(r.id), item: r),
           ),
           const SizedBox(height: Gap.xl),
-          const SectionHeader('You asked'),
+          _Heading('You asked', count: sent.value?.items.length ?? 0),
           section(
             sent,
             IntroBox.sent,
-            "You haven't asked anyone yet. Open the directory to find someone.",
-            (r) => _RequestRow(item: r),
+            _Quiet(
+              icon: Icons.waving_hand_rounded,
+              title: "You haven't asked anyone yet",
+              message: 'Find someone you would like to know and say why.',
+              action: 'Open the directory',
+              onAction: () => context.push(Routes.directory),
+            ),
+            (r) => _SentCard(key: ValueKey(r.id), item: r),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {this.count = 0});
+
+  final String text;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(left: Gap.xs, bottom: Gap.md),
+      child: Row(
+        children: [
+          Flexible(child: Text(text, style: theme.textTheme.titleMedium)),
+          if (count > 0) ...[
+            const SizedBox(width: Gap.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$count',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: primary,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: tabularFigures,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A section with nothing in it, said in a soft card so it doesn't read as something broken.
+class _Quiet extends StatelessWidget {
+  const _Quiet({required this.icon, required this.title, this.message, this.action, this.onAction});
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: Gap.xl, vertical: Gap.xl),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(Corner.sheet),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: primary, size: 26),
+          ),
+          const SizedBox(height: Gap.md),
+          Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleSmall),
+          if (message != null) ...[
+            const SizedBox(height: Gap.xs),
+            Text(message!, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+          ],
+          if (action != null) ...[
+            const SizedBox(height: Gap.md),
+            FilledButton.tonal(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              child: Text(action!),
+            ),
+          ],
         ],
       ),
     );
@@ -322,8 +423,15 @@ class _RequestsTab extends ConsumerWidget {
 
 /// A panel of rows with "Show more" while the server has more.
 class _Paged extends StatefulWidget {
-  const _Paged({required this.list, required this.onMore, required this.row});
+  const _Paged({
+    required this.list,
+    required this.onMore,
+    required this.row,
+    this.separate = false,
+  });
 
+  /// Each row is its own card, rather than all of them sharing one panel.
+  final bool separate;
   final IntroList list;
   final Future<void> Function() onMore;
   final Widget Function(IntroItem) row;
@@ -337,7 +445,14 @@ class _PagedState extends State<_Paged> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      PanelList(children: [for (final i in widget.list.items) widget.row(i)]),
+      if (widget.separate)
+        for (final (n, i) in widget.list.items.indexed)
+          Padding(
+            padding: EdgeInsets.only(top: n == 0 ? 0 : Gap.md),
+            child: widget.row(i),
+          )
+      else
+        PanelList(children: [for (final i in widget.list.items) widget.row(i)]),
       if (widget.list.hasMore)
         Padding(
           padding: const EdgeInsets.only(top: Gap.sm),
@@ -452,67 +567,275 @@ class _ChatRow extends StatelessWidget {
   }
 }
 
-class _RequestRow extends StatelessWidget {
-  const _RequestRow({required this.item});
+/// Who the request is with, at the top of its card. Opens their full request.
+class _Who extends ConsumerWidget {
+  const _Who({required this.item, required this.line});
+
+  final IntroItem item;
+  final String? line;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final p = item.other;
+    return Row(
+      children: [
+        PersonAvatar(name: p.name, photoUrl: p.photoUrl, size: 52),
+        const SizedBox(width: Gap.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                p.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium,
+              ),
+              if (line != null && line!.isNotEmpty)
+                Text(
+                  line!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: Gap.sm),
+        Text(Format.stamp(item.createdAt), style: theme.textTheme.labelSmall),
+      ],
+    );
+  }
+}
+
+class _RequestCard extends StatelessWidget {
+  const _RequestCard({required this.id, required this.children});
+
+  final String id;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(Corner.sheet),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => context.push(Routes.conversation(id)),
+      child: Padding(
+        padding: const EdgeInsets.all(Gap.lg),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      ),
+    ),
+  );
+}
+
+/// Someone asking to connect: who they are, what they wrote, and both answers right there.
+class _IncomingCard extends ConsumerStatefulWidget {
+  const _IncomingCard({required this.item, super.key});
 
   final IntroItem item;
 
   @override
+  ConsumerState<_IncomingCard> createState() => _IncomingCardState();
+}
+
+class _IncomingCardState extends ConsumerState<_IncomingCard> {
+  /// The answer on its way: true accepting, false declining.
+  bool? _busy;
+
+  Future<void> _answer({required bool accept}) async {
+    final item = widget.item;
+    final messenger = ScaffoldMessenger.of(context);
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final router = GoRouter.of(context);
+    final actions = ref.read(introActionsProvider);
+    if (!accept &&
+        !await askToConfirm(
+          context,
+          icon: Icons.person_remove_rounded,
+          title: 'Decline this request?',
+          message: "${item.other.firstName} won't be told. You can't undo this.",
+          confirm: 'Decline',
+          destructive: true,
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = accept);
+    try {
+      final target = await actions.answer(item, accept: accept);
+      if (accept) {
+        celebrate(
+          overlay,
+          title: "You're connected",
+          message: 'Say hello to ${item.other.firstName}',
+        );
+        router.push(Routes.conversation(target ?? item.id)).ignore();
+      } else {
+        messenger.showSnackBar(
+          const SnackBar(content: ToastContent("Declined. They won't be told.")),
+        );
+      }
+    } on Object catch (e, stack) {
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final r = item;
-    return InkWell(
-      onTap: () => context.push(Routes.conversation(r.id)),
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final primary = theme.colorScheme.primary;
+    final r = widget.item;
+    final settings = ref.watch(communitySettingsProvider).orDefault;
+    final year = r.other.graduationYear ?? 0;
+    final reopen = r.reopensIntroductionId != null;
+    final note = (r.reason ?? '').trim();
+    const height = Size(0, 46);
+    return _RequestCard(
+      id: r.id,
+      children: [
+        _Who(
+          item: r,
+          line:
+              r.other.headline ??
+              (settings.hasGraduationYears && year > 0 ? settings.yearLabel(year) : null),
+        ),
+        if (reopen) ...[
+          const SizedBox(height: Gap.md),
+          Text(
+            'Wants to pick your chat back up',
+            style: theme.textTheme.labelMedium?.copyWith(color: primary),
+          ),
+        ],
+        if (note.isNotEmpty) ...[
+          const SizedBox(height: Gap.md),
+          // Their words, as the first message of the chat this could become.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: Gap.md),
+            decoration: const BoxDecoration(
+              color: AppColors.muted,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(6),
+                topRight: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(20),
+              ),
+            ),
+            child: Text(
+              note,
+              maxLines: 5,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        ],
+        const SizedBox(height: Gap.md),
+        Row(
           children: [
-            PersonAvatar(name: r.other.name, photoUrl: r.other.photoUrl, size: 48),
-            const SizedBox(width: Gap.md),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          r.other.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                      Text(Format.stamp(r.createdAt), style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                  if (r.mine)
-                    Text('No reply yet', style: theme.textTheme.bodySmall)
-                  else ...[
-                    if (r.reopensIntroductionId != null)
-                      Text(
-                        'Wants to pick your chat back up',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    if ((r.reason ?? '').isNotEmpty)
-                      Text(
-                        r.reason!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.mutedForeground,
-                        ),
-                      ),
-                  ],
-                ],
+              child: FilledButton(
+                onPressed: _busy == null ? () => _answer(accept: false) : null,
+                style: FilledButton.styleFrom(
+                  minimumSize: height,
+                  backgroundColor: AppColors.muted,
+                  foregroundColor: AppColors.foreground,
+                  elevation: 0,
+                ),
+                child: Text(_busy == false ? 'Declining…' : 'Decline'),
+              ),
+            ),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: FilledButton(
+                onPressed: _busy == null ? () => _answer(accept: true) : null,
+                style: FilledButton.styleFrom(minimumSize: height),
+                child: Text(_busy == true ? 'Accepting…' : 'Accept'),
               ),
             ),
           ],
         ),
-      ),
+      ],
+    );
+  }
+}
+
+/// Someone this member asked, still to answer.
+class _SentCard extends ConsumerStatefulWidget {
+  const _SentCard({required this.item, super.key});
+
+  final IntroItem item;
+
+  @override
+  ConsumerState<_SentCard> createState() => _SentCardState();
+}
+
+class _SentCardState extends ConsumerState<_SentCard> {
+  bool _busy = false;
+
+  Future<void> _withdraw() async {
+    final item = widget.item;
+    final messenger = ScaffoldMessenger.of(context);
+    final actions = ref.read(introActionsProvider);
+    if (!await askToConfirm(
+      context,
+      icon: Icons.undo_rounded,
+      title: 'Withdraw your request?',
+      message: "${item.other.firstName} won't see it any more.",
+      confirm: 'Withdraw',
+      destructive: true,
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      await actions.withdraw(item.id, item.other.id);
+      messenger.showSnackBar(const SnackBar(content: ToastContent('Request withdrawn.')));
+    } on Object catch (e, stack) {
+      messenger.showSnackBar(
+        SnackBar(content: ToastContent.error(ApiException.messageFor(e, stack))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final r = widget.item;
+    final note = (r.reason ?? '').trim();
+    return _RequestCard(
+      id: r.id,
+      children: [
+        _Who(item: r, line: r.other.headline),
+        if (note.isNotEmpty) ...[
+          const SizedBox(height: Gap.md),
+          Text(
+            '“$note”',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
+          ),
+        ],
+        const SizedBox(height: Gap.sm),
+        Row(
+          children: [
+            const Icon(Icons.schedule_rounded, size: 18, color: AppColors.mutedForeground),
+            const SizedBox(width: 6),
+            Expanded(child: Text('No reply yet', style: theme.textTheme.bodySmall)),
+            TextButton(
+              onPressed: _busy ? null : _withdraw,
+              child: Text(_busy ? 'Withdrawing…' : 'Withdraw'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

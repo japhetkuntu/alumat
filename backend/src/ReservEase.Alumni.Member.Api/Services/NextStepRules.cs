@@ -17,7 +17,7 @@ public static class NextStepRules
 
         if (f.MissingProfileParts.Count > 0)
             steps.Add(new("complete-profile", "Finish your profile",
-                $"Add your {Join(f.MissingProfileParts)} so classmates and the community can find and recognise you.",
+                $"Add your {Join(f.MissingProfileParts)} so other members can find and recognise you.",
                 "Update profile", "/profile"));
 
         if (f.EventsEnabled && f.NextEventNotSignedUpFor is { } e)
