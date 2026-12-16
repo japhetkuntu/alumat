@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -56,6 +57,7 @@ public class BusinessDirectoryController(IBusinessDirectoryService businessDirec
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<BusinessListingDto>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
     [ProducesResponseType(StatusCodes.Status409Conflict, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("BusinessName", "Description", "Location")]
     public async Task<IActionResult> SubmitListing([FromForm] SubmitBusinessListingRequest request)
     {
         var member = User.GetAccount();
@@ -69,6 +71,7 @@ public class BusinessDirectoryController(IBusinessDirectoryService businessDirec
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ApiResponse<object>))]
     [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("BusinessName", "Description", "Location")]
     public async Task<IActionResult> UpdateMyListing(string id, [FromForm] UpdateMyBusinessListingRequest request)
     {
         var member = User.GetAccount();

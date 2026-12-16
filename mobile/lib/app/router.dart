@@ -12,6 +12,7 @@ import 'package:alumunion_app/features/auth/presentation/email_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/password_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/pending_screen.dart';
 import 'package:alumunion_app/features/auth/presentation/welcome_screen.dart';
+import 'package:alumunion_app/features/badges/badges_screen.dart';
 import 'package:alumunion_app/features/blocks/presentation/blocks.dart';
 import 'package:alumunion_app/features/businesses/domain/business_models.dart';
 import 'package:alumunion_app/features/businesses/presentation/business_form_screen.dart';
@@ -173,6 +174,7 @@ GoRouter router(Ref ref) {
           GoRoute(path: Routes.blockedMembers, builder: (_, _) => const BlockedMembersScreen()),
           GoRoute(path: Routes.certificate, builder: (_, _) => const CertificateScreen()),
           GoRoute(path: Routes.memberCard, builder: (_, _) => const MemberCardScreen()),
+          GoRoute(path: Routes.badges, builder: (_, _) => const BadgesScreen()),
           GoRoute(path: Routes.givingStory, builder: (_, _) => const GivingStoryScreen()),
           GoRoute(path: Routes.forum, builder: (_, _) => const ForumScreen()),
           GoRoute(

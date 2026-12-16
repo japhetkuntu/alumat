@@ -8,6 +8,8 @@ import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
+import 'package:alumunion_app/features/badges/badge_medal.dart';
+import 'package:alumunion_app/features/badges/badges.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -143,6 +145,7 @@ class _ProfileView extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: Gap.xl),
+        const _Badges(),
         const SectionHeader('Details'),
         PanelList(
           children: [
@@ -174,6 +177,48 @@ class _ProfileView extends ConsumerWidget {
           style: theme.textTheme.bodySmall,
         ),
       ],
+    );
+  }
+}
+
+/// The member's medals in a row, opening all of them.
+class _Badges extends ConsumerWidget {
+  const _Badges();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(myBadgesProvider).value;
+    if (mine == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final shown = mine.isEmpty
+        ? badgeKinds.take(3).toList()
+        : [for (final b in mine.take(4)) badgeKind(b.type)];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.xl),
+      child: Panel(
+        onTap: () => context.push(Routes.badges),
+        child: Row(
+          children: [
+            for (final k in shown)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: BadgeMedal(k, size: 46, locked: mine.isEmpty),
+              ),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: Text(
+                mine.isEmpty
+                    ? 'Earn your first badge'
+                    : mine.length == 1
+                    ? '1 badge'
+                    : '${mine.length} badges',
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 20),
+          ],
+        ),
+      ),
     );
   }
 }

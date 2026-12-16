@@ -66,6 +66,7 @@ class MoreScreen extends ConsumerWidget {
         tile(Icons.leaderboard_rounded, 'Leaderboard', Routes.leaderboard),
       if (settings.has(Feature.referrals))
         tile(Icons.person_add_rounded, 'Referrals', Routes.referrals),
+      tile(Icons.military_tech_rounded, 'Badges', Routes.badges),
       tile(Icons.qr_code_2_rounded, 'Member card', Routes.memberCard),
       if (settings.has(Feature.contributions))
         tile(Icons.workspace_premium_rounded, 'Membership certificate', Routes.certificate),

@@ -727,8 +727,52 @@ public class NotificationDispatchWorkflow : INotificationDispatchWorkflow
             await SendPushIfEligibleAsync(id, "InstitutionStaff", "New Member Awaiting Approval", $"{request.MemberName} ({request.MemberEmail}) registered and is waiting for approval.", actionUrl);
     }
 
+    private async Task SendReportEmailsAsync(NotificationRequest request)
+    {
+        var institution = await Workflow.ExecuteActivityAsync((NotificationDispatchActivities a) => a.LoadInstitutionAsync(request.InstitutionId), NotificationActivityOptions.DatabaseRead);
+        var recipients = await Workflow.ExecuteActivityAsync(
+            (NotificationDispatchActivities a) => a.ResolveReportEmailRecipientsAsync(request.InstitutionId),
+            NotificationActivityOptions.DatabaseRead);
+
+        var brandName = institution is null ? null : institution.PortalName;
+        var brandColor = institution is null ? null : institution.PrimaryColorHex;
+        var brandSecondaryColor = institution is null ? null : institution.SecondaryColorHex;
+        var brandLogo = institution is null ? null : institution.LogoUrl;
+        var actionUrl = AdminUrl(institution, request.ActionPath ?? "/flagged-content");
+        foreach (var admin in recipients)
+        {
+            // One message each, so no administrator sees the others' addresses.
+            var emailRequest = new SendEmailRequest
+            {
+                To = new List<EmailContact> { admin },
+                TemplateId = "notification",
+                TemplateVariables = new
+                {
+                    first_name = admin.Name,
+                    title = request.NotificationTitle,
+                    body = request.NotificationMessage,
+                    badge_label = "Report",
+                    pref_label = "you are an administrator of this community",
+                    action_url = actionUrl,
+                    action_label = "Review the report",
+                    image_url = string.Empty,
+                    brand_name = brandName,
+                    brand_color = brandColor,
+                    brand_secondary_color = brandSecondaryColor,
+                    brand_logo = brandLogo,
+                },
+            };
+            var context = $"content report email to {admin.Email}";
+            var sent = await Workflow.ExecuteActivityAsync((NotificationDispatchActivities a) => a.SendEmailAsync(emailRequest, context), NotificationActivityOptions.ExternalGateway);
+            if (!sent) Workflow.Logger.LogWarning("Content report email reported failure for {Email}", admin.Email);
+        }
+    }
+
     private async Task ProcessRequestAwaitingReviewAsync(NotificationRequest request)
     {
+        // Only requests of this type take this path, and none existed before it did, so running workflows replay unchanged.
+        if (request.NotificationType == "ContentReported") await SendReportEmailsAsync(request);
+
         var adminIds = await Workflow.ExecuteActivityAsync(
             (NotificationDispatchActivities a) => a.ResolveReviewRequestAdminRecipientsAsync(request.InstitutionId),
             NotificationActivityOptions.DatabaseRead);

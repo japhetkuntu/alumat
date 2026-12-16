@@ -36,6 +36,7 @@ String? appRouteFor(String? actionUrl) {
     'alumni-map' => Routes.alumniMap,
     'leaderboard' => Routes.leaderboard,
     'referrals' => Routes.referrals,
+    'badges' => Routes.badges,
     'calendar' => Routes.calendar,
     'store' => switch (id) {
       null => Routes.store,

@@ -103,7 +103,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
               Text(widget.heading, style: theme.textTheme.titleLarge),
               const SizedBox(height: Gap.xs),
               Text(
-                widget.note ?? "The community's administrators will look at it. The author isn't told who reported it.",
+                widget.note ?? "The community's administrators will review it within 24 hours. The author isn't told who reported it.",
                 style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
               ),
               const SizedBox(height: Gap.md),

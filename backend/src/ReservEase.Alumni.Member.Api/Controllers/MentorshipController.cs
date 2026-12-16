@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -29,6 +30,7 @@ public class MentorshipController(IMemberMentorshipService mentorshipService) : 
     [SwaggerOperation(Summary = "Register as mentor", Description = "Create a mentor profile for the current member")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Area", "Bio")]
     public async Task<IActionResult> RegisterAsMentor([FromBody] RegisterAsMentorRequest request)
     {
         var member = User.GetAccount();
@@ -40,6 +42,7 @@ public class MentorshipController(IMemberMentorshipService mentorshipService) : 
     [SwaggerOperation(Summary = "Request mentorship", Description = "Send a mentorship request to a mentor")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Area", "Message")]
     public async Task<IActionResult> RequestMentorship([FromBody] RequestMentorshipRequest request)
     {
         var member = User.GetAccount();

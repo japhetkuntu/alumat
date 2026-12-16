@@ -40,8 +40,10 @@ public static class ContentReportTypes
     public const string Spotlight = "Spotlight";
     /// <summary>A private conversation. The reporter chooses to send its recent messages along; an admin never sees a conversation otherwise.</summary>
     public const string Introduction = "Introduction";
+    /// <summary>A member's profile: their photo, name or what they wrote about themselves. The server writes the title.</summary>
+    public const string Member = "Member";
 
-    public static readonly string[] All = [ForumThread, ForumPost, MentorProfile, Job, BusinessListing, Spotlight, Introduction];
+    public static readonly string[] All = [ForumThread, ForumPost, MentorProfile, Job, BusinessListing, Spotlight, Introduction, Member];
 }
 
 public static class ContentReportStatuses

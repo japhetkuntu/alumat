@@ -2,6 +2,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/widgets/connection_banner.dart';
 import 'package:alumunion_app/core/widgets/discard_guard.dart';
+import 'package:alumunion_app/features/badges/badge_unlock.dart';
 import 'package:alumunion_app/features/introductions/presentation/introductions_providers.dart';
 import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,7 +81,7 @@ class _AppFrameState extends ConsumerState<AppFrame> {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
-      body: widget.child,
+      body: BadgeWatcher(quiet: Routes.tabs.contains(widget.location), child: widget.child),
       bottomNavigationBar: typing
           ? null
           : Column(

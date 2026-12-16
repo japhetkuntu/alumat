@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Services;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using ReservEase.Alumni.Common.Sdk.Extensions;
@@ -616,7 +617,7 @@ public class MemberIntroductionService(
                 lines.AddRange(recent.Select(m => $"[{m.CreatedAt:yyyy-MM-dd HH:mm} UTC] {Name(m.SenderId)}: {Read(m.Body, MessageContext(id, m.Id))}"));
                 if (!recent.Any()) lines.Add("(no messages)");
 
-                await reportRepo.AddAsync(new ContentReport
+                var report = new ContentReport
                 {
                     ReporterMemberId = me.Id,
                     ReporterName = me.Name,
@@ -626,7 +627,10 @@ public class MemberIntroductionService(
                     Reason = request.Reason,
                     Details = string.Join("\n", lines).Trim(),
                     CreatedBy = me.Id,
-                });
+                };
+                await reportRepo.AddAsync(report);
+                await temporalProvider.EnqueueNotificationAsync(
+                    ReviewAlerts.ContentReported(currentTenant.InstitutionId!, report.Id, request.Reason, DateTime.UtcNow), logger);
             }
             return new object().ToOkApiResponse("Thank you. Your report has been sent to the administrators.");
         }

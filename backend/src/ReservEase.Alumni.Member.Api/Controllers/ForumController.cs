@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -38,6 +39,7 @@ public class ForumController(IMemberForumService forumService) : DefaultControll
     [SwaggerOperation(Summary = "Create thread", Description = "Create a new forum discussion thread")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<ForumThreadDto>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Title", "Content")]
     public async Task<IActionResult> CreateThread([FromBody] CreateThreadRequest request)
     {
         var member = User.GetAccount();
@@ -79,6 +81,7 @@ public class ForumController(IMemberForumService forumService) : DefaultControll
     [SwaggerOperation(Summary = "Reply to thread", Description = "Post a reply to an existing forum thread")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<ForumPostDto>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Content")]
     public async Task<IActionResult> Reply(string threadId, [FromBody] ReplyBody body)
     {
         var member = User.GetAccount();

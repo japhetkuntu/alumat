@@ -229,7 +229,7 @@ class _Menu extends ConsumerWidget {
             context,
             heading: 'Report this conversation',
             note:
-                'The administrators will see your reason and the latest messages. ${other.firstName} isn’t told who reported it.',
+                'The administrators will see your reason and the latest messages, and review them within 24 hours. ${other.firstName} isn’t told who reported it.',
             send: (reason, details) => actions.report(item.id, reason, details),
           );
         case _Action.block:

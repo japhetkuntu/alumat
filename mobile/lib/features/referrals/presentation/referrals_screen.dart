@@ -1,4 +1,5 @@
 import 'package:alumunion_app/app/app_config.dart';
+import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
@@ -11,11 +12,14 @@ import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/core/widgets/toast.dart';
+import 'package:alumunion_app/features/badges/badge_medal.dart';
+import 'package:alumunion_app/features/badges/badges.dart';
 import 'package:alumunion_app/features/referrals/data/referrals_repository.dart';
 import 'package:alumunion_app/features/referrals/domain/referral_models.dart';
 import 'package:alumunion_app/features/referrals/presentation/referrals_providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -270,25 +274,29 @@ class _Badge extends StatelessWidget {
   const _Badge();
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(Gap.lg),
-    decoration: BoxDecoration(
-      color: AppColors.warning.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(Corner.card),
-    ),
-    child: Row(
-      children: [
-        const Icon(Icons.workspace_premium_rounded, color: AppColors.warning, size: 28),
-        const SizedBox(width: Gap.md),
-        Expanded(
-          child: Text(
-            'You have earned the Referrer badge.',
-            style: Theme.of(context).textTheme.titleSmall,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final kind = badgeKind('Referrer');
+    return Panel(
+      onTap: () => context.push(Routes.badges),
+      child: Row(
+        children: [
+          BadgeMedal(kind, size: 56),
+          const SizedBox(width: Gap.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(kind.title, style: theme.textTheme.titleSmall),
+                Text('You earned this badge. See all of yours.', style: theme.textTheme.bodySmall),
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+          const Icon(Icons.chevron_right, size: 20),
+        ],
+      ),
+    );
+  }
 }
 
 /// Points, place, and how many joined or went on to pay dues, two tiles to a row.

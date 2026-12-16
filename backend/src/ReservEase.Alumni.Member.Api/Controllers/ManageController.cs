@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -55,6 +56,7 @@ public class ManageController(IManageService manageService, IManageContentServic
     [SwaggerOperation(Summary = "Message everyone in a group")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<GroupMessageResult>))]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Text")]
     public async Task<IActionResult> Message(string scopeType, string scopeId, [FromBody] GroupMessageRequest request)
         => (await manageService.MessageAsync(User.GetAccount().Id, scopeType, scopeId, request.Text, request.Channels)).ToActionResult();
 
@@ -82,6 +84,7 @@ public class ManageController(IManageService manageService, IManageContentServic
     [SwaggerOperation(Summary = "Create a free event for a group")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<GroupEventDto>))]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Title", "Description", "Venue")]
     public async Task<IActionResult> CreateEvent(string scopeType, string scopeId, [FromForm] SaveGroupEventRequest request)
         => (await manageService.CreateEventAsync(User.GetAccount().Id, scopeType, scopeId, request)).ToActionResult();
 
@@ -89,6 +92,7 @@ public class ManageController(IManageService manageService, IManageContentServic
     [SwaggerOperation(Summary = "Edit an event you made")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<GroupEventDto>))]
     [ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Title", "Description", "Venue")]
     public async Task<IActionResult> UpdateEvent(string scopeType, string scopeId, string eventId, [FromForm] SaveGroupEventRequest request)
         => (await manageService.UpdateEventAsync(User.GetAccount().Id, scopeType, scopeId, eventId, request)).ToActionResult();
 
@@ -109,12 +113,14 @@ public class ManageController(IManageService manageService, IManageContentServic
     [HttpPost("groups/{scopeType}/{scopeId}/news")]
     [SwaggerOperation(Summary = "Post news to a group")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<GroupNewsDto>))]
+    [CheckLanguage("Title", "Content", "Category")]
     public async Task<IActionResult> CreateNews(string scopeType, string scopeId, [FromForm] SaveGroupNewsRequest request)
         => (await contentService.CreateNewsAsync(User.GetAccount().Id, scopeType, scopeId, request)).ToActionResult();
 
     [HttpPut("groups/{scopeType}/{scopeId}/news/{postId}")]
     [SwaggerOperation(Summary = "Edit news you posted")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<GroupNewsDto>))]
+    [CheckLanguage("Title", "Content", "Category")]
     public async Task<IActionResult> UpdateNews(string scopeType, string scopeId, string postId, [FromForm] SaveGroupNewsRequest request)
         => (await contentService.UpdateNewsAsync(User.GetAccount().Id, scopeType, scopeId, postId, request)).ToActionResult();
 
@@ -132,12 +138,14 @@ public class ManageController(IManageService manageService, IManageContentServic
     [HttpPost("groups/{scopeType}/{scopeId}/jobs")]
     [SwaggerOperation(Summary = "Share a job with a group")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<GroupJobDto>))]
+    [CheckLanguage("Title", "Company", "Location", "Description")]
     public async Task<IActionResult> CreateJob(string scopeType, string scopeId, [FromForm] SaveGroupJobRequest request)
         => (await contentService.CreateJobAsync(User.GetAccount().Id, scopeType, scopeId, request)).ToActionResult();
 
     [HttpPut("groups/{scopeType}/{scopeId}/jobs/{jobId}")]
     [SwaggerOperation(Summary = "Edit a job you shared")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<GroupJobDto>))]
+    [CheckLanguage("Title", "Company", "Location", "Description")]
     public async Task<IActionResult> UpdateJob(string scopeType, string scopeId, string jobId, [FromForm] SaveGroupJobRequest request)
         => (await contentService.UpdateJobAsync(User.GetAccount().Id, scopeType, scopeId, jobId, request)).ToActionResult();
 
@@ -155,12 +163,14 @@ public class ManageController(IManageService manageService, IManageContentServic
     [HttpPost("groups/{scopeType}/{scopeId}/resources")]
     [SwaggerOperation(Summary = "Share a link with a group")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<GroupResourceDto>))]
+    [CheckLanguage("Title", "Description", "Category")]
     public async Task<IActionResult> CreateResource(string scopeType, string scopeId, [FromForm] SaveGroupResourceRequest request)
         => (await contentService.CreateResourceAsync(User.GetAccount().Id, scopeType, scopeId, request)).ToActionResult();
 
     [HttpPut("groups/{scopeType}/{scopeId}/resources/{resourceId}")]
     [SwaggerOperation(Summary = "Edit a link you shared")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<GroupResourceDto>))]
+    [CheckLanguage("Title", "Description", "Category")]
     public async Task<IActionResult> UpdateResource(string scopeType, string scopeId, string resourceId, [FromForm] SaveGroupResourceRequest request)
         => (await contentService.UpdateResourceAsync(User.GetAccount().Id, scopeType, scopeId, resourceId, request)).ToActionResult();
 
@@ -180,12 +190,14 @@ public class ManageController(IManageService manageService, IManageContentServic
     [HttpPost("groups/{scopeType}/{scopeId}/campaigns")]
     [SwaggerOperation(Summary = "Start a fundraiser for a group")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<GroupCampaignDto>))]
+    [CheckLanguage("Title", "Description")]
     public async Task<IActionResult> CreateCampaign(string scopeType, string scopeId, [FromForm] SaveGroupCampaignRequest request)
         => (await fundraisingService.CreateCampaignAsync(User.GetAccount().Id, scopeType, scopeId, request)).ToActionResult();
 
     [HttpPut("groups/{scopeType}/{scopeId}/campaigns/{campaignId}")]
     [SwaggerOperation(Summary = "Edit a fundraiser you started")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<GroupCampaignDto>))]
+    [CheckLanguage("Title", "Description")]
     public async Task<IActionResult> UpdateCampaign(string scopeType, string scopeId, string campaignId, [FromForm] SaveGroupCampaignRequest request)
         => (await fundraisingService.UpdateCampaignAsync(User.GetAccount().Id, scopeType, scopeId, campaignId, request)).ToActionResult();
 

@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -23,6 +24,7 @@ public class IntroductionsController(IMemberIntroductionService introductions) :
     [HttpPost]
     [SwaggerOperation(Summary = "Ask a member for an introduction", Description = "A short note saying why. Nothing is shared and no message can be sent until they accept.")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<IntroductionStateDto>))]
+    [CheckLanguage("Reason")]
     public async Task<IActionResult> AskForIntroduction([FromBody] RequestIntroductionRequest request) => (await introductions.RequestAsync(request, User.GetAccount())).ToActionResult();
 
     [HttpGet]
@@ -66,6 +68,7 @@ public class IntroductionsController(IMemberIntroductionService introductions) :
     [HttpPost("{id}/messages")]
     [SwaggerOperation(Summary = "Send a message", Description = "Only in an accepted conversation.")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<IntroductionMessageDto>))]
+    [CheckLanguage("Body")]
     public async Task<IActionResult> Send(string id, [FromBody] SendIntroductionMessageRequest request) => (await introductions.SendMessageAsync(id, request.Body, User.GetAccount())).ToActionResult();
 
     [HttpPost("{id}/report")]

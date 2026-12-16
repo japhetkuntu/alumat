@@ -29,6 +29,16 @@ public static class ReviewAlerts
         NotificationRequest.RequestAwaitingReview(institutionId, "SpotlightSubmitted", "Spotlight story to review",
             $"{Who(member)} shared a story, \"{title}\", on {On(now)}.", "Spotlight", spotlightId, "/spotlights?status=Pending");
 
+    /// <summary>
+    /// A member reported something. Says only why, never what was said or by whom: it travels by email and push, and the report
+    /// itself (which can carry private messages) is read in the portal.
+    /// </summary>
+    public static NotificationRequest ContentReported(string institutionId, string reportId, string reason, DateTime now) =>
+        NotificationRequest.RequestAwaitingReview(institutionId, ContentReportedType, "A member sent a report",
+            $"Reported on {On(now)} for: {reason}. Please review it within 24 hours.", "ContentReport", reportId, "/flagged-content");
+
+    public const string ContentReportedType = "ContentReported";
+
     public static NotificationRequest MentorProfileSubmitted(string institutionId, string profileId, string member, bool resubmitted, DateTime now) =>
         NotificationRequest.RequestAwaitingReview(institutionId, "MentorProfileSubmitted", "Mentor profile to review",
             $"{Who(member)} {(resubmitted ? "resubmitted" : "offered")} a mentor profile on {On(now)}.", "MentorProfile", profileId, "/mentorship?status=Pending");

@@ -4,9 +4,11 @@ import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/contact_button.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
+import 'package:alumunion_app/features/blocks/presentation/blocks.dart';
 import 'package:alumunion_app/features/directory/domain/directory_models.dart';
 import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
 import 'package:alumunion_app/features/introductions/presentation/introduce_button.dart';
+import 'package:alumunion_app/features/reports/presentation/report_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,7 +31,38 @@ class MemberScreen extends ConsumerWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          if (member.id != ref.watch(sessionControllerProvider).value?.current?.member.id)
+            PopupMenuButton<String>(
+              tooltip: 'Report or block',
+              onSelected: (action) async {
+                if (action == 'report') {
+                  return await showReportSheet(
+                    context,
+                    heading: 'Report this profile',
+                    note:
+                        "For a photo, name or anything on this profile that shouldn't be here. The community's administrators will review it within 24 hours. ${member.firstName.isEmpty ? 'This member' : member.firstName} isn't told who reported it.",
+                    target: (type: 'Member', id: member.id, title: member.fullName),
+                  );
+                }
+                if (await confirmAndBlock(
+                      context,
+                      ref,
+                      memberId: member.id,
+                      name: member.fullName,
+                    ) &&
+                    context.mounted) {
+                  Navigator.of(context).maybePop();
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'report', child: Text('Report profile')),
+                PopupMenuItem(value: 'block', child: Text('Block member')),
+              ],
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, Gap.xxl),
         children: [

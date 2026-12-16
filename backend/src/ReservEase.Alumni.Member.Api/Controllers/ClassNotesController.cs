@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Moderation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -28,6 +29,7 @@ public class ClassNotesController(IClassNoteService classNoteService) : DefaultC
     [SwaggerOperation(Summary = "Post class note", Description = "Post a new class note to the member's year group wall")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<ClassNoteDto>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [CheckLanguage("Content")]
     public async Task<IActionResult> CreateClassNote([FromBody] CreateClassNoteRequest request)
     {
         var member = User.GetAccount();

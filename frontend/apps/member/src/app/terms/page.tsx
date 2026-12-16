@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPageShell title="Terms of Service" effectiveDate="25 August 2026">
+    <LegalPageShell title="Terms of Service" effectiveDate="16 December 2026">
       <Section heading="1. Who these terms are between">
         <p>
           AlumUnion (&quot;the Platform&quot;, &quot;we&quot;, &quot;us&quot;) is a company registered in Ghana. We provide software
@@ -87,10 +87,26 @@ export default function TermsPage() {
           community guidelines.
         </p>
         <p>
-          Members can report content or another Member using the Report link on forum threads, mentor profiles, job
-          posts, business listings, and spotlights. Reports go to the Institution&apos;s administrators, who decide
-          what action to take. Mentors and other Members are not vetted or endorsed by the Platform. You are
-          responsible for your own decisions when you contact or meet another Member.
+          <strong>We have zero tolerance for objectionable content and abusive users.</strong> That includes harassment,
+          bullying or threats; hate speech or slurs; sexual or pornographic content; any content that exploits or
+          endangers children; violent content; encouraging self-harm; scams; and spam. It applies everywhere on the
+          Platform, including private messages, profile photos and group pages. Content that breaks this rule will be
+          removed, and the Member who posted it can be suspended or permanently removed, without warning.
+        </p>
+        <p>
+          To enforce this, the Platform screens what Members write for objectionable language and may refuse to post it.
+          Members can report another Member&apos;s profile, a private conversation, forum threads and replies, mentor profiles,
+          job posts, business listings and spotlights, and can block another Member. Reports go to the Institution&apos;s
+          administrators, who review them within 24 hours, remove content that breaks these Terms and act against the
+          Member responsible. If a report has not been dealt with, email{" "}
+          <a href="mailto:support@alumunion.com" className="font-semibold underline underline-offset-2" style={{ color: "var(--primary)" }}>
+            support@alumunion.com
+          </a>{" "}
+          and we will act on it ourselves.
+        </p>
+        <p>
+          Mentors and other Members are not vetted or endorsed by the Platform. You are responsible for your own
+          decisions when you contact or meet another Member.
         </p>
       </Section>
 
