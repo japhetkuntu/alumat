@@ -67,7 +67,7 @@ function ActivationCallbackContent() {
             Member Portal
           </span>
         </div>
-        <a href="mailto:alumni@example.com" className="text-xs font-semibold text-primary hover:underline">
+        <a href="mailto:support@alumunion.com" className="text-xs font-semibold text-primary hover:underline">
           Support
         </a>
       </header>
@@ -205,7 +205,7 @@ function ActivationCallbackContent() {
                 <p className="text-center text-xs text-muted-foreground">
                   If you were charged and your account is not active, please{" "}
                   <a
-                    href="mailto:alumni@example.com"
+                    href="mailto:support@alumunion.com"
                     className="text-primary hover:underline font-medium"
                   >
                     contact support

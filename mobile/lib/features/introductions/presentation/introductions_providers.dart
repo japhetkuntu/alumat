@@ -61,6 +61,9 @@ class IntroBoxList extends _$IntroBoxList {
   }
 }
 
+/// How the id of a message that didn't send begins. It still begins "local-": the server has never seen it.
+const failedPrefix = 'local-failed-';
+
 /// One conversation. New messages are fetched with [poll]; sent ones show at once.
 @riverpod
 class Conversation extends _$Conversation {
@@ -81,7 +84,8 @@ class Conversation extends _$Conversation {
     state = AsyncData(
       fresh.copyWith(
         messages: after == null
-            ? fresh.messages
+            // Nothing saved was on screen yet, but something still sending or unsent may be.
+            ? [...fresh.messages, ...latest.messages.where((m) => m.id.startsWith('local-'))]
             : [...latest.messages, ...fresh.messages.where((m) => !known.contains(m.id))],
         hasMoreBefore: after == null ? fresh.hasMoreBefore : latest.hasMoreBefore,
       ),
@@ -104,8 +108,8 @@ class Conversation extends _$Conversation {
     );
   }
 
-  /// Shows the message straight away, then swaps in the saved one. If sending fails the message is
-  /// taken back out and the error is passed on, so the text can go back in the box.
+  /// Shows the message straight away, then swaps in the saved one. If sending fails the message stays
+  /// where it is, marked as not sent, and the error is passed on.
   Future<void> send(String body) async {
     final current = state.value;
     if (current == null) return;
@@ -116,21 +120,53 @@ class Conversation extends _$Conversation {
       body: body,
     );
     state = AsyncData(current.copyWith(messages: [...current.messages, local]));
+    await _deliver(local);
+  }
+
+  /// Tries a message that didn't go once more.
+  Future<void> retry(IntroMessage failed) async {
+    final current = state.value;
+    if (current == null || !current.messages.any((m) => m.id == failed.id)) return;
+    final local = failed.copyWith(
+      id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+      createdAt: DateTime.now().toUtc(),
+    );
+    state = AsyncData(
+      current.copyWith(messages: [...current.messages.where((m) => m.id != failed.id), local]),
+    );
+    await _deliver(local);
+  }
+
+  void discard(IntroMessage failed) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(messages: current.messages.where((m) => m.id != failed.id).toList()),
+    );
+  }
+
+  Future<void> _deliver(IntroMessage local) async {
     try {
-      final saved = await _repo.send(id, body);
+      final saved = await _repo.send(id, local.body);
       final latest = state.value!;
+      final arrived = latest.messages.any((m) => m.id == saved.id);
       state = AsyncData(
         latest.copyWith(
           messages: [
             for (final m in latest.messages)
-              if (m.id == local.id) saved else if (m.id != saved.id) m,
+              if (m.id != local.id) m else if (!arrived) saved,
           ],
         ),
       );
     } on Object {
       final latest = state.value!;
       state = AsyncData(
-        latest.copyWith(messages: latest.messages.where((m) => m.id != local.id).toList()),
+        latest.copyWith(
+          messages: [
+            for (final m in latest.messages)
+              if (m.id == local.id) m.copyWith(id: '$failedPrefix${local.id}') else m,
+          ],
+        ),
       );
       rethrow;
     }

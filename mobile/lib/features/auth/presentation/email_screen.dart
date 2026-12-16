@@ -63,7 +63,7 @@ class _EmailScreenState extends ConsumerState<EmailScreen> {
     icon: Icons.mail_outline_rounded,
     title: "What's your email?",
     subtitle:
-        'Use the address your alumni association has for you. '
+        'Use the address your community has for you. '
         "We'll email it a 6-digit code to sign in.",
     error: _error,
     action: BusyButton(label: 'Send code', busy: _busy, onPressed: _submit),

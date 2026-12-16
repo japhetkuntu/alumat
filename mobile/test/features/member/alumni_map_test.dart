@@ -36,7 +36,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Alumni map'));
+    await tester.tap(find.text('Community map'));
     await tester.pumpAndSettle();
     return server;
   }

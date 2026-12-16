@@ -69,7 +69,7 @@ public class DirectoryService(
                 var year = me.GraduationYear;
                 var classmates = await memberRepo.GetQueryable(m => m.Status == "Active" && m.Id != memberId && m.GraduationYear == year)
                     .OrderByDescending(m => m.ProfilePictureUrl != null).Select(m => m.Id).Take(CandidatesPerSignal).ToListAsync();
-                foreach (var id in classmates) Note(id, $"Class of {year}", 2);
+                foreach (var id in classmates) Note(id, $"Your year, {year}", 2);
             }
 
             var topIds = score.OrderByDescending(kv => kv.Value).Take(SuggestionCount * 2).Select(kv => kv.Key).ToList();

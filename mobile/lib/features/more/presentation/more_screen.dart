@@ -40,7 +40,7 @@ class MoreScreen extends ConsumerWidget {
       if (settings.has(Feature.directory))
         tile(Icons.people_alt_rounded, 'Directory', Routes.directory),
       if (settings.has(Feature.alumniMap))
-        tile(Icons.public_rounded, 'Alumni map', Routes.alumniMap),
+        tile(Icons.public_rounded, 'Community map', Routes.alumniMap),
       if (settings.has(Feature.communities))
         tile(Icons.groups_rounded, 'Groups', Routes.communities),
       if (settings.has(Feature.forum)) tile(Icons.forum_rounded, 'Forum', Routes.forum),

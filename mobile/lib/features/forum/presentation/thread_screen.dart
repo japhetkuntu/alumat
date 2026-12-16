@@ -6,6 +6,7 @@ import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
+import 'package:alumunion_app/core/widgets/message_composer.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
@@ -354,50 +355,12 @@ class _ReplyBoxState extends ConsumerState<_ReplyBox> {
   @override
   Widget build(BuildContext context) {
     final first = widget.thread.author.split(' ').first;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.sm, Gap.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _text,
-                  minLines: 1,
-                  maxLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(hintText: 'Reply to $first', isDense: true),
-                ),
-              ),
-              const SizedBox(width: Gap.xs),
-              ListenableBuilder(
-                listenable: _text,
-                builder: (context, _) => IconButton(
-                  tooltip: 'Post reply',
-                  onPressed: _text.text.trim().isEmpty || _busy ? null : _send,
-                  icon: _busy
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(
-                          Icons.send,
-                          color: _text.text.trim().isEmpty
-                              ? null
-                              : Theme.of(context).colorScheme.primary,
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return MessageComposer(
+      controller: _text,
+      hint: 'Reply to $first',
+      sendTooltip: 'Post reply',
+      busy: _busy,
+      onSend: _send,
     );
   }
 }

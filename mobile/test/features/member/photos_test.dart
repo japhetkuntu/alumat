@@ -125,7 +125,9 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await settle(tester);
 
-      // The Photos section opens the same gallery at the picture tapped.
+      // The Photos section opens the same gallery at the picture tapped. It is further down the page.
+      await tester.drag(find.byType(Scrollable).hitTestable().first, const Offset(0, -240));
+      await settle(tester);
       await tapLabel(tester, 'Photo 2 of 2');
       expect(find.text('3 of 3'), findsOneWidget);
       await tester.tap(find.byTooltip('Close'));

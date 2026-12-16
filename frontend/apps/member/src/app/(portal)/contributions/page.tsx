@@ -193,7 +193,7 @@ function PaymentStatusModal({
         )}
         {status === "success" && (
           <p className="mx-auto max-w-[290px] text-center text-[13px] text-muted-foreground">
-            Your classmates will be glad to see you here. Know someone who has not joined yet?{" "}
+            Your community will be glad to see you here. Know someone who has not joined yet?{" "}
             <button type="button" className="font-semibold text-primary underline underline-offset-4" onClick={() => { onClose(); router.push("/referrals"); }}>Invite them</button>
           </p>
         )}

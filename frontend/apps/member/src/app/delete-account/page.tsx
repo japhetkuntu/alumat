@@ -51,7 +51,7 @@ export default function DeleteAccountPage() {
         <ul className="list-disc pl-5 space-y-1.5">
           <li>Your name, email address, phone number, date of birth and student or member ID on your account;</li>
           <li>Your profile: work, location, bio, LinkedIn link, skills and interests, and your photo from your profile;</li>
-          <li>Your place in the member directory and on the alumni map;</li>
+          <li>Your place in the member directory and on the community map;</li>
           <li>Your private conversations and connection requests, and your list of blocked members;</li>
           <li>Your mentoring profile and requests, business listings and spotlights;</li>
           <li>Your group memberships, event RSVPs, pledges, badges and likes;</li>

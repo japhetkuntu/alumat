@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:alumunion_app/app/app.dart';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/features/introductions/data/introductions_repository.dart';
+import 'package:alumunion_app/features/introductions/domain/introduction_models.dart';
+import 'package:alumunion_app/features/introductions/presentation/conversation_screen.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_link.dart';
 import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,6 +111,72 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
   });
 
+  group('a message that does not send', () {
+    Future<_Flaky> failToSend(WidgetTester tester) async {
+      final repo = _Flaky();
+      tester.view.physicalSize = const Size(1206, 2622);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [introductionsRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: const ConversationScreen(id: 'c'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'See you on Thursday');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pump();
+      // The member is already writing the next one when the first fails.
+      await tester.enterText(find.byType(TextField), 'Also');
+      repo.fail();
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('stays in the chat, and the next one being typed is untouched', (tester) async {
+      await failToSend(tester);
+
+      expect(find.text('See you on Thursday'), findsOneWidget);
+      expect(find.text('Not sent'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Also');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('can be tried again', (tester) async {
+      final repo = await failToSend(tester);
+
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      repo.succeed();
+      await tester.pumpAndSettle();
+
+      expect(repo.sent, ['See you on Thursday', 'See you on Thursday']);
+      expect(find.text('See you on Thursday'), findsOneWidget);
+      expect(find.text('Not sent'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('can be deleted', (tester) async {
+      await failToSend(tester);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('See you on Thursday'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  test('only a few emoji on their own are shown large', () {
+    expect(['🎉', '🙏🏾', '😂😂😂'].every(isJustEmoji), isTrue);
+    expect(['ok 🎉', 'hello', '2', '😂😂😂😂', ''].any(isJustEmoji), isFalse);
+  });
+
   testWidgets('accepting a request opens the chat with a way to say hello', (tester) async {
     final server = await signedIn(tester);
     await openConnections(tester);
@@ -144,6 +216,33 @@ void main() {
 
     expect(server.intros[1]['status'], 'Declined');
     expect(find.text("Declined. They won't be told."), findsOneWidget);
+    expect(find.text('Nobody is waiting on you.'), findsOneWidget);
+  });
+
+  testWidgets('a request can be accepted from the list, landing in the chat', (tester) async {
+    final server = await signedIn(tester);
+    await openConnections(tester);
+    await tapText(tester, 'Requests');
+    await tapText(tester, 'Accept');
+    await tester.pump(const Duration(seconds: 3)); // the little celebration clears itself
+    await tester.pumpAndSettle();
+
+    expect(server.intros[1]['status'], 'Accepted');
+    expect(find.text('Say hello to start the conversation'), findsOneWidget);
+  });
+
+  testWidgets('declining from the list asks first', (tester) async {
+    final server = await signedIn(tester);
+    await openConnections(tester);
+    await tapText(tester, 'Requests');
+    await tapText(tester, 'Decline');
+    expect(find.text('Decline this request?'), findsOneWidget);
+    await tapText(tester, 'Cancel');
+    expect(server.intros[1]['status'], 'Pending');
+
+    await tapText(tester, 'Decline');
+    await tapText(tester, 'Decline'); // the dialog's button
+    expect(server.intros[1]['status'], 'Declined');
     expect(find.text('Nobody is waiting on you.'), findsOneWidget);
   });
 
@@ -274,4 +373,36 @@ void main() {
     expect(appRouteFor('/connections?tab=requests'), Routes.connectionsRequests);
     expect(appRouteFor('/connections'), Routes.connections);
   });
+}
+
+/// A chat whose sends wait until the test says how they went.
+class _Flaky implements IntroductionsRepository {
+  final sent = <String>[];
+  Completer<IntroMessage>? _pending;
+
+  void fail() => _pending!.completeError(Exception('offline'));
+  void succeed() => _pending!.complete(
+    IntroMessage(id: 'saved', createdAt: DateTime.now().toUtc(), mine: true, body: sent.last),
+  );
+
+  @override
+  Future<IntroDetail> open(String id, {DateTime? after, DateTime? before, int? limit}) async =>
+      IntroDetail(
+        canSend: true,
+        item: IntroItem(
+          id: 'c',
+          status: 'Accepted',
+          createdAt: DateTime(2026),
+          other: const IntroPerson(id: 'o', name: 'Esi Sarpong'),
+        ),
+      );
+
+  @override
+  Future<IntroMessage> send(String id, String body) {
+    sent.add(body);
+    return (_pending = Completer<IntroMessage>()).future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

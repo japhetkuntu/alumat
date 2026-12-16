@@ -43,22 +43,10 @@ class ReferralsScreen extends ConsumerWidget {
           AsyncValue(:final value?) => ListView(
             padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
             children: [
-              Text(
-                'Bring in people who belong here. You get ${ReferralPoints.joined} points when someone joins '
-                'with your link, and ${ReferralPoints.paidDuesBonus} more once they pay their dues.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: Gap.lg),
               _YourLink(code: value.referralCode),
-              const SizedBox(height: Gap.lg),
+              const SizedBox(height: Gap.md),
               _Figures(info: value),
-              if (value.hasReferrerBadge) ...[
-                const SizedBox(height: Gap.sm),
-                Text(
-                  'You have earned the Referrer badge.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+              if (value.hasReferrerBadge) ...[const SizedBox(height: Gap.md), const _Badge()],
               const SizedBox(height: Gap.xl),
               const _InviteByEmail(),
               const SizedBox(height: Gap.xl),
@@ -79,7 +67,8 @@ class ReferralsScreen extends ConsumerWidget {
   }
 }
 
-/// The link to the community's sign-up page with the member's code, to share however they like.
+/// The top of the page, in the community's colour: what this is, what it earns, and the member's own
+/// link to the sign-up page, ready to share however they like.
 class _YourLink extends ConsumerWidget {
   const _YourLink({required this.code});
 
@@ -88,26 +77,165 @@ class _YourLink extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final on = theme.colorScheme.onPrimary;
     final institution = ref.watch(sessionControllerProvider).value?.current?.institution;
     if (institution == null || code.isEmpty) return const SizedBox.shrink();
     final link = ref
         .watch(appConfigProvider)
         .institutionWebUrl(institution.slug, 'register?ref=$code');
-    return Panel(
+
+    Future<void> copy() async {
+      HapticFeedback.selectionClick().ignore();
+      final messenger = ScaffoldMessenger.of(context);
+      await Clipboard.setData(ClipboardData(text: '$link'));
+      messenger.showSnackBar(const SnackBar(content: ToastContent('Link copied')));
+    }
+
+    Widget step(IconData icon, String what, String? worth) => Expanded(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Your link', style: theme.textTheme.labelMedium),
-          const SizedBox(height: Gap.xs),
-          SelectableText('$link', style: theme.textTheme.bodyMedium),
-          const SizedBox(height: Gap.xs),
-          Text('Your code: $code', style: theme.textTheme.bodySmall),
-          const SizedBox(height: Gap.md),
-          Row(
-            children: [
-              Expanded(
-                child: Builder(
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: on.withValues(alpha: 0.16), shape: BoxShape.circle),
+            child: Icon(icon, color: on, size: 23),
+          ),
+          const SizedBox(height: Gap.sm),
+          Text(
+            what,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelMedium?.copyWith(color: on),
+          ),
+          if (worth != null) ...[
+            const SizedBox(height: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: on, borderRadius: BorderRadius.circular(20)),
+              child: Text(
+                worth,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(Corner.sheet)),
+      child: Stack(
+        children: [
+          // Two soft rings out of the corner, like something spreading.
+          for (final (size, alpha) in const [(230.0, 0.07), (140.0, 0.08)])
+            Positioned(
+              top: -size / 2,
+              right: -size / 2,
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: on.withValues(alpha: alpha),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(Gap.page),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Bring your people in',
+                  style: theme.textTheme.headlineSmall?.copyWith(color: on),
+                ),
+                const SizedBox(height: Gap.xs),
+                Text(
+                  'You know who is missing from ${institution.name}.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: on.withValues(alpha: 0.85)),
+                ),
+                const SizedBox(height: Gap.xl),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    step(Icons.send_rounded, 'You share', null),
+                    step(
+                      Icons.person_add_alt_1_rounded,
+                      'They join',
+                      '+${ReferralPoints.joined} points',
+                    ),
+                    step(
+                      Icons.verified_rounded,
+                      'They pay dues',
+                      '+${ReferralPoints.paidDuesBonus} points',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Gap.xl),
+                Material(
+                  color: on.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(Corner.card),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: copy,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.md, Gap.md, Gap.md),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Your code',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: on.withValues(alpha: 0.75),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    code,
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      color: on,
+                                      letterSpacing: 1.2,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '$link'.replaceFirst(RegExp('^https?://'), ''),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: on.withValues(alpha: 0.75),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: Gap.sm),
+                          Column(
+                            children: [
+                              Icon(Icons.copy_rounded, color: on, size: 22),
+                              const SizedBox(height: 3),
+                              Text('Copy', style: theme.textTheme.labelSmall?.copyWith(color: on)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Gap.md),
+                Builder(
                   builder: (context) => FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: on, foregroundColor: primary),
                     onPressed: () {
                       final box = context.findRenderObject() as RenderBox?;
                       SharePlus.instance
@@ -124,27 +252,13 @@ class _YourLink extends ConsumerWidget {
                     },
                     icon: Icon(
                       theme.platform == TargetPlatform.iOS ? Icons.ios_share : Icons.share,
-                      size: 18,
+                      size: 19,
                     ),
                     label: const Text('Share link'),
                   ),
                 ),
-              ),
-              const SizedBox(width: Gap.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: '$link'));
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(const SnackBar(content: ToastContent('Link copied')));
-                    }
-                  },
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copy'),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -152,7 +266,32 @@ class _YourLink extends ConsumerWidget {
   }
 }
 
-/// Points, place, and how many joined or went on to pay dues, two to a row.
+class _Badge extends StatelessWidget {
+  const _Badge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(Gap.lg),
+    decoration: BoxDecoration(
+      color: AppColors.warning.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(Corner.card),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.workspace_premium_rounded, color: AppColors.warning, size: 28),
+        const SizedBox(width: Gap.md),
+        Expanded(
+          child: Text(
+            'You have earned the Referrer badge.',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Points, place, and how many joined or went on to pay dues, two tiles to a row.
 class _Figures extends StatelessWidget {
   const _Figures({required this.info});
 
@@ -160,50 +299,83 @@ class _Figures extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     final rank = info.rank;
     final cells = [
-      ('Points', '${info.points}'),
-      ('Your place', rank == null ? 'Not yet' : Format.ordinal(rank)),
-      ('Joined', '${info.registeredReferrals}'),
-      ('Paid dues', '${info.membershipPaidReferrals}'),
+      (Icons.stars_rounded, 'Points', '${info.points}'),
+      (Icons.emoji_events_rounded, 'Your place', rank == null ? 'Not yet' : Format.ordinal(rank)),
+      (Icons.group_add_rounded, 'Joined', '${info.registeredReferrals}'),
+      (Icons.verified_rounded, 'Paid dues', '${info.membershipPaidReferrals}'),
     ];
-    Widget cell((String, String) c) => Semantics(
-      container: true,
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(c.$1, style: Theme.of(context).textTheme.labelSmall),
-            const SizedBox(height: 6),
-            Text(
-              c.$2,
-              maxLines: 1,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontFeatures: tabularFigures),
-            ),
-          ],
+    Widget cell((IconData, String, String) c) => Expanded(
+      child: Semantics(
+        container: true,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(Corner.card),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(c.$1, color: primary, size: 21),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        c.$3,
+                        maxLines: 1,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          height: 1.15,
+                          fontFeatures: tabularFigures,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      c.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
-    return Panel(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var r = 0; r < 2; r++) ...[
-            if (r > 0) const Divider(height: 1),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: cell(cells[r * 2])),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: cell(cells[r * 2 + 1])),
-                ],
-              ),
-            ),
+    return Column(
+      children: [
+        Row(
+          children: [
+            cell(cells[0]),
+            const SizedBox(width: Gap.md),
+            cell(cells[1]),
           ],
-        ],
-      ),
+        ),
+        const SizedBox(height: Gap.md),
+        Row(
+          children: [
+            cell(cells[2]),
+            const SizedBox(width: Gap.md),
+            cell(cells[3]),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -260,19 +432,36 @@ class _InviteByEmailState extends ConsumerState<_InviteByEmail> {
         'Invite by email',
         subtitle: 'We send them your link. People already in the community are not emailed.',
       ),
-      TextField(
-        controller: _email,
-        keyboardType: TextInputType.emailAddress,
-        autocorrect: false,
-        textInputAction: TextInputAction.send,
-        onSubmitted: (_) => _send(),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        decoration: InputDecoration(labelText: 'Their email address', errorText: _error),
+      Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _send(),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                labelText: 'Their email address',
+                prefixIcon: const Icon(
+                  Icons.mail_outline_rounded,
+                  color: AppColors.mutedForeground,
+                ),
+                filled: true,
+                fillColor: AppColors.muted,
+                errorText: _error,
+                errorMaxLines: 2,
+              ),
+            ),
+            const SizedBox(height: Gap.md),
+            BusyButton(label: 'Send invitation', busy: _busy, onPressed: _send),
+          ],
+        ),
       ),
-      const SizedBox(height: Gap.md),
-      BusyButton(label: 'Send invitation', busy: _busy, onPressed: _send),
     ],
   );
 }
@@ -342,6 +531,8 @@ class _InvitationRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
         child: Row(
           children: [
+            PersonAvatar(name: r.who, size: 40),
+            const SizedBox(width: Gap.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,25 +609,35 @@ class _ReferrerRow extends StatelessWidget {
     return Semantics(
       container: true,
       child: Container(
-        decoration: mine
-            ? BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.05),
-                border: Border(left: BorderSide(color: theme.colorScheme.primary, width: 3)),
-              )
-            : null,
-        padding: EdgeInsets.fromLTRB(mine ? Gap.lg - 3 : Gap.lg, Gap.md, Gap.lg, Gap.md),
+        color: mine ? theme.colorScheme.primary.withValues(alpha: 0.07) : null,
+        padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
         child: Row(
           children: [
-            SizedBox(
+            Container(
               width: 28,
-              child: Text(
-                '${s.rank}',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontFeatures: tabularFigures,
-                  color: s.rank <= 3 ? theme.colorScheme.primary : AppColors.mutedForeground,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: switch (s.rank) {
+                  1 => const Color(0xFFF2C14E),
+                  2 => const Color(0xFFC9CED6),
+                  3 => const Color(0xFFDDA77B),
+                  _ => AppColors.muted,
+                },
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${s.rank}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: tabularFigures,
+                  ),
                 ),
               ),
             ),
+            const SizedBox(width: Gap.sm),
             PersonAvatar(name: s.name, photoUrl: s.profilePictureUrl, size: 36),
             const SizedBox(width: Gap.md),
             Expanded(
@@ -487,13 +688,11 @@ class _ReferralsSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.lg),
       children: const [
-        Skeleton(),
-        SizedBox(height: Gap.xs),
-        Skeleton(width: 220),
-        SizedBox(height: Gap.lg),
-        Skeleton(height: 140),
-        SizedBox(height: Gap.lg),
-        Skeleton(height: 160),
+        Skeleton(height: 380),
+        SizedBox(height: Gap.md),
+        Skeleton(height: 66),
+        SizedBox(height: Gap.md),
+        Skeleton(height: 66),
         SizedBox(height: Gap.xl),
         Skeleton(width: 160, height: 20),
         SizedBox(height: Gap.md),

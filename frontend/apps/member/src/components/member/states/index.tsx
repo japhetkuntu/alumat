@@ -56,7 +56,7 @@ export function EmptyState({ scene, title, description, steps, action, className
 type Shape = "people" | "dated" | "threads" | "jobs" | "news" | "grid" | "tracked" | "rows" | "bars";
 
 const kinds = {
-  people: ["Finding your classmates", Search, "people"],
+  people: ["Finding your people", Search, "people"],
   events: ["Checking what’s on", Calendar, "dated"],
   threads: ["Catching up on the conversation", MessageSquare, "threads"],
   jobs: ["Looking for open roles", Briefcase, "jobs"],
@@ -80,7 +80,7 @@ const kinds = {
 
 export type LoadingKind = keyof typeof kinds;
 
-/** "Finding your classmates", with its icon breathing gently. Sits above a skeleton. */
+/** "Finding your people", with its icon breathing gently. Sits above a skeleton. */
 export function LoadingCaption({ kind, className }: { kind: LoadingKind; className?: string }) {
   const [message, Icon] = kinds[kind];
   return (

@@ -111,7 +111,7 @@ export default function ReferralsPage() {
       <PageHeader
         eyebrow="Grow the community"
         title="Refer & earn"
-        description="Every classmate you bring in earns you points — the leaderboard shows who's brought in the most."
+        description="Everyone you bring in earns you points — the leaderboard shows who's brought in the most."
       />
 
       {/* Stats + points */}
@@ -159,7 +159,7 @@ export default function ReferralsPage() {
           <div className="flex flex-col sm:flex-row gap-2">
             <Input
               type="email"
-              placeholder="classmate@example.com"
+              placeholder="name@example.com"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               className="text-[13px]"
