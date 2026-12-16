@@ -30,25 +30,33 @@ class ShareFundraiserButton extends ConsumerWidget {
     // Its own light disc, so it shows on top of any cover picture.
     style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.9)),
     icon: Icon(Icons.adaptive.share, color: AppColors.foreground, size: 20),
-    onPressed: () async {
-      final institution = ref.read(sessionControllerProvider).value?.current?.institution;
-      if (institution == null) return;
-      final box = context.findRenderObject() as RenderBox?;
-      final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-      final config = ref.read(appConfigProvider);
-      final published = await ref.read(giveRepositoryProvider).hasPublicPage(campaign.id);
-      final link = config.institutionWebUrl(
-        institution.slug,
-        published ? 'fundraiser/${campaign.id}' : 'contributions/${campaign.id}',
-      );
-      await SharePlus.instance.share(
-        ShareParams(
-          text: '${campaign.title}\n$link',
-          subject: campaign.title,
-          sharePositionOrigin: origin,
-        ),
-      );
-    },
+    onPressed: () => shareFundraiser(context, ref, campaign),
+  );
+}
+
+/// Opens the share sheet with a link to [campaign], after [lead] when there is one.
+Future<void> shareFundraiser(
+  BuildContext context,
+  WidgetRef ref,
+  Campaign campaign, {
+  String? lead,
+}) async {
+  final institution = ref.read(sessionControllerProvider).value?.current?.institution;
+  if (institution == null) return;
+  final box = context.findRenderObject() as RenderBox?;
+  final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+  final config = ref.read(appConfigProvider);
+  final published = await ref.read(giveRepositoryProvider).hasPublicPage(campaign.id);
+  final link = config.institutionWebUrl(
+    institution.slug,
+    published ? 'fundraiser/${campaign.id}' : 'contributions/${campaign.id}',
+  );
+  await SharePlus.instance.share(
+    ShareParams(
+      text: '${lead ?? campaign.title}\n$link',
+      subject: campaign.title,
+      sharePositionOrigin: origin,
+    ),
   );
 }
 

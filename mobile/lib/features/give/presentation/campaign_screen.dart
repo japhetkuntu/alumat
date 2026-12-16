@@ -116,6 +116,7 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
       status: repo.paymentStatus,
       title: c.title,
       amount: amount,
+      campaign: c,
     );
     if (!mounted) return;
     setState(() => _busy = false);

@@ -10,6 +10,9 @@ import 'package:alumunion_app/core/widgets/fit_text.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/toast.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
+import 'package:alumunion_app/features/give/presentation/campaign_extras.dart';
+import 'package:alumunion_app/features/give/presentation/payment_celebration.dart';
+import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -28,6 +31,7 @@ Future<PaymentOutcome?> runCheckout(
   required Future<PaymentStatus> Function(String reference) status,
   required String title,
   double? amount,
+  Campaign? campaign,
 }) async {
   final institution = ref.read(sessionControllerProvider).value?.current?.institution;
   if (institution == null) return null;
@@ -67,6 +71,16 @@ Future<PaymentOutcome?> runCheckout(
         check: status,
         title: title,
         amount: amount,
+        campaign: campaign,
+        onShare: campaign == null || campaign.isMembershipCampaign
+            ? null
+            // The amount is the member's business, so it is not in the message.
+            : (shareContext) => shareFundraiser(
+                shareContext,
+                ref,
+                campaign,
+                lead: 'I just gave to ${campaign.title}. Will you join me?',
+              ),
         checkoutFinished: finished,
       ),
     ),
@@ -184,6 +198,8 @@ class PaymentResultScreen extends StatefulWidget {
     required this.check,
     required this.title,
     this.amount,
+    this.campaign,
+    this.onShare,
     this.checkoutFinished = true,
     super.key,
   });
@@ -192,6 +208,10 @@ class PaymentResultScreen extends StatefulWidget {
   final Future<PaymentStatus> Function(String reference) check;
   final String title;
   final double? amount;
+
+  /// The dues or fundraiser being paid, as it stood beforehand, to show what the payment did.
+  final Campaign? campaign;
+  final Future<void> Function(BuildContext context)? onShare;
 
   /// False when the member left Paystack's page before it finished.
   final bool checkoutFinished;
@@ -287,6 +307,8 @@ class _PaymentResultScreenState extends State<PaymentResultScreen> {
       ),
     };
 
+    if (_outcome == PaymentOutcome.successful) return _celebration(context);
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -358,6 +380,112 @@ class _PaymentResultScreenState extends State<PaymentResultScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _celebration(BuildContext context) {
+    final theme = Theme.of(context);
+    final share = widget.onShare;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.pop(context, _outcome);
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(Gap.page),
+                        child: Column(
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0,
+                                end: 1,
+                              ),
+                              duration: const Duration(milliseconds: 700),
+                              curve: Curves.elasticOut,
+                              builder: (_, t, child) => Transform.scale(scale: t, child: child),
+                              child: Container(
+                                width: 96,
+                                height: 96,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.check_rounded,
+                                  size: 60,
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: Gap.xl),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                'Payment received',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.headlineSmall,
+                              ),
+                            ),
+                            const SizedBox(height: Gap.sm),
+                            Text(
+                              'Thank you. It is recorded and shows in your payment history.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: AppColors.mutedForeground,
+                              ),
+                            ),
+                            const SizedBox(height: Gap.xl),
+                            if (widget.campaign != null && widget.amount != null) ...[
+                              PaymentImpactCard(campaign: widget.campaign!, amount: widget.amount!),
+                              const SizedBox(height: Gap.md),
+                            ],
+                            PaymentReceipt(
+                              title: widget.title,
+                              reference: widget.reference,
+                              amount: widget.amount,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (share != null) ...[
+                          Builder(
+                            builder: (buttonContext) => OutlinedButton.icon(
+                              onPressed: () => share(buttonContext),
+                              icon: Icon(Icons.adaptive.share, size: 18),
+                              label: const Text('Ask others to give too'),
+                            ),
+                          ),
+                          const SizedBox(height: Gap.sm),
+                        ],
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, _outcome),
+                          child: const Text('Done'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Positioned.fill(child: Confetti()),
+          ],
         ),
       ),
     );
