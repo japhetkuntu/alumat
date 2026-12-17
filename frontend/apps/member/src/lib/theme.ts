@@ -1,3 +1,4 @@
+import { logApiFailure } from "@/lib/api-log";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { generateBrandPalette, type TonalScale } from "@alumni/ui";
@@ -98,7 +99,7 @@ const fetchTheme = cache(async (): Promise<{ status: TenantThemeStatus; theme: I
     const body = await res.json();
     return { status: "ok", theme: body?.data ?? null };
   } catch (err) {
-    console.error(`[theme] fetch to ${API_URL}/public/institution/theme failed:`, err);
+    logApiFailure(`[theme] fetch to ${API_URL}/public/institution/theme failed:`, err);
     return { status: "error", theme: null };
   }
 });

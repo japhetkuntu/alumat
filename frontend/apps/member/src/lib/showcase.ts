@@ -1,3 +1,4 @@
+import { logApiFailure } from "@/lib/api-log";
 const API_URL = process.env.MEMBER_API_INTERNAL_URL || "http://localhost:5200/api/v1";
 
 /** One institution the AlumUnion website features. A figure is absent unless the institution agreed to show it (and is never zero). */
@@ -32,7 +33,7 @@ export async function getShowcase(): Promise<Showcase | null> {
     const data = (await res.json())?.data as Showcase | undefined;
     return data && data.institutions.length > 0 ? data : null;
   } catch (err) {
-    console.error("[showcase] fetch failed:", err);
+    logApiFailure("[showcase] fetch failed:", err);
     return null;
   }
 }

@@ -4,7 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/shared/providers";
 import { GoogleAnalytics } from "@/components/shared/google-analytics";
-import { getInstitutionTheme, themeStyleVars } from "@/lib/theme";
+import { getInstitutionTheme, getInstitutionThemeStatus, themeStyleVars } from "@/lib/theme";
 import { getRequestOrigin, SITE_NAME } from "@/lib/seo";
 import { RememberBrand } from "./_site/brand-memory";
 
@@ -45,8 +45,9 @@ export const dynamic = "force-dynamic";
 // platform staff (MemberPortalTitle / IconUrl), not hardcoded — falls back
 // to generic copy when an institution hasn't set one.
 export async function generateMetadata(): Promise<Metadata> {
-  const [theme, origin] = await Promise.all([getInstitutionTheme(), getRequestOrigin()]);
-  const title = theme?.portalTitle || theme?.portalName || "Member Portal";
+  const [{ status, theme }, origin] = await Promise.all([getInstitutionThemeStatus(), getRequestOrigin()]);
+  // "not-found" is the platform's own domain. An API error keeps the neutral name, since it may be an institution's host.
+  const title = theme?.portalTitle || theme?.portalName || (status === "not-found" ? SITE_NAME : "Member Portal");
   const description = theme?.tagline
     ? `${theme.tagline} — the official ${theme.displayName ?? "community"} portal.`
     : "A searchable directory, events, dues, jobs, and community updates for members, in one place.";

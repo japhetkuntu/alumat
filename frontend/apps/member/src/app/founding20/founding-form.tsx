@@ -41,7 +41,7 @@ export function FoundingForm() {
   }
 
   if (done) return (
-    <div role="status" className="border border-border bg-background p-7 sm:p-9">
+    <div role="status" className="rounded-[22px] border border-border bg-background p-7 sm:p-9">
       <Check size={26} className="mb-5 text-primary" />
       <h3 className="text-2xl font-semibold">Thank you. Your application is in.</h3>
       <p className="mt-3 leading-relaxed text-muted-foreground">
@@ -51,7 +51,7 @@ export function FoundingForm() {
   );
 
   return (
-    <form onSubmit={submit} className="space-y-5 border border-border bg-background p-5 sm:p-8">
+    <form onSubmit={submit} className="space-y-5 rounded-[22px] border border-border bg-background p-5 sm:p-8">
       <div>
         <Label htmlFor="f20-institution" required>Institution or community name</Label>
         <Input id="f20-institution" autoComplete="organization" required maxLength={200} value={form.institutionName} onChange={(e) => set("institutionName")(e.target.value)} />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { getMarketingShareId } from "@/lib/marketing-attribution";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { IconType as LucideIcon } from "@alumni/ui";
 import { Menu, X, ArrowRight, ChevronRight, ChevronDown, Briefcase, Users, CreditCard, Globe, Heart, ShoppingBag, Trophy, Bell, FileText, Images, Building2, ShieldCheck, Layer, Mail, MessageCircleOff, SearchX, ShieldAlert, UserX, Wallet, PartyPopper, Crown, UserCheck, Upload, BookOpen, Megaphone, Users2, Stamp, Receipt, UsersRound, HandCoins, Button, Input, Label, Textarea, FormError, cn, Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@alumni/ui";
 import { memberClient, handleApiError } from "@/lib/api-client";
@@ -14,6 +14,7 @@ import { WalkthroughForm } from "./_marketing/walkthrough-form";
 import { FAQS } from "./_marketing/faqs";
 import { INSTITUTION_AGREEMENT_VERSION } from "@alumni/ui";
 import { JobsIllustration, MentorshipIllustration, ScatteredChatIllustration, DirectoryIllustration, FundraisingIllustration, EventsIllustration, StoreIllustration, AlbumsIllustration, SpotlightIllustration, BusinessIllustration, NotificationsIllustration, ServicesIllustration, UnknownAlumniIllustration, ManualReconciliationIllustration } from "./_marketing/product-panels";
+import { FeatureShowcase, HeroHeadline, HeroScene, ProblemStories, ScrollReveal, ZeroCounter } from "./_marketing/lively";
 import "./marketing-page.css";
 
 const NAV_LINKS = [
@@ -95,6 +96,7 @@ type ProblemItem = {
   n: string; icon: LucideIcon; eyebrow: string; title: string; desc: string;
   fix: string; chips: string[];
   illustration: React.ComponentType<{ className?: string; tone?: "primary" | "accent" }> | typeof ScatteredChatIllustration;
+  after: React.ComponentType<{ className?: string; tone?: "primary" | "accent" }>;
 };
 
 const PROBLEMS: ProblemItem[] = [
@@ -104,6 +106,7 @@ const PROBLEMS: ProblemItem[] = [
     fix: "Bring profiles, groups, events, and updates into one searchable home.",
     chips: ["Directory", "Notifications", "Events"],
     illustration: ScatteredChatIllustration,
+    after: NotificationsIllustration,
   },
   {
     n: "02", icon: SearchX, eyebrow: "Problem two", title: "Member records are incomplete",
@@ -111,6 +114,7 @@ const PROBLEMS: ProblemItem[] = [
     fix: "Build a trusted member directory searchable by name, year, group, and location.",
     chips: ["Directory", "Businesses"],
     illustration: UnknownAlumniIllustration,
+    after: DirectoryIllustration,
   },
   {
     n: "03", icon: Wallet, eyebrow: "Problem three", title: "Contributions are still tracked by hand",
@@ -118,14 +122,15 @@ const PROBLEMS: ProblemItem[] = [
     fix: "Give every campaign, contribution, and payment a clear digital record.",
     chips: ["Fundraising", "Store", "Services"],
     illustration: ManualReconciliationIllustration,
+    after: FundraisingIllustration,
   },
 ];
 
 const WHATSAPP_PROBLEMS = [
-  { icon: UserX,           title: "Caps at 1,024 members", desc: "WhatsApp groups max out at 1,024 people. Even larger community spaces eventually become difficult to organize and grow." },
-  { icon: SearchX,         title: "Search finds words, not people",        desc: "Looking for last year's fundraiser announcement, or a member by chapter or city? WhatsApp can search messages, but there's no directory to filter, so you scroll and ask around." },
-  { icon: ShieldAlert,     title: "Real fraud risk",        desc: "UK Action Fraud logged 636 reports of WhatsApp group-chat scams in H1 2024 alone, often someone impersonating a member to solicit money." },
-  { icon: MessageCircleOff, title: "No directory, no data", desc: "No member directory, no RSVP tracking, no dues collection, and no engagement analytics in one place." },
+  { icon: UserX,           figure: "1,024", title: "Caps at 1,024 members", desc: "WhatsApp groups max out at 1,024 people. Even larger community spaces eventually become difficult to organize and grow." },
+  { icon: SearchX,         figure: "Who?", title: "Search finds words, not people",        desc: "Looking for one classmate under months of messages? WhatsApp can search words, but there's no directory to filter by year, chapter or city." },
+  { icon: ShieldAlert,     figure: "636", title: "Real fraud risk",        desc: "UK Action Fraud logged 636 reports of WhatsApp group-chat scams in H1 2024 alone, often someone impersonating a member to solicit money." },
+  { icon: MessageCircleOff, figure: "0", title: "No directory, no data", desc: "No member directory, no RSVP tracking, no dues collection, and no engagement analytics in one place." },
 ];
 
 interface LeadForm {
@@ -165,26 +170,17 @@ const EMPTY_LEAD: LeadForm = {
 
 type StoryPhotoData = { alt:string; url:string };
 
-const STORY_PHOTOS: Record<"hero" | "collaboration" | "onboarding", StoryPhotoData> = {
-  hero: {
-    alt: "A diverse circle of hands brought together in solidarity",
-    url: "https://images.unsplash.com/photo-1740065592719-052d3e5ec6fb?auto=format&fit=crop&w=1600&q=84",
-  },
+const STORY_PHOTOS: Record<"collaboration", StoryPhotoData> = {
   collaboration: {
-    alt: "Black professionals working together across a laptop and phone",
-    url: "https://images.unsplash.com/photo-1573164574230-db1d5e960238?auto=format&fit=crop&w=1800&q=84",
-  },
-  onboarding: {
-    alt: "Hands raised together as a symbol of trust and partnership",
-    url: "https://images.unsplash.com/photo-1682353213514-81a621a39d8b?auto=format&fit=crop&w=1400&q=84",
+    alt: "Five friends seen from behind, arms around each other, looking out over the water",
+    url: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1800&q=84",
   },
 };
 
-function StoryPhoto({ photo, className = "", priority = false }: { photo?: StoryPhotoData; className?: string; priority?: boolean }) {
-  if (!photo) return <div className={`mk-story-photo mk-story-photo-loading ${className}`} aria-hidden="true" />;
+function StoryPhoto({ photo, className = "" }: { photo: StoryPhotoData; className?: string }) {
   return (
     <figure className={`mk-story-photo ${className}`}>
-      <img src={photo.url} alt={photo.alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} />
+      <img src={photo.url} alt={photo.alt} loading="lazy" />
       <div className="mk-story-photo-overlay" aria-hidden="true" />
     </figure>
   );
@@ -257,6 +253,15 @@ function OnboardingForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [step, setStep] = useState(1);
+  const formRef = useRef<HTMLFormElement>(null);
+  const shownStep = useRef(1);
+  // The steps differ a lot in height, so bring the top of the new one into view when it has scrolled away.
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    const form = formRef.current;
+    if (form && form.getBoundingClientRect().top < 70) form.scrollIntoView({ block: "start" });
+  }, [step]);
 
   const set = <K extends keyof LeadForm>(key: K, value: LeadForm[K]) => setForm((f) => ({ ...f, [key]: value }));
   const toggleGoal = (goal: string) => set("primaryGoals", form.primaryGoals.includes(goal)
@@ -279,6 +284,8 @@ function OnboardingForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Enter in a field submits the form; before the last step that should just mean "next".
+    if (step < 3) { goToNextStep(); return; }
     if (!validateBasics()) {
       setStep(1);
       return;
@@ -345,11 +352,10 @@ function OnboardingForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card overflow-hidden">
+    <form ref={formRef} onSubmit={handleSubmit} className="card overflow-hidden scroll-mt-24">
       <div className="px-6 pt-6 sm:px-8 sm:pt-8">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[13px] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--primary)" }}>Start your institution journey</p>
             <h3 className="font-[family-name:var(--font-display)] text-[1.35rem] sm:text-[1.55rem] font-bold mt-1" style={{ color: "var(--foreground)" }}>
               {step === 1 ? "Let’s start with you" : step === 2 ? "Make it yours" : "How should we connect?"}
             </h3>
@@ -435,22 +441,6 @@ function OnboardingForm() {
         <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <Label>How do you manage members today? (optional)</Label>
-          <Select value={form.currentMemberManagement || undefined} onValueChange={(v) => set("currentMemberManagement", v)}>
-            <SelectTrigger className="w-full"><SelectValue placeholder="Choose your current process" /></SelectTrigger>
-            <SelectContent className="mk-select-menu">{MANAGEMENT_OPTIONS.map((option) => <SelectItem className="mk-select-option" key={option} value={option}>{option}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label>Do you need to import existing records? (optional)</Label>
-          <Select value={form.dataImportStatus || undefined} onValueChange={(v) => set("dataImportStatus", v)}>
-            <SelectTrigger className="w-full"><SelectValue placeholder="Choose one" /></SelectTrigger>
-            <SelectContent className="mk-select-menu">{["Yes, organized and ready", "Yes, but it needs cleaning", "No", "Not sure yet"].map((option) => <SelectItem className="mk-select-option" key={option} value={option}>{option}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
           <Label>Phone (optional)</Label>
           <Input type="tel" value={form.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} placeholder="+233 ..." />
         </div>
@@ -465,6 +455,25 @@ function OnboardingForm() {
                 <SelectItem className="mk-select-option" key={range} value={range}>{range}</SelectItem>
               ))}
             </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <details className="mk-more">
+        <summary>Add more details (optional)</summary>
+        <div className="space-y-5 pt-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <Label>How do you manage members today? (optional)</Label>
+          <Select value={form.currentMemberManagement || undefined} onValueChange={(v) => set("currentMemberManagement", v)}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Choose your current process" /></SelectTrigger>
+            <SelectContent className="mk-select-menu">{MANAGEMENT_OPTIONS.map((option) => <SelectItem className="mk-select-option" key={option} value={option}>{option}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>Do you need to import existing records? (optional)</Label>
+          <Select value={form.dataImportStatus || undefined} onValueChange={(v) => set("dataImportStatus", v)}>
+            <SelectTrigger className="w-full"><SelectValue placeholder="Choose one" /></SelectTrigger>
+            <SelectContent className="mk-select-menu">{["Yes, organized and ready", "Yes, but it needs cleaning", "No", "Not sure yet"].map((option) => <SelectItem className="mk-select-option" key={option} value={option}>{option}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       </div>
@@ -492,10 +501,12 @@ function OnboardingForm() {
         <Label>Tell us a bit more (optional)</Label>
         <Textarea value={form.message} onChange={(e) => set("message", e.target.value)} placeholder="Anything else you want us to know? A launch goal, a challenge, or a big idea." rows={4} />
       </div>
+        </div>
+      </details>
         </>
       )}
       {step === 3 && (
-        <label className="flex cursor-pointer items-start gap-3 border p-4 text-[16px] leading-relaxed" style={{ borderColor: form.agreementAccepted ? "var(--primary)" : "var(--border)", background: "var(--card)" }}>
+        <label className="flex cursor-pointer items-start gap-3 rounded-[18px] border p-4 text-[16px] leading-relaxed" style={{ borderColor: form.agreementAccepted ? "var(--primary)" : "var(--border)", background: "var(--card)" }}>
           <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-primary" checked={form.agreementAccepted} onChange={(e) => set("agreementAccepted", e.target.checked)} />
           <span style={{ color: "var(--foreground)" }}>
             I confirm I am authorised to act for {form.institutionName.trim() || "this institution"}, and I accept the{" "}
@@ -542,39 +553,30 @@ export default function PlatformMarketingPage({ showcase = null }: { showcase?: 
       <main>
         <section className="mk-hero">
           <div className="mk-wrap mk-hero-content">
-            <div className="mk-hero-copy"><h1>Give your community a home, <span>at no cost</span> to your institution.</h1>
+            <div className="mk-hero-copy"><HeroHeadline />
             <p className="mk-hero-description">AlumUnion helps institutions build, organize, and grow thriving communities of any kind: associations, clubs, congregations, schools, professional bodies and more.</p>
             <div className="mk-hero-actions"><a href="#onboard" className="mk-button mk-button-large">Build my community <ArrowRight size={17} /></a><a href="#product" className="mk-text-link">See the member experience <ChevronDown size={14} /></a></div>
             <p className="mk-hero-assurances"><span>Free for your institution</span><span>We handle setup</span><span>Your branding, your community</span></p>
             {showcase && <HeroProof institutions={showcase.institutions} />}</div>
-            <StoryPhoto photo={STORY_PHOTOS.hero} className="mk-hero-photo" priority />
+            <HeroScene />
           </div>
         </section>
         {showcase && <ShowcaseSection showcase={showcase} />}
-        <section id="product" className="mk-wrap mk-product-section">
-          <div className="mk-product-heading"><div><h2>See what your community actually gets.</h2></div></div>
-          <div className="mk-product-frame"><ProductTour /></div>
+        <section id="product" className="mk-product-section">
+          <div className="mk-section-heading mk-heading-centred"><h2>See what your community actually gets.</h2><p>This is what a member sees when they sign in. Go on, click around.</p></div>
+          <div className="mk-wrap"><div className="mk-product-frame"><ProductTour /></div></div>
         </section>
         <section id="problems" className="mk-section mk-problems">
           <div className="mk-wrap">
-            <div className="mk-section-heading mk-heading-centred"><h2>Your community should not run on scattered chats, stale spreadsheets and payment screenshots.</h2><p>One trusted place for people, activity and money is what most community teams are missing.</p></div>
-            <div className="mk-problem-list">{PROBLEMS.map((item,index) => <article key={item.n} className={`mk-problem ${index % 2 ? "mk-problem-reverse" : ""}`}>
-              <div className="mk-problem-visual"><item.illustration className="w-full" /></div>
-              <div className="mk-problem-copy"><h3>{item.title}</h3><p>{item.desc}</p><div className="mk-problem-fix"><ArrowRight size={17} /><p>{item.fix}</p></div></div>
-            </article>)}</div>
-            <section className="mk-whatsapp" aria-labelledby="whatsapp-comparison"><h3 id="whatsapp-comparison" className="mk-whatsapp-title">Specifically, if you’re running this over WhatsApp</h3><div className="mk-whatsapp-grid">{WHATSAPP_PROBLEMS.map(item => <div key={item.title}><item.icon size={18} /><h3>{item.title}</h3><p>{item.desc}</p></div>)}</div><Link href="/why-not-whatsapp" className="mk-text-link">See the full comparison <ArrowRight size={14} /></Link></section>
+            <div className="mk-section-heading mk-heading-centred"><h2>Your community should not run on <em>scattered chats</em>, <em>stale spreadsheets</em> and <em>payment screenshots</em>.</h2><p>One trusted place for people, activity and money is what most community teams are missing.</p></div>
+            <ProblemStories items={PROBLEMS.map((item, index) => ({ icon: <item.icon size={19} />, tab: ["Scattered chats", "Stale spreadsheets", "Payment screenshots"][index], title: item.title, desc: item.desc, fix: item.fix, before: <item.illustration className="w-full" />, after: <item.after className="w-full" /> }))} />
+            <section className="mk-whatsapp" aria-labelledby="whatsapp-comparison"><h3 id="whatsapp-comparison" className="mk-whatsapp-title">Specifically, if you’re running this over WhatsApp</h3><div className="mk-whatsapp-grid">{WHATSAPP_PROBLEMS.map(item => <div key={item.title}><span className="mk-whatsapp-figure" aria-hidden><item.icon size={22} />{item.figure}</span><h3>{item.title}</h3><p>{item.desc}</p></div>)}</div><Link href="/why-not-whatsapp" className="mk-text-link">See the full comparison <ArrowRight size={14} /></Link></section>
           </div>
         </section>
         <section id="features" className="mk-section">
           <div className="mk-wrap">
             <div className="mk-section-heading mk-heading-centred"><h2>Everything your community needs to connect and participate.</h2><p>People find each other, discover what matters and take action. Your team gets reliable records without chasing updates across multiple tools.</p></div>
-            <div className="mk-feature-groups">{FEATURE_GROUPS.map((group,index) => <section key={group.label} className="mk-feature-group">
-              <div className="mk-group-heading"><span>0{index+1}</span><div><h3>{group.label}</h3><p>{group.blurb}</p></div></div>
-              <div className={`mk-feature-grid ${group.items.length === 3 ? "mk-feature-grid-three" : ""}`}>{group.items.map(feature => <article key={feature.title} className="mk-feature">
-                <div className="mk-feature-visual"><feature.illustration className="w-full" /></div>
-                <div className="mk-feature-copy"><p className="mk-eyebrow"><feature.icon size={14} />{feature.label}</p><h4>{feature.title}</h4><p>{feature.desc}</p></div>
-              </article>)}</div>
-            </section>)}</div>
+            <FeatureShowcase groups={FEATURE_GROUPS.map(group => ({ ...group, items: group.items.map(feature => ({ label: feature.label, title: feature.title, desc: feature.desc, icon: <feature.icon size={21} />, visual: <feature.illustration className="w-full" /> })) }))} />
             <p className="mk-example-note">Interface examples illustrate the features. Names, dates and amounts shown are sample data.</p>
             <a href="#onboard" className="mk-feature-cta"><div className="mk-feature-cta-copy"><h3>Give your community a place worth returning to.</h3><p>We will help you set it up, at no cost to your institution.</p></div><span className="mk-feature-cta-action">Start building <ArrowRight size={17} /></span></a>
           </div>
@@ -586,25 +588,33 @@ export default function PlatformMarketingPage({ showcase = null }: { showcase?: 
             <p className="mk-pipeline-description">Each group or chapter can have its own leader, responsible for bringing people in and keeping them connected, so the work spreads across your community instead of landing on one overworked administrator.</p>
             <StoryPhoto photo={STORY_PHOTOS.collaboration} className="mk-wide-story-photo" />
             <div className="mk-offer-heading"><h3>We do the setup with you.</h3><p>From your first imported record to your first live campaign, our team helps at every step.</p></div>
-            <div className="mk-setup-grid">{WHITE_GLOVE_STEPS.map((step,index) => <article key={step.title} className="mk-setup-step"><div className="mk-step-top"><span>0{index+1}</span><step.icon size={20} /></div><h4>{step.title}</h4><p>{step.desc}</p></article>)}</div>
+            <div className="mk-phases">{["We build it", "We move your people in", "We launch it with you"].map((phase, p) => <section key={phase} className="mk-phase">
+              <h4>{phase}</h4>
+              <ol>{WHITE_GLOVE_STEPS.slice(p * 3, p * 3 + 3).map((step, index) => <li key={step.title} className="mk-setup-step"><span className="mk-phase-icon" aria-hidden><step.icon size={20} /></span><div><h5>{step.title}</h5><p>{step.desc}</p></div></li>)}</ol>
+            </section>)}</div>
           </div>
         </section>
         <section id="costs" className="mk-free-section">
           <div className="mk-wrap mk-free-grid">
             <div><h2>Your institution pays GH₵0.</h2><p className="mk-free-description">No setup fee. No subscription. No charge per member. Your institution gets the complete platform without another software bill.</p><a href="#onboard" className="mk-button mk-button-white">Build my community <ArrowRight size={16} /></a></div>
-            <div className="mk-zero"><div>GH₵<span>0</span></div><p>to set up and run your portal</p></div>
+            <div className="mk-receipt">
+              <h3>What your institution pays</h3>
+              <dl>{["Setting up your portal", "Your logo and colours", "Moving your records in", "Training your executives", "Monthly subscription", "Charge per member"].map(line => <div key={line}><dt>{line}</dt><dd>GH₵0</dd></div>)}</dl>
+              <div className="mk-receipt-total"><span>Total</span><strong>GH₵<ZeroCounter /></strong></div>
+            </div>
           </div>
           <div className="mk-wrap"><p className="mk-payment-note">Your portal is free. Fees apply to online payments and are shown before payment.</p></div>
         </section>
         <section id="onboard" className="mk-section mk-enquiry">
           <div className="mk-wrap mk-enquiry-grid">
-            <div className="mk-enquiry-copy"><h2>Your community can have a better home.</h2><p>Share where you are today and what you want to improve. We will respond with a practical setup plan for your institution.</p><p className="mk-contact-points"><Mail size={17} />A reply within one business day</p><a href="mailto:hello@alumunion.com" className="mk-text-link">hello@alumunion.com <ArrowRight size={14} /></a></div>
+            <div className="mk-enquiry-copy"><h2>Your community can have a better home.</h2><p>Share where you are today and what you want to improve. We will respond with a practical setup plan for your institution.</p><ol className="mk-next"><li><strong>You tell us about your community</strong><span>About two minutes, on this page.</span></li><li><strong>We reply within one business day</strong><span>With a practical setup plan for your institution.</span></li><li><strong>We set it up with you</strong><span>Your branding, your records, your first campaign.</span></li></ol><a href="mailto:hello@alumunion.com" className="mk-text-link">hello@alumunion.com <ArrowRight size={14} /></a></div>
             <div className="mk-form-panel"><div className="mk-form-choice" aria-label="Choose your request type"><button type="button" aria-pressed={enquiry === "onboarding"} onClick={() => setEnquiry("onboarding")}>Onboard my institution</button><button type="button" aria-pressed={enquiry === "walkthrough"} onClick={() => setEnquiry("walkthrough")}>See a walkthrough first</button></div>{enquiry === "onboarding" ? <OnboardingForm /> : <WalkthroughForm />}</div>
           </div>
         </section>
         <section id="faq" className="mk-section"><div className="mk-wrap mk-faq-grid"><div><h2>Frequently asked questions.</h2><p className="mk-faq-intro">Still have a question? Our team can walk you through it.</p><a href="mailto:hello@alumunion.com" className="mk-text-link">Talk to us <ArrowRight size={14} /></a></div><div>{FAQS.map(item => <details key={item.q} className="mk-faq"><summary>{item.q}</summary><p>{item.a}</p></details>)}</div></div></section>
       </main>
       <MarketingFooter />
+      <ScrollReveal />
     </div>
   );
 }

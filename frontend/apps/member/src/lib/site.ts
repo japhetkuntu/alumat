@@ -1,3 +1,4 @@
+import { logApiFailure } from "@/lib/api-log";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { siteDataFromRaw, type RawSiteData, type SiteBrand, type SiteData, type SiteDocument } from "@alumni/site";
@@ -22,7 +23,7 @@ async function getJson<T>(path: string, timeoutMs = 3000): Promise<{ status: num
     const body = await res.json();
     return { status: res.status, data: (body?.data ?? null) as T | null };
   } catch (err) {
-    console.error(`[site] ${path} failed:`, err);
+    logApiFailure(`[site] ${path} failed:`, err);
     return { status: 0, data: null };
   }
 }
