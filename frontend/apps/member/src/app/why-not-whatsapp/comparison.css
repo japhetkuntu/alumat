@@ -73,3 +73,70 @@
 @keyframes wa-msg { from { opacity: 0; translate: 0 16px; } }
 .wa-chat-note { padding: 10px 16px 12px; background: #fff; font-size: 12px; color: #54656f; text-align: center; }
 @media(max-width:1023px) { .wa-hero-top { grid-template-columns: 1fr; gap: 36px; } .wa-chat-body { height: 340px; } }
+
+.wa-switch, .wa-more { display: none; }
+@media(max-width:767px) {
+ .wa-page .section { padding-block: 48px; }
+ .wa-page h2 { font-size: 27px; }
+ .wa-page .section__inner > div > p, .wa-page .wa-sources p.mb-10 { font-size: 16px !important; line-height: 1.6 !important; }
+ .wa-hero-layout { padding-block: 30px 36px; }
+ .wa-hero-copy { text-align: center; }
+ .wa-hero h1 { font-size: clamp(30px,8.8vw,37px); line-height: 1.14; }
+ .wa-intro { font-size: 16px; line-height: 1.6; margin-top: 16px; }
+ .wa-actions { margin-top: 22px; }
+ .wa-actions .wa-button { width: 100%; }
+ .wa-actions .wa-secondary { display: none; }
+ .wa-hero-top { gap: 28px; }
+ .wa-chat { border-radius: 22px; }
+ .wa-chat-body { height: 280px; }
+
+ .wa-overview { margin-top: 32px; }
+ .wa-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 999px; background: color-mix(in srgb,var(--foreground) 6%,var(--background)); }
+ .wa-switch button { min-height: 44px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--muted-foreground); transition: background .3s, color .3s; }
+ .wa-switch button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+ .wa-glance { grid-template-columns: minmax(0,1fr); gap: 0; }
+ .wa-glance > div { grid-area: 1 / 1; padding: 22px 20px 12px; transition: opacity .35s ease, visibility 0s; }
+ .wa-glance[data-home="false"] > div:last-child, .wa-glance[data-home="true"] > div:first-child { opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s .25s; }
+ .wa-glance > div > p:first-child { display: none; }
+ .wa-page .wa-role-title { font-size: 22px; margin-bottom: 14px; }
+ .wa-glance li { font-size: 16px !important; line-height: 1.5; padding-top: 11px; }
+ .wa-glance li svg { margin-top: 4px; }
+
+ .wa-jump { flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 16px 20px; scrollbar-width: none; }
+ .wa-jump::-webkit-scrollbar { display: none; }
+ .wa-jump > span { display: none; }
+ .wa-jump a { flex: none; min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); font-size: 14.5px; }
+
+ .wa-page .wa-section-heading { margin-bottom: 24px; }
+ .wa-limit-list { display: flex; gap: 12px; margin-inline: -20px; padding: 2px 20px 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; overscroll-behavior-x: contain; }
+ .wa-limit-list::-webkit-scrollbar { display: none; }
+ .wa-limit { flex: 0 0 86%; scroll-snap-align: start; align-content: start; align-items: start; padding: 10px 10px 20px; gap: 18px; }
+ .wa-visual { padding: 12px 8px; border-radius: 16px; min-height: 250px; display: grid; align-items: center; }
+ .wa-limit > div:last-child { padding-inline: 8px; }
+ .wa-limit h3 { font-size: 19px; margin-bottom: 8px; }
+ .wa-limit h3 + p { font-size: 15px; line-height: 1.55; }
+ .wa-limit > div:last-child > p:first-child { font-size: 14px; margin-bottom: 6px; }
+ .wa-citation { font-size: 13px; }
+
+ .wa-mobile-comparison[data-all="false"] > li:nth-child(n+5) { display: none; }
+ .wa-mobile-comparison > li { padding: 16px; }
+ .wa-mobile-comparison > li p:first-child { font-size: 17px; margin-bottom: 0; }
+ .wa-mobile-comparison > li p { font-size: 15.5px; line-height: 1.5; margin-bottom: 0; }
+ .wa-mobile-label { font-size: 12px; margin: 10px 0 2px; }
+ .wa-more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 12px; border-radius: 999px; border: 1px solid var(--border); font-size: 15px; font-weight: 600; color: var(--primary); }
+
+ .wa-context .grid.gap-10 { gap: 26px; }
+ .wa-stat { padding: 20px; }
+ .wa-stat > p:first-child { font-size: 42px !important; margin-bottom: 10px; }
+ .wa-stat > p:last-child { font-size: 15.5px; line-height: 1.5; }
+
+ .wa-sources .grid { gap: 10px; }
+ .wa-source { padding: 14px; gap: 12px; border-radius: 18px; }
+ .wa-source p { margin-bottom: 4px !important; }
+ .wa-source p:first-child { font-size: 15.5px; }
+ .wa-source p:nth-child(2) { font-size: 13.5px; }
+ .wa-source p:nth-child(3) { display: none; }
+ .wa-source span { font-size: 13.5px; }
+
+ .wa-final .py-20 { padding-block: 48px; }
+}

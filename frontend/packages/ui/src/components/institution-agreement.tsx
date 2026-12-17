@@ -10,7 +10,7 @@ const para = "mb-3 text-[13.5px] leading-relaxed";
 function Clause({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section>
-      <p className={heading} style={{ color: "var(--foreground)" }}>{n}. {title}</p>
+      <h2 className={heading} style={{ color: "var(--foreground)" }}>{n}. {title}</h2>
       <div className="space-y-3 text-[13.5px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>{children}</div>
     </section>
   );

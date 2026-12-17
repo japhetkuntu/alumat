@@ -153,13 +153,16 @@ type ProblemStory = { icon: React.ReactNode; tab: string; title: string; desc: s
 /** The three problems, one at a time, each with today's mess and the same job in the product side by side. */
 export function ProblemStories({ items }: { items: ProblemStory[] }) {
   const [active, setActive] = useState(0);
+  // Phones have no room for the two side by side, so there they are a switch.
+  const [fixed, setFixed] = useState(false);
+  const pick = (index: number) => { setActive(index); setFixed(false); };
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKeyDown = (event: React.KeyboardEvent) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
     const next = (active + step + items.length) % items.length;
-    setActive(next);
+    pick(next);
     tabs.current[next]?.focus();
   };
   return (
@@ -168,7 +171,7 @@ export function ProblemStories({ items }: { items: ProblemStory[] }) {
         {items.map((item, i) => (
           <button key={item.title} ref={(node) => { tabs.current[i] = node; }} type="button" role="tab"
             id={`mk-story-tab-${i}`} aria-controls={`mk-story-${i}`} aria-selected={i === active}
-            tabIndex={i === active ? 0 : -1} onClick={() => setActive(i)}>
+            tabIndex={i === active ? 0 : -1} onClick={() => pick(i)}>
             <span aria-hidden="true">{item.icon}</span>{item.tab}
           </button>
         ))}
@@ -179,7 +182,11 @@ export function ProblemStories({ items }: { items: ProblemStory[] }) {
             <h3>{item.title}</h3>
             <p>{item.desc}</p>
           </div>
-          <div className="mk-story-compare">
+          <div className="mk-story-switch" role="group" aria-label="Compare">
+            <button type="button" aria-pressed={!fixed} onClick={() => setFixed(false)}>Today</button>
+            <button type="button" aria-pressed={fixed} onClick={() => setFixed(true)}>With AlumUnion</button>
+          </div>
+          <div className="mk-story-compare" data-fixed={fixed}>
             <div className="mk-story-side mk-story-before"><h4>Today</h4>{item.before}</div>
             <span className="mk-story-arrow" aria-hidden="true">→</span>
             <div className="mk-story-side mk-story-after"><h4>With AlumUnion</h4>{item.after}</div>
