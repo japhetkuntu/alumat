@@ -27,7 +27,12 @@ function useToc(contentRef: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const root = contentRef.current;
     if (!root) return;
-    const headings = Array.from(root.querySelectorAll<HTMLHeadingElement>("h2[id]"));
+    const headings = Array.from(root.querySelectorAll<HTMLHeadingElement>("h2"));
+    // Shared documents (the Institution Agreement) render plain headings; give those an anchor too.
+    headings.forEach((h) => {
+      if (!h.id) h.id = slugify(h.textContent ?? "");
+      h.style.scrollMarginTop = "96px";
+    });
     setToc(headings.map((h) => ({ id: h.id, label: h.textContent ?? "" })));
 
     const obs = new IntersectionObserver(
@@ -49,7 +54,7 @@ function TocLink({ entry, active, onClick }: { entry: TocEntry; active: boolean;
     <a
       href={`#${entry.id}`}
       onClick={onClick}
-      className="block py-1.5 text-[13px] leading-snug transition-colors"
+      className="block py-2.5 text-[14px] lg:py-1.5 lg:text-[13px] leading-snug transition-colors"
       style={{
         color: active ? "var(--primary)" : "var(--muted-foreground)",
         fontWeight: active ? 600 : 500,
@@ -89,11 +94,7 @@ export function LegalPageShell({
         </div>
       </header>
 
-      <main className="max-w-[1040px] mx-auto px-6 py-14">
-        <div className="inline-flex items-center gap-2.5 mb-5">
-          <span className="h-px w-6" style={{ background: "var(--primary)" }} />
-          <span className="text-[12.5px] font-semibold tracking-wide" style={{ color: "var(--primary)" }}>Legal</span>
-        </div>
+      <main className="max-w-[1040px] mx-auto px-5 py-9 sm:px-6 sm:py-14">
         <h1 className="font-[family-name:var(--font-display)] mb-2" style={{ fontSize: "clamp(1.9rem, 4vw, 2.5rem)", fontWeight: 700, color: "var(--foreground)" }}>
           {title}
         </h1>
@@ -101,10 +102,10 @@ export function LegalPageShell({
 
         {/* Mobile "On this page" — a collapsible quick-nav; the sticky sidebar below is desktop-only */}
         {toc.length > 0 && (
-          <div className="lg:hidden mb-10 rounded-xl border" style={{ borderColor: "var(--border)" }}>
+          <div className="lg:hidden mb-8 rounded-[18px] border" style={{ borderColor: "var(--border)" }}>
             <button
               onClick={() => setMobileNavOpen((v) => !v)}
-              className="w-full flex items-center justify-between gap-3 px-4 py-3"
+              className="w-full min-h-12 flex items-center justify-between gap-3 px-4 py-3"
               aria-expanded={mobileNavOpen}
             >
               <span className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: "var(--foreground)" }}>
@@ -123,7 +124,7 @@ export function LegalPageShell({
         )}
 
         <div className="grid lg:grid-cols-[1fr_220px] gap-12 items-start">
-          <div ref={contentRef} className="legal-content space-y-10 min-w-0" style={{ color: "var(--foreground)" }}>
+          <div ref={contentRef} className="legal-content space-y-8 sm:space-y-10 min-w-0" style={{ color: "var(--foreground)" }}>
             {children}
           </div>
 
@@ -159,9 +160,9 @@ export function LegalPageShell({
 export function Section({ heading, children }: { heading: string; children: React.ReactNode }) {
   const id = slugify(heading);
   return (
-    <section className="scroll-mt-24 pt-10 first:pt-0 border-t first:border-t-0" style={{ borderColor: "var(--border)" }}>
+    <section className="scroll-mt-24 pt-8 sm:pt-10 first:pt-0 border-t first:border-t-0" style={{ borderColor: "var(--border)" }}>
       <h2 id={id} className="text-[18px] font-bold mb-3.5 scroll-mt-24" style={{ color: "var(--foreground)" }}>{heading}</h2>
-      <div className="space-y-3 text-[14.5px]" style={{ color: "var(--muted-foreground)", lineHeight: 1.75 }}>
+      <div className="space-y-3 text-[15.5px] sm:text-[14.5px] break-words" style={{ color: "var(--muted-foreground)", lineHeight: 1.75 }}>
         {children}
       </div>
     </section>

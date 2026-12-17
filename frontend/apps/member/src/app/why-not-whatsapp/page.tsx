@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import "./comparison.css";
 import {
   ArrowLeft, ArrowRight, Check, X as XIcon, ExternalLink,
@@ -106,8 +107,15 @@ const COMPARE_ROWS: { whatsapp: string; alumunion: string }[] = [
 
 /** The short version, side by side, before the detail below. Stacks on a phone so nothing is ever cut off. */
 function CompareAtAGlance() {
+  // Side by side on a wide screen; a switch between the two on a phone.
+  const [home, setHome] = useState(false);
   return (
-    <div className="wa-glance grid gap-4 text-left md:grid-cols-2">
+    <>
+    <div className="wa-switch" role="group" aria-label="Compare">
+      <button type="button" aria-pressed={!home} onClick={() => setHome(false)}>WhatsApp group</button>
+      <button type="button" aria-pressed={home} onClick={() => setHome(true)}>AlumUnion</button>
+    </div>
+    <div className="wa-glance grid gap-4 text-left md:grid-cols-2" data-home={home}>
       <div className="p-6 sm:p-8" style={{ background: "var(--muted)", border: "1px solid var(--border)" }}>
         <p className="mb-4 text-[14px] font-bold uppercase tracking-[0.1em]" style={{ color: "var(--muted-foreground)" }}>WhatsApp group</p><h2 className="wa-role-title">Keep the conversation.</h2>
         <ul className="space-y-3.5">
@@ -131,11 +139,13 @@ function CompareAtAGlance() {
         </ul>
       </div>
     </div>
+    </>
   );
 }
 
 export default function WhyNotWhatsAppPage() {
   const scrolled = useScrolled(24);
+  const [allRows, setAllRows] = useState(false);
   return (
     <div className="wa-page min-h-screen overflow-x-hidden text-[18px] leading-relaxed" style={{ background: "var(--background)", color: "var(--foreground)" }}>
       <ScrollProgressBar />
@@ -161,14 +171,13 @@ export default function WhyNotWhatsAppPage() {
         <div className="section__inner--wide wa-hero-layout">
           <div className="wa-hero-top">
           <div className="wa-hero-copy">
-            <p className="wa-eyebrow">Conversations → lasting community</p>
             <h1>Keep WhatsApp for conversation.<br /><span>Use AlumUnion for community records.</span></h1>
             <p className="wa-intro">Your group conversations can stay where they are. Use a dedicated portal for member records, event RSVPs and payment records. Here is how those roles differ.</p>
             <div className="wa-actions"><Link href="/#onboard" className="wa-button">Request a walkthrough <ArrowRight size={18} /></Link><a href="#comparison" className="wa-secondary">Compare the features <ArrowRight size={17} /></a></div>
           </div>
           <GroupChat />
           </div>
-          <div className="wa-overview"><p className="wa-eyebrow">Two tools. Different roles.</p><CompareAtAGlance /></div>
+          <div className="wa-overview"><CompareAtAGlance /></div>
         </div>
       </div>
       <nav className="wa-jump section__inner--wide" aria-label="On this page"><span>Explore the comparison</span><a href="#limits">The five limits</a><a href="#comparison">Feature by feature</a><a href="#context">The wider picture</a><a href="#sources">Sources <ExternalLink size={14} /></a></nav>
@@ -176,7 +185,7 @@ export default function WhyNotWhatsAppPage() {
       {/* ── The real limits ── */}
       <Section id="limits" className="wa-limits border-b " style={{ background: "var(--muted)", borderColor: "var(--border)" }}>
         <div className="section__inner section">
-          <div className="wa-section-heading mb-12 max-w-[56ch]"><p className="wa-eyebrow">01 / Where chat reaches its limits</p>
+          <div className="wa-section-heading mb-12 max-w-[56ch]">
             <h2 className="font-[family-name:var(--font-display)] mb-4 " style={{ color: "var(--foreground)" }}>
               Five ways it actually holds your community back.
             </h2>
@@ -193,13 +202,13 @@ export default function WhyNotWhatsAppPage() {
       {/* ── Comparison table ── */}
       <Section id="comparison" className="wa-comparison border-b" style={{ background: "var(--background)", borderColor: "var(--border)" }}>
         <div className="section__inner section">
-          <div className="mb-8 max-w-[56ch]"><p className="wa-eyebrow">02 / The practical differences</p>
+          <div className="mb-8 max-w-[56ch]">
             <h2 className="font-[family-name:var(--font-display)]" style={{ color: "var(--foreground)", margin: "0 auto" }}>
               WhatsApp group vs. AlumUnion.
             </h2>
           </div>
 
-          <ul className="wa-mobile-comparison space-y-3 sm:hidden">
+          <ul className="wa-mobile-comparison space-y-3 sm:hidden" data-all={allRows}>
             {COMPARISON.map((r) => (
               <li key={r.row} className="border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
                 <p className="mb-3 text-[16px] font-bold" style={{ color: "var(--foreground)" }}>{r.row}</p>
@@ -212,6 +221,9 @@ export default function WhyNotWhatsAppPage() {
               </li>
             ))}
           </ul>
+          <button type="button" className="wa-more sm:hidden" aria-expanded={allRows} onClick={() => setAllRows(!allRows)}>
+            {allRows ? "Show fewer" : `Show all ${COMPARISON.length} differences`}
+          </button>
 
           {/* .card sets overflow:hidden for its rounded corners/shadow, which clips
               horizontal scroll if applied to the same element — so the scrollable

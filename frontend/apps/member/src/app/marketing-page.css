@@ -411,7 +411,7 @@
 .marketing-site .mk-show-name small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--primary); margin-bottom: 2px; }
 .marketing-site .mk-show-body { padding: 0 20px 20px 82px; animation: mk-panel .45s cubic-bezier(.22,1,.36,1) both; }
 .marketing-site .mk-show-body[hidden] { display: none; }
-.marketing-site .mk-show-body p { font-size: 16.5px; line-height: 1.65; color: var(--muted-foreground); }
+.marketing-site .mk-show-body > p { font-size: 16.5px; line-height: 1.65; color: var(--muted-foreground); }
 .marketing-site .mk-show-inline { display: none; }
 .marketing-site .mk-show-progress { display: block; height: 3px; margin-top: 16px; border-radius: 3px; background: var(--primary); transform-origin: left; animation: mk-progress 6s linear both paused; }
 .marketing-site .mk-show[data-running="true"] .mk-show-progress { animation-play-state: running; }
@@ -513,3 +513,108 @@
 .marketing-site .mk-faq p { margin: 0; padding: 0 22px 22px; }
 /* Optional fields on the last signup step. */
 .marketing-site .mk-more summary { display: flex; align-items: center; min-height: 48px; font-size: 16px; font-weight: 600; color: var(--primary); cursor: pointer; }
+
+.marketing-site .mk-story-switch { display: none; }
+
+/* ── Phones ───────────────────────────────────────────────────────────────
+   Not the desktop page stacked up: chips instead of piles of buttons, rows you
+   swipe instead of piles of cards, and one thing on screen at a time. */
+@media (max-width: 767px) {
+  .marketing-site .mk-section { padding-block: 48px; }
+  .marketing-site .mk-section-heading { margin-bottom: 26px; }
+  .marketing-site .mk-section-heading h2 { font-size: 27px; line-height: 1.2; }
+  .marketing-site .mk-section-heading > p:last-child { font-size: 16px; line-height: 1.6; margin-top: 12px; }
+
+  /* Hero: headline, one button, then the faces, all close to the first screen. */
+  .marketing-site .mk-hero-content { padding-block: 28px 52px; gap: 30px; text-align: center; }
+  .marketing-site .mk-hero h1 { font-size: clamp(31px,9.2vw,38px); line-height: 1.12; }
+  .marketing-site .mk-hero-description { font-size: 16px; line-height: 1.6; margin-top: 16px; }
+  .marketing-site .mk-hero-actions { margin-top: 22px; }
+  .marketing-site .mk-hero-actions .mk-text-link, .marketing-site .mk-hero-assurances { display: none; }
+  .marketing-site .mk-scene { width: 100%; max-width: 360px; margin-inline: auto; text-align: left; }
+  .marketing-site .mk-scene-people { gap: 8px; }
+  .marketing-site .mk-scene-face { aspect-ratio: 1 / .92 !important; height: auto !important; min-height: 0 !important; translate: none !important; margin: 0 !important; border-radius: 20px; }
+  .marketing-site .mk-scene-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+
+  /* Product preview: a thin frame, and the home cards as rows. */
+  .marketing-site .mk-product-section { padding-block: 44px; }
+  .marketing-site .mk-product-section .mk-section-heading { padding-inline: 20px; }
+  .marketing-site .mk-product-frame { padding: 6px; border-radius: 24px; }
+  .marketing-site .mk-product-frame > .mk-tour { border-radius: 19px; }
+  .marketing-site .mk-home-card { flex-direction: row; align-items: center; border-radius: 16px; }
+  .marketing-site .mk-home-card img { width: 92px; height: 92px; flex-shrink: 0; margin: 8px; border-radius: 11px; }
+  .marketing-site .mk-home-card-text { min-width: 0; flex: 1; padding: 10px 12px 10px 4px; }
+  .marketing-site .mk-home-card .mk-preview-link-cta { margin-top: 6px; }
+  .marketing-site .mk-home-update { border-radius: 16px; gap: 12px; padding: 10px; }
+  .marketing-site .mk-home-update img { display: none; }
+
+  /* Tabs become one row of chips. */
+  .marketing-site .mk-story-tabs, .marketing-site .mk-tabs {
+    display: flex; gap: 8px; width: auto; max-width: none; margin: 0 -20px; padding: 2px 20px 6px;
+    border-radius: 0; background: none; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .marketing-site :is(.mk-story-tabs, .mk-tabs)::-webkit-scrollbar { display: none; }
+  .marketing-site .mk-story-tabs button, .marketing-site .mk-tabs button {
+    flex: none; width: auto; min-height: 44px; padding: 8px 16px; gap: 0; justify-content: center;
+    font-size: 15px; white-space: nowrap; border-radius: 999px; box-shadow: none;
+    background: var(--background); border: 1px solid var(--border);
+  }
+  .marketing-site .mk-story-tabs button[aria-selected="true"], .marketing-site .mk-tabs button[aria-selected="true"] { background: var(--primary); border-color: var(--primary); }
+  .marketing-site .mk-story-tabs button > span { display: none !important; }
+  .marketing-site .mk-tab-blurb { font-size: 15.5px; margin: 16px auto 18px; }
+
+  /* Problems: Today / With AlumUnion is a switch. */
+  .marketing-site .mk-story { margin-top: 12px; padding: 22px 12px 20px; border-radius: 24px; }
+  .marketing-site .mk-story-copy { margin-bottom: 18px; padding-inline: 4px; }
+  .marketing-site .mk-story-copy h3 { font-size: 21px; }
+  .marketing-site .mk-story-copy p { font-size: 15.5px; line-height: 1.55; }
+  .marketing-site .mk-story-switch { display: grid; grid-template-columns: 1fr 1.25fr; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 6%, var(--background)); }
+  .marketing-site .mk-story-switch button { min-height: 42px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--muted-foreground); transition: background .3s, color .3s; }
+  .marketing-site .mk-story-switch button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+  .marketing-site .mk-story-compare { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+  .marketing-site .mk-story-arrow, .marketing-site .mk-story-side h4 { display: none; }
+  .marketing-site .mk-story-side { grid-area: 1 / 1; padding: 12px 8px 14px; border-radius: 20px; animation: none; transition: opacity .35s ease, visibility 0s; }
+  .marketing-site .mk-story-compare[data-fixed="false"] .mk-story-after,
+  .marketing-site .mk-story-compare[data-fixed="true"] .mk-story-before { opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s .25s; }
+  .marketing-site .mk-story-fix { font-size: 16px; margin-top: 18px; }
+
+  /* Features: tighter rows. */
+  .marketing-site .mk-show-list { gap: 6px; }
+  .marketing-site .mk-show-list li { border-radius: 18px; }
+  .marketing-site .mk-show-list button { padding: 10px; gap: 12px; }
+  .marketing-site .mk-show-icon { width: 42px; height: 42px; border-radius: 13px; }
+  .marketing-site .mk-show-name { font-size: 16px; }
+  .marketing-site .mk-show-body { padding: 0 10px 10px; }
+  .marketing-site .mk-show-body > p { font-size: 15px; line-height: 1.55; }
+  .marketing-site .mk-show-inline { margin-top: 12px; padding: 12px 8px; }
+
+  /* Piles of cards become rows you swipe, with the next one peeking in. */
+  .marketing-site .mk-whatsapp-grid, .marketing-site .mk-phases {
+    display: flex; gap: 12px; margin-inline: -20px; padding: 2px 20px 10px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .marketing-site :is(.mk-whatsapp-grid, .mk-phases)::-webkit-scrollbar { display: none; }
+  .marketing-site .mk-whatsapp-grid > div { flex: 0 0 78%; scroll-snap-align: start; padding: 20px; }
+  .marketing-site .mk-phase { flex: 0 0 86%; scroll-snap-align: start; padding: 22px 18px 4px; }
+  .marketing-site .mk-whatsapp-grid > div.mk-wait, .marketing-site .mk-phase .mk-setup-step.mk-wait { opacity: 1; translate: none; }
+  .marketing-site .mk-whatsapp-figure { font-size: 38px; margin-bottom: 14px; }
+  .marketing-site .mk-whatsapp p { font-size: 15px; line-height: 1.55; }
+  .marketing-site .mk-phase h4 { font-size: 19px; margin-bottom: 20px; }
+  .marketing-site .mk-phase h5 { font-size: 16px; }
+  .marketing-site .mk-phase .mk-setup-step p { font-size: 14.5px; line-height: 1.5; }
+  .marketing-site .mk-phase .mk-setup-step { gap: 12px; padding-bottom: 20px; }
+
+  .marketing-site .mk-pipeline-description { font-size: 15.5px; line-height: 1.6; }
+  .marketing-site .mk-wide-story-photo { display: none; }
+  .marketing-site .mk-receipt dl > div { padding: 7px 0; font-size: 15px; }
+  .marketing-site .mk-next { margin: 24px 0 14px; }
+  .marketing-site .mk-next li { padding-bottom: 16px; }
+  .marketing-site .mk-faq summary { font-size: 16.5px; padding: 14px 14px 14px 18px; }
+  .marketing-site .mk-faq p { font-size: 15.5px; padding: 0 18px 18px; }
+}
+@media (max-width: 767px) {
+  .marketing-site .mk-hero h1 .mk-hero-word { width: 100%; text-align: center; transform-origin: center; }
+  .marketing-site .mk-scene-feed { left: 14px !important; right: 14px !important; top: auto !important; bottom: 14px !important; height: 66px !important; translate: none !important; transform: none !important; }
+  .marketing-site .mk-scene-item[data-pos] { top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important; translate: none !important; transform: none !important; }
+  .marketing-site .mk-scene-item[data-pos="1"], .marketing-site .mk-scene-item[data-pos="2"] { display: none; }
+}
