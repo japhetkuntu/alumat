@@ -8,6 +8,7 @@ import {
 import { Button, cn } from "@alumni/ui";
 import { Section, ScrollProgressBar, useScrolled, useCountUp } from "../_marketing/primitives";
 import { MarketingFooter } from "../_marketing/footer";
+import { GroupChat } from "../_marketing/group-chat";
 import { CapIllustration, NoDirectoryIllustration, OnePhoneIllustration, NoDataIllustration, FraudIllustration } from "../_marketing/product-panels";
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -158,11 +159,14 @@ export default function WhyNotWhatsAppPage() {
 
       <div className="wa-hero">
         <div className="section__inner--wide wa-hero-layout">
+          <div className="wa-hero-top">
           <div className="wa-hero-copy">
             <p className="wa-eyebrow">Conversations → lasting community</p>
             <h1>Keep WhatsApp for conversation.<br /><span>Use AlumUnion for community records.</span></h1>
             <p className="wa-intro">Your group conversations can stay where they are. Use a dedicated portal for member records, event RSVPs and payment records. Here is how those roles differ.</p>
             <div className="wa-actions"><Link href="/#onboard" className="wa-button">Request a walkthrough <ArrowRight size={18} /></Link><a href="#comparison" className="wa-secondary">Compare the features <ArrowRight size={17} /></a></div>
+          </div>
+          <GroupChat />
           </div>
           <div className="wa-overview"><p className="wa-eyebrow">Two tools. Different roles.</p><CompareAtAGlance /></div>
         </div>

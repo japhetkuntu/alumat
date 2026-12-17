@@ -36,10 +36,10 @@ export function ProductTour() {
   }, [view]);
   const members = MEMBERS.filter(m => `${m.firstName} ${m.lastName} ${m.location} ${m.graduationYear} ${m.jobTitle}`.toLowerCase().includes(search.toLowerCase().trim()));
   return (
-    <div className="border border-border bg-background rounded-2xl overflow-hidden">
+    <div className="mk-tour border border-border bg-background rounded-2xl overflow-hidden">
       <div className="mk-tour-header flex items-center justify-between gap-3 border-b border-border px-4 sm:px-5 py-3 sm:py-4 bg-muted/40">
-        <div className="flex items-center gap-2"><img src="/alumunion-mark.svg" alt="" width={24} height={24} /><span className="text-sm font-semibold whitespace-nowrap">Member portal</span></div>
-        <span className="text-xs text-muted-foreground whitespace-nowrap"><span className="hidden sm:inline">Interactive preview · </span>Example data</span>
+        <span className="mk-tour-dots" aria-hidden="true"><i /><i /><i /></span><div className="mk-tour-address"><img src="/alumunion-mark.svg" alt="" width={18} height={18} /><span>yourcommunity.alumunion.com</span></div>
+        <span className="text-xs text-muted-foreground whitespace-nowrap">Example data</span>
       </div>
       <div className="grid md:grid-cols-[190px_1fr]">
         <nav ref={navRef} aria-label="Product preview" className="mk-preview-nav flex md:flex-col gap-1 p-2 md:p-3 border-b md:border-b-0 md:border-r border-border bg-muted/20">
@@ -54,12 +54,28 @@ export function ProductTour() {
           {view === "dashboard" ? <>
             <h3 className="text-xl font-semibold">Everything that matters, when you arrive.</h3>
             <p className="text-sm text-muted-foreground mt-2 mb-5">A simple member home brings the next useful actions together.</p>
-            <div className="grid gap-2.5 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <button type="button" className="mk-preview-card mk-preview-link text-left hover:border-primary/50 transition-colors" onClick={() => setView("events")}><Calendar size={18} className="text-primary" /><span className="mk-preview-link-text"><span className="block font-semibold">Career evening</span><span className="block text-xs text-muted-foreground mt-1">20 March · 24 people going</span><span className="mk-preview-link-cta text-xs text-primary font-semibold">View event <ArrowRight size={12} /></span></span></button>
-              <button type="button" className="mk-preview-card mk-preview-link text-left hover:border-primary/50 transition-colors" onClick={() => setView("fundraising")}><CreditCard size={18} className="text-primary" /><span className="mk-preview-link-text"><span className="block font-semibold">Library fund</span><span className="block text-xs text-muted-foreground mt-1">GH₵7,500 of GH₵12,000 raised</span><span className="mk-preview-link-cta text-xs text-primary font-semibold">See progress <ArrowRight size={12} /></span></span></button>
-              <button type="button" className="mk-preview-card mk-preview-link text-left hover:border-primary/50 transition-colors" onClick={() => setView("jobs")}><Briefcase size={18} className="text-primary" /><span className="mk-preview-link-text"><span className="block font-semibold">3 new jobs</span><span className="block text-xs text-muted-foreground mt-1">Roles shared for your community</span><span className="mk-preview-link-cta text-xs text-primary font-semibold">Explore jobs <ArrowRight size={12} /></span></span></button>
+            <div className="grid gap-3 lg:grid-cols-3">
+              {([
+                { to: "events", photo: "1519167758481-83f550bb49b3", title: "Career evening", detail: "20 March · 24 people going", cta: "View event" },
+                { to: "fundraising", photo: "1562774053-701939374585", title: "Library fund", detail: "GH₵7,500 of GH₵12,000 raised", cta: "See progress", progress: 62 },
+                { to: "jobs", photo: "1556761175-5973dc0f32e7", title: "3 new jobs", detail: "Roles shared for your community", cta: "Explore jobs" },
+              ] as const).map(card => (
+                <button key={card.to} type="button" className="mk-home-card" onClick={() => setView(card.to)}>
+                  <img src={`https://images.unsplash.com/photo-${card.photo}?auto=format&fit=crop&w=520&h=300&q=72`} alt="" loading="lazy" />
+                  <span className="mk-home-card-text">
+                    <span className="block font-semibold">{card.title}</span>
+                    <span className="block text-xs text-muted-foreground mt-1">{card.detail}</span>
+                    {"progress" in card && <span className="mk-home-progress" aria-hidden="true"><i style={{ width: `${card.progress}%` }} /></span>}
+                    <span className="mk-preview-link-cta text-xs text-primary font-semibold">{card.cta} <ArrowRight size={12} /></span>
+                  </span>
+                </button>
+              ))}
             </div>
-            <div className="mk-preview-detail mt-5"><p className="text-sm font-semibold">New from your community</p><p className="text-sm text-muted-foreground mt-2">The September gathering recap and photos are ready.</p><Button variant="outline" size="sm" className="mt-4 mk-preview-action" onClick={() => setView("updates")}>Read updates</Button></div>
+            <div className="mk-home-update">
+              <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=240&h=240&q=72" alt="" loading="lazy" />
+              <div className="min-w-0 flex-1"><p className="text-sm font-semibold">New from your community</p><p className="text-sm text-muted-foreground mt-1">The September gathering recap and photos are ready.</p></div>
+              <Button size="sm" className="mk-preview-action" onClick={() => setView("updates")}>Read updates</Button>
+            </div>
           </> : view === "directory" ? <>
             <h3 className="text-xl font-semibold">Find your people.</h3>
             <p className="text-sm text-muted-foreground mt-2 mb-5">Try searching for “Accra” or “2016”, then select a member.</p>

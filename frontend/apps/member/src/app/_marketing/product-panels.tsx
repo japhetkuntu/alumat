@@ -1,11 +1,12 @@
 "use client";
 
-import { cn, IconTile, CheckCircle2 } from "@alumni/ui";
+import { cn, CheckCircle2 } from "@alumni/ui";
 
 /**
  * Small, readable pieces of the real product used on the marketing page in place of drawn illustrations.
- * They follow the portal's own look: a flat white panel with a hairline border, square corners, one brand
- * colour, and text the size a member would actually read. The names, amounts and dates are sample data.
+ * Each one is drawn as a finished app card: rounded, lifted off the page, with photos of places and things
+ * where the product would show them. People are initials only, so no stock face is passed off as a member.
+ * The names, amounts and dates are sample data.
  * Every export keeps the old illustration's props so the page can swap them in without changes to the data.
  */
 type PanelProps = { className?: string; tone?: "primary" | "accent" };
@@ -13,28 +14,42 @@ type PanelProps = { className?: string; tone?: "primary" | "accent" };
 const muted = { color: "var(--muted-foreground)" } as const;
 const strong = { color: "var(--foreground)" } as const;
 
+const card = {
+  background: "var(--card)",
+  border: "1px solid color-mix(in srgb, var(--border) 70%, transparent)",
+  boxShadow: "0 1px 2px rgba(15,23,42,.04), 0 18px 38px -22px rgba(15,35,90,.32)",
+} as const;
+const button = { background: "var(--primary)", color: "var(--primary-foreground)" } as const;
+const field = { background: "var(--muted)", ...muted } as const;
+
+const img = (id: string, w = 800, h = 360) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&h=${h}&q=72`;
+
+function Photo({ id, className, w, h }: { id: string; className?: string; w?: number; h?: number }) {
+  return <img src={img(id, w, h)} alt="" loading="lazy" className={cn("block w-full object-cover", className)} style={{ background: "var(--muted)" }} />;
+}
+
 function Frame({ className, children, toast }: { className?: string; children: React.ReactNode; toast?: string }) {
   return (
-    <div aria-hidden="true" className={cn("min-w-0 space-y-3 text-left", className)}>
-      <div className="min-w-0 overflow-hidden border p-4" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
+    <div aria-hidden="true" className={cn("min-w-0 text-left", className)}>
+      <div className="min-w-0 overflow-hidden rounded-[22px] p-4" style={card}>
         {children}
       </div>
       {toast && (
-        <div className="ml-auto flex w-[88%] min-w-0 items-center gap-3 border p-3" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-          <IconTile icon={CheckCircle2} size="sm" tone="primary" filled />
-          <p className="min-w-0 flex-1 text-[12px] font-semibold leading-snug" style={strong}>{toast}</p>
+        <div className="relative ml-auto mr-1 mt-3 flex w-fit max-w-[92%] min-w-0 items-center gap-2.5 rounded-full py-2 pl-2 pr-4" style={card}>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ background: "#e4f5ea", color: "#1d7a41" }}><CheckCircle2 size={17} /></span>
+          <p className="min-w-0 text-[12px] font-semibold leading-snug" style={strong}>{toast}</p>
         </div>
       )}
     </div>
   );
 }
 
+const TINTS = [["#dfe8fd", "#2148a8"], ["#fde8d3", "#8a4a0c"], ["#dcefe3", "#1d6038"], ["#f1e2f6", "#6f2f84"]];
+
 function Avatar({ initials }: { initials: string }) {
+  const [bg, fg] = TINTS[(initials.charCodeAt(0) + initials.charCodeAt(1)) % TINTS.length];
   return (
-    <span
-      className="flex h-8 w-8 shrink-0 items-center justify-center text-[12px] font-bold"
-      style={{ background: "var(--muted)", color: "var(--primary)", border: "1px solid var(--border)" }}
-    >
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12.5px] font-bold" style={{ background: bg, color: fg }}>
       {initials}
     </span>
   );
@@ -43,10 +58,8 @@ function Avatar({ initials }: { initials: string }) {
 function Tag({ children, solid }: { children: React.ReactNode; solid?: boolean }) {
   return (
     <span
-      className="inline-block shrink-0 whitespace-nowrap px-2 py-0.5 text-[12px] font-semibold"
-      style={solid
-        ? { background: "var(--primary)", color: "var(--primary-foreground)" }
-        : { border: "1px solid var(--border-emphasis, var(--border))", color: "var(--primary)" }}
+      className="inline-block shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold leading-none"
+      style={solid ? button : { background: "color-mix(in srgb, var(--primary) 10%, var(--card))", color: "var(--primary)" }}
     >
       {children}
     </span>
@@ -54,29 +67,29 @@ function Tag({ children, solid }: { children: React.ReactNode; solid?: boolean }
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em]" style={muted}>{children}</p>;
+  return <p className="mb-3 text-[13px] font-semibold" style={muted}>{children}</p>;
 }
 
 function Line({ children, sub, right }: { children: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="flex w-full min-w-0 flex-1 items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold leading-snug" style={strong}>{children}</p>
-        {sub && <p className="text-[12.5px] leading-snug" style={muted}>{sub}</p>}
+        <p className="text-[13.5px] font-semibold leading-snug" style={strong}>{children}</p>
+        {sub && <p className="mt-0.5 text-[12.5px] leading-snug" style={muted}>{sub}</p>}
       </div>
       {right}
     </div>
   );
 }
 
-const rule = { borderTop: "1px solid var(--border)" } as const;
+const rule = { borderTop: "1px solid color-mix(in srgb, var(--border) 65%, transparent)" } as const;
 
 /* ── Features ─────────────────────────────────────────────────────────── */
 
 export function DirectoryIllustration({ className }: PanelProps) {
   return (
     <Frame className={className} toast="12 new members joined this week">
-      <div className="mb-3 px-3 py-2 text-[12px]" style={{ border: "1px solid var(--border)", ...muted }}>Search by name, chapter or city</div>
+      <div className="mb-2 rounded-full px-4 py-2.5 text-[12.5px]" style={field}>Search by name, chapter or city</div>
       {[
         ["EO", "Esi Owusu", "Accra · joined 2019"],
         ["KB", "Kofi Boateng", "Kumasi · joined 2021"],
@@ -94,8 +107,9 @@ export function DirectoryIllustration({ className }: PanelProps) {
 export function EventsIllustration({ className }: PanelProps) {
   return (
     <Frame className={className} toast="Kofi Boateng just RSVP'd">
+      <Photo id="1519167758481-83f550bb49b3" className="mb-3 h-28 rounded-2xl" />
       <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center" style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}>
+        <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl" style={button}>
           <span className="text-[12px] font-bold uppercase tracking-wider">Nov</span>
           <span className="text-[18px] font-bold leading-none">14</span>
         </div>
@@ -104,22 +118,20 @@ export function EventsIllustration({ className }: PanelProps) {
       <p className="mt-3 text-[12.5px]" style={muted}>Community Hall · 6:00 pm</p>
       <p className="text-[12.5px]" style={muted}>128 going · 72 spots left</p>
       <div className="mt-4 flex gap-2">
-        <span className="flex-1 py-2 text-center text-[12px] font-semibold" style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}>RSVP</span>
-        <span className="px-4 py-2 text-[12px] font-semibold" style={{ border: "1px solid var(--border)", ...muted }}>Details</span>
+        <span className="flex-1 rounded-full py-2.5 text-center text-[12.5px] font-semibold" style={button}>RSVP</span>
+        <span className="rounded-full px-5 py-2.5 text-[12.5px] font-semibold" style={field}>Details</span>
       </div>
     </Frame>
   );
 }
 
 export function AlbumsIllustration({ className }: PanelProps) {
-  const shades = [30, 16, 24, 12, 20, 34];
+  const photos = ["1519167758481-83f550bb49b3", "1529156069898-49953e39b3ac", "1464366400600-7168b8af9bc3", "1562774053-701939374585", "1543269865-cbf427effbad", "1574629810360-7efbbe195018"];
   return (
     <Frame className={className} toast="Shared with all 1,204 members">
       <Line sub="48 photos · added by staff" right={<Tag>New</Tag>}>Annual dinner 2025</Line>
       <div className="mt-3 grid grid-cols-3 gap-1.5">
-        {shades.map((s, i) => (
-          <div key={i} className="aspect-[4/3]" style={{ background: `color-mix(in oklch, var(--primary) ${s}%, var(--muted))` }} />
-        ))}
+        {photos.map((id) => <Photo key={id} id={id} w={300} h={260} className="aspect-[7/6] rounded-xl" />)}
       </div>
     </Frame>
   );
@@ -134,7 +146,7 @@ export function NotificationsIllustration({ className }: PanelProps) {
         ["Payment received", "GH₵150 for 2026 Annual Dues", false],
       ].map(([t, s, unread], k) => (
         <div key={t as string} className="flex items-start gap-3 py-2.5" style={k ? rule : undefined}>
-          <span className="mt-1.5 h-2 w-2 shrink-0" style={{ background: unread ? "var(--primary)" : "var(--border-emphasis, var(--border))" }} />
+          <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: unread ? "var(--primary)" : "var(--border-emphasis, var(--border))" }} />
           <Line sub={s as string}>{t as string}</Line>
         </div>
       ))}
@@ -166,7 +178,7 @@ export function MentorshipIllustration({ className }: PanelProps) {
         <Line sub="Product management">Kwame Asante</Line>
       </div>
       <p className="mt-3 text-[12.5px]" style={muted}>2 of 3 mentee spots open</p>
-      <span className="mt-3 block py-2 text-center text-[12px] font-semibold" style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}>Request mentorship</span>
+      <span className="mt-3 block rounded-full py-2.5 text-center text-[12.5px] font-semibold" style={button}>Request mentorship</span>
     </Frame>
   );
 }
@@ -180,7 +192,7 @@ export function BusinessIllustration({ className }: PanelProps) {
         ["Owusu Print Works", "Printing · Takoradi"],
       ].map(([t, s], k) => (
         <div key={t} className="py-2.5" style={k ? rule : { paddingTop: 0 }}>
-          <Line sub={s}>{t}</Line>
+          <div className="flex items-center gap-3"><Avatar initials={t.split(" ").slice(0, 2).map((x) => x[0]).join("").replace("&", "C")} /><Line sub={s}>{t}</Line></div>
         </div>
       ))}
     </Frame>
@@ -205,15 +217,16 @@ export function SpotlightIllustration({ className }: PanelProps) {
 export function FundraisingIllustration({ className }: PanelProps) {
   return (
     <Frame className={className} toast="GH₵100 received from Kofi B.">
+      <Photo id="1503387762-592deb58ef4e" className="mb-3 h-28 rounded-2xl" />
       <Line sub="Help us repair and reopen the hall" right={<Tag>62%</Tag>}>Community Hall Renovation</Line>
-      <div className="mt-3 h-2 w-full" style={{ background: "var(--muted)" }}>
-        <div className="h-2" style={{ width: "62%", background: "var(--primary)" }} />
+      <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full" style={{ background: "var(--muted)" }}>
+        <div className="h-full rounded-full" style={{ width: "62%", background: "var(--primary)" }} />
       </div>
       <div className="mt-2 flex justify-between text-[12.5px]" style={muted}>
         <span>GH₵12,400 raised of GH₵20,000</span>
         <span>84 contributors</span>
       </div>
-      <span className="mt-4 block py-2 text-center text-[12px] font-semibold" style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}>Pay GH₵100</span>
+      <span className="mt-4 block rounded-full py-2.5 text-center text-[12.5px] font-semibold" style={button}>Pay GH₵100</span>
     </Frame>
   );
 }
@@ -226,7 +239,10 @@ export function StoreIllustration({ className }: PanelProps) {
         ["Order #1042", "Branded cap, size M", "Packed"],
       ].map(([t, s, tag], k) => (
         <div key={t as string} className="py-2.5" style={k ? rule : { paddingTop: 0 }}>
-          <Line sub={s as string} right={tag ? <Tag>{tag as string}</Tag> : undefined}>{t as string}</Line>
+          <div className="flex items-center gap-3">
+            <Photo id={k ? "1691256676359-20e5c6d4bc92" : "1574365569389-a10d488ca3fb"} w={180} h={180} className="!w-16 h-16 shrink-0 rounded-2xl" />
+            <Line sub={s as string} right={tag ? <Tag>{tag as string}</Tag> : undefined}>{t as string}</Line>
+          </div>
         </div>
       ))}
     </Frame>
@@ -324,7 +340,7 @@ export function CapIllustration({ className }: PanelProps) {
       <div className="mt-4 flex items-baseline justify-between">
         <span className="text-[26px] font-bold leading-none" style={strong}>1,024 <span className="text-[13px] font-semibold" style={muted}>of 1,024</span></span>
       </div>
-      <div className="mt-2 h-2 w-full" style={{ background: "var(--muted)" }}><div className="h-2 w-full" style={{ background: "var(--destructive)" }} /></div>
+      <div className="mt-2 h-2.5 w-full rounded-full" style={{ background: "var(--destructive)" }} />
       <p className="mt-3 text-[12px] font-semibold" style={{ color: "var(--destructive)" }}>Group is full. New members can't join.</p>
     </Frame>
   );
@@ -333,7 +349,7 @@ export function CapIllustration({ className }: PanelProps) {
 export function NoDirectoryIllustration({ className }: PanelProps) {
   return (
     <Frame className={className}>
-      <div className="mb-3 px-3 py-2 text-[12px]" style={{ border: "1px solid var(--border)", ...strong }}>Ama from Takoradi</div>
+      <div className="mb-3 rounded-full px-4 py-2.5 text-[12.5px]" style={{ background: "var(--muted)", ...strong }}>Ama from Takoradi</div>
       <p className="mb-2 text-[12.5px]" style={muted}>3 messages found</p>
       {[
         ["Kofi", "Anyone know Ama's number? 14:02"],
@@ -357,7 +373,7 @@ export function OnePhoneIllustration({ className }: PanelProps) {
         <Avatar initials="KA" />
         <Line sub="+233 24 555 0142">Kwame (only admin)</Line>
       </div>
-      <div className="mt-4 px-3 py-2.5 text-[12px] font-semibold" style={{ border: "1px solid var(--border)", background: "var(--muted)", ...muted }}>
+      <div className="mt-4 rounded-2xl px-4 py-3 text-[12.5px] font-semibold" style={field}>
         This number is no longer in use
       </div>
       <p className="mt-3 text-[12.5px] font-semibold" style={{ color: "var(--destructive)" }}>The group belongs to a phone, not to your organization.</p>
@@ -386,7 +402,7 @@ export function FraudIllustration({ className }: PanelProps) {
   return (
     <Frame className={className}>
       <Label>Group chat</Label>
-      <div className="px-3 py-2.5" style={{ border: "1px solid var(--border)", background: "var(--muted)" }}>
+      <div className="rounded-2xl rounded-tl-md px-4 py-3" style={{ background: "var(--muted)" }}>
         <p className="text-[12.5px] font-semibold" style={muted}>New number · claims to be Kofi</p>
         <p className="mt-1 text-[13px]" style={strong}>Hi all, my usual account is down. Please send GH₵100 for the fundraiser to this number.</p>
       </div>

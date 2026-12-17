@@ -39,7 +39,8 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
 export function Section({ id, children, className, style }: {
   id?: string; children: React.ReactNode; className?: string; style?: React.CSSProperties;
 }) {
-  const { ref, visible } = useFadeUp();
+  // Threshold 0: a section can be many screens tall, and a share of it may never fit in a short viewport.
+  const { ref, visible } = useFadeUp(0);
   return (
     <section id={id} ref={ref}
       className={cn("transition-all duration-700 ease-out", visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6", className)}

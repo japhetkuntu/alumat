@@ -58,7 +58,7 @@ export default function Founding20Page() {
               <p className="mt-7 max-w-[52ch] text-[18px] leading-relaxed text-muted-foreground sm:text-[21px]">
                 We&apos;re partnering with 20 institutions and organized communities in Ghana to build stronger, more connected digital communities.
               </p>
-              <a href="#apply" className="mt-10 inline-flex min-h-12 w-full items-center justify-center gap-2.5 bg-primary px-8 text-[16px] font-semibold text-primary-foreground hover:opacity-90 sm:w-auto">
+              <a href="#apply" className="mt-10 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full bg-primary px-8 text-[16px] font-semibold text-primary-foreground hover:opacity-90 sm:w-auto">
                 Apply for Founding 20 <ArrowRight size={17} />
               </a>
             </div>
@@ -69,8 +69,10 @@ export default function Founding20Page() {
                 {Array.from({ length: 20 }, (_, i) => (
                   <li
                     key={i}
-                    className={`flex aspect-square items-end p-1.5 text-[11px] tabular-nums sm:p-2.5 sm:text-[13px] ${i < FILLED_PLACES ? "bg-primary text-primary-foreground" : "border border-foreground/25 text-muted-foreground"}`}
+                    style={{ animationDelay: `${i * 55}ms` }}
+                    className={`f20-cell rounded-[12px] sm:rounded-[16px] flex aspect-square flex-col justify-between p-1.5 text-[11px] tabular-nums sm:p-2.5 sm:text-[13px] ${i < FILLED_PLACES ? "bg-primary text-primary-foreground" : i === FILLED_PLACES ? "f20-next border border-primary text-primary" : "border border-foreground/25 text-muted-foreground"}`}
                   >
+                    <span className="font-semibold leading-tight">{i === FILLED_PLACES ? "You?" : ""}</span>
                     {String(i + 1).padStart(2, "0")}
                   </li>
                 ))}
@@ -143,7 +145,7 @@ export default function Founding20Page() {
                 <li key={s} className="relative flex gap-4 pb-8 last:pb-0 lg:block lg:pb-0 lg:pr-6">
                   <span aria-hidden className="absolute left-[15px] top-9 bottom-0 w-px bg-border lg:hidden last:hidden" />
                   <span aria-hidden className="absolute left-9 right-3 top-[15px] hidden h-px bg-border lg:block last:hidden" />
-                  <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center border border-foreground/70 bg-background text-[13px] font-semibold tabular-nums">{i + 1}</span>
+                  <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-[13px] font-semibold tabular-nums">{i + 1}</span>
                   <p className="pt-1 text-[17px] font-semibold leading-snug lg:mt-4 lg:pt-0">{s}</p>
                 </li>
               ))}
@@ -164,6 +166,14 @@ export default function Founding20Page() {
           </div>
         </section>
       </main>
+      <style>{`
+        @media (prefers-reduced-motion: no-preference) {
+          .f20-cell { animation: f20-in .5s cubic-bezier(.22,1,.36,1) both; }
+          .f20-cell.f20-next { animation: f20-in .5s cubic-bezier(.22,1,.36,1) both, f20-next 2.4s ease-in-out 1.6s infinite; }
+          @keyframes f20-in { from { opacity: 0; transform: scale(.8); } }
+          @keyframes f20-next { 50% { background: color-mix(in srgb, var(--primary) 16%, transparent); } }
+        }
+      `}</style>
       <MarketingFooter />
       <StickyApply />
     </div>
