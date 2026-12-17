@@ -14,6 +14,8 @@ import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/pick_field.dart';
 import 'package:alumunion_app/core/widgets/skeleton.dart';
 import 'package:alumunion_app/core/widgets/toast.dart';
+import 'package:alumunion_app/features/auth/data/social_auth.dart';
+import 'package:alumunion_app/features/auth/presentation/social_button.dart';
 import 'package:alumunion_app/features/join/data/join_repository.dart';
 import 'package:alumunion_app/features/join/domain/join_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,6 +147,18 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
   final _choiceAnswers = <String, String>{};
 
   int _index = 0;
+
+  /// Set when the member chose to sign up with Apple or Google: their email comes from it, and
+  /// there is no password or emailed code.
+  SocialCredential? _social;
+
+  /// Google's token has the name. Apple's doesn't, and Apple shares the name only once, so it is
+  /// asked for only when Apple didn't give it.
+  bool get _asksName => switch (_social) {
+    null => true,
+    SocialCredential(provider: SocialProvider.google) => false,
+    SocialCredential(:final firstName, :final lastName) => firstName == null || lastName == null,
+  };
   bool _terms = false;
   int? _year;
   bool _yearSkipped = false;
@@ -164,11 +178,10 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
 
   SignUpForm get form => widget.form;
 
-  late final List<_Step> _steps = [
+  List<_Step> get _steps => [
     _Step.about,
     if (!form.skipsMembership) _Step.membership,
-    _Step.password,
-    _Step.code,
+    if (_social == null) ...[_Step.password, _Step.code],
   ];
 
   _Step get _step => _steps[_index];
@@ -210,10 +223,14 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
 
   bool _checkAbout() {
     final e = <String, String>{};
-    if (_first.text.trim().length < 2) e['first'] = 'Enter your first name';
-    if (_last.text.trim().length < 2) e['last'] = 'Enter your last name';
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) {
-      e['email'] = 'Enter a valid email';
+    if (_asksName) {
+      if (_first.text.trim().length < 2) e['first'] = 'Enter your first name';
+      if (_last.text.trim().length < 2) e['last'] = 'Enter your last name';
+    }
+    if (_social == null) {
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) {
+        e['email'] = 'Enter a valid email';
+      }
     }
     final phone = _phone.text.trim();
     if (phone.length < 9 || !RegExp(r'^[+0-9\s-]+$').hasMatch(phone)) {
@@ -280,13 +297,59 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
   Future<void> _continue() async {
     switch (_step) {
       case _Step.about:
-        if (_checkAbout()) _goTo(_index + 1);
+        if (_checkAbout()) await _next();
       case _Step.membership:
-        if (_checkMembership()) _goTo(_index + 1);
+        if (_checkMembership()) await _next();
       case _Step.password:
         if (_checkPassword()) await _register();
       case _Step.code:
         await _verify();
+    }
+  }
+
+  Future<void> _next() async {
+    if (_index + 1 < _steps.length) return _goTo(_index + 1);
+    await _registerWithSocial();
+  }
+
+  Future<void> _registerWithSocial() => _run(() async {
+    final social = _social!;
+    try {
+      final result = await ref
+          .read(joinRepositoryProvider)
+          .registerWith(social, form.institution, _details(), widget.link);
+      if (mounted) await _finish(result);
+    } on ApiException catch (e) {
+      // The proof expires. Past that, the member picks their account again.
+      if (e.statusCode == 401 && mounted) {
+        setState(() {
+          _social = null;
+          _index = 0;
+        });
+      }
+      rethrow;
+    }
+  });
+
+  Future<void> _finish(SignUpResult result) async {
+    confirmHaptic();
+    final messenger = ScaffoldMessenger.of(context);
+    switch (result) {
+      case SignedUp(:final session):
+        await ref.read(sessionControllerProvider.notifier).signedIn(session);
+        if (!mounted) return;
+        context.go(Routes.home);
+        messenger.showSnackBar(
+          SnackBar(content: ToastContent('Welcome to ${form.institution.name}')),
+        );
+      case AwaitingReview():
+        context.go(Routes.pending, extra: form.institution);
+      case ApprovedSignInNeeded():
+        context.go(Routes.welcome);
+        unawaited(context.push(Routes.password, extra: form.institution));
+        messenger.showSnackBar(
+          const SnackBar(content: ToastContent('Your account is ready. Sign in to continue.')),
+        );
     }
   }
 
@@ -330,26 +393,7 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
       final result = await ref
           .read(joinRepositoryProvider)
           .verify(form.institution, _email.text.trim().toLowerCase(), code);
-      if (!mounted) return;
-      confirmHaptic();
-      final messenger = ScaffoldMessenger.of(context);
-      switch (result) {
-        case SignedUp(:final session):
-          await ref.read(sessionControllerProvider.notifier).signedIn(session);
-          if (!mounted) return;
-          context.go(Routes.home);
-          messenger.showSnackBar(
-            SnackBar(content: ToastContent('Welcome to ${form.institution.name}')),
-          );
-        case AwaitingReview():
-          context.go(Routes.pending, extra: form.institution);
-        case ApprovedSignInNeeded():
-          context.go(Routes.welcome);
-          unawaited(context.push(Routes.password, extra: form.institution));
-          messenger.showSnackBar(
-            const SnackBar(content: ToastContent('Your account is ready. Sign in to continue.')),
-          );
-      }
+      if (mounted) await _finish(result);
     });
     if (_error != null) _code.clear();
   }
@@ -384,7 +428,13 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
   // ---- Layout.
 
   String get _subtitle => switch (_step) {
-    _Step.about => 'As it appears on your records, so the community can find you.',
+    _Step.about => switch (_social) {
+      null => 'As it appears on your records, so the community can find you.',
+      _ when _asksName => 'Add your name and mobile number to carry on.',
+      final social =>
+        'Your name and email come from ${social.provider.label}. '
+            'Add your mobile number to carry on.',
+    },
     _Step.membership => 'This helps the community confirm you belong.',
     _Step.password =>
       "You'll use it with ${unbreakable(_email.text.trim())} to sign in to "
@@ -397,7 +447,8 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final shown = _steps.length - 1; // the code step is not counted as a step to fill in
+    // The code step is not counted as a step to fill in.
+    final shown = _steps.where((s) => s != _Step.code).length;
     return PopScope(
       canPop: _index == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -449,6 +500,7 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
           label: switch (_step) {
             _Step.password => 'Create account',
             _Step.code => 'Verify',
+            _ when _index == _steps.length - 1 => 'Create account',
             _ => 'Continue',
           },
           busy: _busy,
@@ -489,30 +541,88 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
     switch (_step) {
       case _Step.about:
         return [
-          AutofillGroup(
-            child: Column(
-              children: [
-                _field(_first, 'first', 'First name', hints: const [AutofillHints.givenName]),
-                _field(_last, 'last', 'Last name', hints: const [AutofillHints.familyName]),
-                _field(
-                  _email,
-                  'email',
-                  'Email address',
-                  keyboard: TextInputType.emailAddress,
-                  hints: const [AutofillHints.email],
-                ),
-                _field(
-                  _phone,
-                  'phone',
-                  'Mobile number',
-                  hint: '+233 20 000 0000',
-                  keyboard: TextInputType.phone,
-                  hints: const [AutofillHints.telephoneNumber],
-                  last: true,
+          if (_social case final social?) ...[
+            _FixedValue(
+              label: '${social.provider.label} account',
+              value: social.email,
+              helper: 'You will sign in with this account',
+            ),
+            if (_asksName) ...[
+              _field(_first, 'first', 'First name', hints: const [AutofillHints.givenName]),
+              _field(_last, 'last', 'Last name', hints: const [AutofillHints.familyName]),
+            ],
+            _field(
+              _phone,
+              'phone',
+              'Mobile number',
+              hint: '+233 20 000 0000',
+              keyboard: TextInputType.phone,
+              hints: const [AutofillHints.telephoneNumber],
+              last: true,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _busy ? null : () => setState(() => _social = null),
+                child: const Text('Use my email instead'),
+              ),
+            ),
+          ] else ...[
+            if (ref.watch(socialProvidersProvider) case final socials when socials.isNotEmpty) ...[
+              for (final (i, provider) in socials.indexed) ...[
+                if (i > 0) const SizedBox(height: 10),
+                SocialButton(
+                  provider: provider,
+                  label: 'Sign up with ${provider.label}',
+                  onPicked: (credential) async => setState(() {
+                    _social = credential;
+                    _first.text = credential.firstName ?? _first.text;
+                    _last.text = credential.lastName ?? _last.text;
+                    _error = null;
+                    _emailTaken = false;
+                    _fieldErrors.clear();
+                  }),
                 ),
               ],
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: Gap.lg),
+                child: Row(
+                  children: [
+                    Expanded(child: Divider()),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: Gap.md),
+                      child: Text('or', style: TextStyle(color: AppColors.mutedForeground)),
+                    ),
+                    Expanded(child: Divider()),
+                  ],
+                ),
+              ),
+            ],
+            AutofillGroup(
+              child: Column(
+                children: [
+                  _field(_first, 'first', 'First name', hints: const [AutofillHints.givenName]),
+                  _field(_last, 'last', 'Last name', hints: const [AutofillHints.familyName]),
+                  _field(
+                    _email,
+                    'email',
+                    'Email address',
+                    keyboard: TextInputType.emailAddress,
+                    hints: const [AutofillHints.email],
+                  ),
+                  _field(
+                    _phone,
+                    'phone',
+                    'Mobile number',
+                    hint: '+233 20 000 0000',
+                    keyboard: TextInputType.phone,
+                    hints: const [AutofillHints.telephoneNumber],
+                    last: true,
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 8),
           _TermsBox(
             checked: _terms,
@@ -525,7 +635,11 @@ class _JoinFlowState extends ConsumerState<_JoinFlow> {
       case _Step.membership:
         return [
           if (form.linkStudentId != null)
-            _FixedValue(label: 'Student ID', value: form.linkStudentId!)
+            _FixedValue(
+              label: 'Student ID',
+              value: form.linkStudentId!,
+              helper: 'From your registration link',
+            )
           else if (form.asksStudentId)
             _field(
               _studentId,
@@ -812,10 +926,11 @@ class _TermsBox extends StatelessWidget {
 
 /// A value the member can't change here, shown where its field would be.
 class _FixedValue extends StatelessWidget {
-  const _FixedValue({required this.label, required this.value});
+  const _FixedValue({required this.label, required this.value, required this.helper});
 
   final String label;
   final String value;
+  final String helper;
 
   @override
   Widget build(BuildContext context) {
@@ -823,11 +938,7 @@ class _FixedValue extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: 'From your registration link',
-          enabled: false,
-        ),
+        decoration: InputDecoration(labelText: label, helperText: helper, enabled: false),
         child: Text(value, style: theme.textTheme.bodyLarge),
       ),
     );

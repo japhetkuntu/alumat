@@ -168,6 +168,12 @@ public class Institution : BaseEntity
     public bool AutoApproveMembers { get; set; } = false;
 
     /// <summary>
+    /// Whether people can find this institution by name in the mobile app and ask to join. Off until the institution
+    /// turns it on. Joining still goes through the usual registration, so <see cref="AutoApproveMembers"/> decides what happens next.
+    /// </summary>
+    public bool ListedInApp { get; set; } = false;
+
+    /// <summary>
     /// Product features platform staff have turned off for this institution — see
     /// <see cref="InstitutionFeatures"/> for the canonical key list. Empty by
     /// default, meaning every feature is enabled; adding a key here disables it.

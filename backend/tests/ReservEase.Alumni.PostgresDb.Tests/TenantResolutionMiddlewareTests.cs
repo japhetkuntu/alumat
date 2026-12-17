@@ -285,6 +285,66 @@ public class TenantResolutionMiddlewareTests
         Assert.Equal("umat", h.Tenant.InstitutionId);
     }
 
+    // Password reset and email verification links are built from Request.Host. A request that only
+    // reached an institution by fallback must not get to choose where those links point.
+    [Theory]
+    [InlineData("evil.example")]
+    [InlineData("evil.example:8443")]
+    [InlineData("alumunion.test.evil.example")]
+    public async Task A_host_that_is_not_ours_is_replaced_by_the_default_institutions_own_address(string host)
+    {
+        var h = new Harness();
+        h.Config["DefaultInstitutionSlug"] = "default-school";
+
+        var ctx = await h.Send(host);
+
+        Assert.Equal("dflt", h.Tenant.InstitutionId);
+        Assert.Equal("default-school.alumunion.test", ctx.Request.Host.Value);
+    }
+
+    [Fact]
+    public async Task A_host_that_is_not_ours_cannot_keep_itself_by_sending_the_internal_header()
+    {
+        var h = new Harness();
+        var ctx = await h.Send("evil.example", remote: IPAddress.Loopback, headers: ("X-Internal-Tenant-Host", "knust.alumunion.test"));
+
+        Assert.Equal("knust.alumunion.test", ctx.Request.Host.Value);
+    }
+
+    [Theory]
+    [InlineData("knust.alumunion.test")]
+    [InlineData("alumni.umat.edu.gh")]
+    [InlineData("alumunion.test")]
+    public async Task Our_own_hosts_are_left_as_they_are(string host)
+    {
+        var h = new Harness();
+        h.Config["DefaultInstitutionSlug"] = "default-school";
+
+        var ctx = await h.Send(host);
+
+        Assert.Equal(host, ctx.Request.Host.Value);
+    }
+
+    [Fact]
+    public async Task The_host_is_left_alone_in_development()
+    {
+        var h = new Harness { Environment_IsDevelopment = true };
+        h.Config["DefaultInstitutionSlug"] = "default-school";
+
+        var ctx = await h.Send("10.0.2.2:5200");
+
+        Assert.Equal("10.0.2.2:5200", ctx.Request.Host.Value);
+    }
+
+    [Fact]
+    public async Task Links_are_https_when_the_proxy_terminated_https()
+    {
+        var h = new Harness();
+        var ctx = await h.Send("knust.alumunion.test", headers: ("X-Forwarded-Proto", "https"));
+
+        Assert.Equal("https", ctx.Request.Scheme);
+    }
+
     [Fact]
     public async Task Extension_registers_the_middleware()
     {

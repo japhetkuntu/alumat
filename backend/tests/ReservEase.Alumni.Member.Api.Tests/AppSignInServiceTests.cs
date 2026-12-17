@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using ReservEase.Alumni.Common.Sdk.Services;
 using ReservEase.Alumni.Member.Api.Models;
 using ReservEase.Alumni.Member.Api.Services.Implementations;
 using ReservEase.Alumni.PaymentCallbacks.Sdk.Options;
@@ -25,6 +26,20 @@ public class AppSignInServiceTests
         public List<string> NoAccount { get; } = [];
         public Task SendCodeAsync(string email, string firstName, string code) { Codes.Add((email, code)); return Task.CompletedTask; }
         public Task SendNoAccountAsync(string email) { NoAccount.Add(email); return Task.CompletedTask; }
+    }
+
+    /// <summary>Accepts "google:{email}" as a token Google signed for that email, and nothing else.</summary>
+    private sealed class FakeGoogle : IGoogleTokenVerifier
+    {
+        public Task<GoogleIdentity?> VerifyAsync(string idToken) => Task.FromResult(
+            idToken.StartsWith("google:") ? new GoogleIdentity(idToken[7..], "Ama", "M", null) : null);
+    }
+
+    /// <summary>Accepts "apple:{email}" with the nonce "n", and nothing else.</summary>
+    private sealed class FakeApple : IAppleTokenVerifier
+    {
+        public Task<AppleIdentity?> VerifyAsync(string idToken, string nonce) => Task.FromResult(
+            idToken.StartsWith("apple:") && nonce == "n" ? new AppleIdentity(idToken[6..]) : null);
     }
 
     private sealed class Rig
@@ -61,7 +76,7 @@ public class AppSignInServiceTests
         return new Rig
         {
             DbName = name, Redis = redis, Switch = sw, Mailer = mailer,
-            Service = new AppSignInService(new AlumniPgRepository<MemberEntity>(ctx), new AlumniPgRepository<Institution>(ctx), redis, sw, mailer,
+            Service = new AppSignInService(new AlumniPgRepository<MemberEntity>(ctx), new AlumniPgRepository<Institution>(ctx), redis, sw, mailer, new FakeGoogle(), new FakeApple(),
                 NullLogger<AppSignInService>.Instance),
         };
     }
@@ -115,6 +130,79 @@ public class AppSignInServiceTests
             Assert.Equal(400, (await rig.Service.VerifyAsync(new AppSignInVerifyRequest("ama@x.com", wrong))).Code);
 
         Assert.Equal(400, (await rig.Service.VerifyAsync(new AppSignInVerifyRequest("ama@x.com", right))).Code);
+    }
+
+    [Fact]
+    public async Task Google_lists_the_same_accounts_as_the_code_and_sends_no_email()
+    {
+        var rig = Create(Inst("a", "Alpha"), Inst("b", "Bravo"), Inst("c", "Charlie"),
+            Person("m-a", "a"), Person("m-b", "b", status: "Pending"), Person("m-c", "c", status: "Banned"));
+
+        var result = await rig.Service.VerifyGoogleAsync(new AppSignInGoogleRequest("google:ama@x.com"));
+
+        Assert.Equal(200, result.Code);
+        Assert.Equal([("a", "Active"), ("b", "Pending")], result.Data!.Accounts.Select(a => (a.InstitutionId, a.Status)).ToList());
+        Assert.Empty(rig.Mailer.Codes);
+        Assert.Empty(rig.Mailer.NoAccount);
+    }
+
+    [Fact]
+    public async Task A_google_ticket_signs_in_only_to_an_account_of_that_email()
+    {
+        var rig = Create(Inst("a", "Alpha"), Inst("e", "Echo"), Person("m-a", "a"), Person("m-e", "e", email: "someone@else.com"));
+        var ticket = (await rig.Service.VerifyGoogleAsync(new AppSignInGoogleRequest("google:ama@x.com"))).Data!.Ticket;
+
+        var theirs = await rig.Service.SelectAsync(new AppSignInSelectRequest(ticket, "e"));
+        var mine = await rig.Service.SelectAsync(new AppSignInSelectRequest(ticket, "a"));
+
+        Assert.Equal(404, theirs.Code);
+        Assert.Equal(("Active", 200), (mine.Data!.Status, mine.Code));
+        Assert.False(string.IsNullOrEmpty(mine.Data!.Code));
+    }
+
+    [Theory]
+    [InlineData("forged")]
+    [InlineData("")]
+    public async Task A_token_google_does_not_vouch_for_is_refused(string token)
+    {
+        var rig = Create(Inst("a", "Alpha"), Person("m-a", "a"));
+
+        var result = await rig.Service.VerifyGoogleAsync(new AppSignInGoogleRequest(token));
+
+        Assert.Equal(401, result.Code);
+        Assert.Null(result.Data);
+    }
+
+    [Fact]
+    public async Task A_google_email_with_no_account_gets_an_empty_list()
+    {
+        var rig = Create(Inst("a", "Alpha"), Person("m-a", "a"));
+
+        var result = await rig.Service.VerifyGoogleAsync(new AppSignInGoogleRequest("google:nobody@x.com"));
+
+        Assert.Equal(200, result.Code);
+        Assert.Empty(result.Data!.Accounts);
+    }
+
+    [Fact]
+    public async Task Apple_lists_the_accounts_for_its_verified_email()
+    {
+        var rig = Create(Inst("a", "Alpha"), Person("m-a", "a"));
+
+        var result = await rig.Service.VerifyAppleAsync(new AppSignInAppleRequest("apple:ama@x.com", "n"));
+
+        Assert.Equal(200, result.Code);
+        Assert.Equal("a", Assert.Single(result.Data!.Accounts).InstitutionId);
+    }
+
+    [Theory]
+    [InlineData("forged", "n")]
+    [InlineData("apple:ama@x.com", "another")]
+    public async Task A_token_apple_does_not_vouch_for_is_refused(string token, string nonce)
+    {
+        var rig = Create(Inst("a", "Alpha"), Person("m-a", "a"));
+
+        Assert.Equal(401, (await rig.Service.VerifyAppleAsync(new AppSignInAppleRequest(token, nonce))).Code);
     }
 
     [Fact]

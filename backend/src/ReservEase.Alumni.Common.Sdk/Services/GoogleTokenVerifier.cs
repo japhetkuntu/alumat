@@ -22,7 +22,7 @@ public class GoogleTokenVerifier(IOptions<GoogleAuthConfig> configOptions, ILogg
         {
             var payload = await GoogleJsonWebSignature.ValidateAsync(idToken, new GoogleJsonWebSignature.ValidationSettings
             {
-                Audience = [config.ClientId],
+                Audience = config.Audiences(),
             });
 
             // Google only issues a verified token for a verified email in the first place, but this

@@ -77,7 +77,7 @@ public class EmailChangeTests : IDisposable
         var auth = new MemberAuthService(
             new AlumniPgRepository<MemberEntity>(db), new AlumniPgRepository<Referral>(db), new AlumniPgRepository<Community>(db), new AlumniPgRepository<CommunityMembership>(db), new AlumniPgRepository<Institution>(db), tenant,
             accessor, redis, Options.Create(tokens), Options.Create(new MailtrapConfig()),
-            provider.Object, storage.Object, google.Object, integrations, NullLogger<MemberAuthService>.Instance);
+            provider.Object, storage.Object, google.Object, Mock.Of<IAppleTokenVerifier>(), integrations, NullLogger<MemberAuthService>.Instance);
         return service = new EmailChangeService(
             new AlumniPgRepository<MemberEntity>(db), new AlumniPgRepository<Institution>(db), redis, auth, provider.Object, tenant, accessor, NullLogger<EmailChangeService>.Instance);
     }

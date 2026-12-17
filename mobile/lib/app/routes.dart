@@ -2,6 +2,7 @@
 abstract final class Routes {
   // Signed out.
   static const welcome = '/welcome';
+  static const find = '/find';
   static const email = '/sign-in/email';
   static const code = '/sign-in/code';
   static const accounts = '/sign-in/accounts';
@@ -120,6 +121,7 @@ abstract final class Routes {
 
   static bool isPublic(String path) =>
       path == welcome ||
+      path == find ||
       path.startsWith('/sign-in/') ||
       path == pending ||
       path.startsWith('/join/') ||

@@ -32,6 +32,7 @@ public class MemberAuthFlowTests : IDisposable
     private readonly InMemoryRedisService<MemberRedisConfig> redis = new();
     private readonly CapturingLogger<MemberAuthService> log = new();
     private readonly Mock<IGoogleTokenVerifier> google = new();
+    private readonly Mock<IAppleTokenVerifier> apple = new();
     private readonly Mock<IStorageService> storage = new();
     private readonly BearerTokenConfig tokens = new()
     {
@@ -63,7 +64,7 @@ public class MemberAuthFlowTests : IDisposable
         return service = new MemberAuthService(
             new AlumniPgRepository<MemberEntity>(db), new AlumniPgRepository<Referral>(db), new AlumniPgRepository<Community>(db), new AlumniPgRepository<CommunityMembership>(db), new AlumniPgRepository<Institution>(db), tenant,
             Mock.Of<IHttpContextAccessor>(a => a.HttpContext == http), redis, Options.Create(tokens), Options.Create(new MailtrapConfig()),
-            provider.Object, storage.Object, google.Object, Integrations(db), log);
+            provider.Object, storage.Object, google.Object, apple.Object, Integrations(db), log);
     }
 
     private static ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationService Integrations(AlumniDbContext db) => new(
@@ -390,6 +391,34 @@ public class MemberAuthFlowTests : IDisposable
     [Fact]
     public async Task Resending_with_nothing_staged_is_rejected()
         => Assert.Equal(400, (await service.ResendOtpAsync(new ResendOtpRequest("nobody@x.com"))).Code);
+
+    // ── Apple ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Apple_registration_creates_a_pending_member_with_the_name_given()
+    {
+        var service = Fresh();
+        apple.Setup(a => a.VerifyAsync("tok", "n")).ReturnsAsync(new AppleIdentity("ap@x.com"));
+
+        var response = await service.AppleRegisterAsync(new AppleRegisterRequest("tok", "n", " Akosua ", "Boateng", "0241", "S9", 2016, "d1", AcceptedTerms: true));
+
+        Assert.Equal(201, response.Code);
+        using var db = Db();
+        var m = db.Members.IgnoreQueryFilters().Single(x => x.Email == "ap@x.com");
+        Assert.Equal(("Akosua", "Boateng", "Pending", true, "apple"), (m.FirstName, m.LastName, m.Status, m.IsEmailVerified, m.CreatedBy));
+    }
+
+    [Fact]
+    public async Task Apple_registration_needs_a_valid_token_a_name_and_accepted_terms()
+    {
+        var service = Fresh();
+        apple.Setup(a => a.VerifyAsync("bad", "n")).ReturnsAsync((AppleIdentity?)null);
+        apple.Setup(a => a.VerifyAsync("tok", "n")).ReturnsAsync(new AppleIdentity("ap@x.com"));
+
+        Assert.Equal(401, (await service.AppleRegisterAsync(new AppleRegisterRequest("bad", "n", "A", "B", "0", null, 2016, null, AcceptedTerms: true))).Code);
+        Assert.Equal(400, (await service.AppleRegisterAsync(new AppleRegisterRequest("tok", "n", " ", "B", "0", null, 2016, null, AcceptedTerms: true))).Code);
+        Assert.Equal(400, (await service.AppleRegisterAsync(new AppleRegisterRequest("tok", "n", "A", "B", "0", null, 2016, null, AcceptedTerms: false))).Code);
+    }
 
     // ── Google ──────────────────────────────────────────────────────────
 

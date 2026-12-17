@@ -235,6 +235,24 @@ public class InstitutionController(
         return Ok(new ApiResponse<InstitutionResponse> { Message = "Active-member policy updated", Code = 200, Data = ToDto(institution) });
     }
 
+    /// <summary>Whether people can find this institution by name in the mobile app and ask to join.</summary>
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpPatch("me/listed-in-app")]
+    [SwaggerOperation(Summary = "Update whether the institution appears in the mobile app's search")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<InstitutionResponse>))]
+    public async Task<IActionResult> UpdateListedInApp([FromBody] UpdateListedInAppRequest request)
+    {
+        var institution = await GetResolvedInstitutionAsync();
+        if (institution is null)
+            return NotFound(new ApiResponse<object> { Message = "No institution resolved for this request", Code = 404 });
+
+        institution.ListedInApp = request.ListedInApp;
+        institution.UpdatedAt = DateTime.UtcNow;
+        await institutionRepo.UpdateAsync(institution);
+
+        return Ok(new ApiResponse<InstitutionResponse> { Message = "App listing updated", Code = 200, Data = ToDto(institution) });
+    }
+
     /// <summary>Whether self-registered members are approved automatically instead of waiting for an admin — this institution's own operational choice.</summary>
     [Authorize(Roles = "SuperAdmin")]
     [HttpPatch("me/auto-approve-members")]
@@ -499,6 +517,6 @@ public class InstitutionController(
             i.HeroImageUrls, i.HeroHeadline,
             i.OrganizationType, i.CohortLabel, i.CohortLabelPlural,
             i.Status, memberPortalUrl,
-            i.PayoutStatus, i.SettlementBankName, i.SettlementAccountNumber, i.SettlementAccountName, i.GraduationYearMode, i.CollectMemberId, i.RegistrationFields, i.PublicProfile);
+            i.PayoutStatus, i.SettlementBankName, i.SettlementAccountNumber, i.SettlementAccountName, i.GraduationYearMode, i.CollectMemberId, i.RegistrationFields, i.PublicProfile, i.ListedInApp);
     }
 }

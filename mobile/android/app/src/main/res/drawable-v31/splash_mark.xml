@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher mark, inset so Android 12's splash draws it the same size as the app's own
+     splash (SplashGate). Without this it snaps about 20% smaller at the hand-over. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@mipmap/ic_launcher_foreground"
+    android:inset="9.4%" />

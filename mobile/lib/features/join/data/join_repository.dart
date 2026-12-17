@@ -2,6 +2,7 @@ import 'package:alumunion_app/core/api/api_call.dart';
 import 'package:alumunion_app/core/api/api_clients.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/features/auth/data/auth_repository.dart';
+import 'package:alumunion_app/features/auth/data/social_auth.dart';
 import 'package:alumunion_app/features/join/domain/join_models.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -89,13 +90,7 @@ class JoinRepository {
         'departmentId': d.departmentId,
         'program': d.program,
         'customFields': d.answers,
-        'acceptedTerms': true,
-        if (link.onboardingToken != null) 'onboardingToken': link.onboardingToken,
-        if (link.referralCode != null) ...{
-          'referralCode': link.referralCode,
-          if (link.communityId != null) 'communityId': link.communityId,
-          if (link.channel != null) 'channel': link.channel,
-        },
+        ..._consentAndLink(link),
       },
     ),
   );
@@ -108,17 +103,61 @@ class JoinRepository {
     () =>
         _client(institution.slug)
             .post<dynamic>('auth/verify-otp', data: {'email': email, 'otp': code}),
-    (data) {
-      final body = asMap(data);
-      final session = body['session'];
-      if (session == null) {
-        return body['approved'] == true ? const ApprovedSignInNeeded() : const AwaitingReview();
-      }
-      // Sessions are saved by institution id; an older server doesn't send it.
-      if (institution.id.isEmpty) return const ApprovedSignInNeeded();
-      return SignedUp(AuthRepository.sessionFrom(institution, session));
-    },
+    (data) => _result(institution, data),
   );
+
+  /// Signs up with Apple or Google: no password and no emailed code, since they have already
+  /// proved the email, which the server reads from their token.
+  Future<SignUpResult> registerWith(
+    SocialCredential credential,
+    InstitutionSummary institution,
+    SignUpDetails d,
+    SignUpLink link,
+  ) {
+    final api = _client(institution.slug);
+    final data = {
+      ...credential.proof,
+      'phone': d.phone,
+      'studentId': d.studentId,
+      'graduationYear': d.graduationYear,
+      'departmentId': d.departmentId,
+      'program': d.program,
+      'customFields': d.answers,
+      ..._consentAndLink(link),
+    };
+    return apiCall(
+      () => switch (credential.provider) {
+        SocialProvider.apple => api.post<dynamic>(
+          'auth/apple-register',
+          // Apple's token has no name in it, so this one carries it.
+          data: {...data, 'firstName': d.firstName, 'lastName': d.lastName},
+        ),
+        SocialProvider.google => api.post<dynamic>('auth/google-register', data: data),
+      },
+      (response) => _result(institution, response),
+    );
+  }
+
+  static SignUpResult _result(InstitutionSummary institution, Object? data) {
+    final body = asMap(data);
+    final session = body['session'];
+    if (session == null) {
+      return body['approved'] == true ? const ApprovedSignInNeeded() : const AwaitingReview();
+    }
+    // Sessions are saved by institution id; an older server doesn't send it.
+    if (institution.id.isEmpty) return const ApprovedSignInNeeded();
+    return SignedUp(AuthRepository.sessionFrom(institution, session));
+  }
+
+  static Map<String, Object?> _consentAndLink(SignUpLink link) => {
+    'acceptedTerms': true,
+    if (link.onboardingToken != null) 'onboardingToken': link.onboardingToken,
+    if (link.referralCode != null) ...{
+      'referralCode': link.referralCode,
+      if (link.communityId != null) 'communityId': link.communityId,
+      if (link.channel != null) 'channel': link.channel,
+    },
+  };
 
   /// Emails a link to reset the password of this institution's account, if there is one.
   Future<void> forgotPassword(String slug, String email) => apiCallVoid(

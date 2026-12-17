@@ -43,6 +43,7 @@ public class MemberAuthService(
     ITemporalClientProvider temporalProvider,
     IStorageService storageService,
     IGoogleTokenVerifier googleTokenVerifier,
+    IAppleTokenVerifier appleTokenVerifier,
     ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationService integrations,
     ILogger<MemberAuthService> logger) : IMemberAuthService
 {
@@ -347,13 +348,53 @@ public class MemberAuthService(
 
     public async Task<IApiResponse<object>> GoogleRegisterAsync(GoogleRegisterRequest request)
     {
+        GoogleIdentity? identity;
         try
         {
-            var identity = await googleTokenVerifier.VerifyAsync(request.IdToken);
-            if (identity is null)
-                return ApiResponseExtensions.ToUnauthorizedApiResponse<object>("Google sign-in failed. Please try again.");
+            identity = await googleTokenVerifier.VerifyAsync(request.IdToken);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error verifying a Google token at registration");
+            return ApiResponseExtensions.ToServerErrorApiResponse<object>("Registration failed");
+        }
+        if (identity is null)
+            return ApiResponseExtensions.ToUnauthorizedApiResponse<object>("Google sign-in failed. Please try again.");
+        return await RegisterVerifiedAsync(identity, "google", request);
+    }
 
-            logger.LogInformation("Google registration attempt for email: {Email}", identity.Email);
+    public async Task<IApiResponse<object>> AppleRegisterAsync(AppleRegisterRequest request)
+    {
+        AppleIdentity? apple;
+        try
+        {
+            apple = await appleTokenVerifier.VerifyAsync(request.IdToken, request.Nonce);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error verifying an Apple token at registration");
+            return ApiResponseExtensions.ToServerErrorApiResponse<object>("Registration failed");
+        }
+        if (apple is null)
+            return ApiResponseExtensions.ToUnauthorizedApiResponse<object>("Sign in with Apple failed. Please try again.");
+
+        var first = (request.FirstName ?? "").Trim();
+        var last = (request.LastName ?? "").Trim();
+        if (first.Length is 0 or > 100 || last.Length is 0 or > 100)
+            return ApiResponseExtensions.ToBadRequestApiResponse<object>("Please tell us your first and last name.");
+
+        return await RegisterVerifiedAsync(new GoogleIdentity(apple.Email, first, last, null), "apple",
+            new GoogleRegisterRequest("", request.Phone, request.StudentId, request.GraduationYear, request.DepartmentId,
+                request.ReferralCode, request.Program, request.AcceptedTerms, request.CommunityId, request.Channel,
+                request.CustomFields, request.OnboardingToken));
+    }
+
+    /// <summary>Creates the member for someone whose email a sign-in provider has just proved.</summary>
+    private async Task<IApiResponse<object>> RegisterVerifiedAsync(GoogleIdentity identity, string provider, GoogleRegisterRequest request)
+    {
+        try
+        {
+            logger.LogInformation("Registration via {Provider} for email: {Email}", provider, identity.Email);
 
             if (!request.AcceptedTerms)
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Please accept the Terms and Privacy Policy and confirm you are 18 or older to register.");
@@ -414,7 +455,7 @@ public class MemberAuthService(
                 Status = autoApprove ? "Active" : "Pending",
                 IsEmailVerified = true,
                 TermsAcceptedAt = DateTime.UtcNow,
-                CreatedBy = "google",
+                CreatedBy = provider,
             };
 
             if (!string.IsNullOrWhiteSpace(request.ReferralCode))
@@ -446,13 +487,13 @@ public class MemberAuthService(
                     : NotificationRequest.NewMemberPendingApproval(currentTenant.InstitutionId, member.Id, $"{member.FirstName} {member.LastName}", member.Email),
                 logger);
 
-            logger.LogInformation("Member {MemberId} registered via Google ({Status})", member.Id, member.Status);
+            logger.LogInformation("Member {MemberId} registered via {Provider} ({Status})", member.Id, provider, member.Status);
             return new RegistrationResultResponse(autoApprove, onboarding?.Settings?.PortalName, onboarding?.Settings?.RedirectUrl, await SessionForNewMemberAsync(member)).ToCreatedApiResponse<object>(
                 autoApprove ? "Welcome! Your account is ready — you can sign in now." : "Registration submitted. Your account is pending admin approval.");
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Error during Google registration");
+            logger.LogError(e, "Error during {Provider} registration", provider);
             return ApiResponseExtensions.ToServerErrorApiResponse<object>("Registration failed");
         }
     }
@@ -633,7 +674,7 @@ public class MemberAuthService(
             await memberRepo.UpdateAsync(member);
 
             await SendResetPasswordEmailAsync(member.FirstName, member.Email, token, GetRequestBaseUrl());
-            return new object().ToOkApiResponse("Password reset instructions sent to your email.");
+            return new object().ToOkApiResponse("Password reset instructions sent if the account exists.");
         }
         catch (Exception e)
         {
@@ -660,11 +701,16 @@ public class MemberAuthService(
             if (member.EmailVerificationSentAt is null || member.EmailVerificationSentAt < DateTime.UtcNow.AddHours(-24))
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Password reset token has expired. Please request a new link.");
 
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Choose a password with at least 8 characters.");
+
             member.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             member.EmailVerificationToken = null;
             member.EmailVerificationSentAt = null;
             member.UpdatedAt = DateTime.UtcNow;
             await memberRepo.UpdateAsync(member);
+            // Whoever was signed in with the old password can't renew their session.
+            await redis.RemoveAsync($"member:refresh:{member.Id}");
 
             return new object().ToOkApiResponse("Password has been reset successfully.");
         }
