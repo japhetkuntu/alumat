@@ -1,6 +1,7 @@
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/auth/data/auth_repository.dart';
+import 'package:alumunion_app/features/auth/data/social_auth.dart';
 import 'package:alumunion_app/features/auth/domain/sign_in_models.dart';
 import 'package:alumunion_app/features/auth/presentation/email_sign_in_flow.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,9 @@ void main() {
   late ProviderContainer container;
 
   setUpAll(() {
+    registerFallbackValue(
+      const SocialCredential(provider: SocialProvider.google, idToken: 't', email: 'e'),
+    );
     registerFallbackValue(const VerifiedEmail(accounts: [], ticket: 't'));
     registerFallbackValue(account('x'));
   });
@@ -84,5 +88,39 @@ void main() {
 
     expect(choice, isA<AwaitingApproval>());
     expect(container.read(sessionControllerProvider).requireValue.isSignedIn, isFalse);
+  });
+
+  const google = SocialCredential(
+    provider: SocialProvider.google,
+    idToken: 'id-token',
+    email: 'ama@example.test',
+  );
+
+  test('Google with one account signs straight in, without a code', () async {
+    final only = account('a');
+    final verified = VerifiedEmail(accounts: [only], ticket: 't');
+    when(() => auth.verifySocial(google)).thenAnswer((_) async => verified);
+    when(() => auth.choose(verified, only)).thenAnswer((_) async => SignedIn(session('a')));
+
+    final choice = await flow().continueWith(google);
+
+    expect(choice, isA<SignedIn>());
+    verifyNever(() => auth.requestCode(any()));
+    expect(container.read(sessionControllerProvider).requireValue.current?.institution.id, 'a');
+  });
+
+  test('Google with several accounts, or none, goes to the accounts screen', () async {
+    for (final accounts in [
+      [account('a'), account('b')],
+      <SignInAccount>[],
+    ]) {
+      final verified = VerifiedEmail(accounts: accounts, ticket: 't');
+      when(() => auth.verifySocial(google)).thenAnswer((_) async => verified);
+
+      expect(await flow().continueWith(google), isNull);
+      expect(container.read(emailSignInFlowProvider).email, 'ama@example.test');
+      expect(container.read(emailSignInFlowProvider).verified, verified);
+    }
+    verifyNever(() => auth.choose(any(), any()));
   });
 }

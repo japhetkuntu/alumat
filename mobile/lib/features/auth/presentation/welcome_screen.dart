@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
@@ -8,8 +10,11 @@ import 'package:alumunion_app/core/widgets/institution_mark.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/pressable.dart';
 import 'package:alumunion_app/core/widgets/reveal.dart';
+import 'package:alumunion_app/features/auth/data/social_auth.dart';
+import 'package:alumunion_app/features/auth/domain/sign_in_models.dart';
+import 'package:alumunion_app/features/auth/presentation/email_sign_in_flow.dart';
+import 'package:alumunion_app/features/auth/presentation/social_button.dart';
 import 'package:alumunion_app/features/auth/presentation/welcome_picture.dart';
-import 'package:alumunion_app/features/join/join_links.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +34,20 @@ class WelcomeScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final last = ref.watch(sessionControllerProvider).value?.lastInstitution;
     final config = ref.watch(appConfigProvider);
+    final socials = ref.watch(socialProvidersProvider);
+
+    Future<void> signInWith(SocialCredential credential) async {
+      final router = GoRouter.of(context);
+      final choice = await ref.read(emailSignInFlowProvider.notifier).continueWith(credential);
+      switch (choice) {
+        case null:
+          unawaited(router.push(Routes.accounts));
+        case AwaitingApproval(:final institution):
+          router.go(Routes.pending, extra: institution);
+        case SignedIn():
+          router.go(Routes.home);
+      }
+    }
 
     void openWeb(String path, String title) =>
         openLink(context, config.platformWebUrl(path), title: title);
@@ -41,7 +60,8 @@ class WelcomeScreen extends ConsumerWidget {
         body: LayoutBuilder(
           builder: (context, constraints) {
             // On a short phone the picture goes, so the buttons are on screen without scrolling.
-            final roomy = constraints.maxHeight >= (last == null ? 780 : 1000);
+            final roomy =
+                constraints.maxHeight >= (last == null ? 780 : 1000) + (58 * socials.length);
             final hero = SafeArea(
               bottom: false,
               child: Padding(
@@ -137,10 +157,18 @@ class WelcomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      for (final provider in socials) ...[
+                        const SizedBox(height: 10),
+                        SocialButton(
+                          provider: provider,
+                          label: 'Continue with ${provider.label}',
+                          onPicked: signInWith,
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       Pressable(
                         child: OutlinedButton(
-                          onPressed: () => _showJoinHelp(context),
+                          onPressed: () => context.push(Routes.find),
                           child: const Text('Join a community'),
                         ),
                       ),
@@ -175,15 +203,6 @@ class WelcomeScreen extends ConsumerWidget {
       ),
     );
   }
-
-  // Joining without a link is still being decided (plan, section 2.1). Until then a member joins
-  // through their institution's sign-up link: opening it brings them here once universal links are
-  // live, and meanwhile it can be pasted in.
-  void _showJoinHelp(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => _JoinSheet(onOpen: (location) => context.push(location)),
-  );
 }
 
 /// "By continuing you agree to the Terms of use and Privacy policy", each a link, wrapping as
@@ -234,86 +253,4 @@ class _TermsState extends State<_Terms> {
       ),
     );
   }
-}
-
-class _JoinSheet extends ConsumerStatefulWidget {
-  const _JoinSheet({required this.onOpen});
-
-  final void Function(String location) onOpen;
-
-  @override
-  ConsumerState<_JoinSheet> createState() => _JoinSheetState();
-}
-
-class _JoinSheetState extends ConsumerState<_JoinSheet> {
-  final _link = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _link.dispose();
-    super.dispose();
-  }
-
-  Future<void> _paste() async {
-    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
-    if (!mounted || text == null || text.isEmpty) return;
-    _link.text = text;
-    setState(() => _error = null);
-  }
-
-  void _open() {
-    final location = appLocationForText(_link.text, ref.read(appConfigProvider));
-    if (location == null || !location.startsWith('/join/')) {
-      setState(
-        () =>
-            _error = "That isn't a sign-up link we know. Copy the whole link from your community.",
-      );
-      return;
-    }
-    Navigator.pop(context);
-    widget.onOpen(location);
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Joining a community', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            const Text(
-              'Use the sign-up link your community shared with you, in an email, a message, on '
-              'its website or at an event. Open it on this phone, or copy it and paste it here.',
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _link,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              textInputAction: TextInputAction.go,
-              onSubmitted: (_) => _open(),
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
-              decoration: InputDecoration(
-                labelText: 'Sign-up link',
-                fillColor: AppColors.muted,
-                suffixIcon: TextButton(onPressed: _paste, child: const Text('Paste')),
-                errorText: _error,
-                errorMaxLines: 3,
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _open, child: const Text('Continue')),
-          ],
-        ),
-      ),
-    ),
-  );
 }

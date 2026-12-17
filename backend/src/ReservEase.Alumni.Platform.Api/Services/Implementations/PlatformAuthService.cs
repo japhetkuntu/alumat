@@ -73,7 +73,7 @@ public class PlatformAuthService(
             await staffRepo.UpdateAsync(staff);
 
             await SendResetPasswordEmailAsync(staff.Name, staff.Email, token, GetRequestBaseUrl());
-            return new object().ToOkApiResponse("Password reset instructions sent to your email.");
+            return new object().ToOkApiResponse("Password reset instructions sent if the account exists.");
         }
         catch (Exception e)
         {
@@ -97,11 +97,16 @@ public class PlatformAuthService(
             if (staff.PasswordResetSentAt is null || staff.PasswordResetSentAt < DateTime.UtcNow.AddHours(-24))
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Password reset token has expired. Please request a new link.");
 
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Choose a password with at least 8 characters.");
+
             staff.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             staff.PasswordResetToken = null;
             staff.PasswordResetSentAt = null;
             staff.UpdatedAt = DateTime.UtcNow;
             await staffRepo.UpdateAsync(staff);
+            // Whoever was signed in with the old password can't renew their session.
+            await redis.RemoveAsync($"platform:refresh:{staff.Id}");
 
             return new object().ToOkApiResponse("Password has been reset successfully.");
         }

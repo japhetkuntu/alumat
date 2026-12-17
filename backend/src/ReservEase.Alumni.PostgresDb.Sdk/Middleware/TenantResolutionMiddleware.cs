@@ -35,7 +35,14 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Middleware;
 /// internal call. On the server the frontends call the APIs over loopback.
 /// The header is only consulted when the Host header matched no tenant, and
 /// all it can do is pick a tenant by host name, which a visitor can already
-/// do by sending that Host header, so forging it gains nothing.
+/// do by sending that Host header.
+///
+/// Links in emails (password reset, email verification) are built from
+/// Request.Host, and the Host header is the caller's to choose. So outside
+/// Development, a request that reached its institution only by fallback has its
+/// Host replaced with that institution's own address before anything else sees
+/// it: otherwise anyone could have a genuine reset email sent with a link to
+/// their own site.
 ///
 /// Falls back to a configured "DefaultInstitutionSlug" when nothing else
 /// matches — this is what keeps every existing request (today's fixed
@@ -91,6 +98,11 @@ public class TenantResolutionMiddleware(RequestDelegate next)
 
         var host = context.Request.Host.Host.ToLowerInvariant();
         var institution = await CachedAsync($"host:{host}", () => ResolveByHostAsync(host));
+        var matchedByHost = institution is not null;
+
+        // nginx terminates TLS and reaches this app over plain HTTP.
+        if (string.Equals(context.Request.Headers["X-Forwarded-Proto"].ToString(), "https", StringComparison.OrdinalIgnoreCase))
+            context.Request.Scheme = "https";
 
         var remoteIp = context.Connection.RemoteIpAddress;
         if (institution is null && remoteIp is not null && IsPrivateOrLoopback(remoteIp) &&
@@ -114,6 +126,12 @@ public class TenantResolutionMiddleware(RequestDelegate next)
             var defaultSlug = config["DefaultInstitutionSlug"];
             if (!string.IsNullOrWhiteSpace(defaultSlug))
                 institution = await CachedAsync($"slug:{defaultSlug}", () => ResolveBySlugAsync(defaultSlug));
+        }
+
+        if (institution is not null && !matchedByHost && !env.IsDevelopment() &&
+            !string.IsNullOrWhiteSpace(baseDomain) && !string.Equals(host, baseDomain, StringComparison.OrdinalIgnoreCase))
+        {
+            context.Request.Host = new HostString($"{institution.Slug}.{baseDomain}");
         }
 
         if (institution is not null)

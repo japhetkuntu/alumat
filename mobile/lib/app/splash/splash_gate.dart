@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alumunion_app/app/splash/launch_preload.dart';
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/core/widgets/brand_mark.dart';
@@ -29,6 +31,26 @@ class _SplashGateState extends ConsumerState<SplashGate> with TickerProviderStat
   late final _exit = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
   late final LaunchPreload _preload = LaunchPreload(ref, onChanged: _check);
   bool _done = false;
+  bool _facesAsked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The welcome screen's portraits, decoded while the splash is up so they don't pop in after
+    // it. The size must match what WelcomePicture asks for, or it decodes them again.
+    final ratio = MediaQuery.maybeDevicePixelRatioOf(context);
+    if (_facesAsked || ratio == null) return;
+    _facesAsked = true;
+    for (final file in const ['welcome-ama.jpg', 'welcome-kofi.jpg']) {
+      unawaited(
+        precacheImage(
+          ResizeImage(AssetImage('assets/brand/$file'), width: 46 * ratio.ceil()),
+          context,
+          onError: (_, _) {},
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {

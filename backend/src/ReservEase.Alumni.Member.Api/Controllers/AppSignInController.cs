@@ -30,6 +30,18 @@ public class AppSignInController(IAppSignInService signIn) : DefaultController
     public async Task<IActionResult> Verify([FromBody] AppSignInVerifyRequest request)
         => (await signIn.VerifyAsync(request)).ToActionResult();
 
+    [HttpPost("google")]
+    [SwaggerOperation(Summary = "Sign in with Google", Description = "Checks a Google ID token and returns its email's accounts (one per institution) and a ticket for choosing one, as verify does for an emailed code.")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<AppSignInAccountsResponse>))]
+    public async Task<IActionResult> Google([FromBody] AppSignInGoogleRequest request)
+        => (await signIn.VerifyGoogleAsync(request)).ToActionResult();
+
+    [HttpPost("apple")]
+    [SwaggerOperation(Summary = "Sign in with Apple", Description = "Checks an Apple ID token and returns its email's accounts (one per institution) and a ticket for choosing one, as verify does for an emailed code.")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<AppSignInAccountsResponse>))]
+    public async Task<IActionResult> Apple([FromBody] AppSignInAppleRequest request)
+        => (await signIn.VerifyAppleAsync(request)).ToActionResult();
+
     [HttpPost("select")]
     [SwaggerOperation(Summary = "Choose an account", Description = "For an active account, returns a one-time code to redeem at auth/switch/exchange on that institution's address.")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<AppSignInSelectResponse>))]

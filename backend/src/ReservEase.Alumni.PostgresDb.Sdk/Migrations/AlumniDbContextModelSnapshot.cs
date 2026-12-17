@@ -4760,6 +4760,9 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                     b.Property<DateTime?>("LastActivationNudgeSentAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("ListedInApp")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LogoUrl")
                         .HasColumnType("text");
 

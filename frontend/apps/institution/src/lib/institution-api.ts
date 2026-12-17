@@ -158,6 +158,8 @@ export interface InstitutionProfileResponse {
   memberActivePolicy: "DuesRequired" | "ApprovedOnly";
   /** Off by default — a self-registered member lands in "Pending" and an admin must approve them. On: they're created "Active" immediately, no approval step. */
   autoApproveMembers: boolean;
+  /** Off by default. When on, people can find this institution by name in the mobile app and ask to join. */
+  listedInApp?: boolean;
   /** Platform-controlled feature gates, plus the two self-service ones below (see updateSelfServiceFeatures) — a key's presence here means that feature is OFF. */
   disabledFeatures: string[];
   /** Whether a just-registered member sees an "Activate your membership" payment prompt on the registration success screen. Opt-in, defaults to false. */
@@ -280,6 +282,11 @@ export async function updateMemberActivePolicy(memberActivePolicy: "DuesRequired
 }
 
 /** Whether self-registered members are approved automatically instead of waiting for an admin — this institution's own operational choice. */
+export async function updateListedInApp(listedInApp: boolean): Promise<InstitutionProfileResponse> {
+  const res = await institutionClient.patch<ApiResponse<InstitutionProfileResponse>>("/institution/me/listed-in-app", { listedInApp });
+  return res.data.data!;
+}
+
 export async function updateAutoApproveMembers(autoApproveMembers: boolean): Promise<InstitutionProfileResponse> {
   const res = await institutionClient.patch<ApiResponse<InstitutionProfileResponse>>("/institution/me/auto-approve-members", { autoApproveMembers });
   const profile = res.data.data;

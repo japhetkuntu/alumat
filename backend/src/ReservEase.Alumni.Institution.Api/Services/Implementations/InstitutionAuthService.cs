@@ -99,7 +99,7 @@ public class InstitutionAuthService(
             await adminRepo.UpdateAsync(admin);
 
             await SendResetPasswordEmailAsync(admin.FirstName, admin.Email, token, GetRequestBaseUrl());
-            return new object().ToOkApiResponse("Password reset instructions sent to your email.");
+            return new object().ToOkApiResponse("Password reset instructions sent if the account exists.");
         }
         catch (Exception e)
         {
@@ -123,11 +123,16 @@ public class InstitutionAuthService(
             if (admin.PasswordResetSentAt is null || admin.PasswordResetSentAt < DateTime.UtcNow.AddHours(-24))
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Password reset token has expired. Please request a new link.");
 
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Choose a password with at least 8 characters.");
+
             admin.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             admin.PasswordResetToken = null;
             admin.PasswordResetSentAt = null;
             admin.UpdatedAt = DateTime.UtcNow;
             await adminRepo.UpdateAsync(admin);
+            // Whoever was signed in with the old password can't renew their session.
+            await redis.RemoveAsync($"admin:refresh:{admin.Id}");
 
             return new object().ToOkApiResponse("Password has been reset successfully.");
         }

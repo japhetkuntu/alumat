@@ -1,6 +1,7 @@
 import 'package:alumunion_app/core/api/api_call.dart';
 import 'package:alumunion_app/core/api/api_clients.dart';
 import 'package:alumunion_app/core/session/session.dart';
+import 'package:alumunion_app/features/auth/data/social_auth.dart';
 import 'package:alumunion_app/features/auth/domain/sign_in_models.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -23,6 +24,15 @@ class AuthRepository {
 
   Future<VerifiedEmail> verifyCode(String email, String code) => apiCall(
     () => platform.post<dynamic>('app/sign-in/verify', data: {'email': email, 'code': code}),
+    (data) => VerifiedEmail.fromJson(asMap(data)),
+  );
+
+  /// As [verifyCode], with Apple or Google proving the email in place of a code.
+  Future<VerifiedEmail> verifySocial(SocialCredential credential) => apiCall(
+    () => switch (credential.provider) {
+      SocialProvider.apple => platform.post<dynamic>('app/sign-in/apple', data: credential.proof),
+      SocialProvider.google => platform.post<dynamic>('app/sign-in/google', data: credential.proof),
+    },
     (data) => VerifiedEmail.fromJson(asMap(data)),
   );
 

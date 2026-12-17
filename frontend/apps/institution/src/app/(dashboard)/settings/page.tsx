@@ -27,7 +27,7 @@ import { CardSkeleton } from "@alumni/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@alumni/ui";
 import { SettlementAccountFields, type SettlementAccountValue } from "@alumni/ui";
 import {
-  getStaffProfile, changeStaffPassword, getInstitutionProfile, updateInstitutionBranding, updateLandingContent, updateMemberActivePolicy, updateAutoApproveMembers, updateRegistrationFields, type RegistrationField,
+  getStaffProfile, changeStaffPassword, getInstitutionProfile, updateInstitutionBranding, updateLandingContent, updateMemberActivePolicy, updateAutoApproveMembers, updateListedInApp, updateRegistrationFields, type RegistrationField,
   updateSelfServiceFeatures, updateProgramOfStudy, updateSocialLinks, submitInstitutionPayoutSetup, updateGraduationYears, getInstitutionTemplates, applyInstitutionTemplate, getIntroductionCounts, type GraduationYearMode,
   getBatchPayoutBanks, resolveBatchPayoutAccount, type InstitutionProfileResponse,
   uploadImage, STORY_ICON_OPTIONS, type LandingPageStory, type NewsBanner,
@@ -476,6 +476,15 @@ export default function BrandingSettingsPage() {
     mutationFn: (autoApproveMembers: boolean) => updateAutoApproveMembers(autoApproveMembers),
     onSuccess: (updated) => {
       toast.success(updated.autoApproveMembers ? "New members will now be auto-approved" : "New members will now require admin approval");
+      queryClient.invalidateQueries({ queryKey: ["institution-profile"] });
+    },
+    onError: (e) => toast.error(handleApiError(e)),
+  });
+
+  const listedInAppMutation = useMutation({
+    mutationFn: (listedInApp: boolean) => updateListedInApp(listedInApp),
+    onSuccess: (updated) => {
+      toast.success(updated.listedInApp ? "People can now find you in the app" : "You no longer appear in the app's search");
       queryClient.invalidateQueries({ queryKey: ["institution-profile"] });
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -937,6 +946,17 @@ export default function BrandingSettingsPage() {
                   label="Auto-approve new members"
                   tip="New sign-ups skip the approval queue and become active."
                   description="Off (default): a self-registered member lands in Pending status until an admin approves them. On: they're active immediately, no approval step."
+                />
+                <Toggle
+                  checked={!!institution?.listedInApp}
+                  onChange={(checked) => listedInAppMutation.mutate(checked)}
+                  label="Let people find us in the AlumUnion app"
+                  tip="Your name and logo show up when someone searches in the mobile app."
+                  description={
+                    institution?.autoApproveMembers
+                      ? "Anyone with the app can search for you and sign up. Auto-approve is on, so they will become members straight away, without anyone checking who they are."
+                      : "Anyone with the app can search for you and ask to join. You still approve each person. Off: people need your sign-up link."
+                  }
                 />
               </CardContent>
             </Card>

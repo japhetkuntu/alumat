@@ -1,1 +1,3 @@
 #include "Generated.xcconfig"
+// Google sign-in: the "reversed client ID" of the iOS OAuth client. Not a secret. Replace the placeholder once the client exists.
+GOOGLE_REVERSED_CLIENT_ID=com.googleusercontent.apps.not-configured

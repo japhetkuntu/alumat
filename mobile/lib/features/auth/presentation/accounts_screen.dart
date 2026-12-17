@@ -53,9 +53,11 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       return AuthPage(
         icon: Icons.person_search_outlined,
         title: 'No community found',
-        subtitle:
-            "${unbreakable(email)} isn't linked to any community. You may have registered with a "
-            'different email. If you are new, use the sign-up link your institution shared.',
+        subtitle: email.endsWith('@privaterelay.appleid.com')
+            ? "Apple hid your email, so we can't match it to your membership. Go back and use "
+                  'the email your community knows you by, with an email code.'
+            : "${unbreakable(email)} isn't linked to any community. You may have registered with "
+                  'a different email. If you are new, find your community and sign up.',
         action: FilledButton(
           onPressed: () => context.go(Routes.welcome),
           child: const Text('Try another email'),

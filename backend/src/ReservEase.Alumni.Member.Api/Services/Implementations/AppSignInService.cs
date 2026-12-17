@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using ReservEase.Alumni.Common.Sdk.Models;
+using ReservEase.Alumni.Common.Sdk.Services;
 using ReservEase.Alumni.Mailtrap.Sdk.Models;
 using ReservEase.Alumni.Member.Api.Models;
 using ReservEase.Alumni.Notifications.Sdk;
@@ -17,7 +18,7 @@ namespace ReservEase.Alumni.Member.Api.Services.Implementations;
 /// <summary>
 /// Sign-in for the mobile app before it knows which institution the person belongs to. Accounts are separate per institution,
 /// so this never signs anyone in by itself: an emailed code proves the mailbox, the person then picks one of that email's
-/// accounts, and gets a one-time code (<see cref="IInstitutionSwitchService.IssueCodeAsync"/>) that works only on that
+/// accounts (a verified Google ID token proves it too), and gets a one-time code (<see cref="IInstitutionSwitchService.IssueCodeAsync"/>) that works only on that
 /// institution's own address. Nothing here reveals whether an email has accounts until its code has been entered.
 /// </summary>
 public interface IAppSignInService
@@ -26,6 +27,12 @@ public interface IAppSignInService
     Task<IApiResponse<object>> RequestCodeAsync(AppSignInCodeRequest request);
 
     Task<IApiResponse<AppSignInAccountsResponse>> VerifyAsync(AppSignInVerifyRequest request);
+
+    /// <summary>The same result as <see cref="VerifyAsync"/>, with Google vouching for the email in place of a code.</summary>
+    Task<IApiResponse<AppSignInAccountsResponse>> VerifyGoogleAsync(AppSignInGoogleRequest request);
+
+    /// <summary>The same again, with Apple vouching for the email.</summary>
+    Task<IApiResponse<AppSignInAccountsResponse>> VerifyAppleAsync(AppSignInAppleRequest request);
 
     Task<IApiResponse<AppSignInSelectResponse>> SelectAsync(AppSignInSelectRequest request);
 }
@@ -36,6 +43,8 @@ public class AppSignInService(
     IRedisService<MemberRedisConfig> redis,
     IInstitutionSwitchService switchService,
     IAppSignInMailer mailer,
+    IGoogleTokenVerifier googleTokens,
+    IAppleTokenVerifier appleTokens,
     ILogger<AppSignInService> logger) : IAppSignInService
 {
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(10);
@@ -131,28 +140,65 @@ public class AppSignInService(
             }
 
             await redis.RemoveAsync(CodeKey(email));   // single use
-
-            var accounts = await EligibleAccountsAsync(email);
-            var ticket = Base64Url(RandomNumberGenerator.GetBytes(32));
-            await redis.SetAsync(TicketKey(ticket), new Ticket
-            {
-                Email = email,
-                MemberByInstitution = accounts.ToDictionary(a => a.Institution.Id, a => a.Member.Id),
-            }, TicketLifetime);
-
-            var list = accounts
-                .Select(a => new AppSignInAccount(a.Institution.Id, a.Institution.Slug,
-                    string.IsNullOrWhiteSpace(a.Institution.PortalName) ? a.Institution.Name : a.Institution.PortalName!,
-                    a.Institution.LogoUrl, a.Institution.PrimaryColorHex, a.Member.Status))
-                .OrderBy(a => a.Name)
-                .ToList();
-            return new AppSignInAccountsResponse(list, ticket, (int)TicketLifetime.TotalSeconds).ToOkApiResponse();
+            return await IssueTicketAsync(email);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "App sign-in code check failed");
             return ApiResponseExtensions.ToServerErrorApiResponse<AppSignInAccountsResponse>("We couldn't check that code just now. Please try again.");
         }
+    }
+
+    public async Task<IApiResponse<AppSignInAccountsResponse>> VerifyGoogleAsync(AppSignInGoogleRequest request)
+    {
+        try
+        {
+            var identity = await googleTokens.VerifyAsync(request.IdToken ?? "");
+            if (identity is null)
+                return ApiResponseExtensions.ToUnauthorizedApiResponse<AppSignInAccountsResponse>("Google sign-in failed. Please try again.");
+            return await IssueTicketAsync(Normalize(identity.Email));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "App Google sign-in failed");
+            return ApiResponseExtensions.ToServerErrorApiResponse<AppSignInAccountsResponse>("We couldn't sign you in just now. Please try again.");
+        }
+    }
+
+    public async Task<IApiResponse<AppSignInAccountsResponse>> VerifyAppleAsync(AppSignInAppleRequest request)
+    {
+        try
+        {
+            var identity = await appleTokens.VerifyAsync(request.IdToken ?? "", request.Nonce ?? "");
+            if (identity is null)
+                return ApiResponseExtensions.ToUnauthorizedApiResponse<AppSignInAccountsResponse>("Sign in with Apple failed. Please try again.");
+            return await IssueTicketAsync(Normalize(identity.Email));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "App Apple sign-in failed");
+            return ApiResponseExtensions.ToServerErrorApiResponse<AppSignInAccountsResponse>("We couldn't sign you in just now. Please try again.");
+        }
+    }
+
+    /// <summary>The accounts for an email whose owner has just been proved, and the ticket for choosing one.</summary>
+    private async Task<IApiResponse<AppSignInAccountsResponse>> IssueTicketAsync(string email)
+    {
+        var accounts = await EligibleAccountsAsync(email);
+        var ticket = Base64Url(RandomNumberGenerator.GetBytes(32));
+        await redis.SetAsync(TicketKey(ticket), new Ticket
+        {
+            Email = email,
+            MemberByInstitution = accounts.ToDictionary(a => a.Institution.Id, a => a.Member.Id),
+        }, TicketLifetime);
+
+        var list = accounts
+            .Select(a => new AppSignInAccount(a.Institution.Id, a.Institution.Slug,
+                string.IsNullOrWhiteSpace(a.Institution.PortalName) ? a.Institution.Name : a.Institution.PortalName!,
+                a.Institution.LogoUrl, a.Institution.PrimaryColorHex, a.Member.Status))
+            .OrderBy(a => a.Name)
+            .ToList();
+        return new AppSignInAccountsResponse(list, ticket, (int)TicketLifetime.TotalSeconds).ToOkApiResponse();
     }
 
     public async Task<IApiResponse<AppSignInSelectResponse>> SelectAsync(AppSignInSelectRequest request)

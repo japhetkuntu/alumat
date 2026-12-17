@@ -65,7 +65,7 @@ public class MemberAuthServiceTests
         return new MemberAuthService(
             memberRepo.Object, referralRepo.Object, new Mock<IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Community>>().Object, new Mock<IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.CommunityMembership>>().Object, institutionRepo.Object, currentTenant.Object,
             httpContextAccessor.Object, redis.Object, tokenOptions, mailtrapOptions,
-            temporalProvider, storageService.Object, googleTokenVerifier.Object,
+            temporalProvider, storageService.Object, googleTokenVerifier.Object, Mock.Of<IAppleTokenVerifier>(),
             new ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationService(
                 Mock.Of<IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.IntegrationApiKey>>(), Mock.Of<IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.InstitutionIntegration>>(),
                 institutionRepo.Object, Mock.Of<IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.OnboardingLink>>(), memberRepo.Object),

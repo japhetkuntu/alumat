@@ -1,5 +1,6 @@
 import 'package:alumunion_app/core/session/session_controller.dart';
 import 'package:alumunion_app/features/auth/data/auth_repository.dart';
+import 'package:alumunion_app/features/auth/data/social_auth.dart';
 import 'package:alumunion_app/features/auth/domain/sign_in_models.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -34,6 +35,14 @@ class EmailSignInFlow extends _$EmailSignInFlow {
   Future<AccountChoice?> verify(String code) async {
     final verified = await _auth.verifyCode(state.email, code.trim());
     state = state.copyWith(verified: verified);
+    if (verified.accounts.length == 1) return await choose(verified.accounts.single);
+    return null;
+  }
+
+  /// The same as [verify], for someone who continued with Apple or Google instead.
+  Future<AccountChoice?> continueWith(SocialCredential credential) async {
+    final verified = await _auth.verifySocial(credential);
+    state = EmailSignInState(email: credential.email, verified: verified);
     if (verified.accounts.length == 1) return await choose(verified.accounts.single);
     return null;
   }

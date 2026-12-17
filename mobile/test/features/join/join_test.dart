@@ -3,6 +3,7 @@ import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
+import 'package:alumunion_app/features/auth/data/social_auth.dart';
 import 'package:alumunion_app/features/join/data/join_repository.dart';
 import 'package:alumunion_app/features/join/join_links.dart';
 import 'package:dio/dio.dart';
@@ -13,6 +14,32 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../fake_member_api.dart';
 import '../../helpers.dart';
+
+class FakeSocial implements SocialAuth {
+  FakeSocial(this.answer);
+
+  FakeSocial.google()
+    : answer = const SocialCredential(
+        provider: SocialProvider.google,
+        idToken: 'id-token',
+        email: 'ama@gmail.test',
+      );
+
+  FakeSocial.apple({String? firstName, String? lastName})
+    : answer = SocialCredential(
+        provider: SocialProvider.apple,
+        idToken: 'apple-token',
+        email: 'ama@icloud.test',
+        nonce: 'n-1',
+        firstName: firstName,
+        lastName: lastName,
+      );
+
+  SocialCredential? answer;
+
+  @override
+  Future<SocialCredential?> pickAccount() async => answer;
+}
 
 /// One institution's public API, as sign-up and password reset see it.
 class FakeJoinServer {
@@ -77,7 +104,10 @@ class FakeJoinServer {
       'auth/register' || 'auth/resend-otp' || 'auth/forgot-password' || 'auth/reset-password',
     ) =>
       (200, ok(null)),
-    ('POST', 'auth/verify-otp') => (200, ok(verified)),
+    ('POST', 'auth/verify-otp' || 'auth/google-register' || 'auth/apple-register') => (
+      200,
+      ok(verified),
+    ),
     _ => (404, {'code': 404, 'message': 'Not found: ${r.method} ${r.path}'}),
   };
 }
@@ -85,6 +115,10 @@ class FakeJoinServer {
 void main() {
   late InMemorySessionStore store;
   late FakeJoinServer join;
+  FakeSocial? google;
+  FakeSocial? apple;
+
+  setUp(() => google = apple = null);
 
   Future<void> openApp(WidgetTester tester, {SessionState saved = const SessionState()}) async {
     tester.view.physicalSize = const Size(1170, 2760);
@@ -97,6 +131,8 @@ void main() {
       ProviderScope(
         overrides: [
           sessionStoreProvider.overrideWithValue(store),
+          googleAuthProvider.overrideWithValue(google),
+          appleAuthProvider.overrideWithValue(apple),
           FakeMemberServer().override,
           joinRepositoryProvider.overrideWithValue(JoinRepository((_) => dio)),
         ],
@@ -159,11 +195,15 @@ void main() {
   ) async {
     await openApp(tester);
     await tapText(tester, 'Join a community');
-    await tester.enterText(find.byType(TextField), 'example.test/register');
+    await tapText(tester, 'I have a sign-up link');
+    await tester.enterText(find.widgetWithText(TextField, 'Sign-up link'), 'example.test/register');
     await tapText(tester, 'Continue');
     expect(find.textContaining("isn't a sign-up link we know"), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), ' demo.localhost/register?ref=R1&src=WhatsApp ');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Sign-up link'),
+      ' demo.localhost/register?ref=R1&src=WhatsApp ',
+    );
     await tapText(tester, 'Continue');
     expect(find.text('Join Demo Alumni'), findsOneWidget);
     expect(find.text('Step 1 of 3'), findsOneWidget);
@@ -342,5 +382,92 @@ void main() {
     expect(appLocationForLink(Uri.parse('https://umat.alumunion.app/events/1'), config), isNull);
     expect(appLocationForText('  UMAT.alumunion.app/register ', config), '/join/umat');
     expect(appLocationForText('', config), isNull);
+  });
+
+  group('signing up with Google', () {
+    setUp(() {
+      join = FakeJoinServer();
+      join.theme = {
+        ...join.theme,
+        'organizationType': 'Community',
+        'graduationYearMode': 'Off',
+        'collectMemberId': false,
+        'registrationFields': <Object?>[],
+      };
+    });
+
+    testWidgets('is not offered where the build has no Google settings', (tester) async {
+      await openApp(tester);
+      await go(tester, '/join/demo');
+      expect(find.text('Sign up with Google'), findsNothing);
+    });
+
+    testWidgets('asks only for a phone number and the terms, then registers', (tester) async {
+      google = FakeSocial.google();
+      await openApp(tester);
+      await go(tester, '/join/demo');
+
+      await tapText(tester, 'Sign up with Google');
+      expect(find.text('ama@gmail.test'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'First name'), findsNothing);
+
+      await type(tester, 'Mobile number', '+233 20 000 0000');
+      await tester.tap(find.byType(Checkbox));
+      await tapText(tester, 'Create account');
+
+      final sent = join.sent('auth/google-register');
+      expect(sent['idToken'], 'id-token');
+      expect(sent['phone'], '+233 20 000 0000');
+      expect(sent['acceptedTerms'], true);
+      expect(sent.containsKey('password'), isFalse);
+      expect(join.requests.where((r) => r.path == 'auth/register'), isEmpty);
+    });
+
+    testWidgets('with Apple, a name Apple gave is not asked for again', (tester) async {
+      apple = FakeSocial.apple(firstName: 'Ama', lastName: 'Mensah');
+      await openApp(tester);
+      await go(tester, '/join/demo');
+
+      await tapText(tester, 'Sign up with Apple');
+      expect(find.widgetWithText(TextField, 'First name'), findsNothing);
+
+      await type(tester, 'Mobile number', '+233 20 000 0000');
+      await tester.tap(find.byType(Checkbox));
+      await tapText(tester, 'Create account');
+
+      final sent = join.sent('auth/apple-register');
+      expect(sent['idToken'], 'apple-token');
+      expect(sent['nonce'], 'n-1');
+      expect((sent['firstName'], sent['lastName']), ('Ama', 'Mensah'));
+    });
+
+    testWidgets('with Apple, a name Apple kept back is asked for', (tester) async {
+      apple = FakeSocial.apple();
+      await openApp(tester);
+      await go(tester, '/join/demo');
+
+      await tapText(tester, 'Sign up with Apple');
+      expect(find.widgetWithText(TextField, 'First name'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Email address'), findsNothing);
+    });
+
+    testWidgets('closing the account picker leaves the form as it was', (tester) async {
+      google = FakeSocial(null);
+      await openApp(tester);
+      await go(tester, '/join/demo');
+
+      await tapText(tester, 'Sign up with Google');
+      expect(find.widgetWithText(TextField, 'First name'), findsOneWidget);
+    });
+
+    testWidgets('can be swapped back for the email form', (tester) async {
+      google = FakeSocial.google();
+      await openApp(tester);
+      await go(tester, '/join/demo');
+
+      await tapText(tester, 'Sign up with Google');
+      await tapText(tester, 'Use my email instead');
+      expect(find.widgetWithText(TextField, 'First name'), findsOneWidget);
+    });
   });
 }

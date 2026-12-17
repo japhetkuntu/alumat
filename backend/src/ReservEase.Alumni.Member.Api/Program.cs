@@ -69,6 +69,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 builder.Services.AddAlumniRateLimiting();
 builder.Services.AddBearerAuth(tokenConfig);
 builder.Services.AddGoogleAuth(builder.Configuration);
+builder.Services.AddAppleAuth(builder.Configuration);
 builder.Services.AddApiVersioning(1);
 builder.Services.AddSwagger("Member API");
 builder.Services.AddMemberControllers();
@@ -81,6 +82,7 @@ builder.Services.AddScoped<IEmailChangeService, EmailChangeService>();
 builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IInstitutionSwitchService, ReservEase.Alumni.Member.Api.Services.Implementations.InstitutionSwitchService>();
 builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IAppSignInService, ReservEase.Alumni.Member.Api.Services.Implementations.AppSignInService>();
 builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IAppSignInMailer, ReservEase.Alumni.Member.Api.Services.Implementations.AppSignInMailer>();
+builder.Services.AddScoped<ReservEase.Alumni.Member.Api.Services.Implementations.IAppCommunityDirectory, ReservEase.Alumni.Member.Api.Services.Implementations.AppCommunityDirectory>();
 builder.Services.AddScoped<IMemberAccountDeletionService, MemberAccountDeletionService>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberSessionGuard>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Services.MemberErasure>();

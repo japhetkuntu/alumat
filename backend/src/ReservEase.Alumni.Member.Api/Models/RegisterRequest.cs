@@ -14,6 +14,18 @@ public record RegisterRequest(
     string? OnboardingToken = null);
 
 /// <summary>
+/// Registration via Sign in with Apple, from the iOS app. Like the Google one, except that the name comes with the request:
+/// Apple tells the app the person's name once, on their first authorisation, and never puts it in the token.
+/// </summary>
+public record AppleRegisterRequest(
+    string IdToken, string Nonce, string FirstName, string LastName, string Phone,
+    string? StudentId, int? GraduationYear, string? DepartmentId,
+    string? ReferralCode = null, string? Program = null, bool AcceptedTerms = false,
+    string? CommunityId = null, string? Channel = null,
+    Dictionary<string, string>? CustomFields = null,
+    string? OnboardingToken = null);
+
+/// <summary>
 /// Registration via a verified Google identity — skips the OTP step entirely
 /// (Google has already proven the email is real and reachable) and skips a
 /// password (this member will only ever sign in with Google). Everything

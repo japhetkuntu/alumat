@@ -4,6 +4,12 @@ public record AppSignInCodeRequest(string Email);
 
 public record AppSignInVerifyRequest(string Email, string Code);
 
+/// <summary>The ID token the app got from Google on the phone. Verified server-side; nothing in it is trusted before that.</summary>
+public record AppSignInGoogleRequest(string IdToken);
+
+/// <summary>The ID token the app got from Apple, and the nonce it asked Apple to bind the token to.</summary>
+public record AppSignInAppleRequest(string IdToken, string Nonce);
+
 public record AppSignInSelectRequest(string Ticket, string InstitutionId);
 
 /// <summary>One account the verified email has: shown by its institution's name and logo, never chosen by the caller's say-so alone.</summary>

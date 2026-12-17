@@ -79,7 +79,10 @@ class _BadgeWatcherState extends ConsumerState<BadgeWatcher> {
 
   @override
   Widget build(BuildContext context) {
-    final badges = ref.watch(myBadgesProvider).value;
+    // Not while it reloads: just after switching community, the value is still the badges from
+    // the community being left, and they would be celebrated as this one's.
+    final loaded = ref.watch(myBadgesProvider);
+    final badges = loaded.isLoading ? null : loaded.value;
     if (widget.quiet && badges != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_check(badges));

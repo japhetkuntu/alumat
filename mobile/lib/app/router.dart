@@ -41,6 +41,7 @@ import 'package:alumunion_app/features/jobs/presentation/jobs_screen.dart';
 import 'package:alumunion_app/features/jobs/presentation/suggest_job_screen.dart';
 import 'package:alumunion_app/features/join/domain/join_models.dart';
 import 'package:alumunion_app/features/join/join_links.dart';
+import 'package:alumunion_app/features/join/presentation/find_community_screen.dart';
 import 'package:alumunion_app/features/join/presentation/join_screen.dart';
 import 'package:alumunion_app/features/join/presentation/reset_password_screen.dart';
 import 'package:alumunion_app/features/leaderboard/presentation/leaderboard_screen.dart';
@@ -112,6 +113,7 @@ GoRouter router(Ref ref) {
     routes: [
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: Routes.email, builder: (_, _) => const EmailScreen()),
+      GoRoute(path: Routes.find, builder: (_, _) => const FindCommunityScreen()),
       GoRoute(path: Routes.code, builder: (_, _) => const CodeScreen()),
       GoRoute(path: Routes.accounts, builder: (_, _) => const AccountsScreen()),
       GoRoute(

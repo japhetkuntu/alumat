@@ -50,7 +50,8 @@ public record InstitutionResponse(
     string GraduationYearMode = "Required",
     bool CollectMemberId = true,
     List<RegistrationField>? RegistrationFields = null,
-    PublicProfile? PublicProfile = null);
+    PublicProfile? PublicProfile = null,
+    bool ListedInApp = false);
 
 /// <summary>
 /// Deliberate carve-out from the "institution staff can't edit branding"
@@ -114,6 +115,9 @@ public record UpdateMemberActivePolicyRequest(string MemberActivePolicy, bool Re
 /// same way MemberActivePolicy itself is (SuperAdmin only).
 /// </summary>
 public record UpdateAutoApproveMembersRequest(bool AutoApproveMembers);
+
+/// <summary>Whether people can find this institution by name in the mobile app. Off by default; SuperAdmin only, like auto-approve.</summary>
+public record UpdateListedInAppRequest(bool ListedInApp);
 
 /// <summary>
 /// Program/Course of Study collection at registration — off by default. The

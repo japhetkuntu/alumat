@@ -138,6 +138,18 @@ public class MembersController(
         return result.ToActionResult();
     }
 
+    [HttpPost("apple-register")]
+    [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
+    [SwaggerOperation(Summary = "Register via Apple", Description = "Register a new member from a verified Sign in with Apple ID token, skipping the email-OTP step.")]
+    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(ApiResponse<object>))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
+    [ProducesResponseType(StatusCodes.Status409Conflict, Type = typeof(ApiResponse<object>))]
+    public async Task<IActionResult> AppleRegister([FromBody] AppleRegisterRequest request)
+    {
+        var result = await authService.AppleRegisterAsync(request);
+        return result.ToActionResult();
+    }
+
     [HttpPost("google-register")]
     [EnableRateLimiting(RateLimitingExtensions.AuthPolicy)]
     [SwaggerOperation(Summary = "Register via Google", Description = "Register a new member from a verified Google ID token, skipping the email-OTP step. Still requires alumni-specific details the form collects (phone, student ID, graduation year, department).")]
