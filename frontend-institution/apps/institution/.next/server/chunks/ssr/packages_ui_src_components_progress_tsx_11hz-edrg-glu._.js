@@ -1,0 +1,3 @@
+module.exports=[63487,a=>{"use strict";var b=a.i(85548),c=a.i(56001),d=a.i(87052);let e=c.forwardRef(({className:a,value:c=0,colorByValue:e=!1,tone:f="primary",...g},h)=>{let i=Math.min(Math.max(c,0),100);return(0,b.jsx)("div",{ref:h,className:(0,d.c)("relative h-2 w-full overflow-hidden","accent"===f?"bg-accent/10":"bg-primary/10",a),...g,children:(0,b.jsx)("div",{className:(0,d.c)("h-full transition-all duration-500 ease-out",e?i>=66?"bg-emerald-500":i>=33?"bg-amber-500":"bg-destructive":"accent"===f?"bg-accent":"bg-primary"),style:{width:`${i}%`}})})});e.displayName="Progress",a.s(["f",0,e])}];
+
+//# sourceMappingURL=packages_ui_src_components_progress_tsx_11hz-edrg-glu._.js.map

@@ -1,0 +1,3 @@
+module.exports=[26860,a=>{"use strict";var b=a.i(70249);let c="AlumUnion Founding 20 | "+b.C,d="We're partnering with 20 institutions and organized communities in Ghana to build stronger, more connected digital communities. No setup cost. Applications close October 30, 2026.";a.s(["default",0,function({children:a}){return a},"generateMetadata",0,async function(){let a=await (0,b.v)(),e=`${a}/founding20`;return{title:{absolute:c},description:d,alternates:{canonical:e},openGraph:{title:c,description:d,url:e,type:"website",images:[`${a}/opengraph-image`]},twitter:{card:"summary_large_image",title:c,description:d,images:[`${a}/opengraph-image`]}}}])},78887,function(a){a.n(a.i(26860))}];
+
+//# sourceMappingURL=apps_member_src_app_founding20_layout_tsx_1nv_izllbw-9h._.js.map

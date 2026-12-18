@@ -1,0 +1,38 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(dashboard)/layout,_N_T_/(dashboard)/payout-accounts/layout,_N_T_/(dashboard)/payout-accounts/page,_N_T_/payout-accounts"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/!KGRhc2hib2FyZCk/payout-accounts/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/46a60869a81924b533cad07ce888c0fc8253bfe68675bf9b521a8cca4b7d1869/$/payout-accounts",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(dashboard)/payout-accounts/page"
+    },
+    "isFallback": false
+  }
+}
