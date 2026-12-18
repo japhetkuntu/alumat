@@ -1,3 +1,5 @@
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -61,6 +63,13 @@ public static class ServiceRegistrationExtensions
         if (staff is null || staff.IsDisabled || staff.Role != role)
         {
             context.Fail("This account's access has changed.");
+            return;
+        }
+        var guard = context.HttpContext.RequestServices.GetService<MemberSessionGuard>();
+        if (guard is not null && await guard.IsEndedAsync(staff.Id, context.Principal?.FindFirst(JwtRegisteredClaimNames.Nbf)?.Value,
+                context.Principal?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value))
+        {
+            context.Fail("Your password was changed. Please sign in again.");
             return;
         }
         await RecordStaffActivityAsync(context);

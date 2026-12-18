@@ -45,7 +45,8 @@ public class MemberAuthService(
     IGoogleTokenVerifier googleTokenVerifier,
     IAppleTokenVerifier appleTokenVerifier,
     ReservEase.Alumni.PostgresDb.Sdk.Integrations.IntegrationService integrations,
-    ILogger<MemberAuthService> logger) : IMemberAuthService
+    ILogger<MemberAuthService> logger,
+    MemberSessionGuard? sessionGuard = null) : IMemberAuthService
 {
     private const string PictureClaimType = "picture";
     public const int MaxWrongOtpGuesses = 5;
@@ -725,6 +726,7 @@ public class MemberAuthService(
             await memberRepo.UpdateAsync(member);
             // Whoever was signed in with the old password can't renew their session.
             await redis.RemoveAsync($"member:refresh:{member.Id}");
+            if (sessionGuard is not null) await sessionGuard.EndSessionsAsync(member.Id);
 
             return new object().ToOkApiResponse("Password has been reset successfully.");
         }
@@ -1148,6 +1150,8 @@ public class MemberAuthService(
 
             // Invalidate existing refresh token so old sessions can't continue
             await redis.RemoveAsync($"member:refresh:{member.Id}");
+            if (sessionGuard is not null) await sessionGuard.EndSessionsAsync(member.Id,
+                httpContextAccessor.HttpContext?.User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value);
 
             logger.LogInformation("Password changed for member {MemberId}", auth.Id);
             return new object().ToOkApiResponse("Password changed");
@@ -1192,6 +1196,7 @@ public class MemberAuthService(
             issuer: auth.Issuer,
             audience: auth.Audience,
             claims: claims,
+            notBefore: DateTime.UtcNow,
             expires: DateTime.UtcNow.AddHours(auth.DurationInHours),
             signingCredentials: creds);
 

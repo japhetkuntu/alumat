@@ -7,6 +7,7 @@ using ReservEase.Alumni.Common.Sdk.Models;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 using ReservEase.Alumni.WebPush.Sdk.Options;
+using ReservEase.Alumni.WebPush.Sdk.Services;
 
 namespace ReservEase.Alumni.Institution.Api.Controllers;
 
@@ -36,6 +37,9 @@ public class PushSubscriptionsController(
     public async Task<IActionResult> Subscribe([FromBody] PushSubscriptionRequest request)
     {
         var admin = User.GetAccount();
+
+        if (!PushEndpointRules.IsAllowed(request.Endpoint))
+            return ApiResponseExtensions.ToBadRequestApiResponse<object>("That browser's notification service isn't supported.").ToActionResult();
 
         var existing = await pushSubscriptionRepo.GetOneAsync(s =>
             s.OwnerId == admin.Id && s.OwnerType == PushSubscriptionOwnerTypes.InstitutionStaff && s.Endpoint == request.Endpoint);

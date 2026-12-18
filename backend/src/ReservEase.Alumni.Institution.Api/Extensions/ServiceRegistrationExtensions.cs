@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -68,7 +69,15 @@ public static class ServiceRegistrationExtensions
         var staffRepo = services.GetRequiredService<IAlumniPgRepository<InstitutionStaff>>();
         var staff = string.IsNullOrEmpty(staffId) ? null : await staffRepo.GetOneAsync(s => s.Id == staffId);
         if (staff is null || staff.IsDisabled || staff.Role != role)
+        {
             context.Fail("This account's access has changed.");
+            return;
+        }
+
+        var guard = services.GetService<MemberSessionGuard>();
+        if (guard is not null && await guard.IsEndedAsync(staff.Id, context.Principal?.FindFirst(JwtRegisteredClaimNames.Nbf)?.Value,
+                context.Principal?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value))
+            context.Fail("Your password was changed. Please sign in again.");
     }
 
     public static IServiceCollection AddApiVersioning(

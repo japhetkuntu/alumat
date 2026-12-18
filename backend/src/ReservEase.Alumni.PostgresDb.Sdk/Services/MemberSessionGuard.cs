@@ -34,6 +34,32 @@ public class MemberSessionGuard(IRedisService<PublicContentCacheConfig> cache)
         catch { /* the mark expires on its own */ }
     }
 
+    private sealed record Cutoff(long NotBefore, string? KeptTokenId = null);
+
+    private static string CutoffKey(string accountId) => $"member-session-cutoff:{accountId}";
+
+    /// <summary>
+    /// After a password reset or change, for members and staff alike: tokens issued before now stop working, while signing in again works
+    /// as usual. <paramref name="keepTokenId"/> is the "jti" of the session making a change, which stays signed in.
+    /// </summary>
+    public async Task EndSessionsAsync(string accountId, string? keepTokenId = null)
+    {
+        try { await cache.SetAsync(CutoffKey(accountId), new Cutoff(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), keepTokenId), MarkLifetime); }
+        catch { /* the refresh token is already gone, so the session ends when its token expires */ }
+    }
+
+    /// <summary><paramref name="notBefore"/> is the token's "nbf"; a token without one predates any cutoff.</summary>
+    public async Task<bool> IsEndedAsync(string accountId, string? notBefore, string? tokenId = null)
+    {
+        try
+        {
+            var cutoff = await cache.GetAsync<Cutoff>(CutoffKey(accountId));
+            if (cutoff is null || (cutoff.KeptTokenId is not null && cutoff.KeptTokenId == tokenId)) return false;
+            return !long.TryParse(notBefore, out var issued) || issued < cutoff.NotBefore;
+        }
+        catch { return false; }
+    }
+
     public async Task<bool> IsBlockedAsync(string memberId)
     {
         try { return (await cache.GetAsync<Mark>(Key(memberId)))?.Blocked == true; }

@@ -18,11 +18,21 @@ public class WebPushService(
 {
     private readonly WebPushConfig config = options.Value;
 
+    // One for the life of the app, so connections are reused.
+    private static readonly HttpClient Http = PushEndpointRules.CreateClient();
+
     public async Task<WebPushSendResult> SendAsync(PushSubscriptionDto subscription, string title, string body, string? actionUrl, CancellationToken cancellationToken = default)
     {
+        // Also checked when the subscription is saved; this covers rows stored before that check.
+        if (!PushEndpointRules.IsAllowed(subscription.Endpoint))
+        {
+            logger.LogWarning("Push subscription refused: its address is not a public https address");
+            return WebPushSendResult.Gone;
+        }
+
         try
         {
-            var client = new WebPushClient();
+            var client = new WebPushClient(Http);
             var vapid = new VapidDetails(config.VapidSubject, config.VapidPublicKey, config.VapidPrivateKey);
             var pushSubscription = new global::WebPush.PushSubscription(subscription.Endpoint, subscription.P256dh, subscription.Auth);
             var payload = JsonSerializer.Serialize(new { title, body, actionUrl });
