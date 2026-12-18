@@ -76,7 +76,7 @@ public class MemberMentorshipService(
     {
         try
         {
-            logger.LogInformation("RegisterAsMentor request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("RegisterAsMentor request by member {MemberId}", member.Id);
 
             var existing = await profileRepo.GetOneAsync(p => p.MemberId == member.Id);
             if (existing is not null)
@@ -140,7 +140,7 @@ public class MemberMentorshipService(
     {
         try
         {
-            logger.LogInformation("RequestMentorship request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("RequestMentorship request by member {MemberId}", member.Id);
 
             var mentor = await profileRepo.GetByIdAsync(request.MentorProfileId);
             if (mentor is null)

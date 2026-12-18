@@ -7,10 +7,10 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPageShell title="Terms of Service" effectiveDate="16 December 2026">
+    <LegalPageShell title="Terms of Service" effectiveDate="18 December 2026">
       <Section heading="1. Who these terms are between">
         <p>
-          AlumUnion (&quot;the Platform&quot;, &quot;we&quot;, &quot;us&quot;) is a company registered in Ghana. We provide software
+          AlumUnion (&quot;the Platform&quot;) is a product of ReservEase (&quot;we&quot;, &quot;us&quot;), a company registered in Ghana. We provide software
           that lets any community or organization, such as an association, school, club, faith group or
           professional body (each an &quot;Institution&quot;), run a branded community for its own members and staff (each a
           &quot;Member&quot;).

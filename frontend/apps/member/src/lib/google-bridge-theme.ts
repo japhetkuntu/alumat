@@ -31,12 +31,13 @@ export function useGoogleBridgeTheme() {
 /** Builds the bridge URL, carrying whatever institution branding is known so far (may be none — the bridge page falls back to generic branding either way). */
 export function buildGoogleBridgeUrl(
   bridgeUrl: string,
-  params: { portal: string; return: string; mode?: string; theme?: GoogleBridgeTheme | null },
+  params: { portal: string; return: string; mode?: string; relay?: string; theme?: GoogleBridgeTheme | null },
 ): string {
   const url = new URL(bridgeUrl);
   url.searchParams.set("portal", params.portal);
   url.searchParams.set("return", params.return);
   if (params.mode) url.searchParams.set("mode", params.mode);
+  if (params.relay) url.searchParams.set("relay", params.relay);
 
   const theme = params.theme;
   if (theme?.primaryColorHex) url.searchParams.set("primary", theme.primaryColorHex);

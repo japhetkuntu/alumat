@@ -59,7 +59,7 @@ export default function PlatformSettingsPage() {
       // The backend invalidates the old refresh token and issues fresh ones
       // alongside the password change — without persisting these, the next
       // silent refresh would fail and silently log the user out.
-      if (user) setSession(user, data.tokens);
+      if (user) setSession(user);
       setPwForm({ currentPassword: "", newPassword: "", confirm: "" });
       toast.success("Password updated successfully");
     },

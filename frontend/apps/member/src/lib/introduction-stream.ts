@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { API_URL } from "@/lib/api-client";
+import { SESSION_HEADERS, API_URL } from "@/lib/api-client";
 import { getIntroduction, getIntroSummary, type IntroDetail, type IntroMessage } from "@/lib/member-api";
 
 /**
@@ -118,10 +118,9 @@ export function useIntroductionStream(enabled: boolean) {
       if (stopped || document.hidden) return;
       controller = new AbortController();
       try {
-        const token = localStorage.getItem("access_token");
         const slug = localStorage.getItem("institution_slug");
         const res = await fetch(`${API_URL}/introductions/stream`, {
-          headers: { Accept: "text/event-stream", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(slug ? { "X-Institution-Slug": slug } : {}) },
+          headers: { Accept: "text/event-stream", ...SESSION_HEADERS, ...(slug ? { "X-Institution-Slug": slug } : {}) },
           signal: controller.signal, cache: "no-store",
         });
         if (res.status === 401) {

@@ -735,10 +735,14 @@ public class CampaignService(
         }
     }
 
-    public async Task<IApiResponse<List<CampaignUpdateDto>>> GetUpdatesAsync(string campaignId)
+    public async Task<IApiResponse<List<CampaignUpdateDto>>> GetUpdatesAsync(string campaignId, AuthData admin)
     {
         try
         {
+            var campaign = await campaignRepo.GetByIdAsync(campaignId);
+            if (campaign is null || !admin.CanViewScopedItem(campaign.YearGroups, campaign.CommunityId, campaign.CreatedBy))
+                return ApiResponseExtensions.ToNotFoundApiResponse<List<CampaignUpdateDto>>("Campaign not found");
+
             var updates = await updateRepo.GetAllAsync(u => u.CampaignId == campaignId);
             var dtos = updates.OrderByDescending(u => u.CreatedAt).Select(u => u.ToDto()).ToList();
             return dtos.ToOkApiResponse();
@@ -757,6 +761,8 @@ public class CampaignService(
             var campaign = await campaignRepo.GetByIdAsync(campaignId);
             if (campaign is null)
                 return ApiResponseExtensions.ToNotFoundApiResponse<CampaignUpdateDto>("Campaign not found");
+            if (!admin.CanModifyScopedItem(campaign.YearGroups, campaign.CreatedBy, campaign.CommunityId))
+                return ApiResponseExtensions.ToForbiddenApiResponse<CampaignUpdateDto>("You can only post updates on your own group's campaigns.");
 
             var update = new CampaignUpdate
             {
@@ -781,10 +787,14 @@ public class CampaignService(
         }
     }
 
-    public async Task<IApiResponse<object>> DeleteUpdateAsync(string campaignId, string updateId)
+    public async Task<IApiResponse<object>> DeleteUpdateAsync(string campaignId, string updateId, AuthData admin)
     {
         try
         {
+            var campaign = await campaignRepo.GetByIdAsync(campaignId);
+            if (campaign is null || !admin.CanModifyScopedItem(campaign.YearGroups, campaign.CreatedBy, campaign.CommunityId))
+                return ApiResponseExtensions.ToNotFoundApiResponse<object>("Update not found");
+
             var update = await updateRepo.GetByIdAsync(updateId);
             if (update is null || update.CampaignId != campaignId)
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Update not found");
@@ -904,7 +914,7 @@ public class ContributionService(
     {
         try
         {
-            logger.LogInformation("RecordManualContribution request: {Request} by admin {AdminId}", request.Serialize(), admin.Id);
+            logger.LogInformation("RecordManualContribution by admin {AdminId}", admin.Id);
 
             Member? member = null;
 
@@ -1001,7 +1011,7 @@ public class ContributionService(
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Error recording manual contribution: {Request} by admin {AdminId}", request.Serialize(), admin.Id);
+            logger.LogError(e, "Error recording manual contribution by admin {AdminId}", admin.Id);
             return ApiResponseExtensions.ToServerErrorApiResponse<ContributionDto>("Failed to record contribution");
         }
     }

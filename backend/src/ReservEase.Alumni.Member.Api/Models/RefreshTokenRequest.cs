@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace ReservEase.Alumni.Member.Api.Models;
 
-public record RefreshTokenRequest(string RefreshToken, string AccessToken);
+public record RefreshTokenRequest([Required] string RefreshToken, [Required] string AccessToken);

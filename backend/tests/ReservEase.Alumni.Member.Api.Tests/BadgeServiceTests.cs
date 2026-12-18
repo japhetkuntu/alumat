@@ -26,6 +26,9 @@ public class BadgeServiceTests
             return Service = new BadgeService(
                 new AlumniPgRepository<MemberBadge>(db), new AlumniPgRepository<MemberEntity>(db), new AlumniPgRepository<Contribution>(db),
                 new AlumniPgRepository<Campaign>(db), new AlumniPgRepository<EventRsvp>(db), new AlumniPgRepository<Referral>(db),
+                new AlumniPgRepository<ForumThread>(db), new AlumniPgRepository<ForumPost>(db), new AlumniPgRepository<ClassNote>(db),
+                new AlumniPgRepository<BusinessListing>(db), new AlumniPgRepository<MentorProfile>(db), new AlumniPgRepository<MentorshipRequest>(db),
+                new AlumniPgRepository<Introduction>(db),
                 NullLogger<BadgeService>.Instance, new AlumniPgRepository<Notification>(db));
         }
 
@@ -270,5 +273,44 @@ public class BadgeServiceTests
         var response = await rig.Service.GetMyBadgesAsync("nobody");
         Assert.Equal(200, response.Code);
         Assert.Empty(response.Data!);
+    }
+
+    // ── Fitting the community ───────────────────────────────────────────
+
+    [Fact]
+    public async Task A_community_with_no_dues_offers_no_dues_badges()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person());
+        var offered = (await rig.Service.GetProgressAsync("m1")).Data!.Select(b => b.BadgeType).ToList();
+        Assert.DoesNotContain(offered, t => t.StartsWith("MembershipStreak"));
+        Assert.Contains("FirstContribution", offered);
+
+        await rig.Seed(Dues(ThisYear));
+        offered = (await rig.Service.GetProgressAsync("m1")).Data!.Select(b => b.BadgeType).ToList();
+        Assert.Contains("MembershipStreak2", offered);
+    }
+
+    [Fact]
+    public async Task Progress_counts_up_to_the_target_and_no_further()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person(), Paid("a"), Paid("b"));
+        var progress = (await rig.Service.GetProgressAsync("m1")).Data!.ToDictionary(b => b.BadgeType);
+        Assert.Equal((1, 1), (progress["FirstContribution"].Current, progress["FirstContribution"].Target));
+        Assert.Equal((2, 5), (progress["Gifts5"].Current, progress["Gifts5"].Target));
+        Assert.Equal((2, 3), (progress["Causes3"].Current, progress["Causes3"].Target));
+    }
+
+    [Fact]
+    public async Task Several_badges_at_once_send_one_notification()
+    {
+        var rig = new Rig();
+        await rig.Seed(Person(), Paid("a"), Paid("b"), Paid("c"));
+        await rig.Service.EvaluateAndAwardBadgesAsync("m1");
+
+        Assert.Equal(new[] { "Causes3", "FirstContribution" }, await rig.Badges());
+        var told = await rig.Db().Notifications.Where(n => n.RecipientId == "m1").SingleAsync();
+        Assert.Equal("You earned 2 badges", told.Title);
     }
 }

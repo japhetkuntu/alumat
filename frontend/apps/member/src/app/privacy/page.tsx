@@ -8,10 +8,10 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" effectiveDate="16 December 2026">
+    <LegalPageShell title="Privacy Policy" effectiveDate="18 December 2026">
       <Section heading="1. Scope of this policy">
         <p>
-          This policy explains how AlumUnion (&quot;we&quot;, &quot;us&quot;), a company registered in Ghana, handles
+          This policy explains how ReservEase (&quot;we&quot;, &quot;us&quot;), a company registered in Ghana that owns and runs AlumUnion (the &quot;Platform&quot;), handles
           personal data when a community or organization, such as an association, school, club or faith group
           (&quot;Institution&quot;), uses the Platform to run its community, and when its members or
           staff (&quot;Members&quot;) use that network. It is written to meet Ghana&apos;s Data Protection Act, 2012

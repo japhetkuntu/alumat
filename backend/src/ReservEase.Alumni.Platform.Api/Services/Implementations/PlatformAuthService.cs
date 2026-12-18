@@ -273,7 +273,7 @@ public class PlatformAuthService(
                 return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformTokenResponse>("Invalid or expired refresh token");
 
             var staff = await staffRepo.GetByIdAsync(staffId);
-            if (staff is null)
+            if (staff is null || staff.IsDisabled)
                 return ApiResponseExtensions.ToUnauthorizedApiResponse<PlatformTokenResponse>("Invalid or expired refresh token");
 
             var claimData = BuildClaimData(staff);
@@ -303,6 +303,9 @@ public class PlatformAuthService(
 
             if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, staff.Password))
                 return ApiResponseExtensions.ToBadRequestApiResponse<PlatformTokenResponse>("Current password is incorrect");
+
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+                return ApiResponseExtensions.ToBadRequestApiResponse<PlatformTokenResponse>("Choose a password with at least 8 characters.");
 
             staff.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             staff.UpdatedAt = DateTime.UtcNow;

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Loader2, XCircle, ArrowLeft, generateBrandPalette } from "@alumni/ui";
+import { Loader2, XCircle, ArrowLeft, generateBrandPalette, isTrustedReturnUrl } from "@alumni/ui";
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
@@ -13,6 +13,9 @@ const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
  *  client's "Authorized redirect URIs"; until then leave it off and the button flow below is used. */
 const AUTO_REDIRECT = process.env.NEXT_PUBLIC_GOOGLE_AUTO_REDIRECT === "true";
 const NONCE_KEY = "google_bridge_nonce";
+/** Where this page may hand a Google sign-in back to: the portals' domains and their subdomains. Set
+ *  NEXT_PUBLIC_GOOGLE_RETURN_DOMAINS (comma-separated) if a portal lives outside NEXT_PUBLIC_BASE_DOMAIN. */
+const TRUSTED_DOMAINS = [process.env.NEXT_PUBLIC_BASE_DOMAIN, ...(process.env.NEXT_PUBLIC_GOOGLE_RETURN_DOMAINS ?? "").split(",")];
 
 /** Google refuses its full-page sign-in inside the embedded browsers of social apps (Instagram, Facebook, WhatsApp,
  *  TikTok and similar) and Android WebViews, so they keep the button flow rather than landing on a Google error. */
@@ -102,7 +105,9 @@ function GoogleAuthBridgeBody() {
   const [googleReturn] = useState(readGoogleReturn);
   // After coming back from Google the original parameters are in `state`, not the query string.
   const searchParams = googleReturn?.params ?? urlParams;
-  const returnUrl = searchParams.get("return");
+  // Anyone can write this link, so a credential is only ever sent back to one of our own sites.
+  const requestedReturn = searchParams.get("return");
+  const returnUrl = requestedReturn && isTrustedReturnUrl(requestedReturn, TRUSTED_DOMAINS) ? requestedReturn : null;
   const portal = searchParams.get("portal") ?? "member";
   // "register" never completes anything itself — the register page still
   // needs alumni-specific fields (phone, student ID, graduation year) Google
@@ -154,54 +159,11 @@ function GoogleAuthBridgeBody() {
       return;
     }
 
+    // The portal signs in with the token itself (same origin, so its session cookies can be set).
     setStatus("signing-in");
-    let res: Response;
-    try {
-      res = await fetch(`${returnUrl}/api/v1/auth/google`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      });
-    } catch (err) {
-      // A genuine network-level failure — the request never got a response at
-      // all (DNS, TLS, CORS preflight rejection, connection refused/timeout).
-      console.error("Google sign-in: fetch to", returnUrl, "failed", err);
-      setStatus("error");
-      setError("Could not reach the server. Please try again.");
-      return;
-    }
-
-    // The request DID reach something — but that something might be nginx
-    // returning an HTML error page (502/404) rather than the API, which
-    // res.json() can't parse. Read as text first so a non-JSON response
-    // shows an accurate message instead of being lumped in with the "could
-    // not reach the server" case above, which used to swallow this too.
-    const rawBody = await res.text();
-    let body: { message?: string; data?: { user?: unknown; tokens?: unknown; mfa?: unknown } } | null = null;
-    try {
-      body = rawBody ? JSON.parse(rawBody) : null;
-    } catch (err) {
-      console.error("Google sign-in: non-JSON response from", returnUrl, "status", res.status, "body:", rawBody.slice(0, 500), err);
-      setStatus("error");
-      setError(`Unexpected response from the server (HTTP ${res.status}). Please try again.`);
-      return;
-    }
-
-    // Platform staff with a second step get a challenge instead of a session; the platform portal finishes it.
-    if (res.ok && body?.data?.mfa && !body.data.tokens) {
-      const challenge = encodeURIComponent(btoa(JSON.stringify({ mfa: body.data.mfa })));
-      window.location.replace(`${returnUrl}/login#auth=${challenge}`);
-      return;
-    }
-
-    if (!res.ok || !body?.data?.user || !body?.data?.tokens) {
-      setStatus("error");
-      setError(body?.message || "Google sign-in failed. Please try again.");
-      return;
-    }
-    const payload = encodeURIComponent(btoa(JSON.stringify({ user: body.data.user, tokens: body.data.tokens })));
-    window.location.replace(`${returnUrl}/login#auth=${payload}`);
-  }, [returnUrl, mode]);
+    const payload = encodeURIComponent(btoa(JSON.stringify({ idToken, relay: searchParams.get("relay") })));
+    window.location.replace(`${returnUrl}/login#google=${payload}`);
+  }, [returnUrl, mode, searchParams]);
 
   useEffect(() => {
     if (AUTO_REDIRECT && GOOGLE_CLIENT_ID && returnUrl && !IN_APP_BROWSER.test(navigator.userAgent)) {

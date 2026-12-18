@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError } from "@alumni/ui";
+import { csvCell, LoadError } from "@alumni/ui";
 import { EmptyState } from "@alumni/ui";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -98,7 +98,7 @@ export default function AdminContributionsPage() {
       const rows = res.results ?? [];
       if (!rows.length) { toast.error("No data to export."); return; }
       const headers = ["id", "memberName", "memberNumber", "memberEmail", "campaignName", "amount", "status", "paymentMethod", "transactionRef", "paidAt", "createdAt"];
-      const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => JSON.stringify((r as unknown as Record<string, unknown>)[h] ?? "")).join(","))].join("\n");
+      const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => csvCell((r as unknown as Record<string, unknown>)[h])).join(","))].join("\n");
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       const a = document.createElement("a");
       a.href = url; a.download = "contributions.csv"; a.click();

@@ -48,6 +48,7 @@ public class MemberAuthService(
     ILogger<MemberAuthService> logger) : IMemberAuthService
 {
     private const string PictureClaimType = "picture";
+    public const int MaxWrongOtpGuesses = 5;
     private readonly BearerTokenConfig tokenConfig = tokenConfigOptions.Value;
     private readonly MailtrapConfig mailtrapConfig = mailtrapConfigOptions.Value;
 
@@ -285,6 +286,9 @@ public class MemberAuthService(
             if (customError is not null)
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>(customError);
 
+            if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Choose a password with at least 8 characters.");
+
             // A partner link fixes the student ID: it is the one the link was issued for, whatever the form sent.
             var studentId = request.StudentId;
             if (!string.IsNullOrWhiteSpace(request.OnboardingToken))
@@ -510,8 +514,18 @@ public class MemberAuthService(
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("No pending registration found. Please register again.");
 
             if (!CryptographicOperations.FixedTimeEquals(
-                    Encoding.UTF8.GetBytes(cached.Otp), Encoding.UTF8.GetBytes(request.Otp)))
+                    Encoding.UTF8.GetBytes(cached.Otp), Encoding.UTF8.GetBytes(request.Otp ?? "")))
+            {
+                // A six-digit code is only safe while the number of guesses is small: it proves who owns the mailbox.
+                cached.WrongGuesses++;
+                if (cached.WrongGuesses >= MaxWrongOtpGuesses)
+                {
+                    await redis.RemoveAsync($"reg:otp:{email}");
+                    return ApiResponseExtensions.ToBadRequestApiResponse<object>("Too many wrong codes. Please register again.");
+                }
+                await redis.SetAsync($"reg:otp:{email}", cached, TimeSpan.FromMinutes(15));
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Invalid verification code");
+            }
 
             var institution = string.IsNullOrEmpty(currentTenant.InstitutionId)
                 ? null
@@ -791,6 +805,8 @@ public class MemberAuthService(
                 return ApiResponseExtensions.ToBadRequestApiResponse<MemberTokenResponse>("Your account has been permanently blocked.");
             if (member.Status is "Suspended")
                 return ApiResponseExtensions.ToBadRequestApiResponse<MemberTokenResponse>("Your registration was rejected. You may submit a new registration request.");
+            if (member.Status != "Active")
+                return ApiResponseExtensions.ToBadRequestApiResponse<MemberTokenResponse>("This account can't sign in.");
 
             await RecordLoginAsync(member);
 
@@ -841,6 +857,8 @@ public class MemberAuthService(
                 return ApiResponseExtensions.ToBadRequestApiResponse<MemberTokenResponse>("Your account has been permanently blocked.");
             if (member.Status is "Suspended")
                 return ApiResponseExtensions.ToBadRequestApiResponse<MemberTokenResponse>("Your registration was rejected. You may submit a new registration request.");
+            if (member.Status != "Active")
+                return ApiResponseExtensions.ToBadRequestApiResponse<MemberTokenResponse>("This account can't sign in.");
 
             await RecordLoginAsync(member);
 
@@ -962,7 +980,7 @@ public class MemberAuthService(
     {
         try
         {
-            logger.LogInformation("UpdateProfile request: {Request} for member {MemberId}", request.Serialize(), auth.Id);
+            logger.LogInformation("UpdateProfile request for member {MemberId}", auth.Id);
 
             var member = await memberRepo.GetByIdAsync(auth.Id);
             if (member is null)
@@ -1119,6 +1137,9 @@ public class MemberAuthService(
 
             if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, member.Password))
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Current password is incorrect");
+
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Choose a password with at least 8 characters.");
 
             member.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             member.UpdatedAt = DateTime.UtcNow;

@@ -14,6 +14,7 @@ public class CachedRegistration
     public int? GraduationYear { get; set; }
     public string? DepartmentId { get; set; }
     public string? Program { get; set; }
+    public int WrongGuesses { get; set; }
     public string Otp { get; set; } = string.Empty;
     public int ResendCount { get; set; }
     public string? ReferralCode { get; set; }

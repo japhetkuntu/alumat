@@ -47,6 +47,13 @@ public class ProcessEventTicketCallbackWorkflow : IProcessEventTicketCallbackWor
             return PaymentCallbackResult.BadRequest(verify.Message ?? "Payment verification failed");
         }
 
+        // The amount charged always covers the price (fees are added on top), so anything less was not paid in full.
+        if (verify.PaystackStatus == "success" && verify.GrossAmount < (ticket.AmountPaid ?? 0m) && Workflow.Patched("refuse-underpayment"))
+        {
+            Workflow.Logger.LogWarning("Underpaid charge {Reference}: paid {Paid} for a price of {Price}. Manual review required.", reference, verify.GrossAmount, (ticket.AmountPaid ?? 0m));
+            verify.PaystackStatus = "underpaid";
+        }
+
         ticket.GrossChargeAmount = verify.GrossAmount;
         if (verify.GatewayFee.HasValue)
             ticket.GatewayFeeAmount = verify.GatewayFee.Value;

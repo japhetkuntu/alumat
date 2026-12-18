@@ -1,5 +1,6 @@
 "use client";
 
+import { csvCell } from "@alumni/ui";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,7 +18,6 @@ import { PollStateBadge, RESULTS_MODE_LABEL, audienceText, fmtWhen } from "@/com
 import { useCohortPhrase } from "@/components/institution/institution-layout";
 
 function csv(r: PollResults): string {
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows: (string | number)[][] = [["Position", "Aspirant", "Votes", "Share of votes"]];
   for (const p of r.positions) {
     if (p.isYesNo) {
@@ -28,7 +28,7 @@ function csv(r: PollResults): string {
     }
   }
   rows.push([], ["Turnout", `${r.voted} of ${r.eligible} eligible members voted`]);
-  return rows.map((row) => row.map(esc).join(",")).join("\n");
+  return rows.map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 function download(name: string, text: string) {

@@ -1,12 +1,13 @@
+using System.ComponentModel.DataAnnotations;
 namespace ReservEase.Alumni.Platform.Api.Models;
 
-public record LoginRequest(string Email, string Password);
+public record LoginRequest([Required] string Email, [Required] string Password);
 /// <summary>ID token minted client-side by Google Identity Services, verified server-side before any staff lookup (see IGoogleTokenVerifier).</summary>
-public record GoogleLoginRequest(string IdToken);
-public record RefreshTokenRequest(string RefreshToken, string AccessToken);
+public record GoogleLoginRequest([Required] string IdToken);
+public record RefreshTokenRequest([Required] string RefreshToken, [Required] string AccessToken);
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
-public record ForgotPasswordRequest(string Email);
-public record ResetPasswordRequest(string Token, string Email, string NewPassword);
+public record ForgotPasswordRequest([Required] string Email);
+public record ResetPasswordRequest([Required] string Token, [Required] string Email, [Required] string NewPassword);
 
 public record AuthUserResponse(string Id, string Email, string Name, string Role);
 public record AuthTokensResponse(string AccessToken, string RefreshToken, int ExpiresIn);

@@ -41,11 +41,29 @@ public static class ServiceRegistrationExtensions
                     },
                     RoleClaimType = ClaimTypes.Role,
                 };
-                opts.Events = new JwtBearerEvents { OnTokenValidated = RecordStaffActivityAsync };
+                opts.Events = new JwtBearerEvents { OnTokenValidated = ValidateStaffTokenAsync };
             });
 
         services.AddAuthorization();
         return services;
+    }
+
+    /// <summary>
+    /// A signed token alone is not enough: the staff account must still exist, be enabled and hold the same role, so disabling or
+    /// demoting someone takes effect on their next request rather than when their token expires.
+    /// </summary>
+    public static async Task ValidateStaffTokenAsync(TokenValidatedContext context)
+    {
+        var staffId = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var role = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
+        var repo = context.HttpContext.RequestServices.GetRequiredService<IAlumniPgRepository<PlatformStaff>>();
+        var staff = string.IsNullOrEmpty(staffId) ? null : await repo.GetOneAsync(s => s.Id == staffId);
+        if (staff is null || staff.IsDisabled || staff.Role != role)
+        {
+            context.Fail("This account's access has changed.");
+            return;
+        }
+        await RecordStaffActivityAsync(context);
     }
 
     /// <summary>Marks the signed-in staff member as active. Never rejects the request.</summary>

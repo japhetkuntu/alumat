@@ -1,4 +1,5 @@
 import { memberClient, publicMemberClient } from "@/lib/api-client";
+import { BADGES } from "@/lib/badges";
 import type { PagedResult, Campaign, Contribution, AlumniEvent, EventRegistration, Job, NewsPost, EventUpdates, ForumCategory, ForumThread, ForumPost, MentorProfile, MentorshipRequest, Resource, Member, YearGroupLeaderboardEntry, MemberBadge, Spotlight, Referral, ReferralInfo, ReferralLeaderboardEntry, ClassNote, NotificationPreference, NotificationItem, StoreProduct, StoreOrder, ServiceType, ServiceRequest } from "@/types";
 
 function toFormData(data: object): FormData {
@@ -779,16 +780,12 @@ export async function getMyBadges(): Promise<MemberBadge[]> {
 
 /** What a badge is called to the member. The stored type is a code, not a title. */
 export function badgeTitle(type: string): string {
-  const known: Record<string, string> = {
-    FirstContribution: "First gift",
-    EventAttendee3: "Regular at events",
-    Referrer: "Community builder",
-    SuperReferrer: "Super connector",
-    MembershipStreak2: "2 years strong",
-    MembershipStreak3: "3 years strong",
-    MembershipStreak5: "5 years strong",
-  };
-  return known[type] ?? type.replace(/([A-Z])/g, " $1").trim();
+  return BADGES[type]?.title ?? type.replace(/([A-Z])/g, " $1").trim();
+}
+
+export async function getBadgeProgress(): Promise<{ badgeType: string; current: number; target: number }[]> {
+  const res = await memberClient.get("/badges/progress");
+  return res.data.data!;
 }
 
 export async function evaluateBadges(): Promise<MemberBadge[]> {

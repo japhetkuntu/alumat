@@ -8,6 +8,9 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using ReservEase.Alumni.Common.Sdk.Models;
 using ReservEase.Alumni.Common.Sdk.Options;
+using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
+using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
 
 namespace ReservEase.Alumni.Institution.Api.Extensions;
 
@@ -39,10 +42,33 @@ public static class ServiceRegistrationExtensions
                     },
                     RoleClaimType = ClaimTypes.Role,
                 };
+                opts.Events = new JwtBearerEvents { OnTokenValidated = ValidateStaffTokenAsync };
             });
 
         services.AddAuthorization();
         return services;
+    }
+
+    /// <summary>
+    /// A signed token alone is not enough: it must be for this institution, and the account behind it must still exist, be enabled
+    /// and hold the same role. Otherwise a removed or demoted administrator would keep their access until the token expired.
+    /// </summary>
+    public static async Task ValidateStaffTokenAsync(TokenValidatedContext context)
+    {
+        var services = context.HttpContext.RequestServices;
+        var tenant = services.GetRequiredService<ICurrentTenantService>();
+        if (!TenantTokenGuard.Allows(context.Principal, tenant))
+        {
+            context.Fail("This sign-in belongs to a different institution.");
+            return;
+        }
+
+        var staffId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var role = context.Principal?.FindFirstValue(ClaimTypes.Role);
+        var staffRepo = services.GetRequiredService<IAlumniPgRepository<InstitutionStaff>>();
+        var staff = string.IsNullOrEmpty(staffId) ? null : await staffRepo.GetOneAsync(s => s.Id == staffId);
+        if (staff is null || staff.IsDisabled || staff.Role != role)
+            context.Fail("This account's access has changed.");
     }
 
     public static IServiceCollection AddApiVersioning(

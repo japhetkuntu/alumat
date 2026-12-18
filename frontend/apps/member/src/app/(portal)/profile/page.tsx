@@ -6,6 +6,7 @@ import { compressImage } from "@alumni/ui";
 import Link from "next/link";
 import { DeleteAccountLink } from "@/components/member/delete-account";
 import { ChangeEmailCard } from "@/components/member/change-email";
+import { BadgeProgressCard } from "@/components/member/badge-progress-card";
 import { useState, useRef, useEffect } from "react";
 import { InfoTip } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -110,8 +111,8 @@ function Toggle({ checked, onChange, label, description, disabled, tip }: { chec
    single "manage my account" task.
    ───────────────────────────────────────────────────────────────────────── */
 export default function MemberProfilePage() {
-  const { logout, tokens, isLoading: authLoading } = useAuth();
-  const profileQueriesEnabled = !authLoading && !!tokens?.accessToken;
+  const { logout, user: signedIn, isLoading: authLoading } = useAuth();
+  const profileQueriesEnabled = !authLoading && !!signedIn;
   const [profileForm, setProfileForm] = useState({
     program: "", company: "", jobTitle: "", location: "", linkedInUrl: "", bio: "", phone: "", dateOfBirth: "",
   });
@@ -543,6 +544,7 @@ export default function MemberProfilePage() {
 
         {/* ── Main column ── */}
         <div className="space-y-5">
+          <BadgeProgressCard earned={(badges ?? []).map((b) => b.badgeType)} />
 
         {customQuestions.length > 0 && (
           <Card className="border-border/40">

@@ -1,8 +1,8 @@
 import * as React from "react";
 
 /** Bump when the wording changes. Must match `InstitutionAgreement.CurrentVersion` on the server. */
-export const INSTITUTION_AGREEMENT_VERSION = "2026-09-27";
-export const INSTITUTION_AGREEMENT_DATE = "27 September 2026";
+export const INSTITUTION_AGREEMENT_VERSION = "2026-12-18";
+export const INSTITUTION_AGREEMENT_DATE = "18 December 2026";
 
 const heading = "mt-6 mb-2 text-[14.5px] font-semibold";
 const para = "mb-3 text-[13.5px] leading-relaxed";
@@ -25,7 +25,7 @@ export function InstitutionAgreementBody() {
   return (
     <div>
       <p className={para} style={{ color: "var(--muted-foreground)" }}>
-        This agreement is between AlumUnion (&quot;AlumUnion&quot;, &quot;we&quot;, &quot;us&quot;) and the community or organization that sets up a
+        This agreement is between ReservEase, a company registered in Ghana that owns and runs AlumUnion (&quot;ReservEase&quot;, &quot;we&quot;, &quot;us&quot;), and the community or organization that sets up a
         portal on the platform (the &quot;Institution&quot;, &quot;you&quot;). It sits alongside our Terms of Service and Privacy Policy. If there is a
         conflict about how the Institution uses the platform, this agreement applies.
       </p>
@@ -48,7 +48,7 @@ export function InstitutionAgreementBody() {
       <Clause n={3} title="Members&apos; personal data">
         <p>
           For the personal data of your members and staff, the Institution decides why and how it is used and is the
-          &quot;data controller&quot;. AlumUnion is the &quot;data processor&quot;: we store and handle that data only to run the portal for you, and
+          &quot;data controller&quot;. ReservEase is the &quot;data processor&quot;: we store and handle that data only to run the portal for you, and
           on your instructions given through the platform. We do not sell it, and we do not use it for our own marketing.
         </p>
         <p>
@@ -94,7 +94,7 @@ export function InstitutionAgreementBody() {
       <Clause n={6} title="Money and payments">
         <p>
           Online payments are handled by a licensed payment provider (currently Paystack), which is separately licensed and regulated
-          by the Bank of Ghana. AlumUnion is not a bank, a payment service provider, or a dedicated electronic money issuer, and we do
+          by the Bank of Ghana. Neither ReservEase nor AlumUnion is a bank, a payment service provider, or a dedicated electronic money issuer, and we do
           not ourselves process, hold or move payment funds at any point — that happens exclusively between your members, the payment
           provider, and your institution&apos;s payout destination. You are responsible for the purpose of each fundraiser and dues
           collection, for spending the money as you tell your members, and for your own accounts.
@@ -138,7 +138,7 @@ export function InstitutionAgreementBody() {
 
       <Clause n={11} title="Liability">
         <p>
-          To the fullest extent the law allows, AlumUnion is not liable for indirect or consequential loss, for loss of data or income, or for
+          To the fullest extent the law allows, ReservEase is not liable for indirect or consequential loss, for loss of data or income, or for
           things done by the Institution&apos;s administrators or members. Nothing in this agreement limits liability that cannot lawfully be
           limited.
         </p>

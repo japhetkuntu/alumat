@@ -59,6 +59,39 @@ const badgeKinds = [
     route: Routes.give,
   ),
   BadgeKind(
+    type: 'Gifts5',
+    title: 'Steady giver',
+    icon: Icons.favorite_rounded,
+    colors: _bronze,
+    earned: 'You have given five times.',
+    how: 'Give or pay five times.',
+    feature: Feature.contributions,
+    action: "See what's open",
+    route: Routes.give,
+  ),
+  BadgeKind(
+    type: 'Gifts10',
+    title: 'Pillar',
+    icon: Icons.account_balance_rounded,
+    colors: _gold,
+    earned: 'You have given ten times.',
+    how: 'Give or pay ten times.',
+    feature: Feature.contributions,
+    action: "See what's open",
+    route: Routes.give,
+  ),
+  BadgeKind(
+    type: 'Causes3',
+    title: 'Champion of causes',
+    icon: Icons.diversity_1_rounded,
+    colors: _violet,
+    earned: 'You have backed three different causes.',
+    how: 'Support three different fundraisers.',
+    feature: Feature.contributions,
+    action: "See what's open",
+    route: Routes.give,
+  ),
+  BadgeKind(
     type: 'Referrer',
     title: 'Community builder',
     icon: Icons.person_add_alt_1_rounded,
@@ -81,6 +114,28 @@ const badgeKinds = [
     route: Routes.referrals,
   ),
   BadgeKind(
+    type: 'Referrer10',
+    title: 'Ambassador',
+    icon: Icons.campaign_rounded,
+    colors: _gold,
+    earned: 'Ten people joined because of you.',
+    how: 'Bring in ten people with your link.',
+    feature: Feature.referrals,
+    action: 'Share your link',
+    route: Routes.referrals,
+  ),
+  BadgeKind(
+    type: 'FirstEvent',
+    title: 'First RSVP',
+    icon: Icons.event_available_rounded,
+    colors: _sky,
+    earned: 'You signed up for your first event.',
+    how: "Say you're going to an event.",
+    feature: Feature.events,
+    action: 'Find an event',
+    route: Routes.events,
+  ),
+  BadgeKind(
     type: 'EventAttendee3',
     title: 'Regular at events',
     icon: Icons.celebration_rounded,
@@ -90,6 +145,106 @@ const badgeKinds = [
     feature: Feature.events,
     action: 'Find an event',
     route: Routes.events,
+  ),
+  BadgeKind(
+    type: 'EventAttendee10',
+    title: 'Life of the party',
+    icon: Icons.nightlife_rounded,
+    colors: _violet,
+    earned: 'You have signed up for ten events.',
+    how: "Say you're going to ten events.",
+    feature: Feature.events,
+    action: 'Find an event',
+    route: Routes.events,
+  ),
+  BadgeKind(
+    type: 'ProfileComplete',
+    title: 'Looking good',
+    icon: Icons.account_circle_rounded,
+    colors: _sky,
+    earned: 'Your profile is complete.',
+    how: 'Add a photo, your job, where you live and a few words about you.',
+    action: 'Finish your profile',
+    route: Routes.editProfile,
+  ),
+  BadgeKind(
+    type: 'Member1Year',
+    title: 'One year in',
+    icon: Icons.cake_rounded,
+    colors: _coral,
+    earned: 'You have been here a year.',
+    how: 'Stay a member for a year.',
+  ),
+  BadgeKind(
+    type: 'Member3Years',
+    title: 'Old hand',
+    icon: Icons.workspace_premium_rounded,
+    colors: _silver,
+    earned: 'You have been here three years.',
+    how: 'Stay a member for three years.',
+  ),
+  BadgeKind(
+    type: 'ForumStarter',
+    title: 'Conversation starter',
+    icon: Icons.forum_rounded,
+    colors: _coral,
+    earned: 'You started a discussion.',
+    how: 'Start a discussion.',
+    feature: Feature.forum,
+    action: 'Open the forum',
+    route: Routes.forum,
+  ),
+  BadgeKind(
+    type: 'ForumHelper10',
+    title: 'Helping hand',
+    icon: Icons.handshake_rounded,
+    colors: _bronze,
+    earned: 'You have joined ten discussions.',
+    how: 'Join ten discussions that others started.',
+    feature: Feature.forum,
+    action: 'Open the forum',
+    route: Routes.forum,
+  ),
+  BadgeKind(
+    type: 'ClassReporter',
+    title: 'Class reporter',
+    icon: Icons.edit_note_rounded,
+    colors: _silver,
+    earned: 'You shared news with your class.',
+    how: 'Share a class note.',
+  ),
+  BadgeKind(
+    type: 'BusinessListed',
+    title: 'Open for business',
+    icon: Icons.storefront_rounded,
+    colors: _bronze,
+    earned: 'Your business is listed.',
+    how: 'List your business in the directory.',
+    feature: Feature.businessDirectory,
+    action: 'List your business',
+    route: Routes.myBusiness,
+  ),
+  BadgeKind(
+    type: 'Mentor',
+    title: 'Mentor',
+    icon: Icons.school_rounded,
+    colors: _violet,
+    earned: 'You took on a mentee.',
+    how: 'Accept your first mentee.',
+    feature: Feature.mentorship,
+    action: 'Open mentorship',
+    route: Routes.mentorship,
+  ),
+  BadgeKind(
+    type: 'Connector5',
+    title: 'Well connected',
+    icon: Icons.group_rounded,
+    colors: _sky,
+    earned: 'You have made five connections.',
+    how: 'Make five connections through introductions.',
+    feature: Feature.introductions,
+    action: 'Open connections',
+    route: Routes.connections,
   ),
   BadgeKind(
     type: 'MembershipStreak2',
@@ -158,6 +313,32 @@ final myBadgesProvider = FutureProvider<List<EarnedBadge>>(
   (ref) => ref.watch(memberApiProvider).get('badges', (d) => listOf(d, EarnedBadge.fromJson)),
   retry: (_, _) => null,
 );
+
+/// How far the member is towards a badge their community awards.
+class BadgeProgress {
+  const BadgeProgress({required this.type, required this.current, required this.target});
+
+  factory BadgeProgress.fromJson(Map<String, dynamic> json) => BadgeProgress(
+    type: json['badgeType'] as String? ?? '',
+    current: json['current'] as int? ?? 0,
+    target: json['target'] as int? ?? 1,
+  );
+
+  final String type;
+  final int current;
+  final int target;
+
+  double get fraction => target <= 0 ? 0 : (current / target).clamp(0, 1).toDouble();
+}
+
+/// The badges on offer here. A community that charges no dues is not sent the dues badges.
+final FutureProvider<List<BadgeProgress>> badgeProgressProvider =
+    FutureProvider.autoDispose<List<BadgeProgress>>(
+      (ref) => ref
+          .watch(memberApiProvider)
+          .get('badges/progress', (d) => listOf(d, BadgeProgress.fromJson)),
+      retry: (_, _) => null,
+    );
 
 /// Which badges this phone has already made a fuss about.
 abstract class SeenBadges {

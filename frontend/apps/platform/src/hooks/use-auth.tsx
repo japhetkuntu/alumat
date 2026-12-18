@@ -1,9 +1,9 @@
 "use client";
 
 import React, { createContext, useContext, useSyncExternalStore } from "react";
-import { AuthData, AuthTokens, LoginRequest } from "@/types";
+import { AuthData, LoginRequest } from "@/types";
 import { loginPlatformStaff, type PlatformLoginResult } from "@/lib/platform-api";
-import { handleApiError } from "@/lib/api-client";
+import { forgetStoredTokens, SESSION_HEADERS, handleApiError } from "@/lib/api-client";
 
 interface AuthContextValue {
   user: AuthData | null;
@@ -13,7 +13,7 @@ interface AuthContextValue {
   /** Persists a session obtained outside the normal password login call —
    *  currently just the Google sign-in bridge, which already has the
    *  user/tokens payload from its own API call and only needs it stored. */
-  setSession: (user: AuthData, tokens: AuthTokens) => void;
+  setSession: (user: AuthData) => void;
   logout: () => void;
   isPlatformStaff: boolean;
   role: AuthData["role"] | undefined;
@@ -45,6 +45,7 @@ function getUserSnapshot(): AuthData | null {
       cachedUser = raw ? (JSON.parse(raw) as AuthData) : null;
     } catch {
       localStorage.removeItem("platform_user");
+      forgetStoredTokens();
       cachedUser = null;
     }
   }
@@ -71,9 +72,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role: result.user.role as AuthData["role"],
       };
       localStorage.setItem("platform_user", JSON.stringify(userData));
-      localStorage.setItem("platform_tokens", JSON.stringify(result.tokens));
-      localStorage.setItem("access_token", result.tokens.accessToken);
-      localStorage.setItem("refresh_token", result.tokens.refreshToken);
       notifyAuth();
       return result;
     } catch (error) {
@@ -81,20 +79,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  function setSession(user: AuthData, tokens: AuthTokens) {
+  function setSession(user: AuthData) {
+    forgetStoredTokens();
     localStorage.setItem("platform_user", JSON.stringify(user));
-    localStorage.setItem("platform_tokens", JSON.stringify(tokens));
-    localStorage.setItem("access_token", tokens.accessToken);
-    localStorage.setItem("refresh_token", tokens.refreshToken);
     notifyAuth();
   }
 
-  function logout() {
+  async function logout() {
     localStorage.removeItem("platform_user");
-    localStorage.removeItem("platform_tokens");
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
+    forgetStoredTokens();
     notifyAuth();
+    await fetch("/api/v1/auth/logout", { method: "POST", headers: SESSION_HEADERS }).catch(() => undefined);
     window.location.href = "/login";
   }
 

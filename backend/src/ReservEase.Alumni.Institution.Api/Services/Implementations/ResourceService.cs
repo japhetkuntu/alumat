@@ -85,11 +85,19 @@ public class ResourceService(
         }
     }
 
+    /// <summary>Members' browsers open this link, so anything that can run script or open another app is refused.</summary>
+    private static bool IsWebAddress(string? url) =>
+        string.IsNullOrWhiteSpace(url)
+        || (Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
+
     public async Task<IApiResponse<ResourceDto>> CreateResourceAsync(CreateResourceRequest request, AuthData admin)
     {
         try
         {
             logger.LogInformation("CreateResource request: {Request} by admin {AdminId}", request.Serialize(), admin.Id);
+            if (!IsWebAddress(request.ExternalUrl))
+                return ApiResponseExtensions.ToBadRequestApiResponse<ResourceDto>("The link must be a web address starting with http:// or https://.");
+
             var descriptionHtml = RichText.Sanitize(request.Description);
             if (RichText.IsTooLong(descriptionHtml))
                 return ApiResponseExtensions.ToBadRequestApiResponse<ResourceDto>(RichText.TooLongMessage);
@@ -147,6 +155,9 @@ public class ResourceService(
                     admin.Id, request.ResourceId, admin.GraduationYear, resource.YearGroups ?? new List<int>(), resource.CreatedBy);
                 return ApiResponseExtensions.ToNotFoundApiResponse<ResourceDto>("Resource not found");
             }
+
+            if (!IsWebAddress(request.ExternalUrl))
+                return ApiResponseExtensions.ToBadRequestApiResponse<ResourceDto>("The link must be a web address starting with http:// or https://.");
 
             resource.CommunityId = request.CommunityId;
             resource.Title = request.Title;

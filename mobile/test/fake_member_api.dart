@@ -36,6 +36,9 @@ class FakeMemberServer {
   /// What the payment status check answers.
   String paymentStatus = 'Successful';
 
+  /// Paystack's page for a payment. Null, so a widget test goes straight to confirming.
+  String? checkoutUrl;
+
   /// The member's notifications; marking them read through the app changes them.
   final notifications = <Map<String, Object?>>[
     {
@@ -981,6 +984,9 @@ class FakeMemberServer {
 
   /// The badges the member has earned.
   List<Map<String, Object?>> badges = [];
+
+  /// How far along the member is. Empty stands for a server that does not say.
+  List<Map<String, Object?>> badgeProgress = [];
 
   /// Stories the member sent in, as the server received them.
   final storiesSent = <Map<String, Object?>>[];
@@ -1969,6 +1975,7 @@ class FakeMemberServer {
         ),
       ),
       ('GET', 'badges') => (200, ok(badges)),
+      ('GET', 'badges/progress') => (200, ok(badgeProgress)),
       ('GET', 'notifications') => (200, ok(paged(notifications))),
       ('GET', 'notifications/unread-count') => (
         200,
@@ -1994,6 +2001,7 @@ class FakeMemberServer {
         // No checkout address: the app goes straight to confirming, which is what a widget test can show.
         ok({
           'reference': 'ref-${payments.length}',
+          'authorizationUrl': checkoutUrl,
           'unused': payments.add({'path': path, ...(r.data as Map).cast()}),
         }),
       ),

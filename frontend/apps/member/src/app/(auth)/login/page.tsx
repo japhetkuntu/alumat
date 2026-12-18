@@ -14,7 +14,8 @@ import { Button } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
-import { handleApiError } from "@/lib/api-client";
+import { handleApiError, memberClient } from "@/lib/api-client";
+import { googleRelayValue, takeGoogleRelay } from "@alumni/ui";
 import { isSafeRedirectPath, rememberRedirect, withRedirect } from "@/lib/redirect";
 import { buildGoogleBridgeUrl, useGoogleBridgeTheme } from "@/lib/google-bridge-theme";
 
@@ -48,19 +49,14 @@ function persistWorkspaceSlug(slug: string) {
   }
 }
 
-/** URL fragment (never sent to any server) the Google sign-in bridge hands
- *  back with the already-issued session — see apps/member/src/app/google-auth. */
-function useGoogleAuthRelay(onSession: (user: unknown, tokens: unknown) => void) {
+/** Finishes a sign-in that went through the shared Google page (see the member app's /google-auth). */
+function useGoogleAuthRelay(onSession: (user: unknown) => void) {
   useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.startsWith("#auth=")) return;
-    try {
-      const { user, tokens } = JSON.parse(atob(decodeURIComponent(hash.slice("#auth=".length))));
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-      onSession(user, tokens);
-    } catch {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
+    const idToken = takeGoogleRelay();
+    if (!idToken) return;
+    memberClient.post<{ data: { user: unknown } }>("/auth/google", { idToken })
+      .then((res) => onSession(res.data.data.user))
+      .catch((error) => toast.error(handleApiError(error)));
     // Runs once on mount only — the fragment is consumed and stripped immediately.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -80,7 +76,7 @@ function GoogleSignInButton({ portal }: { portal: "member" | "institution" | "pl
   useEffect(() => { setOrigin(window.location.origin); }, []);
   const { data: theme } = useGoogleBridgeTheme();
   if (!bridgeUrl || !origin) return null;
-  const href = buildGoogleBridgeUrl(bridgeUrl, { portal, return: origin, theme });
+  const href = buildGoogleBridgeUrl(bridgeUrl, { portal, return: origin, relay: googleRelayValue(), theme });
   return (
     <div className="space-y-6">
     <a
@@ -115,9 +111,9 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [workspaceSlug, setWorkspaceSlug] = useState("");
 
-  useGoogleAuthRelay((user, tokens) => {
+  useGoogleAuthRelay((user) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    setSession(user as any, tokens as any);
+    setSession(user as any);
     toast.success("Welcome back!", { description: "You've successfully signed in with Google." });
     const nextPath = isSafeRedirectPath(redirectTarget) ? redirectTarget : "/dashboard";
     localStorage.removeItem("auth_redirect_after_login");

@@ -236,7 +236,7 @@ public class MemberForumService(
     {
         try
         {
-            logger.LogInformation("CreateThread request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("CreateThread request by member {MemberId}", member.Id);
 
             var thread = new ForumThread
             {
@@ -385,7 +385,7 @@ public class MemberForumService(
     {
         try
         {
-            logger.LogInformation("ReplyToThread request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("ReplyToThread request by member {MemberId}", member.Id);
 
             var thread = await threadRepo.GetByIdAsync(request.ThreadId);
             if (thread is null || (await ApartFromAsync(member.Id)).Contains(thread.AuthorId))

@@ -13,8 +13,10 @@ import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_extras.dart';
 import 'package:alumunion_app/features/give/presentation/payment_celebration.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// Takes the member through paying: Paystack's own page inside the app, then a screen that waits for the payment to
@@ -23,6 +25,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 /// [returnPath] is a page of the institution's portal. Paystack sends the member there when they finish; the app
 /// stops at that address instead of loading it, which is how it knows checkout is over. The server only accepts
 /// return addresses on the institution's own portal.
+///
+/// On an iPhone, a gift to a fundraiser is paid in Safari instead: Apple only lets approved non-profits collect
+/// donations inside an app. Dues, tickets, services and the store stay in the app.
 Future<PaymentOutcome?> runCheckout(
   BuildContext context,
   WidgetRef ref, {
@@ -35,7 +40,14 @@ Future<PaymentOutcome?> runCheckout(
 }) async {
   final institution = ref.read(sessionControllerProvider).value?.current?.institution;
   if (institution == null) return null;
-  final returnUrl = ref.read(appConfigProvider).institutionWebUrl(institution.slug, returnPath);
+  final inBrowser =
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      campaign != null &&
+      !campaign.isMembershipCampaign;
+  // Safari has no signed-in session, so it comes back to a page anyone can open.
+  final returnUrl = ref
+      .read(appConfigProvider)
+      .institutionWebUrl(institution.slug, inBrowser ? 'app-payment' : returnPath);
   final navigator = Navigator.of(context, rootNavigator: true);
   final messenger = ScaffoldMessenger.of(context);
 
@@ -51,7 +63,20 @@ Future<PaymentOutcome?> runCheckout(
 
   var finished = true;
   final payUrl = checkout.authorizationUrl;
-  if (payUrl != null && payUrl.isNotEmpty) {
+  if (payUrl != null && payUrl.isNotEmpty && inBrowser) {
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri.parse(payUrl), mode: LaunchMode.externalApplication);
+    } on Object {
+      opened = false;
+    }
+    if (!opened) {
+      messenger.showSnackBar(
+        const SnackBar(content: ToastContent.error("Couldn't open Safari to take the payment.")),
+      );
+      return null;
+    }
+  } else if (payUrl != null && payUrl.isNotEmpty) {
     finished =
         await navigator.push<bool>(
           MaterialPageRoute(
@@ -82,6 +107,7 @@ Future<PaymentOutcome?> runCheckout(
                 lead: 'I just gave to ${campaign.title}. Will you join me?',
               ),
         checkoutFinished: finished,
+        inBrowser: inBrowser,
       ),
     ),
   );
@@ -201,6 +227,7 @@ class PaymentResultScreen extends StatefulWidget {
     this.campaign,
     this.onShare,
     this.checkoutFinished = true,
+    this.inBrowser = false,
     super.key,
   });
 
@@ -216,6 +243,9 @@ class PaymentResultScreen extends StatefulWidget {
   /// False when the member left Paystack's page before it finished.
   final bool checkoutFinished;
 
+  /// True when the member is paying in Safari, and comes back here when they are done.
+  final bool inBrowser;
+
   @override
   State<PaymentResultScreen> createState() => _PaymentResultScreenState();
 }
@@ -230,14 +260,27 @@ class _PaymentResultScreenState extends State<PaymentResultScreen> {
   // Paystack usually confirms within seconds; check often at first, then ease off.
   static const _quickAttempts = 10;
 
+  AppLifecycleListener? _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    if (widget.inBrowser) {
+      // Coming back from Safari is the moment to look again, quickly.
+      _lifecycle = AppLifecycleListener(
+        onResume: () {
+          if (_outcome != PaymentOutcome.pending || _checking) return;
+          _attempts = 0;
+          unawaited(_check());
+        },
+      );
+    }
     unawaited(_check());
   }
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     _timer?.cancel();
     super.dispose();
   }
@@ -298,6 +341,12 @@ class _PaymentResultScreenState extends State<PaymentResultScreen> {
         'Still confirming',
         'Paystack has not confirmed this payment yet. Please do not pay again: '
             'it will show in your history as soon as it is confirmed.',
+      ),
+      PaymentOutcome.pending when widget.inBrowser => (
+        Icons.open_in_browser_rounded,
+        AppColors.mutedForeground,
+        'Finish paying in Safari',
+        'Pay on the page that opened, then come back here. It shows as soon as it is confirmed.',
       ),
       PaymentOutcome.pending => (
         Icons.schedule,
@@ -365,7 +414,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen> {
                   ),
                 ),
                 const Spacer(),
-                if (waiting && (abandoned || longWait))
+                if (waiting && (abandoned || longWait || widget.inBrowser))
                   Padding(
                     padding: const EdgeInsets.only(bottom: Gap.sm),
                     child: OutlinedButton(

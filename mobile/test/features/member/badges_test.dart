@@ -32,12 +32,15 @@ void main() {
     List<Map<String, Object?>> badges = const [],
     List<String> disabled = const [],
     _Seen? seen,
+    List<Map<String, Object?>> progress = const [],
   }) async {
     tester.view.physicalSize = const Size(1206, 2622);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final store = seen ?? _Seen();
-    final server = FakeMemberServer(disabledFeatures: disabled)..badges = badges;
+    final server = FakeMemberServer(disabledFeatures: disabled)
+      ..badges = badges
+      ..badgeProgress = progress;
     await tester.pumpWidget(
       ProviderScope(
         key: UniqueKey(),
@@ -93,7 +96,7 @@ void main() {
   testWidgets('the badges page says how to get one that is still locked', (tester) async {
     await open(tester, badges: [badge('b1', 'Referrer', daysAgo: 60)]);
     await openBadges(tester);
-    expect(find.text('1 of 7 earned'), findsOneWidget);
+    expect(find.text('1 of ${badgeKinds.length} earned'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Super connector'));
     await tester.pumpAndSettle();
@@ -119,6 +122,22 @@ void main() {
     expect(find.text('First gift'), findsOneWidget);
     expect(find.text('Community builder'), findsNothing);
     expect(find.text('Regular at events'), findsNothing);
+  });
+
+  testWidgets('only what this community awards is offered, with how far along they are', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      progress: [
+        {'badgeType': 'FirstContribution', 'current': 0, 'target': 1},
+        {'badgeType': 'Gifts5', 'current': 2, 'target': 5},
+      ],
+    );
+    await openBadges(tester);
+    expect(find.text('2 of 5'), findsOneWidget);
+    expect(find.text('First gift'), findsOneWidget);
+    expect(find.text('2 years strong'), findsNothing);
   });
 
   test('a badge added to the server later still has a readable name', () {

@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError } from "@alumni/ui";
+import { csvCell, LoadError } from "@alumni/ui";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -333,7 +333,7 @@ export default function AdminMembersPage() {
       if (!rows.length) { toast.error("No members to export"); return; }
       const headers = ["id", "firstName", "lastName", "email", "phone", "graduationYear", "department", "status", "memberNumber"];
       const csv = [headers.join(","), ...rows.map((m) =>
-        headers.map((h) => `"${String(m[h as keyof typeof m] ?? "").replace(/"/g, '""')}"`).join(",")
+        headers.map((h) => csvCell(m[h as keyof typeof m])).join(",")
       )].join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));

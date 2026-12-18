@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChangeStat, Figure, InsightSection, LoadError, formatCurrency } from "@alumni/ui";
+import { csvCell, ChangeStat, Figure, InsightSection, LoadError, formatCurrency } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { WrongWorkspace } from "@/components/institution/wrong-workspace";
 import { getMonthlyReport, type MonthlyReport } from "@/lib/institution-api";
@@ -27,8 +27,7 @@ function csv(r: MonthlyReport) {
     ["Activity", "Opportunities shared", c.opportunitiesShared, p.opportunitiesShared], ["Activity", "Suggestions completed", c.suggestionsCompleted, p.suggestionsCompleted],
     ["Health", "Score at start of month", c.healthStart ?? "", p.healthStart ?? ""], ["Health", "Score at end of month", c.healthEnd ?? "", p.healthEnd ?? ""],
   ];
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  return [["Section", "Measure", r.month, "Month before"], ...rows].map((row) => row.map(esc).join(",")).join("\n");
+  return [["Section", "Measure", r.month, "Month before"], ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 export default function MonthlyReportPage() {

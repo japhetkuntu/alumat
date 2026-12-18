@@ -229,4 +229,13 @@ public class PublicFundraiserPageTests
         Assert.Equal((150m, 2), (fresh.TotalRaised, fresh.ContributorCount));        // no cache: always current
         Assert.Equal(["Ama Doe", "Kofi Doe"], fresh.Contributors);
     }
+
+    [Fact]
+    public async Task A_communitys_fundraiser_keeps_its_supporter_names_and_updates_to_members()
+    {
+        var service = await Create(Fundraiser(edit: c => c.CommunityId = "com-1"), Gift("g1", "m1", "Ama", 50, optedIn: true));
+
+        Assert.Equal(404, (await service.GetWallOfSupportAsync("c1")).Code);
+        Assert.Equal(404, (await service.GetUpdatesAsync("c1", "outsider")).Code);
+    }
 }
