@@ -1,18 +1,17 @@
 "use client";
 
 import React, { createContext, useContext, useSyncExternalStore } from "react";
-import { AuthData, AuthTokens, LoginRequest } from "@/types";
-import { memberClient } from "@/lib/api-client";
+import { AuthData, LoginRequest } from "@/types";
+import { forgetStoredTokens, SESSION_HEADERS, memberClient } from "@/lib/api-client";
 
 interface AuthContextValue {
   user: AuthData | null;
-  tokens: AuthTokens | null;
   isLoading: boolean;
   login: (req: LoginRequest) => Promise<void>;
   /** Persists a session obtained outside the normal password login call —
    *  currently just the Google sign-in bridge, which already has the
    *  user/tokens payload from its own API call and only needs it stored. */
-  setSession: (user: AuthData, tokens: AuthTokens) => void;
+  setSession: (user: AuthData) => void;
   logout: () => void;
   isMember: boolean;
 }
@@ -52,8 +51,6 @@ function createJSONSnapshot<T>(key: string) {
 
 const getUserSnapshot = createJSONSnapshot<AuthData>("user");
 const getUserServerSnapshot = () => null;
-const getTokensSnapshot = createJSONSnapshot<AuthTokens>("tokens");
-const getTokensServerSnapshot = () => null;
 
 function useHasMounted() {
   return useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -62,31 +59,27 @@ function useHasMounted() {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const hasMounted = useHasMounted();
   const user = useSyncExternalStore(subscribeAuth, getUserSnapshot, getUserServerSnapshot);
-  const tokens = useSyncExternalStore(subscribeAuth, getTokensSnapshot, getTokensServerSnapshot);
   const isLoading = !hasMounted;
 
-  function persist(u: AuthData, t: AuthTokens) {
+  function persist(u: AuthData) {
+    forgetStoredTokens();
     localStorage.setItem("user", JSON.stringify(u));
-    localStorage.setItem("tokens", JSON.stringify(t));
-    localStorage.setItem("access_token", t.accessToken);
-    localStorage.setItem("refresh_token", t.refreshToken);
     notifyAuth();
   }
 
   async function login(req: LoginRequest) {
-    const res = await memberClient.post<{ data: { user: AuthData; tokens: AuthTokens } }>(
+    const res = await memberClient.post<{ data: { user: AuthData } }>(
       "/auth/login",
       req
     );
-    persist(res.data.data.user, res.data.data.tokens);
+    persist(res.data.data.user);
   }
 
-  function logout() {
+  async function logout() {
     localStorage.removeItem("user");
-    localStorage.removeItem("tokens");
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
+    forgetStoredTokens();
     notifyAuth();
+    await fetch("/api/v1/auth/logout", { method: "POST", headers: SESSION_HEADERS }).catch(() => undefined);
     window.location.href = "/login";
   }
 
@@ -94,7 +87,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        tokens,
         isLoading,
         login,
         setSession: persist,

@@ -34,6 +34,14 @@ public class CampaignService(
         return membership is not null && membership.Status == "Approved";
     }
 
+    /// <summary>A community's campaign, and everything hanging off it, is for its approved members only — the same rule as the campaign itself.</summary>
+    private async Task<bool> MayReadAsync(string campaignId, string? memberId)
+    {
+        var campaign = await campaignRepo.GetOneAsync(c => c.Id == campaignId);
+        return campaign is not null && (string.IsNullOrEmpty(campaign.CommunityId)
+            || (!string.IsNullOrEmpty(memberId) && await IsApprovedCommunityMemberAsync(campaign.CommunityId, memberId)));
+    }
+
     private async Task<List<string>> GetApprovedCommunityIdsAsync(string memberId)
     {
         var memberships = await membershipRepo.GetAllAsync(m => m.MemberId == memberId && m.Status == "Approved");
@@ -175,10 +183,13 @@ public class CampaignService(
         }
     }
 
-    public async Task<IApiResponse<List<CampaignUpdateDto>>> GetUpdatesAsync(string campaignId)
+    public async Task<IApiResponse<List<CampaignUpdateDto>>> GetUpdatesAsync(string campaignId, string? memberId = null)
     {
         try
         {
+            if (!await MayReadAsync(campaignId, memberId))
+                return ApiResponseExtensions.ToNotFoundApiResponse<List<CampaignUpdateDto>>("Campaign not found");
+
             var updates = await updateRepo.GetAllAsync(u => u.CampaignId == campaignId);
             var dtos = updates.OrderByDescending(u => u.CreatedAt).Select(u => u.ToDto()).ToList();
             return dtos.ToOkApiResponse();
@@ -190,10 +201,13 @@ public class CampaignService(
         }
     }
 
-    public async Task<IApiResponse<List<WallOfSupportEntryDto>>> GetWallOfSupportAsync(string campaignId)
+    public async Task<IApiResponse<List<WallOfSupportEntryDto>>> GetWallOfSupportAsync(string campaignId, string? memberId = null)
     {
         try
         {
+            if (!await MayReadAsync(campaignId, memberId))
+                return ApiResponseExtensions.ToNotFoundApiResponse<List<WallOfSupportEntryDto>>("Campaign not found");
+
             // Only the few columns the wall shows are read, not whole contribution rows.
             var contributions = (await contributionRepo.GetQueryable(c => c.CampaignId == campaignId && c.Status == "Successful" && c.ShowOnWallOfSupport)
                     .Select(c => new { c.MemberId, c.Member, At = c.ConfirmedAt ?? c.CreatedAt })

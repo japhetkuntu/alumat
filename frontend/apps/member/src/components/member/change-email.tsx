@@ -102,7 +102,7 @@ export function ChangeEmailCard({ email }: { email: string }) {
     mutationFn: () => confirmEmailChangeNew(code),
     onSuccess: (result) => {
       // The old session was tied to the old address; sign this device in again as the new one.
-      setSession(result.session.user, result.session.tokens);
+      setSession(result.session.user);
       setFinalEmail(result.email);
       setStage("done");
       qc.invalidateQueries({ queryKey: ["m-profile"] });

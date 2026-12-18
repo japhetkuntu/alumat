@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace ReservEase.Alumni.Member.Api.Models;
 
-public record ResendOtpRequest(string Email);
+public record ResendOtpRequest([Required] string Email);

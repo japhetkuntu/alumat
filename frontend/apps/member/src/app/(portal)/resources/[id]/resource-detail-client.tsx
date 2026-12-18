@@ -61,7 +61,7 @@ export default function MemberResourceDetailPage() {
     } catch {
       // tracking errors should not block the link
     }
-    window.open(href, "_blank", "noopener,noreferrer");
+    if (/^(https?:\/\/|\/)/i.test(href.trim())) window.open(href, "_blank", "noopener,noreferrer");
   };
 
   const hostName = (() => {

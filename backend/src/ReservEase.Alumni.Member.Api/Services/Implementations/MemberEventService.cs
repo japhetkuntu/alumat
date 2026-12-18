@@ -201,7 +201,7 @@ public class MemberEventService(
     {
         try
         {
-            logger.LogInformation("RSVP request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("RSVP request by member {MemberId}", member.Id);
 
             var ev = await eventRepo.GetByIdAsync(request.EventId);
             if (ev is null)

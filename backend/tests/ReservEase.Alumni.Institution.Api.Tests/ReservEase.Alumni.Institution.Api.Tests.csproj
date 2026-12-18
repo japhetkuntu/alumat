@@ -8,4 +8,8 @@
     <ProjectReference Include="..\..\src\ReservEase.Alumni.Operations.Worker\ReservEase.Alumni.Operations.Worker.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="8.0.11" />
+  </ItemGroup>
+
 </Project>

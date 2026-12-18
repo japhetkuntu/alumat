@@ -19,6 +19,8 @@ import 'package:alumunion_app/features/directory/presentation/member_tile.dart';
 import 'package:alumunion_app/features/events/data/events_repository.dart';
 import 'package:alumunion_app/features/events/presentation/event_card.dart';
 import 'package:alumunion_app/features/events/presentation/events_providers.dart';
+import 'package:alumunion_app/features/give/presentation/campaign_tile.dart';
+import 'package:alumunion_app/features/give/presentation/give_providers.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/community_switcher.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
@@ -45,6 +47,7 @@ class HomeScreen extends ConsumerWidget {
       ..invalidate(contributionSummaryProvider)
       ..invalidate(homeFeedProvider)
       ..invalidate(myRsvpsProvider)
+      ..invalidate(openCampaignsProvider)
       ..invalidate(eventListProvider(EventListKind.upcoming))
       ..invalidate(newsListProvider)
       ..invalidate(unreadNotificationsProvider)
@@ -133,6 +136,8 @@ class HomeScreen extends ConsumerWidget {
                             const Reveal(order: 2, child: _DuesToPay()),
                           if (settings.has(Feature.events))
                             const Reveal(order: 3, child: _UpcomingEvents()),
+                          if (settings.has(Feature.contributions))
+                            const Reveal(order: 3, child: _Fundraisers()),
                           Reveal(order: 4, child: _Figures(settings: settings)),
                           const Reveal(order: 5, child: _NewPeople()),
                           if (settings.has(Feature.news))
@@ -690,6 +695,60 @@ class _UpcomingEvents extends ConsumerWidget {
                 );
               },
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fundraisers still taking gifts. With none, or if they can't load, Home says nothing: dues have their own place above.
+class _Fundraisers extends ConsumerWidget {
+  const _Fundraisers();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = ref.watch(openCampaignsProvider).value ?? const [];
+    final fundraisers = all.where((c) => !c.isMembershipCampaign && !c.ended).take(6).toList();
+    if (fundraisers.isEmpty) return const SizedBox.shrink();
+    final paid =
+        ref.watch(contributionSummaryProvider).value?.paidCampaignIds.toSet() ?? const <String>{};
+    final latest = ref.watch(latestPaymentByCampaignProvider);
+    final pensioner = ref.watch(myProfileProvider).value?.isPensioner ?? false;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader('Fundraisers', action: 'See all', onAction: () => context.go(Routes.give)),
+          LayoutBuilder(
+            builder: (context, box) {
+              // As with events: the next one peeks in and invites a swipe.
+              final width = fundraisers.length == 1 ? box.maxWidth : box.maxWidth * 0.8;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, c) in fundraisers.indexed)
+                      Padding(
+                        padding: EdgeInsets.only(left: i == 0 ? 0 : Gap.md),
+                        child: SizedBox(
+                          width: width,
+                          child: CampaignTile(
+                            campaign: c,
+                            amount: c.amountFor(pensioner: pensioner),
+                            tag: paymentTag(c, latest[c.id], paid: paid.contains(c.id)),
+                            onTap: () => context.push(Routes.campaign(c.id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );

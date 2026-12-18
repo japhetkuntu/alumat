@@ -319,7 +319,7 @@ public class ContributionService : IContributionService
                 }
             }
 
-            logger.LogInformation("InitiatePaystackPayment request: {Request} by member {MemberId}", request.Serialize(), string.IsNullOrEmpty(memberId) ? "anonymous" : memberId);
+            logger.LogInformation("InitiatePaystackPayment request by member {MemberId}", string.IsNullOrEmpty(memberId) ? "anonymous" : memberId);
 
             if (string.IsNullOrWhiteSpace(memberEmail))
             {
@@ -470,7 +470,7 @@ public class ContributionService : IContributionService
     {
         try
         {
-            logger.LogInformation("InitiateMembershipRenewal request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("InitiateMembershipRenewal request by member {MemberId}", member.Id);
 
             if (request.Years <= 0)
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Renewal years must be at least 1.");
@@ -988,7 +988,7 @@ public class ContributionService : IContributionService
     {
         try
         {
-            logger.LogInformation("UploadProof request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("UploadProof request by member {MemberId}", member.Id);
 
             var campaign = await campaignRepo.GetByIdAsync(request.CampaignId);
             if (campaign is null)

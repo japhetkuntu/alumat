@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -84,20 +86,38 @@ public static class RateLimitingExtensions
         return services;
     }
 
-    // X-Forwarded-For first, since these APIs sit behind nginx in every real
-    // deployment — falling back to the socket address covers local dev. Host
-    // is read directly off the request (cheap — no DB lookup), never from
-    // TenantResolutionMiddleware's resolved Institution, since that runs
-    // after UseRateLimiter() in the pipeline and would still cost a query
-    // even for requests about to be rejected.
+    // The caller's address. Forwarding headers are only believed when the request came through our own proxy (loopback or a private
+    // network), and then only what the proxy itself wrote: X-Real-IP, which nginx overwrites, or the last X-Forwarded-For entry,
+    // which it appends. Anything earlier in that list is the caller's own text, and trusting it let anyone start a fresh limit on every
+    // request. Host is read directly off the request, never from the resolved Institution, since tenant resolution runs after this.
     private static string PartitionKey(HttpContext httpContext)
     {
-        var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].ToString();
-        var ip = !string.IsNullOrWhiteSpace(forwardedFor)
-            ? forwardedFor.Split(',')[0].Trim()
-            : httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
         var host = httpContext.Request.Host.Host.ToLowerInvariant();
-        return $"{host}:{ip}";
+        return $"{host}:{ClientAddress(httpContext)}";
+    }
+
+    private static string ClientAddress(HttpContext httpContext)
+    {
+        var peer = httpContext.Connection.RemoteIpAddress;
+        // No socket address means a local socket or an in-process host, so there is no outside peer to distrust.
+        if (peer is null || IsOurProxy(peer))
+        {
+            var realIp = httpContext.Request.Headers["X-Real-IP"].ToString().Trim();
+            if (realIp.Length > 0) return realIp;
+            var forwarded = httpContext.Request.Headers["X-Forwarded-For"].ToString()
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (forwarded.Length > 0) return forwarded[^1];
+        }
+        return peer?.ToString() ?? "unknown";
+    }
+
+    private static bool IsOurProxy(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (IPAddress.IsLoopback(ip)) return true;
+        var b = ip.GetAddressBytes();
+        return ip.AddressFamily == AddressFamily.InterNetwork
+            ? b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168)
+            : (b[0] & 0xfe) == 0xfc;
     }
 }

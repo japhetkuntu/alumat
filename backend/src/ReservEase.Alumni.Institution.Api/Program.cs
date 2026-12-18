@@ -130,6 +130,8 @@ builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 50 * 1024 * 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHealthChecks();
 
+builder.Services.AddWebSession();
+
 var app = builder.Build();
 
 // Establish (or attempt) the Temporal connection at startup so a failure is visible
@@ -165,6 +167,7 @@ app.UseSerilogRequestLogging(o => o.GetLevel = (http, elapsedMs, ex) =>
     : elapsedMs > 500 ? LogEventLevel.Warning
     : http.Response.StatusCode >= 400 ? LogEventLevel.Information
     : LogEventLevel.Debug);
+app.UseWebSession("inst");   // before routing: it supplies the Authorization header from the web portals' cookies
 app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();

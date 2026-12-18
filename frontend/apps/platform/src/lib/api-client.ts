@@ -2,44 +2,38 @@ import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "ax
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { ApiResponse } from "@/types";
 
-// Same-origin by default ("/api/v1", proxied by nginx — see
-// deploy/nginx.ssl.conf's platform server block), matching
-// institution/member's api-client.ts. Local dev sets
-// NEXT_PUBLIC_PLATFORM_API_URL explicitly in .env (http://localhost:5300/api/v1)
-// since this app has no next.config.ts rewrite proxy to fall back on.
-const API_URL = process.env.NEXT_PUBLIC_PLATFORM_API_URL || "/api/v1";
+// Always same-origin: nginx (next.config's rewrite in local development) proxies /api/v1 to the API and keeps the Host
+// header the tenant is resolved from. The session lives in HttpOnly cookies, which only same-origin requests carry.
+// NEXT_PUBLIC_*_API_URL now only tells the development rewrite where to proxy.
+const API_URL = "/api/v1";
 
 let isRefreshing = false;
-let failedQueue: { resolve: (token: string) => void; reject: (err: unknown) => void }[] = [];
+let failedQueue: { resolve: () => void; reject: (err: unknown) => void }[] = [];
 
-function processQueue(error: unknown, token: string | null) {
-  failedQueue.forEach((p) => {
-    if (token) p.resolve(token);
-    else p.reject(error);
-  });
+/** Tells the API to keep the tokens in HttpOnly cookies. It is also what stops another site using those cookies. */
+export const SESSION_HEADERS = { "X-Auth-Mode": "cookie" };
+
+/** Removes tokens an earlier version of the portal left where page scripts can read them. */
+export function forgetStoredTokens() {
+  ["access_token", "refresh_token", "tokens", "platform_tokens"].forEach((key) => localStorage.removeItem(key));
+}
+
+function processQueue(error: unknown) {
+  failedQueue.forEach((p) => (error ? p.reject(error) : p.resolve()));
   failedQueue = [];
 }
 
 function clearAuthAndRedirect() {
   localStorage.removeItem("access_token");
   localStorage.removeItem("refresh_token");
+  void fetch(`${API_URL}/auth/logout`, { method: "POST", headers: SESSION_HEADERS, keepalive: true }).catch(() => undefined);
   localStorage.removeItem("platform_user");
   localStorage.removeItem("platform_tokens");
   window.location.href = "/login";
 }
 
 function createClient(baseURL: string): AxiosInstance {
-  const instance = axios.create({ baseURL, timeout: 30000 });
-
-  instance.interceptors.request.use((config) => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("access_token");
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  });
+  const instance = axios.create({ baseURL, timeout: 30000, headers: SESSION_HEADERS });
 
   instance.interceptors.response.use(
     (res) => res,
@@ -55,52 +49,32 @@ function createClient(baseURL: string): AxiosInstance {
         return Promise.reject(error);
       }
 
-      const refreshToken = localStorage.getItem("refresh_token");
-      if (!refreshToken) {
-        clearAuthAndRedirect();
+      // Nobody is signed in, so there is nothing to renew.
+      if (!localStorage.getItem("platform_user")) {
         return Promise.reject(error);
       }
 
+      originalRequest._retry = true;
       if (isRefreshing) {
-        return new Promise<string>((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
           failedQueue.push({ resolve, reject });
-        }).then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          return instance(originalRequest);
-        });
+        }).then(() => instance(originalRequest));
       }
 
       isRefreshing = true;
-      originalRequest._retry = true;
 
       try {
-        const res = await axios.post(`${baseURL}/auth/refreshtoken`, {
-          accessToken: localStorage.getItem("access_token"),
-          refreshToken,
-        });
-        const newTokens = res.data?.data?.tokens ?? res.data?.data;
-        const newAccessToken = newTokens?.accessToken;
-        const newRefreshToken = newTokens?.refreshToken;
-
-        if (newAccessToken) {
-          localStorage.setItem("access_token", newAccessToken);
-          if (newRefreshToken) localStorage.setItem("refresh_token", newRefreshToken);
-          const storedTokens = localStorage.getItem("platform_tokens");
-          if (storedTokens) {
-            try {
-              const parsed = JSON.parse(storedTokens);
-              parsed.accessToken = newAccessToken;
-              if (newRefreshToken) parsed.refreshToken = newRefreshToken;
-              localStorage.setItem("platform_tokens", JSON.stringify(parsed));
-            } catch { /* ignore */ }
-          }
-          processQueue(null, newAccessToken);
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          return instance(originalRequest);
-        }
-        throw new Error("No access token in refresh response");
+        // The refresh cookie does the work. The stored values only exist for a session from before cookies, and are
+        // handed over once so that nobody has to sign in again.
+        await axios.post(`${baseURL}/auth/refreshtoken`, {
+          accessToken: localStorage.getItem("access_token") ?? "",
+          refreshToken: localStorage.getItem("refresh_token") ?? "",
+        }, { headers: SESSION_HEADERS });
+        forgetStoredTokens();
+        processQueue(null);
+        return instance(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
+        processQueue(refreshError);
         clearAuthAndRedirect();
         return Promise.reject(refreshError);
       } finally {

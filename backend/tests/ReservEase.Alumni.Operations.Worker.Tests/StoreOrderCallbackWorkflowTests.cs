@@ -143,7 +143,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
     {
         using var rig = new Rig();
         await Seed(rig, null!, Order("SO_1", "Pending", Item("p1", 5)), Product("p1", 2));
-        rig.Verify(true, "success", 5000);
+        rig.Verify(true, "success", 10000);
 
         var result = await Run(rig, "SO_1");
 
@@ -158,7 +158,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
     {
         using var rig = new Rig();
         await Seed(rig, null!, Order("SO_1", "Pending", Item("svc", 4)), Product("svc", 0, track: false));
-        rig.Verify(true, "success", 4000);
+        rig.Verify(true, "success", 10000);
 
         await Run(rig, "SO_1");
 
@@ -172,7 +172,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
     {
         using var rig = new Rig();
         await Seed(rig, null!, Order("SO_1", "Pending", Item("a", 1), Item("b", 4)), Product("a", 10), Product("b", 6));
-        rig.Verify(true, "success", 5000);
+        rig.Verify(true, "success", 10000);
 
         await Run(rig, "SO_1");
 
@@ -186,7 +186,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
     {
         using var rig = new Rig();
         await Seed(rig, null!, Order("SO_1", "Pending", Item("ghost", 1)));
-        rig.Verify(true, "success", 1000);
+        rig.Verify(true, "success", 10000);
 
         var result = await Run(rig, "SO_1");
 
@@ -203,7 +203,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
         var v1 = new StoreProductVariant { Id = "v1", ProductId = "p1", QuantityAvailable = 5, InstitutionId = "i1" };
         var v2 = new StoreProductVariant { Id = "v2", ProductId = "p1", QuantityAvailable = 4, InstitutionId = "i1" };
         await Seed(rig, null!, Order("SO_1", "Pending", Item("p1", 2, "v1")), product, v1, v2);
-        rig.Verify(true, "success", 2000);
+        rig.Verify(true, "success", 10000);
 
         await Run(rig, "SO_1");
 
@@ -220,7 +220,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
         var product = Product("p1", 1); product.VariantOptionTypes = ["Size"];
         await Seed(rig, null!, Order("SO_1", "Pending", Item("p1", 3, "v1")), product,
             new StoreProductVariant { Id = "v1", ProductId = "p1", QuantityAvailable = 1, InstitutionId = "i1" });
-        rig.Verify(true, "success", 3000);
+        rig.Verify(true, "success", 10000);
 
         await Run(rig, "SO_1");
 
@@ -270,7 +270,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
     {
         using var rig = new Rig();
         await Seed(rig, null!, Order("SO_1", "Pending", Item("p1", 1)), Product("p1", 10));
-        rig.Verify(true, "success", 1000);
+        rig.Verify(true, "success", 10000);
         var body = "{\"event\":\"charge.success\",\"data\":{\"authorization\":{\"channel\":\"mobile_money\"}}}";
 
         await Run(rig, "SO_1", body);
@@ -286,7 +286,7 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
     {
         using var rig = new Rig();
         await Seed(rig, null!, Order("SO_1", "Pending", Item("p1", 1)), Product("p1", 10));
-        rig.Verify(true, "success", 1000);
+        rig.Verify(true, "success", 10000);
 
         var result = await Run(rig, "SO_1", "this is not json");
 
@@ -306,5 +306,18 @@ public class StoreOrderCallbackWorkflowTests(TemporalFixture temporal)
         using var db = rig.Db();
         Assert.Equal("{\"again\":true}", (await db.Orders.SingleAsync()).CallbackPayload);
         Assert.Equal(10, (await db.Products.SingleAsync()).QuantityAvailable);
+    }
+
+    [Fact]
+    public async Task A_charge_smaller_than_the_price_does_not_settle_the_order()
+    {
+        using var rig = new Rig();
+        await Seed(rig, default!, Order());
+        rig.Verify(true, "success", amountSubunit: 500);   // GH₵5 paid for a GH₵100 order
+
+        await Run(rig, "SO_1");
+
+        using var db = rig.Db();
+        Assert.Equal("Failed", (await db.Orders.SingleAsync()).Status);
     }
 }

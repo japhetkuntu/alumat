@@ -3,7 +3,7 @@
 import { DataPromise } from "@/components/member/data-promise";
 import { useState, useRef, useEffect, useMemo, Suspense } from "react";
 import { richTextToPlain } from "@alumni/ui";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -326,7 +326,6 @@ function PasswordInput({
    ───────────────────────────────────────────────────────────────────────── */
 interface RegistrationSession {
   user: Parameters<ReturnType<typeof useAuth>["setSession"]>[0];
-  tokens: Parameters<ReturnType<typeof useAuth>["setSession"]>[1];
 }
 
 function RegisterForm() {
@@ -521,7 +520,7 @@ function RegisterForm() {
     setError,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema) as unknown as Resolver<FormData>,   // the year arrives as text and is coerced
     defaultValues: { acceptedTerms: false },
   });
 
@@ -625,7 +624,7 @@ function RegisterForm() {
   function signInOrHold(session: RegistrationSession | null | undefined) {
     if (!session) return;   // waiting for approval: they cannot sign in yet
     if (promptMembershipActivation) { setHeldSession(session); return; }
-    setSession(session.user, session.tokens);   // the sign-in pages send a signed-in member to their destination
+    setSession(session.user);   // the sign-in pages send a signed-in member to their destination
   }
 
   async function verifyOtp() {
@@ -1246,7 +1245,7 @@ function RegisterForm() {
             )}
             {heldSession ? (
               <Button className="flex-1 text-[13.5px] font-semibold" style={{ height: 42 }}
-                onClick={() => setSession(heldSession.user, heldSession.tokens)}>
+                onClick={() => setSession(heldSession.user)}>
                 Go to my dashboard
               </Button>
             ) : (

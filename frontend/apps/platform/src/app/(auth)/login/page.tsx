@@ -14,10 +14,11 @@ import { Button } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
-import { handleApiError } from "@/lib/api-client";
+import { handleApiError, platformClient } from "@/lib/api-client";
+import { googleRelayValue, takeGoogleRelay } from "@alumni/ui";
 import { beginChallengeSetup, enableChallengeSetup, verifyMfa, type MfaChallenge, type PlatformLoginResult } from "@/lib/platform-api";
 import { MfaSetup, RecoveryCodes } from "@/components/platform/mfa-setup";
-import type { AuthData, AuthTokens } from "@/types";
+import type { AuthData } from "@/types";
 
 const schema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -25,21 +26,14 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
-/** URL fragment (never sent to any server) the Google sign-in bridge hands
- *  back with the already-issued session — see the member app's /google-auth. */
-function useGoogleAuthRelay(onSession: (user: unknown, tokens: unknown) => void, onChallenge: (challenge: MfaChallenge) => void) {
+/** Finishes a sign-in that went through the shared Google page (see the member app's /google-auth). */
+function useGoogleAuthRelay(onResult: (result: PlatformLoginResult) => void) {
   useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.startsWith("#auth=")) return;
-    try {
-      const payload = JSON.parse(atob(decodeURIComponent(hash.slice("#auth=".length))));
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-      // Google proved who they are, but a second step is still due before there is a session.
-      if (payload.mfa) onChallenge(payload.mfa as MfaChallenge);
-      else onSession(payload.user, payload.tokens);
-    } catch {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
+    const idToken = takeGoogleRelay();
+    if (!idToken) return;
+    platformClient.post<{ data: PlatformLoginResult }>("/auth/google", { idToken })
+      .then((res) => onResult(res.data.data))
+      .catch((error) => toast.error(handleApiError(error)));
     // Runs once on mount only — the fragment is consumed and stripped immediately.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -55,7 +49,7 @@ function GoogleSignInButton() {
   const [origin, setOrigin] = useState("");
   useEffect(() => { setOrigin(window.location.origin); }, []);
   if (!bridgeUrl || !origin) return null;
-  const href = `${bridgeUrl}?portal=platform&return=${encodeURIComponent(origin)}`;
+  const href = `${bridgeUrl}?portal=platform&return=${encodeURIComponent(origin)}&relay=${googleRelayValue()}`;
   return (
     <div className="space-y-5">
     <a
@@ -84,7 +78,7 @@ type Step =
   | { kind: "credentials" }
   | { kind: "verify"; token: string }
   | { kind: "setup"; token: string }
-  | { kind: "codes"; codes: string[]; user: AuthData; tokens: AuthTokens };
+  | { kind: "codes"; codes: string[]; user: AuthData };
 
 function StepHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
@@ -184,8 +178,8 @@ export default function PlatformLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "credentials" });
 
-  function enter(user: AuthData, tokens: AuthTokens) {
-    setSession(user, tokens);
+  function enter(user: AuthData) {
+    setSession(user);
     toast.success("Welcome back.", { description: "You're signed in to the Platform Portal." });
     router.push("/dashboard");
   }
@@ -196,17 +190,14 @@ export default function PlatformLoginPage() {
       setStep({ kind: result.mfa.kind, token: result.mfa.challengeToken });
       return;
     }
-    if (!result.user || !result.tokens) return;
+    if (!result.user) return;
     const user = result.user as AuthData;
     // A freshly made set of recovery codes is shown once, before going in, so they cannot be lost to the redirect.
-    if (result.recoveryCodes?.length) setStep({ kind: "codes", codes: result.recoveryCodes, user, tokens: result.tokens });
-    else enter(user, result.tokens);
+    if (result.recoveryCodes?.length) setStep({ kind: "codes", codes: result.recoveryCodes, user });
+    else enter(user);
   }
 
-  useGoogleAuthRelay(
-    (user, tokens) => enter(user as AuthData, tokens as AuthTokens),
-    (challenge) => setStep({ kind: challenge.kind, token: challenge.challengeToken }),
-  );
+  useGoogleAuthRelay(handleResult);
 
   const {
     register,
@@ -256,11 +247,11 @@ export default function PlatformLoginPage() {
   }
 
   if (step.kind === "codes") {
-    const { user, tokens } = step;
+    const { user } = step;
     return (
       <div className="w-full max-w-[440px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
         <StepHeading eyebrow="Two-step sign-in is on" title="Save your recovery codes" />
-        <RecoveryCodes codes={step.codes} onDone={() => enter(user, tokens)} doneLabel="Continue to the portal" />
+        <RecoveryCodes codes={step.codes} onDone={() => enter(user)} doneLabel="Continue to the portal" />
       </div>
     );
   }

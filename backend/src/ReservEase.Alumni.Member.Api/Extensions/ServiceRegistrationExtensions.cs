@@ -39,11 +39,23 @@ public static class ServiceRegistrationExtensions
                     },
                     RoleClaimType = ClaimTypes.Role,
                 };
-                opts.Events = new JwtBearerEvents { OnTokenValidated = RejectBlockedMemberAsync };
+                opts.Events = new JwtBearerEvents { OnTokenValidated = ValidateMemberTokenAsync };
             });
 
         services.AddAuthorization();
         return services;
+    }
+
+    /// <summary>The checks a signed token must still pass: it belongs to this institution, and its member has not been blocked.</summary>
+    public static async Task ValidateMemberTokenAsync(TokenValidatedContext context)
+    {
+        var tenant = context.HttpContext.RequestServices.GetRequiredService<ICurrentTenantService>();
+        if (!TenantTokenGuard.Allows(context.Principal, tenant))
+        {
+            context.Fail("This sign-in belongs to a different community.");
+            return;
+        }
+        await RejectBlockedMemberAsync(context);
     }
 
     /// <summary>

@@ -23,6 +23,11 @@ Environment=PORT=3002
 Environment=HOSTNAME=127.0.0.1
 # Server-side only — see src/lib/theme.ts's SSR tenant-theme fetch.
 Environment=MEMBER_API_INTERNAL_URL=http://127.0.0.1:5002/api/v1
+# The mobile app's link files (/.well-known/...). Set these on the server with
+# `sudo systemctl edit alumni-frontend-member`, then restart. Until set, those two addresses return 404.
+#   [Service]
+#   Environment=APPLE_TEAM_ID=<paid Apple developer Team ID>
+#   Environment=ANDROID_CERT_SHA256=<Play app signing SHA-256>,<upload key SHA-256>
 
 [Install]
 WantedBy=multi-user.target

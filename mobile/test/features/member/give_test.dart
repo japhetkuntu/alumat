@@ -5,12 +5,29 @@ import 'package:alumunion_app/core/viewer/gallery_screen.dart';
 import 'package:alumunion_app/core/widgets/html_body.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
 import 'package:alumunion_app/features/shell/presentation/app_tab_bar.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../../fake_member_api.dart';
 import '../../helpers.dart';
+
+class _FakeSafari extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
+  final opened = <(String, PreferredLaunchMode)>[];
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened.add((url, options.mode));
+    return true;
+  }
+}
 
 void main() {
   Future<FakeMemberServer> openGive(
@@ -248,6 +265,41 @@ void main() {
     expect(server.payments.single['amount'], 100);
     expect(server.payments.single['callbackUrl'], contains('contributions/callback'));
     expect(find.text('Payment received'), findsOneWidget);
+  });
+
+  testWidgets('on an iPhone a gift is paid in Safari, and confirmed on return', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final before = UrlLauncherPlatform.instance;
+    final safari = _FakeSafari();
+    UrlLauncherPlatform.instance = safari;
+    try {
+      final server = await openGive(tester)
+        ..paymentStatus = 'Pending'
+        ..checkoutUrl = 'https://checkout.paystack.com/test';
+
+      await tester.tap(find.text('Science Lab Fund'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pay GH₵50.00'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(safari.opened.single.$2, PreferredLaunchMode.externalApplication);
+      expect(server.payments.single['callbackUrl'], contains('app-payment'));
+      expect(find.text('Finish paying in Safari'), findsOneWidget);
+      expect(find.text('Check again'), findsOneWidget);
+
+      server.paymentStatus = 'Success';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Payment received'), findsOneWidget);
+    } finally {
+      UrlLauncherPlatform.instance = before;
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('dues go through renewal, and a payment Paystack has not confirmed says so', (

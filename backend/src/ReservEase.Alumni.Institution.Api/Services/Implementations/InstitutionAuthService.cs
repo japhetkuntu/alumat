@@ -247,7 +247,7 @@ public class InstitutionAuthService(
                 return ApiResponseExtensions.ToUnauthorizedApiResponse<InstitutionTokenResponse>("Invalid or expired refresh token");
 
             var admin = await adminRepo.GetByIdAsync(adminId);
-            if (admin is null)
+            if (admin is null || admin.IsDisabled)
                 return ApiResponseExtensions.ToUnauthorizedApiResponse<InstitutionTokenResponse>("Invalid or expired refresh token");
 
             // A refresh is a returning session — without this, staff who stay signed in
@@ -309,6 +309,9 @@ public class InstitutionAuthService(
 
             if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, admin.Password))
                 return ApiResponseExtensions.ToBadRequestApiResponse<InstitutionTokenResponse>("Current password is incorrect");
+
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+                return ApiResponseExtensions.ToBadRequestApiResponse<InstitutionTokenResponse>("Choose a password with at least 8 characters.");
 
             admin.Password = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             admin.UpdatedAt = DateTime.UtcNow;

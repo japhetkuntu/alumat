@@ -146,7 +146,7 @@ export function LegalPageShell({
 
       <footer className="border-t py-8" style={{ borderColor: "var(--border)" }}>
         <div className="max-w-[1040px] mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-          <p>&copy; {new Date().getFullYear()} AlumUnion</p>
+          <p>&copy; {new Date().getFullYear()} ReservEase. AlumUnion is a ReservEase product.</p>
           <div className="flex items-center gap-5">
             <Link href="/terms" className="hover:text-foreground">Terms</Link>
             <Link href="/privacy" className="hover:text-foreground">Privacy</Link>

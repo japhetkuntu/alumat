@@ -9,4 +9,8 @@
     <ProjectReference Include="../../src/ReservEase.Alumni.Temporal.Sdk/ReservEase.Alumni.Temporal.Sdk.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="8.0.11" />
+  </ItemGroup>
+
 </Project>

@@ -203,7 +203,7 @@ public class StoreOrderService(
     {
         try
         {
-            logger.LogInformation("InitiateCheckout request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("InitiateCheckout request by member {MemberId}", member.Id);
 
             if (request.Items is not { Count: > 0 })
                 return ApiResponseExtensions.ToBadRequestApiResponse<StoreCheckoutResponse>("Your cart is empty.");

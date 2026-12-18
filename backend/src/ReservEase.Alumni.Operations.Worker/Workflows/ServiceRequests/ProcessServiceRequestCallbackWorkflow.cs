@@ -53,6 +53,13 @@ public class ProcessServiceRequestCallbackWorkflow : IProcessServiceRequestCallb
             return PaymentCallbackResult.BadRequest(verify.Message ?? "Payment verification failed");
         }
 
+        // The amount charged always covers the price (fees are added on top), so anything less was not paid in full.
+        if (verify.PaystackStatus == "success" && verify.GrossAmount < serviceRequest.Amount && Workflow.Patched("refuse-underpayment"))
+        {
+            Workflow.Logger.LogWarning("Underpaid charge {Reference}: paid {Paid} for a price of {Price}. Manual review required.", reference, verify.GrossAmount, serviceRequest.Amount);
+            verify.PaystackStatus = "underpaid";
+        }
+
         serviceRequest.GrossChargeAmount = verify.GrossAmount;
         if (verify.GatewayFee.HasValue)
             serviceRequest.GatewayFeeAmount = verify.GatewayFee.Value;

@@ -55,7 +55,8 @@ public class CampaignsController(ICampaignService campaignService) : DefaultCont
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<List<CampaignUpdateDto>>))]
     public async Task<IActionResult> GetUpdates(string campaignId)
     {
-        var result = await campaignService.GetUpdatesAsync(campaignId);
+        var memberId = User.GetAccount().Id;
+        var result = await campaignService.GetUpdatesAsync(campaignId, string.IsNullOrEmpty(memberId) ? null : memberId);
         return result.ToActionResult();
     }
 
@@ -76,7 +77,8 @@ public class CampaignsController(ICampaignService campaignService) : DefaultCont
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<List<WallOfSupportEntryDto>>))]
     public async Task<IActionResult> GetWallOfSupport(string campaignId)
     {
-        var result = await campaignService.GetWallOfSupportAsync(campaignId);
+        var memberId = User.GetAccount().Id;
+        var result = await campaignService.GetWallOfSupportAsync(campaignId, string.IsNullOrEmpty(memberId) ? null : memberId);
         return result.ToActionResult();
     }
 }

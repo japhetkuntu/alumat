@@ -5,7 +5,8 @@
  * normalised to "/" before parsing ("/\evil.com" -> "//evil.com"). Only a genuine same-origin path is safe.
  */
 export function isSafeRedirectPath(path: string | null | undefined): path is string {
-  return !!path && path.startsWith("/") && path[1] !== "/" && path[1] !== "\\";
+  // Browsers drop tabs and line breaks from an address and read "\" as "/", so "/<tab>/evil.example" leaves the site.
+  return !!path && path.startsWith("/") && path[1] !== "/" && !/[\\\u0000-\u001f]/.test(path);
 }
 
 /** Appends `redirect` (when safe) to an auth-page link so the intended destination survives login <-> register. */

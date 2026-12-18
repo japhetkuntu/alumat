@@ -20,9 +20,9 @@ public interface ICampaignService
     Task<IApiResponse<CampaignDto>> UpdatePublicPageAsync(string campaignId, UpdateCampaignPublicPageRequest request, AuthData admin);
     Task<IApiResponse<PaystackDisbursementSummaryDto>> GetCampaignPaystackSummaryAsync(string campaignId, AuthData admin);
     Task<IApiResponse<object>> MarkCampaignPaystackDisbursedAsync(string campaignId, AuthData admin);
-    Task<IApiResponse<List<CampaignUpdateDto>>> GetUpdatesAsync(string campaignId);
+    Task<IApiResponse<List<CampaignUpdateDto>>> GetUpdatesAsync(string campaignId, AuthData admin);
     Task<IApiResponse<CampaignUpdateDto>> CreateUpdateAsync(string campaignId, CreateCampaignUpdateRequest request, AuthData admin);
-    Task<IApiResponse<object>> DeleteUpdateAsync(string campaignId, string updateId);
+    Task<IApiResponse<object>> DeleteUpdateAsync(string campaignId, string updateId, AuthData admin);
 }
 
 public interface IContributionService

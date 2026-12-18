@@ -11,13 +11,14 @@ namespace ReservEase.Alumni.Common.Tests;
 
 public class RateLimitingTests
 {
-    private static async Task<IHost> StartAsync()
+    private static async Task<IHost> StartAsync(IPAddress? peer = null)
     {
         var host = new HostBuilder().ConfigureWebHost(web => web
             .UseTestServer()
             .ConfigureServices(s => { s.AddRouting(); s.AddAlumniRateLimiting(); })
             .Configure(app =>
             {
+                if (peer is not null) app.Use((context, next) => { context.Connection.RemoteIpAddress = peer; return next(); });
                 app.UseRouting();
                 app.UseRateLimiter();
                 app.UseEndpoints(e =>
@@ -91,16 +92,28 @@ public class RateLimitingTests
     }
 
     [Fact]
-    public async Task Only_the_first_forwarded_address_is_used_for_partitioning()
+    public async Task Addresses_the_caller_wrote_into_the_forwarded_list_do_not_give_a_fresh_bucket()
     {
         using var host = await StartAsync();
         var client = host.GetTestClient();
-        for (var i = 0; i < 10; i++) await client.SendAsync(Get("/auth", "9.9.9.9, 10.0.0.1"));
-        var queued = Enumerable.Range(0, 5).Select(_ => client.SendAsync(Get("/auth", "9.9.9.9, 10.0.0.2"))).ToList();
+        // Our proxy appends the real address last; everything before it came from the caller.
+        for (var i = 0; i < 10; i++) await client.SendAsync(Get("/auth", $"6.6.6.{i}, 9.9.9.9"));
+        var queued = Enumerable.Range(0, 5).Select(i => client.SendAsync(Get("/auth", $"7.7.7.{i}, 9.9.9.9"))).ToList();
         await Task.Delay(200);
 
-        // Same client IP (first entry) behind a different proxy hop still shares the bucket.
-        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.SendAsync(Get("/auth", "9.9.9.9, 10.0.0.3"))).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.SendAsync(Get("/auth", "8.8.8.8, 9.9.9.9"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Forwarding_headers_from_a_caller_that_is_not_our_proxy_are_ignored()
+    {
+        using var host = await StartAsync(peer: IPAddress.Parse("203.0.113.7"));
+        var client = host.GetTestClient();
+        for (var i = 0; i < 10; i++) await client.SendAsync(Get("/auth", $"6.6.6.{i}"));
+        var queued = Enumerable.Range(0, 5).Select(i => client.SendAsync(Get("/auth", $"7.7.7.{i}"))).ToList();
+        await Task.Delay(200);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.SendAsync(Get("/auth", "8.8.8.8"))).StatusCode);
     }
 
     [Fact]

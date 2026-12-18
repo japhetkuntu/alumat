@@ -197,7 +197,7 @@ public class CampaignsController(ICampaignService campaignService, ICampaignPayo
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<List<CampaignUpdateDto>>))]
     public async Task<IActionResult> GetUpdates(string campaignId)
     {
-        var result = await campaignService.GetUpdatesAsync(campaignId);
+        var result = await campaignService.GetUpdatesAsync(campaignId, User.GetAccount());
         return result.ToActionResult();
     }
 
@@ -216,7 +216,7 @@ public class CampaignsController(ICampaignService campaignService, ICampaignPayo
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> DeleteUpdate(string campaignId, string updateId)
     {
-        var result = await campaignService.DeleteUpdateAsync(campaignId, updateId);
+        var result = await campaignService.DeleteUpdateAsync(campaignId, updateId, User.GetAccount());
         return result.ToActionResult();
     }
 }

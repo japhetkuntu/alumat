@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
   },
   // @alumni/ui ships raw TS/TSX source (no build step), so Next must transpile it itself.
   transpilePackages: ["@alumni/ui"],
+  // The browser always calls same-origin /api/v1, which carries the session cookies. nginx proxies it in production;
+  // this rewrite does the same in local development.
+  async rewrites() {
+    return [{ source: "/api/v1/:path*", destination: `${process.env.NEXT_PUBLIC_PLATFORM_API_URL?.startsWith("http") ? process.env.NEXT_PUBLIC_PLATFORM_API_URL : "http://localhost:5300/api/v1"}/:path*` }];
+  },
 };
 
 export default nextConfig;

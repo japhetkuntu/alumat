@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/v1/:path*",
-        destination: "http://localhost:5200/api/v1/:path*",
+        destination: `${process.env.NEXT_PUBLIC_MEMBER_API_URL?.startsWith("http") ? process.env.NEXT_PUBLIC_MEMBER_API_URL : "http://localhost:5200/api/v1"}/:path*`,
       },
     ];
   },

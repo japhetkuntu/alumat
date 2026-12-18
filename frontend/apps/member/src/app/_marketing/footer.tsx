@@ -59,7 +59,7 @@ export function MarketingFooter() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 text-center sm:text-left border-t border-border">
           <p className="text-[14px]" style={{ color: "var(--muted-foreground)", opacity: 0.8 }}>
-            © {new Date().getFullYear()} AlumUnion. All rights reserved.
+            © {new Date().getFullYear()} ReservEase. AlumUnion is a ReservEase product.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <Link href="/terms" className="text-[14px] font-medium transition-colors hover:text-foreground" style={{ color: "var(--muted-foreground)" }}>Terms</Link>

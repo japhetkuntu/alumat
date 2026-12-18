@@ -1,3 +1,4 @@
+using ReservEase.Alumni.Member.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using ReservEase.Alumni.Common.Sdk.Extensions;
 using ReservEase.Alumni.Common.Sdk.Models;
@@ -16,6 +17,13 @@ public class BadgeService(
     IAlumniPgRepository<Campaign> campaignRepo,
     IAlumniPgRepository<EventRsvp> rsvpRepo,
     IAlumniPgRepository<Referral> referralRepo,
+    IAlumniPgRepository<ForumThread> threadRepo,
+    IAlumniPgRepository<ForumPost> postRepo,
+    IAlumniPgRepository<ClassNote> noteRepo,
+    IAlumniPgRepository<BusinessListing> listingRepo,
+    IAlumniPgRepository<MentorProfile> mentorRepo,
+    IAlumniPgRepository<MentorshipRequest> mentorshipRepo,
+    IAlumniPgRepository<Introduction> introductionRepo,
     ILogger<BadgeService> logger,
     IAlumniPgRepository<Notification>? notificationRepo = null) : IBadgeService
 {
@@ -48,6 +56,109 @@ public class BadgeService(
         }
     }
 
+    /// <summary>What a badge counts, how many it takes, and what members are told on earning it.</summary>
+    private sealed record Rule(string Type, Metric Metric, int Target, string Earned);
+
+    private enum Metric
+    {
+        Payments, Causes, DuesStreak, Events, Referrals, Profile, YearsAsMember,
+        ThreadsStarted, ThreadsHelped, ClassNotes, Listings, Mentees, Introductions,
+    }
+
+    private static readonly Rule[] Rules =
+    [
+        new("FirstContribution", Metric.Payments, 1, "Made your first contribution"),
+        new("Gifts5", Metric.Payments, 5, "Made 5 contributions"),
+        new("Gifts10", Metric.Payments, 10, "Made 10 contributions"),
+        new("Causes3", Metric.Causes, 3, "Supported 3 different fundraisers"),
+        new("MembershipStreak2", Metric.DuesStreak, 2, "2 consecutive years of membership"),
+        new("MembershipStreak3", Metric.DuesStreak, 3, "3 consecutive years of membership"),
+        new("MembershipStreak5", Metric.DuesStreak, 5, "5 consecutive years of membership"),
+        new("FirstEvent", Metric.Events, 1, "Signed up for your first event"),
+        new("EventAttendee3", Metric.Events, 3, "Attended 3 or more events"),
+        new("EventAttendee10", Metric.Events, 10, "Signed up for 10 events"),
+        new("Referrer", Metric.Referrals, 1, "Referred a new member"),
+        new("SuperReferrer", Metric.Referrals, 5, "Referred 5 or more members"),
+        new("Referrer10", Metric.Referrals, 10, "Referred 10 members"),
+        new("ProfileComplete", Metric.Profile, 4, "Completed your profile"),
+        new("Member1Year", Metric.YearsAsMember, 1, "A year in the community"),
+        new("Member3Years", Metric.YearsAsMember, 3, "3 years in the community"),
+        new("ForumStarter", Metric.ThreadsStarted, 1, "Started your first discussion"),
+        // Counted by discussion, not by reply, so that posting many times in one place earns nothing extra.
+        new("ForumHelper10", Metric.ThreadsHelped, 10, "Joined in 10 discussions others started"),
+        new("ClassReporter", Metric.ClassNotes, 1, "Shared your first class note"),
+        new("BusinessListed", Metric.Listings, 1, "Listed your business"),
+        new("Mentor", Metric.Mentees, 1, "Took on your first mentee"),
+        new("Connector5", Metric.Introductions, 5, "Made 5 connections"),
+    ];
+
+    public async Task<IApiResponse<List<BadgeProgressDto>>> GetProgressAsync(string memberId)
+    {
+        try
+        {
+            var member = await memberRepo.GetByIdAsync(memberId);
+            if (member is null) return new List<BadgeProgressDto>().ToOkApiResponse();
+
+            var (values, takesDues) = await MeasureAsync(member);
+            return Rules
+                // A community that charges no dues has no dues badges, so nobody there is shown one they can never earn.
+                .Where(r => r.Metric != Metric.DuesStreak || takesDues)
+                .Select(r => new BadgeProgressDto(r.Type, Math.Min(values[r.Metric], r.Target), r.Target))
+                .ToList()
+                .ToOkApiResponse();
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error retrieving badge progress for member {MemberId}", memberId);
+            return ApiResponseExtensions.ToServerErrorApiResponse<List<BadgeProgressDto>>("Failed to retrieve badges");
+        }
+    }
+
+    private async Task<(Dictionary<Metric, int> Values, bool TakesDues)> MeasureAsync(MemberEntity member)
+    {
+        var memberId = member.Id;
+        var paid = await contributionRepo
+            .GetQueryable(c => c.MemberId == memberId && c.Status == "Successful")
+            .Select(c => c.CampaignId)
+            .ToListAsync();
+
+        var dues = await campaignRepo
+            .GetQueryable(c => c.IsMembershipCampaign && c.MembershipYear.HasValue)
+            .Select(c => new { c.Id, c.MembershipYear })
+            .ToListAsync();
+
+        var yearsPaid = dues.Where(d => paid.Contains(d.Id)).Select(d => d.MembershipYear!.Value).Distinct().OrderByDescending(y => y).ToList();
+        var duesIds = dues.Select(d => d.Id).ToHashSet();
+
+        var profileIds = await mentorRepo.GetQueryable(p => p.MemberId == memberId).Select(p => p.Id).ToListAsync();
+
+        var values = new Dictionary<Metric, int>
+        {
+            [Metric.Payments] = paid.Count,
+            [Metric.Causes] = paid.Where(id => !duesIds.Contains(id)).Distinct().Count(),
+            [Metric.DuesStreak] = CalculateStreak(yearsPaid),
+            [Metric.Events] = await rsvpRepo.CountAsync(r => r.MemberId == memberId && r.Status == "Confirmed"),
+            [Metric.Referrals] = await referralRepo.CountAsync(r => r.ReferrerId == memberId && (r.Status == "Registered" || r.Status == "MembershipPaid")),
+            [Metric.Profile] = new[] { member.ProfilePictureUrl, member.JobTitle, member.Location, member.Bio }.Count(v => !string.IsNullOrWhiteSpace(v)),
+            [Metric.YearsAsMember] = (int)((DateTime.UtcNow - member.CreatedAt).TotalDays / 365),
+            [Metric.ThreadsStarted] = await threadRepo.CountAsync(t => t.AuthorId == memberId),
+            [Metric.ThreadsHelped] = await CountThreadsHelpedAsync(memberId),
+            [Metric.ClassNotes] = await noteRepo.CountAsync(n => n.AuthorId == memberId && !n.IsDeleted),
+            [Metric.Listings] = await listingRepo.CountAsync(l => l.MemberId == memberId && l.Status == "Approved"),
+            [Metric.Mentees] = profileIds.Count == 0 ? 0 : await mentorshipRepo.CountAsync(r => profileIds.Contains(r.MentorProfileId) && r.Status == "Accepted"),
+            [Metric.Introductions] = await introductionRepo.CountAsync(i => (i.RequesterId == memberId || i.RecipientId == memberId)
+                && (i.Status == IntroductionStatuses.Accepted || i.Status == IntroductionStatuses.Ended)),
+        };
+        return (values, dues.Count > 0);
+    }
+
+    /// <summary>Discussions someone else started that the member has replied in.</summary>
+    private async Task<int> CountThreadsHelpedAsync(string memberId)
+    {
+        var repliedIn = await postRepo.GetQueryable(p => p.AuthorId == memberId && !p.IsDeleted).Select(p => p.ThreadId).Distinct().ToListAsync();
+        return repliedIn.Count == 0 ? 0 : await threadRepo.CountAsync(t => repliedIn.Contains(t.Id) && t.AuthorId != memberId);
+    }
+
     public async Task EvaluateAndAwardBadgesAsync(string memberId)
     {
         try
@@ -67,80 +178,32 @@ public class BadgeService(
                 ProfilePictureUrl = member.ProfilePictureUrl,
             };
 
-            var newBadges = new List<MemberBadge>();
-
-            // First Contribution
-            if (!existingBadges.Contains("FirstContribution"))
-            {
-                var hasContribution = await contributionRepo.GetOneAsync(c => c.MemberId == memberId && c.Status == "Successful");
-                if (hasContribution is not null)
-                    newBadges.Add(CreateBadge(memberId, snapshot, "FirstContribution", "Made your first contribution"));
-            }
-
-            // Event Attendee (3+ events)
-            if (!existingBadges.Contains("EventAttendee3"))
-            {
-                var rsvpCount = await rsvpRepo.CountAsync(r => r.MemberId == memberId && r.Status == "Confirmed");
-                if (rsvpCount >= 3)
-                    newBadges.Add(CreateBadge(memberId, snapshot, "EventAttendee3", "Attended 3 or more events"));
-            }
-
-            // Referrer (1+ successful referral)
-            if (!existingBadges.Contains("Referrer"))
-            {
-                var referralCount = await referralRepo.CountAsync(r => r.ReferrerId == memberId && (r.Status == "Registered" || r.Status == "MembershipPaid"));
-                if (referralCount >= 1)
-                    newBadges.Add(CreateBadge(memberId, snapshot, "Referrer", "Referred a new member"));
-            }
-
-            // Super Referrer (5+ successful referrals)
-            if (!existingBadges.Contains("SuperReferrer"))
-            {
-                var referralCount = await referralRepo.CountAsync(r => r.ReferrerId == memberId && (r.Status == "Registered" || r.Status == "MembershipPaid"));
-                if (referralCount >= 5)
-                    newBadges.Add(CreateBadge(memberId, snapshot, "SuperReferrer", "Referred 5 or more members"));
-            }
-
-            // Membership streak badges
-            var membershipCampaignIds = await campaignRepo
-                .GetQueryable(c => c.IsMembershipCampaign && c.MembershipYear.HasValue)
-                .Select(c => new { c.Id, c.MembershipYear })
-                .ToListAsync();
-
-            var paidMembershipYears = await contributionRepo
-                .GetQueryable(c => c.MemberId == memberId && c.Status == "Successful" && membershipCampaignIds.Select(mc => mc.Id).Contains(c.CampaignId))
-                .Select(c => c.CampaignId)
-                .ToListAsync();
-
-            var yearsPaid = membershipCampaignIds.Where(mc => paidMembershipYears.Contains(mc.Id)).Select(mc => mc.MembershipYear!.Value).Distinct().OrderByDescending(y => y).ToList();
-            var streak = CalculateStreak(yearsPaid);
-
-            if (streak >= 2 && !existingBadges.Contains("MembershipStreak2"))
-                newBadges.Add(CreateBadge(memberId, snapshot, "MembershipStreak2", "2 consecutive years of membership"));
-            if (streak >= 3 && !existingBadges.Contains("MembershipStreak3"))
-                newBadges.Add(CreateBadge(memberId, snapshot, "MembershipStreak3", "3 consecutive years of membership"));
-            if (streak >= 5 && !existingBadges.Contains("MembershipStreak5"))
-                newBadges.Add(CreateBadge(memberId, snapshot, "MembershipStreak5", "5 consecutive years of membership"));
+            var (values, _) = await MeasureAsync(member);
+            var newBadges = Rules
+                .Where(r => !existingBadges.Contains(r.Type) && values[r.Metric] >= r.Target)
+                .Select(r => CreateBadge(memberId, snapshot, r.Type, r.Earned))
+                .ToList();
 
             if (newBadges.Count > 0)
             {
                 await badgeRepo.AddRangeAsync(newBadges);
 
-                // Tell the member, so a badge is a moment and not something they find by chance.
+                // Tell the member, so a badge is a moment and not something they find by chance. Several at once (the first look
+                // after new badges are introduced) are one message, not a pile of them.
                 if (notificationRepo is not null)
-                    await notificationRepo.AddRangeAsync(newBadges.Select(b => new Notification
+                    await notificationRepo.AddRangeAsync([new Notification
                     {
                         InstitutionId = member.InstitutionId,
                         RecipientId = memberId,
                         RecipientType = "Member",
-                        Title = "You earned a badge",
-                        Body = b.Description ?? "A new badge is on your profile.",
+                        Title = newBadges.Count == 1 ? "You earned a badge" : $"You earned {newBadges.Count} badges",
+                        Body = newBadges.Count == 1 ? newBadges[0].Description ?? "A new badge is on your profile." : "See them on your profile.",
                         Type = "BadgeEarned",
-                        RelatedEntityId = b.Id,
+                        RelatedEntityId = newBadges[0].Id,
                         RelatedEntityType = "Badge",
                         ActionUrl = "/profile",
                         CreatedBy = "system",
-                    }).ToList());
+                    }]);
             }
         }
         catch (Exception e)

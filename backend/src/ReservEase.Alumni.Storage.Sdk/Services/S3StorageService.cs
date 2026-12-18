@@ -81,11 +81,47 @@ namespace ReservEase.Alumni.Storage.Sdk.Services
     /// <summary>Uploaded objects get unique names and never change, so browsers and the CDN may keep images for a year.</summary>
     private const string ImmutableCacheControl = "public, max-age=31536000, immutable";
 
+    /// <summary>A slug is one path segment of letters, digits, dashes and underscores; anything else in it is dropped.</summary>
+    private static string SafeSlug(string? slug) => new((slug ?? "").Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_').ToArray());
+
+    // Types a browser can show without running anything. A public file's type comes from its extension, never from the uploader.
+    private static readonly Dictionary<string, string> InlineTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png", [".gif"] = "image/gif", [".webp"] = "image/webp",
+        [".heic"] = "image/heic", [".bmp"] = "image/bmp", [".avif"] = "image/avif", [".pdf"] = "application/pdf",
+        [".mp4"] = "video/mp4", [".m4v"] = "video/mp4", [".mov"] = "video/quicktime", [".webm"] = "video/webm",
+        [".mp3"] = "audio/mpeg", [".m4a"] = "audio/mp4", [".wav"] = "audio/wav", [".ogg"] = "audio/ogg",
+    };
+
+    /// <summary>
+    /// The content type a public file is served with, and whether it must download instead of opening. Files are readable by anyone at
+    /// their address, so one that a browser would run (HTML, SVG, XML and the like) must never open as a page. SVG keeps its image
+    /// type, so it still shows in an &lt;img&gt;, but opening its address downloads it.
+    /// </summary>
+    public static (string ContentType, bool Download) PublicContentFor(string objectName, string? claimedType)
+    {
+        var ext = Path.GetExtension(objectName);
+        if (InlineTypes.TryGetValue(ext, out var known)) return (known, false);
+        if (ext.Equals(".svg", StringComparison.OrdinalIgnoreCase)) return ("image/svg+xml", true);
+        // A picture sent without an extension (some phones do): believe only the safe picture types.
+        if (ext.Length == 0 && claimedType is "image/jpeg" or "image/png" or "image/gif" or "image/webp") return (claimedType, false);
+        return ("application/octet-stream", true);
+    }
+
+    private static void ApplyContentHeaders(TransferUtilityUploadRequest request, string objectName, string? claimedType)
+    {
+        var (contentType, download) = PublicContentFor(objectName, claimedType);
+        request.ContentType = contentType;
+        if (download) request.Headers.ContentDisposition = "attachment";
+        if (IsCacheable(contentType)) request.Headers.CacheControl = ImmutableCacheControl;
+    }
+
     private static bool IsCacheable(string? contentType) =>
         contentType is not null && contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 
     public virtual async Task<string> UploadFileAsync(IFormFile file, string objectName, string folderName = "", string institutionSlug = "")
     {
+        institutionSlug = SafeSlug(institutionSlug);
         using var stream = file.OpenReadStream();
         var prefixedObjectName = PrefixedObjectName(objectName, institutionSlug);
         var newObjectName = BuildKey(folderName, institutionSlug, prefixedObjectName);
@@ -95,10 +131,9 @@ namespace ReservEase.Alumni.Storage.Sdk.Services
             InputStream = stream,
             Key = newObjectName,
             BucketName = _settings.BucketName,
-            ContentType = file.ContentType,
             CannedACL = S3CannedACL.PublicRead,
         };
-        if (IsCacheable(file.ContentType)) uploadRequest.Headers.CacheControl = ImmutableCacheControl;
+        ApplyContentHeaders(uploadRequest, prefixedObjectName, file.ContentType);
 
         await new TransferUtility(Client).UploadAsync(uploadRequest);
 
@@ -138,6 +173,7 @@ namespace ReservEase.Alumni.Storage.Sdk.Services
 
     public async Task<string> UploadFileAsync(Stream fileStream, string objectName, string folderName = "", string institutionSlug = "", string contentType = "application/pdf")
     {
+        institutionSlug = SafeSlug(institutionSlug);
         var prefixedObjectName = PrefixedObjectName(objectName, institutionSlug);
         var newObjectName = BuildKey(folderName, institutionSlug, prefixedObjectName);
 
@@ -146,10 +182,9 @@ namespace ReservEase.Alumni.Storage.Sdk.Services
             InputStream = fileStream,
             Key = newObjectName,
             BucketName = _settings.BucketName,
-            ContentType = contentType,
             CannedACL = S3CannedACL.PublicRead,
         };
-        if (IsCacheable(contentType)) uploadRequest.Headers.CacheControl = ImmutableCacheControl;
+        ApplyContentHeaders(uploadRequest, prefixedObjectName, contentType);
 
         await new TransferUtility(Client).UploadAsync(uploadRequest);
 

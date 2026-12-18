@@ -78,7 +78,7 @@ export default function MemberResourcesPage() {
     } catch {
       // ignore tracking errors
     }
-    window.open(href, "_blank", "noopener,noreferrer");
+    if (/^(https?:\/\/|\/)/i.test(href.trim())) window.open(href, "_blank", "noopener,noreferrer");
   };
 
   return (

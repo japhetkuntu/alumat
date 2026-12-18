@@ -22,8 +22,14 @@ class BadgesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final badges = ref.watch(myBadgesProvider);
     final settings = ref.watch(communitySettingsProvider).orDefault;
+    // Without it (an older server) every badge is listed, with no bars.
+    final progress = {
+      for (final p in ref.watch(badgeProgressProvider).value ?? <BadgeProgress>[]) p.type: p,
+    };
     Future<void> refresh() async {
-      ref.invalidate(myBadgesProvider);
+      ref
+        ..invalidate(myBadgesProvider)
+        ..invalidate(badgeProgressProvider);
       await ref.read(myBadgesProvider.future);
     }
 
@@ -32,7 +38,7 @@ class BadgesScreen extends ConsumerWidget {
       body: RefreshIndicator.adaptive(
         onRefresh: refresh,
         child: switch (badges) {
-          AsyncValue(:final value?) => _grid(context, value, settings),
+          AsyncValue(:final value?) => _grid(context, value, settings, progress),
           AsyncValue(:final error?) => ListView(
             children: [
               ErrorState(error: error, title: "Your badges couldn't load", onRetry: refresh),
@@ -47,15 +53,30 @@ class BadgesScreen extends ConsumerWidget {
     );
   }
 
-  Widget _grid(BuildContext context, List<EarnedBadge> mine, CommunitySettings settings) {
+  Widget _grid(
+    BuildContext context,
+    List<EarnedBadge> mine,
+    CommunitySettings settings,
+    Map<String, BadgeProgress> progress,
+  ) {
     final theme = Theme.of(context);
     final earned = {for (final b in mine) b.type: b};
     // Theirs first, newest first; then what can still be earned here.
-    final kinds = [
-      for (final b in mine) badgeKind(b.type),
+    // Those closest to being earned lead, so there is always a next one in sight.
+    final locked = [
       for (final k in badgeKinds)
-        if (!earned.containsKey(k.type) && (k.feature == null || settings.has(k.feature!))) k,
+        if (!earned.containsKey(k.type) &&
+            (k.feature == null || settings.has(k.feature!)) &&
+            (progress.isEmpty || progress.containsKey(k.type)))
+          k,
     ];
+    double nearness(BadgeKind k) => progress[k.type]?.fraction ?? 0;
+    final order = {for (final (i, k) in locked.indexed) k.type: i};
+    locked.sort((a, b) {
+      final by = nearness(b).compareTo(nearness(a));
+      return by != 0 ? by : order[a.type]!.compareTo(order[b.type]!);
+    });
+    final kinds = [for (final b in mine) badgeKind(b.type), ...locked];
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.xxl),
       children: [
@@ -107,7 +128,7 @@ class BadgesScreen extends ConsumerWidget {
                 for (final k in kinds)
                   SizedBox(
                     width: width,
-                    child: _Tile(kind: k, badge: earned[k.type]),
+                    child: _Tile(kind: k, badge: earned[k.type], progress: progress[k.type]),
                   ),
               ],
             );
@@ -119,15 +140,18 @@ class BadgesScreen extends ConsumerWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.kind, required this.badge});
+  const _Tile({required this.kind, required this.badge, this.progress});
 
   final BadgeKind kind;
   final EarnedBadge? badge;
+  final BadgeProgress? progress;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locked = badge == null;
+    // A bar only where there is a count worth showing: "0 of 1" says nothing that "Not yet" doesn't.
+    final count = locked && progress != null && progress!.target > 1 ? progress : null;
     return Semantics(
       button: true,
       label: '${kind.title}, ${locked ? 'not earned yet' : 'earned'}',
@@ -154,9 +178,24 @@ class _Tile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    locked ? 'Not yet' : Format.date(badge!.earnedAt),
+                    count != null
+                        ? '${count.current} of ${count.target}'
+                        : locked
+                        ? 'Not yet'
+                        : Format.date(badge!.earnedAt),
                     style: theme.textTheme.labelSmall,
                   ),
+                  if (count != null) ...[
+                    const SizedBox(height: Gap.sm),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: count.fraction,
+                        minHeight: 6,
+                        backgroundColor: AppColors.muted,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

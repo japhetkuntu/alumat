@@ -125,7 +125,7 @@ public class BusinessDirectoryService(
     {
         try
         {
-            logger.LogInformation("SubmitListing request: {Request} by member {MemberId}", request.Serialize(), member.Id);
+            logger.LogInformation("SubmitListing request by member {MemberId}", member.Id);
 
             // A member has at most one business listing — block a second submission while any existing one exists.
             var existing = await listingRepo.GetOneAsync(l => l.MemberId == member.Id);

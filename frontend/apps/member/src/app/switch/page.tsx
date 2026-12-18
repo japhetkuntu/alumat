@@ -29,9 +29,9 @@ function SwitchInner() {
     if (host.endsWith(".localhost")) headers["X-Institution-Slug"] = host.split(".")[0];
 
     publicMemberClient
-      .post<{ data: { user: Parameters<typeof setSession>[0]; tokens: Parameters<typeof setSession>[1] } }>("/auth/switch/exchange", { code }, { headers })
+      .post<{ data: { user: Parameters<typeof setSession>[0] } }>("/auth/switch/exchange", { code }, { headers })
       .then((res) => {
-        setSession(res.data.data.user, res.data.data.tokens);
+        setSession(res.data.data.user);
         window.location.replace("/dashboard");
       })
       .catch(() => setFailed(true));
