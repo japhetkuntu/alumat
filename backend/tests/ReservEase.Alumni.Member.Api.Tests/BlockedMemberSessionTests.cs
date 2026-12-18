@@ -132,4 +132,34 @@ public class BlockedMemberSessionTests
         await ServiceRegistrationExtensions.RejectBlockedMemberAsync(noGuard);
         Assert.Null(noGuard.Result);
     }
+
+    // ── After a password reset ───────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Tokens_issued_before_a_password_reset_stop_working_and_newer_ones_do_not()
+    {
+        var guard = NewGuard(out _);
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        Assert.False(await guard.IsEndedAsync("m1", (now - 60).ToString()));
+
+        await guard.EndSessionsAsync("m1");
+
+        Assert.True(await guard.IsEndedAsync("m1", (now - 60).ToString()));
+        Assert.True(await guard.IsEndedAsync("m1", null));
+        Assert.False(await guard.IsEndedAsync("m1", (now + 60).ToString()));
+        Assert.False(await guard.IsEndedAsync("m2", (now - 60).ToString()));
+    }
+
+    [Fact]
+    public async Task Changing_a_password_ends_other_sessions_but_keeps_the_one_that_made_the_change()
+    {
+        var guard = NewGuard(out _);
+        var earlier = (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60).ToString();
+
+        await guard.EndSessionsAsync("m1", keepTokenId: "mine");
+
+        Assert.False(await guard.IsEndedAsync("m1", earlier, "mine"));
+        Assert.True(await guard.IsEndedAsync("m1", earlier, "theirs"));
+        Assert.True(await guard.IsEndedAsync("m1", earlier, null));
+    }
 }

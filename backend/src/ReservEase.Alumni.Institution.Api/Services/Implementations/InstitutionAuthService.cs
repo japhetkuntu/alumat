@@ -35,7 +35,8 @@ public class InstitutionAuthService(
     ITemporalClientProvider temporalProvider,
     IGoogleTokenVerifier googleTokenVerifier,
     IStaffActivityRecorder staffActivity,
-    ILogger<InstitutionAuthService> logger) : IInstitutionAuthService
+    ILogger<InstitutionAuthService> logger,
+    MemberSessionGuard? sessionGuard = null) : IInstitutionAuthService
 {
     private const string PictureClaimType = "picture";
     private readonly BearerTokenConfig tokenConfig = tokenConfigOptions.Value;
@@ -133,6 +134,7 @@ public class InstitutionAuthService(
             await adminRepo.UpdateAsync(admin);
             // Whoever was signed in with the old password can't renew their session.
             await redis.RemoveAsync($"admin:refresh:{admin.Id}");
+            if (sessionGuard is not null) await sessionGuard.EndSessionsAsync(admin.Id);
 
             return new object().ToOkApiResponse("Password has been reset successfully.");
         }
@@ -320,6 +322,8 @@ public class InstitutionAuthService(
 
             // Invalidate old refresh token before issuing new one
             await redis.RemoveAsync($"admin:refresh:{admin.Id}");
+            if (sessionGuard is not null) await sessionGuard.EndSessionsAsync(admin.Id,
+                httpContextAccessor.HttpContext?.User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value);
 
             var claimData = BuildClaimData(admin);
             var accessToken = GenerateJwtToken(claimData);
@@ -388,6 +392,7 @@ public class InstitutionAuthService(
             issuer: auth.Issuer,
             audience: auth.Audience,
             claims: claims,
+            notBefore: DateTime.UtcNow,
             expires: DateTime.UtcNow.AddHours(auth.DurationInHours),
             signingCredentials: creds);
 

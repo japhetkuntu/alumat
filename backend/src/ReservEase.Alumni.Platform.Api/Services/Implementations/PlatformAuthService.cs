@@ -1,3 +1,4 @@
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -30,7 +31,8 @@ public class PlatformAuthService(
     IHttpContextAccessor httpContextAccessor,
     IGoogleTokenVerifier googleTokenVerifier,
     IPlatformMfaService mfa,
-    ILogger<PlatformAuthService> logger) : IPlatformAuthService
+    ILogger<PlatformAuthService> logger,
+    MemberSessionGuard? sessionGuard = null) : IPlatformAuthService
 {
     private readonly BearerTokenConfig tokenConfig = tokenConfigOptions.Value;
     private readonly MailtrapConfig mailtrapConfig = mailtrapConfigOptions.Value;
@@ -107,6 +109,7 @@ public class PlatformAuthService(
             await staffRepo.UpdateAsync(staff);
             // Whoever was signed in with the old password can't renew their session.
             await redis.RemoveAsync($"platform:refresh:{staff.Id}");
+            if (sessionGuard is not null) await sessionGuard.EndSessionsAsync(staff.Id);
 
             return new object().ToOkApiResponse("Password has been reset successfully.");
         }
@@ -313,6 +316,8 @@ public class PlatformAuthService(
             await staffRepo.UpdateAsync(staff);
 
             await redis.RemoveAsync($"platform:refresh:{staff.Id}");
+            if (sessionGuard is not null) await sessionGuard.EndSessionsAsync(staff.Id,
+                httpContextAccessor.HttpContext?.User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value);
 
             var claimData = BuildClaimData(staff);
             var accessToken = GenerateJwtToken(claimData);
@@ -350,6 +355,7 @@ public class PlatformAuthService(
             issuer: auth.Issuer,
             audience: auth.Audience,
             claims: claims,
+            notBefore: DateTime.UtcNow,
             expires: DateTime.UtcNow.AddHours(auth.DurationInHours),
             signingCredentials: creds);
 

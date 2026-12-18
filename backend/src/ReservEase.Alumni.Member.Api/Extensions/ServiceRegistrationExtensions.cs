@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -69,6 +70,9 @@ public static class ServiceRegistrationExtensions
         var guard = context.HttpContext.RequestServices.GetService<MemberSessionGuard>();
         if (guard is not null && await guard.IsBlockedAsync(memberId))
             context.Fail("This account is no longer active.");
+        else if (guard is not null && await guard.IsEndedAsync(memberId, context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Nbf),
+            context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti)))
+            context.Fail("Your password was changed. Please sign in again.");
     }
 
     public static IServiceCollection AddApiVersioning(
