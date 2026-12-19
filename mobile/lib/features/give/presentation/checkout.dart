@@ -352,7 +352,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen> {
         Icons.schedule,
         AppColors.mutedForeground,
         'Confirming your payment',
-        'This usually takes a few seconds.',
+        'This usually takes a few seconds. Please do not pay again.',
       ),
     };
 

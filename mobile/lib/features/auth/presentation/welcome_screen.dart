@@ -59,9 +59,6 @@ class WelcomeScreen extends ConsumerWidget {
         backgroundColor: AppColors.platformPrimary,
         body: LayoutBuilder(
           builder: (context, constraints) {
-            // On a short phone the picture goes, so the buttons are on screen without scrolling.
-            final roomy =
-                constraints.maxHeight >= (last == null ? 780 : 1000) + (58 * socials.length);
             final hero = SafeArea(
               bottom: false,
               child: Padding(
@@ -81,12 +78,7 @@ class WelcomeScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const Spacer(),
-                    if (roomy) ...[
-                      const SizedBox(height: Gap.lg),
-                      const Center(child: WelcomePicture()),
-                      const Spacer(),
-                    ],
+                    const _PictureSpace(),
                     const SizedBox(height: Gap.xl),
                     Reveal(
                       order: 4,
@@ -203,6 +195,32 @@ class WelcomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The room left between the mark and the words. The picture is drawn as large as that room allows,
+/// and left out only when it would be too small to read, so the buttons never move off screen for it.
+class _PictureSpace extends StatelessWidget {
+  const _PictureSpace();
+
+  /// About half of the picture's full size.
+  static const _smallest = 150.0;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    // The fixed height stops the scrolling page from asking the LayoutBuilder how tall it wants
+    // to be, which it cannot answer. Expanded still gives it all the room that is left.
+    child: SizedBox(
+      height: 0,
+      child: LayoutBuilder(
+        builder: (context, space) => space.maxHeight < _smallest
+            ? const SizedBox.shrink()
+            : const Padding(
+                padding: EdgeInsets.only(top: Gap.lg),
+                child: Center(child: WelcomePicture()),
+              ),
+      ),
+    ),
+  );
 }
 
 /// "By continuing you agree to the Terms of use and Privacy policy", each a link, wrapping as

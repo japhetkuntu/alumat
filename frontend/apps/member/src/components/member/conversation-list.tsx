@@ -132,7 +132,7 @@ export function ConversationList({ activeId }: { activeId?: string }) {
         </div>
         <div className="flex items-center justify-between gap-2">
           <p className={cn("truncate text-[13px]", c.unread ? "font-medium text-foreground" : "text-muted-foreground")}>
-            {c.lastMessagePreview ? `${c.lastMessageMine ? "You: " : ""}${c.lastMessagePreview}` : c.other.headline ?? "Say hello"}
+            {c.lastMessagePreview ? `${c.lastMessageMine ? "You: " : ""}${c.lastMessagePreview}` : "Connected. Say hello"}
           </p>
           {c.unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: "var(--accent)" }} aria-label="Unread" />}
         </div>

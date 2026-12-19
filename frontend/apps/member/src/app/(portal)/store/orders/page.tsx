@@ -42,7 +42,7 @@ function ItemRow({ item }: { item: StoreOrderItem }) {
   const label = variantLabel(item.variantOptions);
   return (
     <li className="flex items-center gap-3">
-      <Link href={`/store/${item.productId}`} className="flex size-12 shrink-0 items-center justify-center overflow-hidden border border-border bg-muted/50">
+      <Link href={`/store/${item.productId}`} aria-hidden="true" tabIndex={-1} className="flex size-12 shrink-0 items-center justify-center overflow-hidden border border-border bg-muted/50">
         {item.productImageUrl ? <FitImage src={item.productImageUrl} alt="" className="size-full" /> : <Package size={16} className="text-muted-foreground" />}
       </Link>
       <div className="min-w-0 flex-1">
@@ -209,7 +209,7 @@ export default function MyStoreOrdersPage() {
 
   return (
     <div className="mx-auto max-w-[860px] space-y-5 p-4 sm:p-6 lg:p-8">
-      <PageHeader eyebrow="Store" title="My orders" description="Everything you have bought from the store, and where each order is." />
+      <PageHeader title="My orders" description="Everything you have bought from the store, and where each order is." />
 
       {isLoading ? (<LoadingState kind="orders" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />

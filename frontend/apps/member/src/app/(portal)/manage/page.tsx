@@ -18,7 +18,7 @@ export default function ManagePage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-      <PageHeader eyebrow="Leadership" title="Manage" description="The groups you look after." />
+      <PageHeader title="Manage" description="The groups you look after." />
       <div className="mt-5 space-y-3">
         {isLoading || groups.length === 1 ? (
           <div className="space-y-3" aria-busy="true">{[0, 1].map((i) => <div key={i} className="h-[88px] animate-pulse rounded-[18px] bg-muted/60" />)}</div>

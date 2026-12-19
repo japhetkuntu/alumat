@@ -182,6 +182,8 @@ void main() {
   testWidgets('a member with paid dues gets a certificate for that year', (tester) async {
     await openApp(tester, setUp: (s) => s.duesPaid = true);
     await openMore(tester);
+    await tester.ensureVisible(find.text('Membership certificate'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Membership certificate'));
     await tester.pumpAndSettle();
 
@@ -194,6 +196,8 @@ void main() {
   testWidgets('without paid dues there is no certificate yet', (tester) async {
     await openApp(tester);
     await openMore(tester);
+    await tester.ensureVisible(find.text('Membership certificate'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Membership certificate'));
     await tester.pumpAndSettle();
 

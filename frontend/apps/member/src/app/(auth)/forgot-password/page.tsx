@@ -11,6 +11,7 @@ import { CheckCircle2 } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
+import { AuthMobileBrand } from "@/components/member/auth-mobile-brand";
 import { memberClient, handleApiError } from "@/lib/api-client";
 
 const schema = z.object({ email: z.string().email("Enter a valid email") });
@@ -33,9 +34,10 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="w-full max-w-[420px] mx-auto animate-in fade-in slide-in-from-bottom-6 duration-700">
+      <AuthMobileBrand fallbackTagline="Get back into your account" />
+
       <div className="space-y-8">
         <div className="space-y-2.5">
-          <div className="text-sm font-semibold tracking-widest text-primary/90 uppercase">Account recovery</div>
           <h1 className="font-[family-name:var(--font-display)] text-[32px] sm:text-[34px] font-semibold text-foreground leading-tight">
             Forgot your password?
           </h1>

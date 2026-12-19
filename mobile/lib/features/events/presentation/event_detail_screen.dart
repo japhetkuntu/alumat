@@ -77,18 +77,22 @@ class _EventView extends ConsumerWidget {
                 leading: const PhotoBackButton(),
                 backgroundColor: AppColors.background,
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Semantics(
-                    button: true,
-                    label: photos.length > 1 ? 'See all ${photos.length} photos' : 'See the photo',
-                    child: GestureDetector(
-                      onTap: () => openGallery(context, [
-                        for (final u in photos) GalleryPhoto(u),
-                      ], title: event.title),
-                      child: CachedNetworkImage(
-                        imageUrl: cover,
-                        fit: BoxFit.cover,
-                        placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
-                        errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                  background: UnderStatusBar(
+                    child: Semantics(
+                      button: true,
+                      label: photos.length > 1
+                          ? 'See all ${photos.length} photos'
+                          : 'See the photo',
+                      child: GestureDetector(
+                        onTap: () => openGallery(context, [
+                          for (final u in photos) GalleryPhoto(u),
+                        ], title: event.title),
+                        child: CachedNetworkImage(
+                          imageUrl: cover,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                          errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                        ),
                       ),
                     ),
                   ),
@@ -128,8 +132,11 @@ class _EventView extends ConsumerWidget {
                     _Fact(
                       icon: Icons.place_outlined,
                       title: event.venue,
-                      detail: 'See it on the map',
-                      onTap: () => openLink(context, _mapUri(event), title: event.venue),
+                      // "Online (Zoom)" is not a place, so it offers no map.
+                      detail: _isOnline(event) ? null : 'See it on the map',
+                      onTap: _isOnline(event)
+                          ? null
+                          : () => openLink(context, _mapUri(event), title: event.venue),
                     ),
                   EventGoing(
                     event: event,
@@ -200,6 +207,14 @@ class _EventView extends ConsumerWidget {
     if (left == null || e.isPast) return going;
     return left == 0 ? '$going · no spaces left' : '$going · $left spaces left';
   }
+
+  static final _onlineVenue = RegExp(
+    r'^\s*(online|virtual|zoom|google meet|microsoft teams|webinar)\b',
+    caseSensitive: false,
+  );
+
+  static bool _isOnline(AlumniEvent e) =>
+      (e.googleLocationUrl ?? '').isEmpty && _onlineVenue.hasMatch(e.venue);
 
   static Uri _mapUri(AlumniEvent e) {
     final link = e.googleLocationUrl;

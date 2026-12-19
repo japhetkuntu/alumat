@@ -38,6 +38,8 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
     if (disabled.isEmpty) {
+      await tester.ensureVisible(find.text('Groups'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
     }

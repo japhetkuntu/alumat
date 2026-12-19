@@ -41,7 +41,7 @@ export function BadgeProgressCard({ earned }: { earned: string[] }) {
               </div>
               <p className="text-[12.5px] text-muted-foreground">
                 {badge.how}
-                {badge.href && <> <Link href={badge.href} className="font-semibold underline underline-offset-2">Go</Link></>}
+                {badge.href && <> <Link href={badge.href} className="font-semibold underline underline-offset-2">Start<span className="sr-only">: {badge.title}</span></Link></>}
               </p>
               <div
                 className="mt-1.5 h-1.5 w-full bg-muted"

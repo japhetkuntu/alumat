@@ -224,7 +224,7 @@ public class EventTicketService(
                 Message = status switch
                 {
                     "Successful" => "Payment confirmed.",
-                    "Pending" => "Payment has been started but not yet completed.",
+                    "Pending" => "We are still waiting for confirmation. Please do not pay again if money has left your account.",
                     _ => rsvp.FailureMessage ?? "Payment failed",
                 },
             }.ToOkApiResponse("RSVP status retrieved");

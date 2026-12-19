@@ -51,6 +51,8 @@ void main() {
     await openMore(tester);
     await tester.ensureVisible(find.text('Leaderboard'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Leaderboard'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Leaderboard'));
     await tester.pumpAndSettle();
   }

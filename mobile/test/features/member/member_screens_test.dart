@@ -41,6 +41,8 @@ void main() {
   /// The directory lives in More.
   Future<void> openDirectory(WidgetTester tester) async {
     await openTab(tester, 'More');
+    await tester.ensureVisible(find.text('Directory'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Directory'));
     await tester.pumpAndSettle();
   }

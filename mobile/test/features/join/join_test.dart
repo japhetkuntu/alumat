@@ -4,6 +4,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/auth/data/social_auth.dart';
+import 'package:alumunion_app/features/auth/presentation/welcome_picture.dart';
 import 'package:alumunion_app/features/join/data/join_repository.dart';
 import 'package:alumunion_app/features/join/join_links.dart';
 import 'package:dio/dio.dart';
@@ -314,6 +315,23 @@ void main() {
     await tapText(tester, 'Sign in instead');
     expect(find.text('Sign in to Demo Alumni'), findsOneWidget);
   });
+
+  for (final (name, size, shown) in [
+    ('an iPhone 17', const Size(1206, 2622), true),
+    ('a short phone', const Size(1125, 2001), false),
+  ]) {
+    testWidgets('a returning member ${shown ? 'sees' : 'does not see'} the picture on $name', (
+      tester,
+    ) async {
+      final demo = institution('inst-demo').copyWith(slug: 'demo', name: 'Demo Alumni');
+      await openApp(tester, saved: SessionState(lastInstitution: demo));
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+
+      expect(find.byType(WelcomePicture), shown ? findsOneWidget : findsNothing);
+      expect(find.text('Sign in with your password'), findsOneWidget);
+    });
+  }
 
   testWidgets('a forgotten password can be reset by email link', (tester) async {
     final demo = institution('inst-demo').copyWith(slug: 'demo', name: 'Demo Alumni');

@@ -11,7 +11,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Newspaper, Calendar, Pin } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
-import { Badge } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
 import { getNewsPosts } from "@/lib/member-api";
@@ -22,10 +21,6 @@ import { SourceFilterChips } from "@/components/member/source-filter-chips";
 
 // The same kinds an administrator can post under, so nothing they post is missing a chip.
 const CATEGORIES = ["All", "Announcement", "Achievement", "News", "Event", "Opportunity", "Other"];
-
-function CategoryPill({ category }: { category: string }) {
-  return <Badge className="text-[12px]">{category}</Badge>;
-}
 
 export default function MemberNewsPage() {
   const searchParams = useSearchParams();
@@ -52,7 +47,7 @@ export default function MemberNewsPage() {
 
       {/* ── Category filter ── */}
       <ChipRow label="Filter by category" activeKey={category}>
-        {CATEGORIES.map(c => {
+        {CATEGORIES.filter(c => c === "All" || c === category || categoryCounts[c] !== 0).map(c => {
           const active = category === (c === "All" ? "" : c);
           return (
             <button
@@ -151,10 +146,9 @@ export default function MemberNewsPage() {
                 </h3>
 
                 <div
-                  className="flex items-center justify-between mt-auto pt-3 border-t"
+                  className="flex items-center justify-end mt-auto pt-3 border-t"
                   style={{ borderColor: "var(--border)" }}
                 >
-                  <CategoryPill category={p.category} />
                   <span
                     className="text-[12.5px] font-semibold transition-colors duration-200 group-hover:text-primary"
                     style={{ color: "var(--muted-foreground)" }}

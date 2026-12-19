@@ -165,7 +165,6 @@ function LoginForm() {
 
       <div className="space-y-8">
         <div className="space-y-2.5">
-          <div className="text-sm font-semibold tracking-widest text-primary/90 uppercase">Member portal</div>
           <h1 className="font-[family-name:var(--font-display)] text-[32px] sm:text-[38px] font-semibold text-foreground leading-tight">
             Welcome back
           </h1>

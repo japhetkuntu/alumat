@@ -92,7 +92,7 @@ export function ProfileStrengthCard() {
   if (!strength.ready || strength.open.length === 0 || snoozed || away) return null;
   const { firstName, percent, open, done, count, bonus } = strength;
   const [next, ...rest] = open;
-  const headline = percent < 40 ? `${firstName}, let your community find you` : percent < 80 ? `${firstName}, you are ${percent}% of the way there` : `Almost done, ${firstName}`;
+  const headline = percent < 40 ? `${firstName}, let your community find you` : percent < 80 ? `${firstName}, your profile is ${percent}% complete` : `Almost done, ${firstName}`;
   const NextIcon = STEP_ICON[next.id] ?? Sparkles;
 
   function snooze() {

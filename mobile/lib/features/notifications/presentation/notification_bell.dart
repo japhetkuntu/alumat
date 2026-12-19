@@ -48,6 +48,8 @@ class UnreadCount extends StatelessWidget {
         ),
         child: Text(
           count > 99 ? '99+' : '$count',
+          // Grows a little with the text setting, never enough to cover the icon it sits on.
+          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 11,

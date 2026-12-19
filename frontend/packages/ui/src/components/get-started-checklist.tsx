@@ -28,6 +28,11 @@ interface GetStartedChecklistProps {
   loading?: boolean;
   /** Overrides the default corner offset, e.g. to clear a mobile bottom nav. */
   className?: string;
+  /**
+   * "floating" is the round corner button. "row" is a full-width line that sits in the page itself, for phones,
+   * where a floating button lands on top of the content.
+   */
+  variant?: "floating" | "row";
 }
 
 /** True on a phone-width screen, where the panel is a bottom sheet instead of a small card beside the button. */
@@ -57,12 +62,14 @@ function readDismissed(key: string): boolean {
  * never opens on its own, shows how many steps are left on the button, can be
  * hidden for good, and disappears once every step is done.
  */
-export function GetStartedChecklist({ title = "Get started", items, storageKey, loading, className }: GetStartedChecklistProps) {
+export function GetStartedChecklist({ title = "Get started", items, storageKey, loading, className, variant = "floating" }: GetStartedChecklistProps) {
   const [hydrated, setHydrated] = React.useState(false);
   const [dismissed, setDismissed] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLElement>(null);
-  const phone = useIsPhone();
+  // A row in the page has no corner to hang a card from, so it always opens the sheet.
+  const isPhone = useIsPhone();
+  const phone = isPhone || variant === "row";
   const [confirmHide, setConfirmHide] = React.useState(false);
   React.useEffect(() => { if (!confirmHide) return; const t = window.setTimeout(() => setConfirmHide(false), 4000); return () => window.clearTimeout(t); }, [confirmHide]);
   React.useEffect(() => { if (!open) setConfirmHide(false); }, [open]);
@@ -187,6 +194,28 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
     </button>
   );
 
+  const row = (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      aria-expanded={open}
+      className="flex w-full items-center gap-3 border border-border bg-card px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted/60"
+    >
+      <span className="grid h-9 w-9 shrink-0 place-items-center bg-primary text-primary-foreground">
+        <ClipboardList size={17} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold leading-snug text-foreground">
+          {title}: {remaining} {remaining === 1 ? "step" : "steps"} left
+        </span>
+        <span className="mt-2 block h-1.5 overflow-hidden bg-primary/10" aria-hidden>
+          <span className="block h-full bg-primary" style={{ width: `${percent}%` }} />
+        </span>
+      </span>
+      <span className="shrink-0 text-[12px] font-semibold tabular-nums text-muted-foreground">{doneCount}/{items.length}</span>
+    </button>
+  );
+
   const launcher = (
     <button
       type="button"
@@ -210,8 +239,10 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
       ref={rootRef}
       aria-label={title}
       className={cn(
-        "fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 transition-[transform,opacity] duration-200",
-        tucked && !open && "max-lg:pointer-events-none max-lg:translate-y-24 max-lg:opacity-0",
+        variant === "row"
+          ? "w-full"
+          : "fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 transition-[transform,opacity] duration-200",
+        variant === "floating" && tucked && !open && "max-lg:pointer-events-none max-lg:translate-y-24 max-lg:opacity-0",
         className
       )}
     >
@@ -237,7 +268,7 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
         </div>
       )}
 
-      {launcher}
+      {variant === "row" ? row : launcher}
 
       {/* Phones: a bottom sheet, like the rest of the app's sheets. */}
       {phone && (

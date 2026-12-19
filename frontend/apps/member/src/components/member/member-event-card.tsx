@@ -57,8 +57,8 @@ export function MemberEventCard({ event: e, hasRsvp, isPast, canRsvp, isFull, is
                     <span aria-hidden>·</span>
                     <span>{eventPriceLabel(e)}</span>
                     {hasRsvp && (
-                      <span className="ml-1 w-6 h-6 rounded-full flex items-center justify-center" style={{ background: "rgba(34,197,94,0.85)" }} aria-label="You're going">
-                        <CheckCircle2 size={13} color="white" />
+                      <span className="ml-1 flex items-center gap-1 whitespace-nowrap font-semibold text-success">
+                        <CheckCircle2 size={13} /> You&apos;re going
                       </span>
                     )}
                   </div>

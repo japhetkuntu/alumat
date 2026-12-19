@@ -97,7 +97,8 @@ Future<void> showBadgeUnlock(BuildContext context, EarnedBadge badge, {int more 
   HapticFeedback.heavyImpact().ignore();
   return showGeneralDialog<void>(
     context: context,
-    barrierColor: const Color(0xE60B1220),
+    // Nearly solid: the home screen's white cards showed through 90% and crossed the text.
+    barrierColor: const Color(0xF70B1220),
     barrierDismissible: true,
     barrierLabel: 'Close',
     transitionDuration: const Duration(milliseconds: 280),

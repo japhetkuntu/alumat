@@ -38,8 +38,17 @@ String deadlineText(DateTime deadline, [DateTime? now]) {
     0 => 'last day today',
     1 => 'ends tomorrow',
     > 1 && <= 30 => '$days days left',
-    _ => 'due ${Format.date(deadline)}',
+    < 0 => 'was due ${Format.date(deadline)}',
+    _ => 'ends ${Format.date(deadline)}',
   };
+}
+
+/// The date under an amount. Dues are owed by it; a fundraiser only ends on it, and one that is
+/// still open afterwards still takes gifts, so it must not read as overdue.
+String deadlineLabel(Campaign c, [DateTime? now]) {
+  final passed = c.deadline.isBefore(now ?? DateTime.now());
+  final word = passed ? 'Was due' : (c.isMembershipCampaign ? 'Due' : 'Ends');
+  return '$word ${Format.date(c.deadline)}';
 }
 
 /// "GH₵1,200 raised of GH₵5,000", "42 of 150 members paid", or, with no target, "GH₵800 raised so far".

@@ -46,9 +46,8 @@ export default function StorePage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <PageHeader
-          eyebrow="Store"
           title="Store"
-          description="Browse what your institution offers. Anything an item needs from you is asked for in your cart."
+          description="Browse what your institution offers. Add what you want to your cart, then pay once."
         />
         <div className="flex items-center gap-2 shrink-0">
           <Link href="/store/orders">
@@ -84,7 +83,7 @@ export default function StorePage() {
                 : formatCurrency(p.price)) + (p.priceLabel ? ` ${p.priceLabel}` : "");
             return (
               <Card key={p.id} className="flex flex-col overflow-hidden">
-                <Link href={`/store/${p.id}`} className="block">
+                <Link href={`/store/${p.id}`} className="block" aria-label={p.name}>
                   {p.imageUrls?.[0] ? (
                     <FitImage src={p.imageUrls[0]} alt={p.name} className="w-full h-36" />
                   ) : (

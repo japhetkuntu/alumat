@@ -165,25 +165,27 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
               backgroundColor: AppColors.background,
               leading: const PhotoBackButton(),
               flexibleSpace: FlexibleSpaceBar(
-                background: Semantics(
-                  button: true,
-                  label: 'See the picture',
-                  child: GestureDetector(
-                    onTap: () {
-                      final photos = [
-                        ...{c.bannerImageUrl!, ...htmlImageUrls(c.description ?? '')},
-                      ];
-                      unawaited(
-                        openGallery(context, [
-                          for (final u in photos) GalleryPhoto(u),
-                        ], title: c.title),
-                      );
-                    },
-                    child: CachedNetworkImage(
-                      imageUrl: c.bannerImageUrl!,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
-                      errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                background: UnderStatusBar(
+                  child: Semantics(
+                    button: true,
+                    label: 'See the picture',
+                    child: GestureDetector(
+                      onTap: () {
+                        final photos = [
+                          ...{c.bannerImageUrl!, ...htmlImageUrls(c.description ?? '')},
+                        ];
+                        unawaited(
+                          openGallery(context, [
+                            for (final u in photos) GalleryPhoto(u),
+                          ], title: c.title),
+                        );
+                      },
+                      child: CachedNetworkImage(
+                        imageUrl: c.bannerImageUrl!,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                        errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                      ),
                     ),
                   ),
                 ),
@@ -212,7 +214,7 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                   style: theme.textTheme.bodyMedium?.copyWith(fontFeatures: tabularFigures),
                 ),
                 const SizedBox(height: 2),
-                Text('Due ${Format.date(c.deadline)}', style: theme.textTheme.bodySmall),
+                Text(deadlineLabel(c), style: theme.textTheme.bodySmall),
                 if (!c.isMembershipCampaign && canGive) ...[
                   const SizedBox(height: Gap.xl),
                   Text(

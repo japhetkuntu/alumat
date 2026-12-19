@@ -221,7 +221,6 @@ export default function NotificationsPage() {
 
       {/* ── Header ── */}
       <PageHeader
-        eyebrow="Stay in the loop"
         title="Notifications"
         description={unreadCount > 0
           ? `${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`

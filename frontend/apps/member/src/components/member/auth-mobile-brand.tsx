@@ -33,14 +33,15 @@ export function AuthMobileBrand({ fallbackTagline }: { fallbackTagline: string }
   const markImage = theme?.iconUrl || theme?.logoUrl;
 
   return (
-    <div className="mb-10 text-center md:hidden">
-      <Link href="/" className="inline-block transition-opacity hover:opacity-80">
-        <div className="w-14 h-14 rounded-2xl overflow-hidden mx-auto mb-5 shadow-sm border border-border flex items-center justify-center bg-primary/10">
-          <img src={markImage || "/alumunion-mark.svg"} alt={displayName} className="w-full h-full object-cover" />
-        </div>
-        <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-foreground">{displayName}</h1>
-      </Link>
-      <p className="text-muted-foreground text-sm mt-1">{theme?.tagline || fallbackTagline}</p>
-    </div>
+    // One compact line: on a phone the form should start on the first screen, button included.
+    <Link href="/" className="mb-7 flex items-center gap-3 md:hidden">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-border bg-primary/10">
+        <img src={markImage || "/alumunion-mark.svg"} alt="" className="h-full w-full object-cover" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-[family-name:var(--font-display)] text-[17px] font-semibold leading-tight tracking-tight text-foreground">{displayName}</span>
+        <span className="block truncate text-[12.5px] text-muted-foreground">{theme?.tagline || fallbackTagline}</span>
+      </span>
+    </Link>
   );
 }

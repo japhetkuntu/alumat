@@ -247,7 +247,6 @@ export default function MemberMentorshipPage() {
 
       {/* ── Header ── */}
       <PageHeader
-        eyebrow="Community · Growth"
         title="Mentorship"
         description="Find a mentor, or give back by mentoring fellow members."
       />
@@ -258,12 +257,12 @@ export default function MemberMentorshipPage() {
           <UserCheck size={13} /> {withCount("Find a mentor", mentorsData?.totalCount)}
         </TabBtn>
         <TabBtn active={view === "requests"} onClick={() => setView("requests")}>
-          <Clock size={13} /> {withCount("My requests", requestsData ? requests.length : undefined)}
+          <Clock size={13} /> {withCount("Requests you sent", requestsData ? requests.length : undefined)}
         </TabBtn>
         {myProfile && (
           <TabBtn active={view === "incoming"} onClick={() => setView("incoming")}>
             <Inbox size={13} />
-            {withCount("Incoming", incomingData ? pendingIncoming : undefined)}
+            {withCount("Requests to you", incomingData ? pendingIncoming : undefined)}
           </TabBtn>
         )}
         <TabBtn active={view === "become"} onClick={() => setView("become")}>
@@ -369,31 +368,32 @@ export default function MemberMentorshipPage() {
                       </div>
                     )}
 
-                    <Button
-                      size="sm"
-                      variant={isFull || isSelected || isSelf || existingRequest ? "outline" : "default"}
-                      className="w-full font-semibold text-[13.5px]"
-                      style={{ height: 40 }}
-                      disabled={isFull || isSelf || !!existingRequest}
-                      onClick={() => {
-                        if (isFull || isSelf || existingRequest) return;
-                        setRequestForm(isSelected
-                          ? { mentorProfileId: "", area: "", message: "" }
-                          : { mentorProfileId: m.id, area: m.area, message: "" });
-                      }}
-                    >
-                      {isSelf
-                        ? "This is you"
-                        : existingRequest?.status === "Accepted"
-                        ? "Your mentor"
-                        : existingRequest?.status === "Pending"
-                        ? "Requested"
-                        : isFull
-                        ? "Mentor full"
-                        : isSelected
-                        ? "Cancel"
-                        : "Request mentorship"}
-                    </Button>
+                    {!isSelf && (
+                      <Button
+                        size="sm"
+                        variant={isFull || isSelected || isSelf || existingRequest ? "outline" : "default"}
+                        // A state ("Requested", "Full") must stay readable even though it cannot be pressed.
+                        className="w-full font-semibold text-[13.5px] disabled:bg-muted disabled:text-foreground/70 disabled:opacity-100"
+                        style={{ height: 40 }}
+                        disabled={isFull || !!existingRequest}
+                        onClick={() => {
+                          if (isFull || existingRequest) return;
+                          setRequestForm(isSelected
+                            ? { mentorProfileId: "", area: "", message: "" }
+                            : { mentorProfileId: m.id, area: m.area, message: "" });
+                        }}
+                      >
+                          {existingRequest?.status === "Accepted"
+                          ? "Your mentor"
+                          : existingRequest?.status === "Pending"
+                          ? "Requested"
+                          : isFull
+                          ? "Mentor full"
+                          : isSelected
+                          ? "Cancel"
+                          : "Request mentorship"}
+                      </Button>
+                    )}
                   </div>
                 );
               })}

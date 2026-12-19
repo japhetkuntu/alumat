@@ -115,7 +115,7 @@ void main() {
   testWidgets('an accepted request shows the mentor contact', (tester) async {
     await signedIn(tester);
     await openMentorship(tester);
-    await tapText(tester, 'My requests');
+    await tapText(tester, 'Requests you sent');
     expect(find.text('Afia Mensah'), findsOneWidget);
     expect(find.text('Accepted'), findsOneWidget);
     expect(find.text('+233 24 655 0192'), findsOneWidget);

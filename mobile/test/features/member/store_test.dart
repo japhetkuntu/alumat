@@ -49,6 +49,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Shop'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Shop'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Shop'));
     await tester.pumpAndSettle();
     return (server, carts);

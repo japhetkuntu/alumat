@@ -39,6 +39,7 @@ export default function MemberResourcesPage() {
   const [categoryFilter, setCategoryFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [addedAfter, setAddedAfter] = useState("");
+  const [showDates, setShowDates] = useState(false);
   const [addedBefore, setAddedBefore] = useState("");
   const [search, setSearch] = useState("");
   const [communityId, setCommunityId] = useState<string | null>(() => searchParams.get("communityId"));
@@ -84,9 +85,8 @@ export default function MemberResourcesPage() {
   return (
     <div className="p-2 lg:px-6 lg:py-5 w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 lg:space-y-10 selection:bg-primary/20">
       <PageHeader
-        eyebrow="Library"
         title="Resources"
-        description="Guides, articles, and tools curated by the community team, fuel your career and professional growth."
+        description="Guides, articles and tools to help your career."
       />
 
       {/* Filter bar */}
@@ -136,18 +136,26 @@ export default function MemberResourcesPage() {
               { value: "File", label: "File" },
             ]}
           /></div>
-          <div className="min-w-0 space-y-1">
-            <label className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Added after</label>
-            <Input type="date" value={addedAfter} onChange={(e) => { setAddedAfter(e.target.value); setPage(1); }} />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <label className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Added before</label>
-            <Input type="date" value={addedBefore} onChange={(e) => { setAddedBefore(e.target.value); setPage(1); }} />
-          </div>
+          {showDates || addedAfter || addedBefore ? (
+            <>
+              <div className="min-w-0 space-y-1">
+                <label className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Added after</label>
+                <Input type="date" value={addedAfter} onChange={(e) => { setAddedAfter(e.target.value); setPage(1); }} />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <label className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Added before</label>
+                <Input type="date" value={addedBefore} onChange={(e) => { setAddedBefore(e.target.value); setPage(1); }} />
+              </div>
+            </>
+          ) : (
+            <button type="button" onClick={() => setShowDates(true)} className="justify-self-start self-center text-[13px] font-semibold text-primary underline underline-offset-2">
+              Filter by date
+            </button>
+          )}
         </div>
 
         <ChipRow label="Filter by category" activeKey={categoryFilter}>
-          {categories.map((c) => {
+          {categories.filter((c) => c === "All" || c === categoryFilter || categoryCounts[c] !== 0).map((c) => {
             const active = categoryFilter === (c === "All" ? "" : c);
             return (
               <button
@@ -232,7 +240,7 @@ export default function MemberResourcesPage() {
                   <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Download size={11} />
-                      {r.downloadCount ?? 0} downloads
+                      Opened {r.downloadCount ?? 0} {r.downloadCount === 1 ? "time" : "times"}
                     </span>
                     <span>Added {formatDate(r.createdAt)}</span>
                   </div>

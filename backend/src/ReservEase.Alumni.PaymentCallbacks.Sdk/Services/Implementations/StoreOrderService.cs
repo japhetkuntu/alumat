@@ -389,7 +389,7 @@ public class StoreOrderService(
                 Message = order.Status switch
                 {
                     "Successful" => "Payment confirmed",
-                    "Pending" => "Payment has been initiated but not yet completed.",
+                    "Pending" => "We are still waiting for confirmation. Please do not pay again if money has left your account.",
                     _ => order.FailureMessage ?? "Payment failed",
                 },
             }.ToOkApiResponse("Order status retrieved");

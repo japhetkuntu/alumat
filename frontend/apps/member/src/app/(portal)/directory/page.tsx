@@ -117,7 +117,7 @@ export default function MemberDirectoryPage() {
             style={{ color: "var(--muted-foreground)" }}
           />
           <Input
-            placeholder="Search by name, company, location…"
+            aria-label="Search members" placeholder="Search by name, company, location…"
             value={typed}
             onChange={e => setTyped(e.target.value)}
             className="h-11 pl-9 text-[14px]"
@@ -176,11 +176,8 @@ export default function MemberDirectoryPage() {
           <h2 id="suggested-heading" className="text-[15px] font-bold">People you may know</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {suggestions.data!.map(({ member: m, reasons }) => (
-              <div key={m.id} className="flex flex-col gap-1.5">
-                <DirectoryMemberCard member={m} titles={leaderTitles.get(m.id)} selected={selected?.id === m.id} isCommunity={isCommunity} canConnect={introductionsOn && m.id !== me?.id}
-                  onSelect={() => setSelected(selected?.id === m.id ? null : m)} />
-                <p className="px-1 text-[12.5px] text-muted-foreground">{reasons.slice(0, 2).join(" · ")}</p>
-              </div>
+              <DirectoryMemberCard key={m.id} member={m} titles={leaderTitles.get(m.id)} selected={selected?.id === m.id} isCommunity={isCommunity} canConnect={introductionsOn && m.id !== me?.id} note={reasons.slice(0, 2).join(" · ")}
+                onSelect={() => setSelected(selected?.id === m.id ? null : m)} />
             ))}
           </div>
           <h2 className="pt-2 text-[15px] font-bold">Everyone</h2>

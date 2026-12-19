@@ -763,7 +763,7 @@ public class StoreOrderServiceTests
 
     [Theory]
     [InlineData("Successful", "Payment confirmed")]
-    [InlineData("Pending", "Payment has been initiated but not yet completed.")]
+    [InlineData("Pending", "We are still waiting for confirmation. Please do not pay again if money has left your account.")]
     public async Task Status_reports_the_current_state_with_a_friendly_message(string status, string message)
     {
         var (rig, reference) = await PlaceOrder(o => o.Status = status);

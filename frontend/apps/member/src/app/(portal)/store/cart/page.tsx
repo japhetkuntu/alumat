@@ -131,7 +131,7 @@ export default function StoreCartPage() {
               return (
                 <li key={key} ref={(el) => { lineRefs.current[key] = el; }} className="space-y-3 p-3.5 sm:p-4">
                   <div className="flex gap-3">
-                    <Link href={`/store/${l.productId}`} className="flex size-16 shrink-0 items-center justify-center overflow-hidden bg-muted/50 sm:size-20">
+                    <Link href={`/store/${l.productId}`} aria-hidden="true" tabIndex={-1} className="flex size-16 shrink-0 items-center justify-center overflow-hidden bg-muted/50 sm:size-20">
                       {thumb ? <FitImage src={thumb} alt="" className="size-full" /> : <Package size={20} className="text-muted-foreground" />}
                     </Link>
                     <div className="min-w-0 flex-1">

@@ -2,7 +2,7 @@
 
 import { EmptyState } from "@/components/member/states";
 import { YourRoles } from "@/components/member/your-roles";
-import { compressImage } from "@alumni/ui";
+import { compressImage, Award } from "@alumni/ui";
 import Link from "next/link";
 import { DeleteAccountLink } from "@/components/member/delete-account";
 import { ChangeEmailCard } from "@/components/member/change-email";
@@ -284,7 +284,7 @@ export default function MemberProfilePage() {
     }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["m-profile"] });
-      toast.success("Community details saved.");
+      toast.success("Groups and achievements saved.");
     },
     onError: (e) => toast.error(handleApiError(e)),
   });
@@ -297,7 +297,7 @@ export default function MemberProfilePage() {
     }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["m-profile"] });
-      toast.success("Community profile updated.");
+      toast.success("Saved how you take part.");
     },
     onError: (e) => toast.error(handleApiError(e)),
   });
@@ -452,7 +452,7 @@ export default function MemberProfilePage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 xl:p-10 max-w-6xl mx-auto">
-      <PageHeader eyebrow="Account" title="Profile" description="Your profile, visible to the people in your community, and how the portal works for you." />
+      <PageHeader title="Profile" description="Your profile, visible to the people in your community, and how the portal works for you." />
       <ProfileStrengthBar />
 
       <div className="mt-6 empty:hidden"><YourRoles /></div>
@@ -467,7 +467,7 @@ export default function MemberProfilePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <User size={18} className="text-primary" />
-              Identity
+              Your details
             </CardTitle>
             <CardDescription>How you appear to people in your community</CardDescription>
           </CardHeader>
@@ -524,7 +524,7 @@ export default function MemberProfilePage() {
                 <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
                   {!isCommunity && profile.graduationYear > 0 && (
                     <Badge variant="outline" className="text-[12px] font-semibold">
-                      Cohort {profile.graduationYear}
+                      Class of {profile.graduationYear}
                     </Badge>
                   )}
                   <Badge variant={profile.status === "Active" ? "success" : "warning"} className="text-[12px] font-semibold">
@@ -532,7 +532,7 @@ export default function MemberProfilePage() {
                   </Badge>
                   {badges?.map(b => (
                     <Badge key={b.id} variant="secondary" className="gap-1 text-[12px] font-semibold">
-                      🏅 {badgeTitle(b.badgeType)}
+                      <Award size={12} aria-hidden /> {badgeTitle(b.badgeType)}
                     </Badge>
                   ))}
                 </div>
@@ -748,7 +748,7 @@ export default function MemberProfilePage() {
 
         <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-175">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Community profile</CardTitle>
+            <CardTitle className="text-base">How you take part</CardTitle>
             <CardDescription>Help people understand how you contribute and what you care about.</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
@@ -776,7 +776,7 @@ export default function MemberProfilePage() {
                 <TagInput id="interests" value={interests} onChange={setInterests} placeholder="Add an interest and press Enter…" />
               </div>
               <Button type="submit" className="font-semibold text-[13.5px]" isLoading={updateCommunityProfileMut.isPending} loadingText="Saving…">
-                Save community profile
+                Save how you take part
               </Button>
             </form>
           </CardContent>
@@ -817,9 +817,9 @@ export default function MemberProfilePage() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <UsersRound size={18} className="text-primary" />
-              Community details
+              Groups and achievements
             </CardTitle>
-            <CardDescription>Add the groups, cohort, and contributions that help people know you</CardDescription>
+            <CardDescription>Add the groups, class year and contributions that help people know you</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
             <form className="space-y-4" onSubmit={e => { e.preventDefault(); updateSchoolRecordsMut.mutate(); }}>
@@ -841,7 +841,7 @@ export default function MemberProfilePage() {
                 {profile.graduationYear > 0 && (
                 <div className="space-y-1.5">
                   <Label className="text-[13px] font-semibold" style={{ color: "var(--foreground)" }}>
-                    Cohort year
+                    Class year
                   </Label>
                   <Input value={profile.graduationYear} disabled className="h-11 text-[14px]" />
                 </div>
@@ -917,7 +917,7 @@ export default function MemberProfilePage() {
                 isLoading={updateSchoolRecordsMut.isPending}
                 loadingText="Saving…"
               >
-                Save community details
+                Save groups and achievements
               </Button>
             </form>
           </CardContent>

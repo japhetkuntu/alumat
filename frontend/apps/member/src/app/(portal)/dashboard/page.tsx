@@ -1,10 +1,9 @@
 "use client";
 
-import { NextSteps } from "@/components/member/next-steps";
-import { ProfileStrengthCard } from "@/components/member/profile-strength";
 import { BadgeCelebration } from "@/components/member/badge-celebration";
-import { WaitingForAnswer } from "@/components/member/waiting-for-answer";
+import { MemberSetupChecklist } from "@/components/member/setup-checklist";
 import { ConnectNudge } from "@/components/member/connect-nudge";
+import { HomeStrip } from "@/components/member/home-strip";
 import { LeaderHomeCard } from "@/components/member/leader-home-card";
 import { OpenPolls } from "@/components/member/open-polls";
 import { useCohortLabels, useCohortPhrase, useFeatures, useModuleActivity, useNavTheme } from "@/components/member/member-layout";
@@ -13,16 +12,10 @@ import { useEffect, useRef, useState } from "react";
 import { LoadError } from "@alumni/ui";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import {
-  CreditCard, Calendar, ChevronRight, Award,
-  AlertTriangle, CheckCircle2, Clock, ArrowRight,
-  Briefcase, UsersRound, ShoppingBag, FileText, FitImage,
-} from "@alumni/ui";
+import { CreditCard, Calendar, ChevronRight, Award, AlertTriangle, CheckCircle2, Clock, ArrowRight, Briefcase, FileText } from "@alumni/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { Button } from "@alumni/ui";
-import { Progress } from "@alumni/ui";
-import { StatCard, StatCardSkeleton } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { UserAvatar } from "@alumni/ui";
 import Link from "next/link";
@@ -30,7 +23,6 @@ import { formatCurrencyFit, formatDate } from "@alumni/ui";
 import { cn } from "@alumni/ui";
 import {
   getMyCampaigns,
-  getMyContributions,
   getMyContributionSummary,
   getEvents,
   getMyRsvps,
@@ -38,8 +30,7 @@ import {
   getMyCurrentYearUnpaidMembershipCampaigns,
   getMyProfile,
   getJobs,
-  getStoreProducts,
-  getServiceTypes,
+  getNewsPosts,
   getMyCommunities,
   getHomeFeed,
   markHomeSeen,
@@ -47,6 +38,7 @@ import {
 import type { Community, HomeFeed, HomeFeedItem, HomeFeedKind } from "@/lib/member-api";
 import type { Campaign } from "@/types";
 import type { MemberProfileResponse, MembershipStatusResponse } from "@/lib/member-api";
+import { fundraiserDateLabel } from "@/lib/fundraiser-date";
 
 /* ─────────────────────────────────────────────────────────────────────────
    MEMBERSHIP CARD — looks like a physical card, universally understood
@@ -162,7 +154,7 @@ function MembershipCard({
                 ) : null}
               </p>
               <p className="text-white/60 text-[12px] sm:text-[12px]">
-                Due {formatDate(membershipCampaign.deadline)}
+                {fundraiserDateLabel(membershipCampaign.deadline, true)} {formatDate(membershipCampaign.deadline)}
               </p>
             </div>
             <Link href={`/contributions/${membershipCampaign.id}`}>
@@ -285,28 +277,6 @@ function ArrearsBanner({
   );
 }
 
-/* Local helper kept only as a value-adapter — the actual tile is the shared
-   @alumni/ui StatCard (also used by the institution dashboard). */
-function DashStat({
-  label,
-  value,
-  sub,
-  tone,
-  href,
-}: {
-  label: string;
-  value: string | number;
-  sub: string;
-  tone?: "primary" | "accent";
-  href: string;
-}) {
-  return (
-    <Link href={href} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-      <StatCard label={label} value={value} sub={sub} tone={tone} />
-    </Link>
-  );
-}
-
 /* ─────────────────────────────────────────────────────────────────────────
    CAMPAIGN ROW
    ───────────────────────────────────────────────────────────────────────── */
@@ -334,7 +304,7 @@ function CampaignRow({
         </p>
         <p className="text-[13px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
           {formatCurrencyFit(amount)}
-          {isPensioner ? " · pensioner rate" : ""} · Due {formatDate(campaign.deadline)}
+          {isPensioner ? " · pensioner rate" : ""} · {fundraiserDateLabel(campaign.deadline, true)} {formatDate(campaign.deadline)}
         </p>
       </div>
       <Link href={href} className="shrink-0">
@@ -576,81 +546,6 @@ function JobsCard() {
   );
 }
 
-/** A short, useful look at the store: what is for sale now. Left out when there is nothing to buy. */
-function StoreCard() {
-  const { data } = useQuery({ queryKey: ["m-dash-store"], queryFn: () => getStoreProducts(1, 4) });
-  const products = (data?.results ?? []).filter((p) => {
-    const tracked = p.trackStock !== false;
-    if (!tracked) return true;
-    return p.variantOptionTypes.length > 0 ? p.variants.some((v) => v.quantityAvailable > 0) : p.quantityAvailable > 0;
-  });
-  if (products.length === 0) return null;
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-4 border-b" style={{ borderColor: "var(--border)" }}>
-        <div>
-          <CardTitle className="text-[15px] font-bold">From the store</CardTitle>
-          <p className="text-[13px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>Items your community is selling</p>
-        </div>
-        <Link href="/store">
-          <Button size="sm" variant="ghost" className="text-[13px] gap-1 font-semibold">All <ChevronRight size={13} /></Button>
-        </Link>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-1">
-        {products.slice(0, 3).map((p) => {
-          const price = p.variantOptionTypes.length > 0 && p.variants.length > 0
-            ? `From ${formatCurrencyFit(Math.min(...p.variants.map((v) => v.price)))}`
-            : formatCurrencyFit(p.price);
-          return (
-            <Link key={p.id} href={`/store/${p.id}`} className="flex items-center gap-4 p-3 rounded-xl transition-colors hover:bg-secondary group">
-              <div className="w-10 h-10 shrink-0 overflow-hidden flex items-center justify-center rounded-xl" style={{ background: "var(--muted)", border: "1px solid var(--border)" }}>
-                {p.imageUrls?.[0] ? <FitImage src={p.imageUrls[0]} alt="" className="w-full h-full" /> : <ShoppingBag size={17} style={{ color: "var(--muted-foreground)" }} />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-semibold leading-snug truncate" style={{ color: "var(--foreground)" }}>{p.name}</p>
-                <p className="text-[12.5px] mt-0.5 truncate" style={{ color: "var(--muted-foreground)" }}>{price}{p.priceLabel ? ` ${p.priceLabel}` : ""}</p>
-              </div>
-            </Link>
-          );
-        })}
-      </CardContent>
-    </Card>
-  );
-}
-
-/** The services a member can request, with the price. Left out when none are offered. */
-function ServicesCard() {
-  const { data } = useQuery({ queryKey: ["m-dash-services"], queryFn: () => getServiceTypes(1, 4) });
-  const services = (data?.results ?? []).filter((s) => s.status === "Active");
-  if (services.length === 0) return null;
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-4 border-b" style={{ borderColor: "var(--border)" }}>
-        <div>
-          <CardTitle className="text-[15px] font-bold">Services you can request</CardTitle>
-          <p className="text-[13px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>Documents and help from your institution</p>
-        </div>
-        <Link href="/services">
-          <Button size="sm" variant="ghost" className="text-[13px] gap-1 font-semibold">All <ChevronRight size={13} /></Button>
-        </Link>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-1">
-        {services.slice(0, 3).map((sv) => (
-          <Link key={sv.id} href={`/services/${sv.id}`} className="flex items-center gap-4 p-3 rounded-xl transition-colors hover:bg-secondary group">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: "var(--muted)", border: "1px solid var(--border)" }}>
-              <FileText size={17} style={{ color: "var(--muted-foreground)" }} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[14px] font-semibold leading-snug truncate" style={{ color: "var(--foreground)" }}>{sv.name}</p>
-              <p className="text-[12.5px] mt-0.5 truncate" style={{ color: "var(--muted-foreground)" }}>{sv.price > 0 ? formatCurrencyFit(sv.price) : "Free"}</p>
-            </div>
-          </Link>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
 /* ─────────────────────────────────────────────────────────────────────────
    PAGE
    ───────────────────────────────────────────────────────────────────────── */
@@ -661,20 +556,16 @@ export default function MemberDashboardPage() {
   const jobsEnabled = features.enabled("Jobs");
   const directoryEnabled = features.enabled("Directory");
   const communitiesEnabled = features.enabled("Communities");
-  const storeEnabled = features.enabled("Store");
-  const servicesEnabled = features.enabled("Services");
   const results = useQueries({
     queries: [
       { queryKey: ["m-campaigns"],             enabled: contributionsEnabled, queryFn: () => getMyCampaigns(1, 50)                    },
-      { queryKey: ["m-contributions-recent"],  enabled: contributionsEnabled, queryFn: () => getMyContributions({ pageSize: 5 })      },
       { queryKey: ["m-contribution-summary"],  enabled: contributionsEnabled, queryFn: getMyContributionSummary                        },
       { queryKey: ["m-events", "upcoming"],    enabled: eventsEnabled, queryFn: () => getEvents(1, 50, "Upcoming")             },
       { queryKey: ["m-rsvps"],                 enabled: eventsEnabled, queryFn: () => getMyRsvps()                             },
     ],
   });
 
-  const [campaigns, contributions, contributionSummary, events, rsvps] = results;
-  const isLoading = !features.ready || results.some((r) => r.isLoading);
+  const [campaigns, contributionSummary, events, rsvps] = results;
 
   const membershipStatus = useQuery({
     queryKey: ["m-membership-status"],
@@ -722,7 +613,6 @@ export default function MemberDashboardPage() {
       queryFn: async () => ({ community: c, campaigns: (await getMyCampaigns(1, 20, c.id)).results }),
     })),
   });
-  const communityCampaignsLoading = approvedCommunities.length > 0 && communityCampaignResults.some((r) => r.isLoading);
   const communityCampaigns = communityCampaignResults
     .flatMap((r) => {
       const entry = r.data as { community: Community; campaigns: Campaign[] } | undefined;
@@ -741,7 +631,6 @@ export default function MemberDashboardPage() {
   const currentYear = new Date().getFullYear();
   // "Open" leaves out fundraisers whose deadline has passed and whose settings take no payments after it.
   const activeCampaigns = (contributionsEnabled ? campaigns.data?.results ?? [] : []).filter((c) => c.status === "Active" && c.givingAccess !== "Nobody");
-  const contributionsList = contributions.data?.results ?? [];
   const paidMembershipCampaignIds = new Set(contributionSummary.data?.paidCampaignIds ?? []);
 
   const unpaidCurrentMembershipCampaigns = contributionsEnabled ? unpaidMembershipCampaignsQuery.data ?? [] : [];
@@ -752,15 +641,17 @@ export default function MemberDashboardPage() {
     (c) => c.membershipYear && c.membershipYear > currentYear && !paidMembershipCampaignIds.has(c.id),
   );
 
-  const totalPaid = contributionSummary.data?.totalPaid ?? 0;
-  const totalPaidThisYear = contributionSummary.data?.totalPaidThisYear ?? 0;
-
   const upcomingEvents = eventsEnabled ? events.data?.results ?? [] : [];
-  const upcomingEventsCount = events.data?.totalCount ?? 0;
   const myRsvpIds = new Set((rsvps.data ?? []).map((r) => r.eventId));
+  const news = useQuery({ queryKey: ["m-dash-news"], enabled: features.enabled("News"), queryFn: () => getNewsPosts(1, 6) });
 
-  const nonMembershipActiveCampaigns = activeCampaigns.filter((c) => !c.isMembershipCampaign);
-  const failedQueries = [...results, membershipStatus, unpaidMembershipCampaignsQuery, profileQuery, ...communityCampaignResults].filter(query => query.isError && !isFeatureDisabledError(query.error));
+  // The institution's fundraisers and those of the member's own groups, in one row.
+  const fundraisers: { campaign: Campaign; community?: Community }[] = [
+    ...activeCampaigns.filter((c) => !c.isMembershipCampaign).map((campaign) => ({ campaign })),
+    ...communityCampaigns,
+  ].filter((f, i, all) => all.findIndex((o) => o.campaign.id === f.campaign.id) === i).slice(0, 6);
+
+  const failedQueries = [...results, membershipStatus, unpaidMembershipCampaignsQuery, profileQuery, news, ...communityCampaignResults].filter(query => query.isError && !isFeatureDisabledError(query.error));
   const hasNoActivity = features.ready && (!contributionsEnabled || campaigns.isSuccess) && (!eventsEnabled || events.isSuccess) && activeCampaigns.length === 0 && upcomingEvents.length === 0 && feed.isSuccess && feed.data.items.length === 0;
   const hasActivityFeatures = contributionsEnabled || eventsEnabled;
 
@@ -772,7 +663,6 @@ export default function MemberDashboardPage() {
         <PageHeader
           eyebrow={new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           title={profile?.firstName ? `Welcome back, ${profile.firstName}.` : "Welcome back."}
-          description="Here's what's happening in your member community."
         />
       </div>
 
@@ -805,22 +695,12 @@ export default function MemberDashboardPage() {
         <ArrearsBanner membershipStatus={membershipStatus.data} />
       )}
 
-      {/* ── What to do next: right under the member card, before the feed, so it is seen ── */}
+      {/* ── Only what is waiting on the member: a vote, people asking to connect, first steps not yet done ── */}
       <BadgeCelebration />
+      <MemberSetupChecklist variant="row" className="lg:hidden" />
       <LeaderHomeCard />
       <ConnectNudge />
       <OpenPolls />
-      <ProfileStrengthCard />
-      <NextSteps />
-      <WaitingForAnswer />
-
-      {/* ── People feed — skipped only when the whole portal is empty and the welcome below speaks for it ── */}
-      {!hasNoActivity && (
-        <div className="animate-in fade-in slide-in-from-bottom-3 duration-500 delay-100">
-          <PeopleFeed feed={feed.data} isLoading={feed.isLoading} isError={feed.isError} onRetry={() => void feed.refetch()} showCohort={showCohort} />
-        </div>
-      )}
-
       {hasNoActivity && (
         <div className="border border-border bg-card p-6 sm:p-8" style={{ borderRadius: 20 }}>
           <p className="text-xs text-primary font-semibold uppercase tracking-wide">Make yourself at home</p>
@@ -836,25 +716,6 @@ export default function MemberDashboardPage() {
           </div>
         </div>
       )}
-
-      {/* ── Stat tiles — only the ones whose feature is on; the grid is sized to however many there are ── */}
-      {(() => {
-        const tiles = [
-          contributionsEnabled && campaigns.data && <DashStat key="open" href="/contributions" label="Open fundraisers" value={activeCampaigns.length} sub="Including dues" tone="primary" />,
-          contributionsEnabled && contributionSummary.data && <DashStat key="total" href="/contributions" label="Total contributed" value={formatCurrencyFit(totalPaid, "GHS", 11)} sub="All-time confirmed" tone="accent" />,
-          contributionsEnabled && contributionSummary.data && <DashStat key="year" href="/contributions" label="This year" value={formatCurrencyFit(totalPaidThisYear, "GHS", 11)} sub={`Contributed in ${currentYear}`} tone="primary" />,
-          eventsEnabled && events.data && <DashStat key="events" href="/events" label="Upcoming events" value={upcomingEventsCount} sub="Events you can join" tone="accent" />,
-        ].filter(Boolean);
-        const expected = (contributionsEnabled ? 3 : 0) + (eventsEnabled ? 1 : 0);
-        const count = isLoading ? (features.ready ? expected : 4) : tiles.length;
-        if (count === 0) return null;
-        const lgCols = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4"][Math.min(count, 4)];
-        return (
-          <div className={`grid grid-cols-2 ${lgCols} gap-3 sm:gap-4 items-start animate-in fade-in duration-500 delay-100 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1`}>
-            {isLoading ? Array.from({ length: count }).map((_, i) => <StatCardSkeleton key={i} />) : tiles}
-          </div>
-        );
-      })()}
 
       {/* ── Unpaid current-year membership campaigns ── */}
       {unpaidCurrentMembershipCampaigns.length > 0 && (
@@ -916,230 +777,42 @@ export default function MemberDashboardPage() {
         </section>
       )}
 
-      {/* ── Active non-membership campaigns ── */}
-      {nonMembershipActiveCampaigns.length > 0 && (
-        <section>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-4">
-              <div>
-                <CardTitle className="text-[15px] font-bold">Open fundraisers</CardTitle>
-                <p className="text-[13px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                  Member-led fundraisers you can contribute to
-                </p>
-              </div>
-              <Link href="/contributions">
-                <Button size="sm" variant="ghost" className="text-[13px] gap-1 font-semibold">
-                  All <ChevronRight size={13} />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-5 pt-0">
-              {nonMembershipActiveCampaigns.map((c) => {
-                const pct = c.targetAmount > 0
-                  ? Math.round((c.collectedAmount / c.targetAmount) * 100)
-                  : 0;
-                const openEnded = c.targetAmount <= 0;   // no target: show what has been raised, not a percentage of nothing
-                return (
-                  <div key={c.id}>
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                      <p className="text-[14px] font-semibold flex-1 leading-snug" style={{ color: "var(--foreground)" }}>
-                        {c.title}
-                      </p>
-                      <div className="text-right shrink-0">
-                        <p className="text-[14px] font-bold" style={{ color: "var(--primary)" }}>
-                          {c.amountPerMember > 0 ? formatCurrencyFit(c.amountPerMember) : "Any amount"}
-                        </p>
-                        <p className="text-[12px] font-normal" style={{ color: "var(--muted-foreground)" }}>
-                          {c.amountPerMember > 0 ? "Per member" : "You choose"}
-                        </p>
-                      </div>
-                    </div>
-                    {!openEnded && <Progress value={pct} className="h-2 mb-1.5" />}
-                    <div className="flex items-center justify-between text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-                      <span>{openEnded ? `${formatCurrencyFit(c.collectedAmount)} raised so far` : `${pct}% of target reached`}</span>
-                      <span>Due {formatDate(c.deadline)}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-        </section>
-      )}
+      <HomeStrip title="Upcoming events" href="/events" icon={<Calendar size={28} />} cards={upcomingEvents.slice(0, 6).map((e) => ({
+        id: e.id,
+        href: `/events/${e.id}`,
+        title: e.title,
+        image: e.bannerImageUrl,
+        meta: e.venue ? `${formatDate(e.startDate)} · ${e.venue}` : formatDate(e.startDate),
+        tag: myRsvpIds.has(e.id) ? "You're going" : undefined,
+      }))} />
+      {events.isError && !events.data && <LoadError title="Events couldn’t load" onRetry={() => void events.refetch()} />}
 
-      {/* ── Community campaigns — scoped to communities you've joined, invisible from the general campaigns list ── */}
-      {(communityCampaignsLoading || communityCampaigns.length > 0) && (
-        <section>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-4">
-              <div>
-                <CardTitle className="text-[15px] font-bold flex items-center gap-2">
-                  <UsersRound size={15} style={{ color: "var(--primary)" }} />
-                  Community fundraisers
-                </CardTitle>
-                <p className="text-[13px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                  Fundraisers from communities you’ve joined
-                </p>
-              </div>
-              <Link href="/communities">
-                <Button size="sm" variant="ghost" className="text-[13px] gap-1 font-semibold">
-                  All <ChevronRight size={13} />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="space-y-5 pt-0">
-              {communityCampaignsLoading ? (
-                <div className="space-y-3">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-16 rounded-xl animate-pulse bg-secondary" />)}</div>
-              ) : (
-                communityCampaigns.map(({ campaign: c, community }) => {
-                  const pct = c.targetAmount > 0
-                    ? Math.round((c.collectedAmount / c.targetAmount) * 100)
-                    : 0;
-                  const openEnded = c.targetAmount <= 0;
-                  return (
-                    <Link key={c.id} href={`/contributions/${c.id}`} className="block group">
-                      <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[12px] font-bold uppercase tracking-wide truncate" style={{ color: "var(--primary)" }}>
-                            {community.name}
-                          </p>
-                          <p className="text-[14px] font-semibold leading-snug group-hover:text-primary transition-colors" style={{ color: "var(--foreground)" }}>
-                            {c.title}
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-[14px] font-bold" style={{ color: "var(--primary)" }}>
-                            {c.amountPerMember > 0 ? formatCurrencyFit(c.amountPerMember) : "Any amount"}
-                          </p>
-                          <p className="text-[12px] font-normal" style={{ color: "var(--muted-foreground)" }}>
-                            {c.amountPerMember > 0 ? "Per member" : "You choose"}
-                          </p>
-                        </div>
-                      </div>
-                      {!openEnded && <Progress value={pct} className="h-2 mb-1.5" />}
-                      <div className="flex items-center justify-between text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-                        <span>{openEnded ? `${formatCurrencyFit(c.collectedAmount)} raised so far` : `${pct}% of target reached`}</span>
-                        <span>Due {formatDate(c.deadline)}</span>
-                      </div>
-                    </Link>
-                  );
-                })
-              )}
-            </CardContent>
-          </Card>
-        </section>
+      <HomeStrip title="Fundraisers" href="/contributions" icon={<CreditCard size={28} />} cards={fundraisers.map(({ campaign: c, community }) => ({
+        id: c.id,
+        href: `/contributions/${c.id}`,
+        title: c.title,
+        image: c.bannerImageUrl,
+        tag: community?.name,
+        progress: c.targetAmount > 0 ? Math.min(100, (c.collectedAmount / c.targetAmount) * 100) : undefined,
+        meta: `${formatCurrencyFit(c.collectedAmount)} raised · ${fundraiserDateLabel(c.deadline, false)} ${formatDate(c.deadline)}`,
+      }))} />
+
+      <HomeStrip title="Latest news" href="/news" icon={<FileText size={28} />} cards={(news.data?.results ?? []).map((n) => ({
+        id: n.id,
+        href: `/news/${n.id}`,
+        title: n.title,
+        image: n.imageUrls?.[0],
+        meta: [n.category, n.publishedAt ? formatDate(n.publishedAt) : null].filter(Boolean).join(" · "),
+      }))} />
+
+      {jobsEnabled && !emptyModules.includes("Jobs") && <JobsCard />}
+
+      {/* ── People feed — skipped only when the whole portal is empty and the welcome above speaks for it ── */}
+      {!hasNoActivity && (
+        <PeopleFeed feed={feed.data} isLoading={feed.isLoading} isError={feed.isError} onRetry={() => void feed.refetch()} showCohort={showCohort} />
       )}
 
       <BeTheFirst emptyModules={emptyModules} />
-
-      {/* ── Events, jobs, recent payments — each only when it has something to show; a card left alone takes the full row ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:[&>*:only-child]:col-span-2 empty:hidden">
-
-        {/* Events */}
-        {eventsEnabled && (upcomingEvents.length > 0 || events.isLoading || events.isError) && <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-4 border-b" style={{ borderColor: "var(--border)" }}>
-            <div>
-              <CardTitle className="text-[15px] font-bold">Upcoming events</CardTitle>
-              <p className="text-[13px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                Events open to your community
-              </p>
-            </div>
-            <Link href="/events">
-              <Button size="sm" variant="ghost" className="text-[13px] gap-1 font-semibold">
-                All <ChevronRight size={13} />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-1">
-            {upcomingEvents.slice(0, 3).map((e) => (
-              <Link
-                key={e.id}
-                href={`/events/${e.id}`}
-                className="flex items-center gap-4 p-3 rounded-xl transition-colors hover:bg-secondary group"
-              >
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
-                  style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
-                >
-                  <Calendar size={17} style={{ color: "var(--muted-foreground)" }} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[14px] font-semibold leading-snug line-clamp-3" style={{ color: "var(--foreground)" }}>
-                    {e.title}
-                  </p>
-                  <p className="text-[12.5px] mt-0.5 line-clamp-2" style={{ color: "var(--muted-foreground)" }}>
-                    {formatDate(e.startDate)}{e.venue ? ` · ${e.venue}` : ""}
-                  </p>
-                </div>
-                {myRsvpIds.has(e.id)
-                  ? <Badge variant="success" className="text-[12px] font-bold shrink-0">Going</Badge>
-                  : <Badge variant="outline" className="text-[12px] font-bold shrink-0">Open</Badge>}
-              </Link>
-            ))}
-            {events.isError && !events.data && <LoadError title="Events couldn’t load" onRetry={() => void events.refetch()} />}
-            {events.isLoading && <p className="text-sm text-muted-foreground py-5">Loading events…</p>}
-          </CardContent>
-        </Card>}
-
-        {jobsEnabled && !emptyModules.includes("Jobs") && <JobsCard />}
-        {storeEnabled && <StoreCard />}
-        {servicesEnabled && <ServicesCard />}
-
-        {/* Recent contributions */}
-        {contributionsEnabled && (contributionsList.length > 0 || contributions.isLoading || contributions.isError) && <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-4 border-b" style={{ borderColor: "var(--border)" }}>
-            <div>
-              <CardTitle className="text-[15px] font-bold">Recent payments</CardTitle>
-              <p className="text-[13px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                Your latest contributions
-              </p>
-            </div>
-            <Link href="/contributions">
-              <Button size="sm" variant="ghost" className="text-[13px] gap-1 font-semibold">
-                History <ChevronRight size={13} />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-1">
-            {contributionsList.slice(0, 5).map((c) => (
-              <Link
-                key={c.id}
-                href={c.campaignId ? `/contributions/${c.campaignId}` : "/contributions"}
-                className="flex items-center gap-4 p-3 rounded-xl transition-colors hover:bg-secondary group"
-              >
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
-                  style={{ background: "var(--card)", border: "1px solid var(--border-emphasis, var(--border))" }}
-                >
-                  <CreditCard size={17} style={{ color: "var(--primary)" }} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[14px] font-semibold leading-snug truncate" style={{ color: "var(--foreground)" }}>
-                    {c.campaignTitle ?? "Contribution"}
-                  </p>
-                  <p className="text-[12.5px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
-                    {formatDate(c.confirmedAt ?? c.createdAt)}
-                  </p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-[14px] font-bold" style={{ color: "var(--foreground)" }}>
-                    {formatCurrencyFit(c.amount)}
-                  </p>
-                  <Badge
-                    variant={c.status === "Successful" ? "success" : c.status === "Pending" ? "warning" : "destructive"}
-                    className="text-[12px] font-bold uppercase tracking-wide mt-0.5"
-                  >
-                    {c.status}
-                  </Badge>
-                </div>
-              </Link>
-            ))}
-            {contributions.isError && !contributions.data && <LoadError title="Payments couldn’t load" onRetry={() => void contributions.refetch()} />}
-            {contributions.isLoading && <p className="text-sm text-muted-foreground py-5">Loading your payments…</p>}
-          </CardContent>
-        </Card>}
-
-      </div>
     </div>
   );
 }

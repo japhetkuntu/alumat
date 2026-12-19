@@ -76,7 +76,6 @@ function ResetPasswordForm() {
   return (
     <div className="w-full max-w-[420px] mx-auto animate-in fade-in slide-in-from-bottom-6 duration-700 space-y-8">
       <div className="space-y-2.5">
-        <div className="text-sm font-semibold tracking-widest text-primary/90 uppercase">Account recovery</div>
         <h1 className="font-[family-name:var(--font-display)] text-[32px] sm:text-[34px] font-semibold text-foreground leading-tight">
           Set a new password
         </h1>
