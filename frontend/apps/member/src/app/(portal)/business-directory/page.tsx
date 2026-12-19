@@ -43,7 +43,6 @@ export default function BusinessDirectoryPage() {
   return (
     <div className="p-2 lg:px-6 lg:py-5 w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 lg:space-y-10 selection:bg-primary/20">
       <PageHeader
-        eyebrow="Community"
         title="Business Directory"
         description="Discover and support businesses run by fellow members."
       >
@@ -59,7 +58,7 @@ export default function BusinessDirectoryPage() {
         <Input
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Search businesses by name..."
+          aria-label="Search businesses" placeholder="Search businesses by name..."
           className="pl-9"
         />
       </form>

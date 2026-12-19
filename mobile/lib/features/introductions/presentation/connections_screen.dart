@@ -490,7 +490,7 @@ class _ChatRow extends StatelessWidget {
         ? 'You ended this. Tap to resume.'
         : c.lastMessagePreview != null
         ? '${c.lastMessageMine ? 'You: ' : ''}${c.lastMessagePreview}'
-        : c.other.headline ?? 'Say hello';
+        : 'Connected. Say hello';
     final strong = c.unread && !archived;
     return InkWell(
       onTap: () => context.push(Routes.conversation(c.id)),

@@ -207,7 +207,6 @@ export default function MembershipCertificatePage() {
           <ArrowLeft size={15} /> Back
         </button>
         <PageHeader
-          eyebrow="Verified membership record"
           title="Membership Certificate"
           description="View and download your certificates"
         >

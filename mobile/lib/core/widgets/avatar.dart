@@ -26,6 +26,7 @@ class PersonAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initials(name),
+        textScaler: TextScaler.noScaling,
         style: TextStyle(
           fontSize: size * 0.36,
           fontWeight: FontWeight.w600,

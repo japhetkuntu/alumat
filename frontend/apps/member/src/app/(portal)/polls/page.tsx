@@ -41,7 +41,7 @@ export default function MemberPollsPage() {
 
   return (
     <div className="mx-auto max-w-[900px] space-y-8 p-4 sm:p-6 lg:p-8">
-      <PageHeader eyebrow="Have your say" title="Polls and elections" description="Your vote is secret. Nobody, including the administrators, can see who voted for whom." />
+      <PageHeader title="Polls and elections" description="Your vote is secret. Nobody, including the administrators, can see who voted for whom." />
 
       {isLoading ? (<LoadingState kind="polls" />) : isError ? (
         <LoadError onRetry={() => refetch()} />

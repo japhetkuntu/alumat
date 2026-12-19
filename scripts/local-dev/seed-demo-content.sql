@@ -260,10 +260,10 @@ select v.id, '00000000000000000000000000000001', v.title, v.content, v.category,
 from (values
   ('demo-news-mentoring','Mentoring programme pairs 60 students with alumni',
    $$<p>Sixty final-year students have been paired with alumni mentors for the 2026/27 academic year, the largest group since the programme began.</p><p>Mentors meet their students once a month, online or on campus, and help with industrial attachment, CVs and the move into the first job. Applications to become a mentor for next year open in June.</p>$$,
-   'Announcements','1522202176988-66273c2fd55f','3 days'),
+   'Announcement','1522202176988-66273c2fd55f','3 days'),
   ('demo-news-council','Meet your 2027 alumni council',
    $$<p>Members elected seven councillors at the annual general meeting in November. The new council includes, for the first time, representatives from the UK & Europe Chapter and from Women in Mining & Engineering.</p><p>The council's first job is the 2027 budget, which will be shared with members for comment before it is approved in January.</p>$$,
-   'Announcements','1552664730-d307ca884978','9 days')
+   'Announcement','1552664730-d307ca884978','9 days')
 ) as v(id, title, content, category, photo, ago)
 cross join (select "AuthorId", "Author", "CreatedBy" from "NewsPosts" where "Id" = 'c68c8c1cb13744bf83a3b471fe04bdac') n;
 

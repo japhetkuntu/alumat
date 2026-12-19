@@ -1,7 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/member/states";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RichText } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
@@ -32,6 +32,7 @@ import { handleApiError } from "@/lib/api-client";
 import type { Campaign } from "@/types";
 import { PaymentRedirectOverlay } from "@/components/member/payment-redirect-overlay";
 import { useDisabledFeatures } from "@/components/member/member-layout";
+import { fundraiserDateLabel } from "@/lib/fundraiser-date";
 
 export default function CampaignDetailPage() {
   useAuth();
@@ -43,6 +44,17 @@ export default function CampaignDetailPage() {
   const [redirecting, setRedirecting] = useState(false);
   const [showOnWall, setShowOnWall] = useState(false);
   const [makeMonthly, setMakeMonthly] = useState(false);
+  // On a phone the amount and Pay button sit below the story, so a bar offers them until they scroll into view.
+  const [payPanel, setPayPanel] = useState<HTMLElement | null>(null);
+  const [payPanelReached, setPayPanelReached] = useState(false);
+  useEffect(() => {
+    if (!payPanel) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setPayPanelReached(entry.isIntersecting || entry.boundingClientRect.top < 0);
+    }, { rootMargin: "0px 0px -120px 0px" });
+    observer.observe(payPanel);
+    return () => observer.disconnect();
+  }, [payPanel]);
   const disabledFeatures = useDisabledFeatures();
   const recurringGivingEnabled = !disabledFeatures.has("RecurringGiving");
   const qc = useQueryClient();
@@ -217,7 +229,7 @@ export default function CampaignDetailPage() {
             <SourceBadge communityId={campaign.communityId} communityName={campaign.communityName} yearGroups={campaign.yearGroups} className="mb-3" />
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {[
-                { icon: Calendar, text: `Closes ${formatDate(campaign.deadline)}` },
+                { icon: Calendar, text: `${fundraiserDateLabel(campaign.deadline, isMembership)} ${formatDate(campaign.deadline)}` },
                 // A fundraiser with no target has no goal to list.
                 ...(campaign.targetAmount > 0 ? [{ icon: Target, text: `Goal: ${formatCurrencyFit(campaign.targetAmount)}` }] : []),
                 { icon: Users,    text: `${campaign.paidCount} contributor${campaign.paidCount !== 1 ? "s" : ""}` },
@@ -231,25 +243,20 @@ export default function CampaignDetailPage() {
           </div>
 
           {/* Banner / video */}
+          {(campaign.youtubeVideoUrl || campaign.bannerImageUrl) && (
           <div className="rounded-2xl overflow-hidden border" style={{ borderColor: "var(--border)" }}>
             {campaign.youtubeVideoUrl ? (
               <YouTubeEmbed url={campaign.youtubeVideoUrl} />
-            ) : campaign.bannerImageUrl ? (
+            ) : (
               <ZoomableImage
-                src={campaign.bannerImageUrl}
+                src={campaign.bannerImageUrl!}
                 alt={campaign.title}
                 className="w-full object-cover"
                 style={{ maxHeight: 420 }}
               />
-            ) : (
-              <div
-                className="flex h-24 items-center justify-center sm:h-60"
-                style={{ background: "var(--secondary)" }}
-              >
-                <CreditCard size={48} style={{ color: "var(--muted-foreground)", opacity: 0.25 }} />
-              </div>
             )}
           </div>
+          )}
 
           {/* Progress — shown in main content on mobile, sidebar on desktop */}
           <div className="lg:hidden">
@@ -386,7 +393,7 @@ export default function CampaignDetailPage() {
         {/* ════════════════════════════════════════════
             RIGHT — sticky sidebar
         ════════════════════════════════════════════ */}
-        <aside className="lg:col-span-5">
+        <aside ref={setPayPanel} className="scroll-mt-20 lg:col-span-5">
           <div
             className="rounded-2xl border overflow-hidden lg:sticky lg:top-24"
             style={{ borderColor: "var(--border)", background: "var(--background)" }}
@@ -403,12 +410,12 @@ export default function CampaignDetailPage() {
 
               {/* Amount + deadline info row */}
               <div
-                className="grid grid-cols-1 divide-y min-[400px]:grid-cols-2 min-[400px]:divide-x min-[400px]:divide-y-0 rounded-xl overflow-hidden"
+                className={cn("grid grid-cols-1 divide-y rounded-xl overflow-hidden", !memberChooses && "min-[400px]:grid-cols-2 min-[400px]:divide-x min-[400px]:divide-y-0")}
                 style={{ background: "var(--secondary)", borderColor: "var(--border)", border: "1px solid var(--border)" }}
               >
-                <div className="p-4">
+                {!memberChooses && <div className="p-4">
                   <p className="text-[12px] font-semibold uppercase tracking-wide mb-1" style={{ color: "var(--muted-foreground)" }}>
-                    {isMembership ? "Your amount" : "Per member"}
+                    {isMembership ? "Your amount" : "Suggested"}
                   </p>
                   <p
                     className="font-[family-name:var(--font-display)] font-bold tabular-nums"
@@ -420,10 +427,10 @@ export default function CampaignDetailPage() {
                   {isPensioner && isMembership && (
                     <p className="text-[12px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>Pensioner rate</p>
                   )}
-                </div>
+                </div>}
                 <div className="p-4">
                   <p className="text-[12px] font-semibold uppercase tracking-wide mb-1" style={{ color: "var(--muted-foreground)" }}>
-                    Deadline
+                    {fundraiserDateLabel(campaign.deadline, isMembership)}
                   </p>
                   <p className="text-[15px] font-semibold" style={{ color: "var(--foreground)" }}>
                     {formatDate(campaign.deadline)}
@@ -536,7 +543,22 @@ export default function CampaignDetailPage() {
                       );
                     })}
                   </div>}
+                  {suggested <= 0 && !payingPledge && <div className="grid grid-cols-4 gap-2">
+                    {[20, 50, 100, 200].map((val) => (
+                      <button
+                        key={val}
+                        type="button"
+                        aria-pressed={amount === String(val)}
+                        onClick={() => { setPreset(null); setAmount(String(val)); }}
+                        className={cn("min-h-11 rounded-xl border text-[14px] font-semibold transition-colors",
+                          amount === String(val) ? "border-transparent bg-primary text-primary-foreground" : "border-border hover:border-primary/40")}
+                      >
+                        {val}
+                      </button>
+                    ))}
+                  </div>}
                   <Input
+                    aria-label="Amount in Ghana cedis"
                     type="number"
                     inputMode="decimal"
                     min={0.01}
@@ -544,7 +566,7 @@ export default function CampaignDetailPage() {
                     value={displayAmount}
                     onChange={e => { setPreset(null); setAmount(e.target.value); }}
                     className="h-12 text-[16px] font-semibold"
-                    placeholder={payingPledge ? "Enter the amount to pay" : suggested > 0 ? `Min. ${formatCurrency(suggested)}` : "Enter the amount you want to give"}
+                    placeholder={payingPledge ? "Enter the amount to pay" : suggested > 0 ? "Enter an amount" : "Enter the amount you want to give"}
                   />
                 </div>
               )}
@@ -607,8 +629,8 @@ export default function CampaignDetailPage() {
                         : payingPledge
                         ? `Pay ${formatCurrency(numericAmount)}`
                         : makeMonthly && monthlyAllowed
-                        ? `Set up ${formatCurrency(numericAmount)}/month`
-                        : hasPaid ? `Contribute again` : `Pay ${formatCurrency(numericAmount)}`}
+                        ? `Give ${formatCurrency(numericAmount)} monthly`
+                        : hasPaid ? `Give ${formatCurrency(numericAmount)} again` : `Give ${formatCurrency(numericAmount)}`}
                     </>
                   )}
                 </Button>
@@ -695,6 +717,18 @@ export default function CampaignDetailPage() {
           </div>
         </aside>
 
+        {showGiveForm && !membershipPaid && !payPanelReached && (
+          <div className="fixed inset-x-0 z-30 px-3 lg:hidden" style={{ bottom: "calc(4rem + var(--nav-pad))" }}>
+            <Button
+              className="h-12 w-full gap-2 text-[15px] font-bold shadow-md"
+              onClick={() => payPanel?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              <CreditCard size={16} />
+              {isMembership ? `Pay ${formatCurrency(memberAmount)}` : payingPledge ? "Pay your pledge" : "Give"}
+            </Button>
+          </div>
+        )}
+
       </div>
 
       <PaymentRedirectOverlay
@@ -763,8 +797,8 @@ function ProgressBlock({ campaign, isMembership, pct }: {
 function DaysLeft({ deadline }: { deadline: string }) {
   const [now] = useState(() => Date.now());
   const days = Math.ceil((new Date(deadline).getTime() - now) / 86_400_000);
-  if (days < 0) return <p className="text-[12px] text-destructive mt-0.5 font-medium">Closed</p>;
-  if (days === 0) return <p className="text-[12px] text-destructive mt-0.5 font-medium">Closes today</p>;
+  if (days < 0) return null;
+  if (days === 0) return <p className="text-[12px] text-destructive mt-0.5 font-medium">Last day today</p>;
   if (days <= 7)  return <p className="text-[12px] mt-0.5 font-medium text-warning">{days} day{days !== 1 ? "s" : ""} left</p>;
   return <p className="text-[12px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>{days} days left</p>;
 }

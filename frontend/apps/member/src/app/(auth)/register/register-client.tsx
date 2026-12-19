@@ -758,9 +758,6 @@ function RegisterForm() {
 
           {/* Heading */}
           <div className="mb-6">
-            <p className="text-[12px] font-bold tracking-[0.12em] uppercase mb-2" style={{ color: "var(--primary)" }}>
-              Step {visibleSubStep} of {totalSteps}
-            </p>
             <h1
               className="font-[family-name:var(--font-display)] mb-1"
               style={{ fontSize: "1.65rem", fontWeight: 700, letterSpacing: "-0.02em", color: "var(--foreground)", lineHeight: 1.2 }}
@@ -1099,9 +1096,6 @@ function RegisterForm() {
       {step === "otp" && (
         <div className="animate-in fade-in slide-in-from-bottom-3 duration-300">
           <div className="mb-7">
-            <p className="text-[12px] font-bold tracking-[0.12em] uppercase mb-2" style={{ color: "var(--primary)" }}>
-              Step 2 of 3
-            </p>
             <h1 className="font-[family-name:var(--font-display)] mb-1"
               style={{ fontSize: "1.65rem", fontWeight: 700, letterSpacing: "-0.02em", color: "var(--foreground)", lineHeight: 1.2 }}>
               Check your email

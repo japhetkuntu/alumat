@@ -9,10 +9,10 @@ export function timeLeft(closesIso: string, now = Date.now()): string {
   const ms = new Date(closesIso).getTime() - now;
   if (isNaN(ms)) return "";
   if (ms <= 0) return "Closing now";
-  const mins = Math.round(ms / 60_000);
+  const mins = Math.floor(ms / 60_000);
   if (mins < 60) return `Closes in ${Math.max(1, mins)} ${mins === 1 ? "minute" : "minutes"}`;
-  const hours = Math.round(mins / 60);
+  const hours = Math.floor(mins / 60);
   if (hours < 48) return `Closes in ${hours} ${hours === 1 ? "hour" : "hours"}`;
-  const days = Math.round(hours / 24);
+  const days = Math.floor(hours / 24);
   return `Closes in ${days} days, ${fmtWhen(closesIso)}`;
 }

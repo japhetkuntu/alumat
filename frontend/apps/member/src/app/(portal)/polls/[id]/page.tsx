@@ -3,7 +3,7 @@
 import { EmptyState } from "@/components/member/states";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Clock, Lock } from "@alumni/ui";
@@ -114,7 +114,8 @@ function Ballot({ poll, userId, onDone }: { poll: MemberPollDetail; userId: stri
   const [answers, setAnswers] = useState<Answers>(() => { try { return JSON.parse(sessionStorage.getItem(key) ?? "{}"); } catch { return {}; } });
   const [sure, setSure] = useState(false);
   useEffect(() => { try { sessionStorage.setItem(key, JSON.stringify(answers)); } catch { /* the choices simply are not kept across a refresh */ } }, [answers, key]);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [step]);
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (step > 0) top.current?.scrollIntoView({ block: "start" }); }, [step]);
   // While the member reads one position, fetch the next one's photos, so turning the page shows faces and not empty circles.
   useEffect(() => {
     const next = poll.positions[step]; // step is 1-based on positions, so index `step` is the following one
@@ -170,13 +171,13 @@ function Ballot({ poll, userId, onDone }: { poll: MemberPollDetail; userId: stri
       )}
 
       {pos && (
-        <div className="space-y-5">
+        <div ref={top} className="scroll-mt-20 space-y-5">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight">{pos.title}</h2>
             {pos.description && <p className="mt-1 text-[14px] text-muted-foreground">{pos.description}</p>}
           </div>
           <PositionStep pos={pos} answer={answers[pos.id]} onAnswer={(a) => setAnswers((cur) => ({ ...cur, [pos.id]: a }))} />
-          <div className="flex items-center justify-between gap-3 pt-2">
+          <div className="sticky bottom-[calc(4rem+var(--nav-pad))] z-20 -mx-4 flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-3 lg:bottom-0 lg:mx-0 lg:px-0">
             <Button variant="outline" onClick={() => setStep(step - 1)}><ArrowLeft size={14} className="mr-2" /> Back</Button>
             <Button disabled={!answers[pos.id]} onClick={() => setStep(step + 1)}>{step === total ? "Review my ballot" : "Next"} <ArrowRight size={14} className="ml-2" /></Button>
           </div>
@@ -184,7 +185,7 @@ function Ballot({ poll, userId, onDone }: { poll: MemberPollDetail; userId: stri
       )}
 
       {review && (
-        <div className="space-y-5">
+        <div ref={top} className="scroll-mt-20 space-y-5">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-[24px] font-semibold leading-tight">Is this what you meant?</h2>
             <p className="mt-1 text-[14px] text-muted-foreground">Look over each answer. Tap Change to fix one. After you submit, it cannot be undone.</p>

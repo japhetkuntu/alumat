@@ -178,12 +178,14 @@ class _ProductViewState extends ConsumerState<_ProductView> {
             flexibleSpace: photos.isEmpty
                 ? null
                 : FlexibleSpaceBar(
-                    background: _Photos(
-                      photos: photos,
-                      controller: _pages,
-                      page: _page,
-                      title: p.name,
-                      onPage: (i) => setState(() => _page = i),
+                    background: UnderStatusBar(
+                      child: _Photos(
+                        photos: photos,
+                        controller: _pages,
+                        page: _page,
+                        title: p.name,
+                        onPage: (i) => setState(() => _page = i),
+                      ),
                     ),
                   ),
           ),

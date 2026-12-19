@@ -24,11 +24,14 @@ import 'package:alumunion_app/features/give/presentation/give_providers.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/community_switcher.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
+import 'package:alumunion_app/features/home/presentation/needs_you.dart';
 import 'package:alumunion_app/features/home/presentation/quick_actions.dart';
+import 'package:alumunion_app/features/introductions/presentation/introductions_providers.dart';
+import 'package:alumunion_app/features/news/presentation/news_card.dart';
 import 'package:alumunion_app/features/news/presentation/news_providers.dart';
-import 'package:alumunion_app/features/news/presentation/news_tile.dart';
 import 'package:alumunion_app/features/notifications/presentation/notification_bell.dart';
 import 'package:alumunion_app/features/notifications/presentation/notifications_providers.dart';
+import 'package:alumunion_app/features/polls/presentation/polls_providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -51,6 +54,8 @@ class HomeScreen extends ConsumerWidget {
       ..invalidate(eventListProvider(EventListKind.upcoming))
       ..invalidate(newsListProvider)
       ..invalidate(unreadNotificationsProvider)
+      ..invalidate(introSummaryProvider)
+      ..invalidate(pollsProvider)
       ..invalidate(myBadgesProvider);
     await ref.read(myProfileProvider.future).catchError((_) => const MemberProfile(id: ''));
   }
@@ -132,16 +137,17 @@ class HomeScreen extends ConsumerWidget {
                           )
                         else ...[
                           Reveal(order: 2, child: QuickActions(settings: settings)),
+                          Reveal(order: 2, child: NeedsYou(settings: settings)),
                           if (settings.has(Feature.contributions))
                             const Reveal(order: 2, child: _DuesToPay()),
                           if (settings.has(Feature.events))
                             const Reveal(order: 3, child: _UpcomingEvents()),
                           if (settings.has(Feature.contributions))
                             const Reveal(order: 3, child: _Fundraisers()),
-                          Reveal(order: 4, child: _Figures(settings: settings)),
-                          const Reveal(order: 5, child: _NewPeople()),
                           if (settings.has(Feature.news))
-                            const Reveal(order: 6, child: _LatestNews()),
+                            const Reveal(order: 4, child: _LatestNews()),
+                          Reveal(order: 5, child: _Figures(settings: settings)),
+                          const Reveal(order: 6, child: _NewPeople()),
                         ],
                       ],
                     ),
@@ -489,7 +495,7 @@ class _DuesToPay extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text('Due ${Format.date(c.deadline)}', style: theme.textTheme.bodySmall),
+                          Text(deadlineLabel(c), style: theme.textTheme.bodySmall),
                         ],
                       ),
                     ),
@@ -518,18 +524,19 @@ class _Figures extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final money = settings.has(Feature.contributions);
-    final events = settings.has(Feature.events);
-    if (!money && !events) return const SizedBox.shrink();
+    if (!money) return const SizedBox.shrink();
 
-    final summary = money ? ref.watch(contributionSummaryProvider) : null;
-    final upcoming = events ? ref.watch(eventListProvider(EventListKind.upcoming)) : null;
-    final rsvps = events ? ref.watch(myRsvpsProvider) : null;
+    final summary = ref.watch(contributionSummaryProvider);
+
+    // Two "GH₵0.00 given" tiles tell a member nothing and read as a telling-off: they appear once
+    // there is something to show. The dues and fundraisers above are the way in until then.
+    final hasGiven = (summary.value?.totalPaid ?? 0) > 0;
 
     final figures = <_Figure>[
-      if (money) ...[
+      if (hasGiven) ...[
         _Figure(
           'Given this year',
-          summary!.whenData((s) => s.totalPaidThisYear),
+          summary.whenData((s) => s.totalPaidThisYear),
           Format.moneyFit,
           () => context.go(Routes.give),
         ),
@@ -540,21 +547,9 @@ class _Figures extends ConsumerWidget {
           () => context.go(Routes.give),
         ),
       ],
-      if (events) ...[
-        _Figure(
-          'Upcoming events',
-          upcoming!.whenData((l) => l.totalCount),
-          _count,
-          () => context.go(Routes.events),
-        ),
-        _Figure(
-          'Events you joined',
-          rsvps!.whenData((r) => r.length),
-          _count,
-          () => context.go(Routes.events),
-        ),
-      ],
     ];
+
+    if (figures.isEmpty) return const SizedBox.shrink();
 
     final rows = <List<_Figure>>[
       for (var i = 0; i < figures.length; i += 2)
@@ -586,8 +581,6 @@ class _Figures extends ConsumerWidget {
     );
   }
 }
-
-String _count(num value) => '${value.round()}';
 
 class _Figure {
   const _Figure(this.label, this.value, this.format, this.onTap);
@@ -824,7 +817,7 @@ class _LatestNews extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(newsListProvider).value;
     if (list == null) return const SizedBox.shrink();
-    final news = list.items.take(2).toList();
+    final news = list.items.take(6).toList();
     if (news.isEmpty) {
       return const Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -837,17 +830,44 @@ class _LatestNews extends ConsumerWidget {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader('Latest news', action: 'See all', onAction: () => context.push(Routes.news)),
-        PanelList(
-          children: [
-            for (final post in news)
-              NewsTile(post: post, onTap: () => context.push(Routes.newsPost(post.id))),
-          ],
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            'Latest news',
+            action: 'See all',
+            onAction: () => context.push(Routes.news),
+          ),
+          LayoutBuilder(
+            builder: (context, box) {
+              // As with events: the next one peeks in and invites a swipe.
+              final width = news.length == 1 ? box.maxWidth : box.maxWidth * 0.8;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, post) in news.indexed)
+                      Padding(
+                        padding: EdgeInsets.only(left: i == 0 ? 0 : Gap.md),
+                        child: SizedBox(
+                          width: width,
+                          child: NewsCard(
+                            post: post,
+                            onTap: () => context.push(Routes.newsPost(post.id)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

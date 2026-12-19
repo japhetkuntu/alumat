@@ -64,7 +64,7 @@ class _MentorshipScreenState extends ConsumerState<MentorshipScreen>
           indicatorSize: TabBarIndicatorSize.tab,
           tabs: [
             const Tab(text: 'Mentors'),
-            const Tab(text: 'My requests'),
+            const Tab(text: 'Requests you sent'),
             Tab(
               child: Row(
                 mainAxisSize: MainAxisSize.min,

@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Check, Copy, Share2, Trophy, Medal, Award, Send, Loader2,
-} from "@alumni/ui";
+  Check, Copy, Share2, Trophy, Medal, Award, Send, Loader2, formatDate } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
@@ -109,7 +108,6 @@ export default function ReferralsPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1000px] mx-auto space-y-6 sm:space-y-8">
       <PageHeader
-        eyebrow="Grow the community"
         title="Refer & earn"
         description="Everyone you bring in earns you points — the leaderboard shows who's brought in the most."
       />
@@ -144,7 +142,7 @@ export default function ReferralsPage() {
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <Input readOnly value={link} className="text-[13px] font-mono" onFocus={(e) => e.target.select()} />
+          <Input readOnly aria-label="Your invite link" value={link} className="text-[13px] font-mono" onFocus={(e) => e.target.select()} />
           <div className="flex gap-2 shrink-0">
             <Button size="sm" onClick={copyLink} className="font-semibold text-[12.5px] gap-1.5">
               {copied ? <Check size={13} /> : <Copy size={13} />}
@@ -159,7 +157,7 @@ export default function ReferralsPage() {
           <div className="flex flex-col sm:flex-row gap-2">
             <Input
               type="email"
-              placeholder="name@example.com"
+              aria-label="Email address to invite" placeholder="name@example.com"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               className="text-[13px]"
@@ -189,7 +187,7 @@ export default function ReferralsPage() {
               <div key={r.id} className="flex items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium truncate">{r.referredMemberName || r.referredEmail}</p>
-                  <p className="text-[12px] text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</p>
+                  <p className="text-[12px] text-muted-foreground">{formatDate(r.createdAt)}</p>
                 </div>
                 <Badge variant={r.status === "MembershipPaid" ? "success" : r.status === "Registered" ? "default" : "outline"}>
                   {r.status === "MembershipPaid" ? "Paying member" : r.status === "Registered" ? "Registered" : "Invited"}

@@ -18,7 +18,7 @@ export function PageHeader({ eyebrow, title, description, children, className }:
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="text-[12.5px] font-medium text-muted-foreground mb-1">{eyebrow}</p>
+                        <p className="hidden sm:block text-[12.5px] font-medium text-muted-foreground mb-1">{eyebrow}</p>
           )}
           <h1
             className="mb-0 tracking-tight"

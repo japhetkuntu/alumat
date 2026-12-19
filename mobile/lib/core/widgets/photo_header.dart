@@ -22,3 +22,44 @@ class PhotoBackButton extends StatelessWidget {
     ),
   );
 }
+
+/// A photo that runs under the clock and battery: a soft wash of the page colour along the top, so the
+/// phone's dark status icons stay readable over a dark picture.
+class UnderStatusBar extends StatelessWidget {
+  const UnderStatusBar({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top + Gap.lg,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.65, 1],
+                  colors: [
+                    AppColors.background.withValues(alpha: 0.88),
+                    AppColors.background.withValues(alpha: 0.6),
+                    AppColors.background.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

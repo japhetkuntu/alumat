@@ -19,7 +19,7 @@ function directoryVisitedKey(userId: string) {
 }
 
 /** First steps for a new member, each derived from real data so it ticks itself off. A step is left out entirely when it can't be completed here (no dues campaign, no communities yet, Events turned off). The one exception is "browse the directory" — there's no server-side signal for having looked, so a local visited flag stands in for it. */
-export function MemberSetupChecklist() {
+export function MemberSetupChecklist({ variant = "floating", className }: { variant?: "floating" | "row"; className?: string }) {
   const { user } = useAuth();
   const router = useRouter();
   // enabled() is false until the feature list has loaded, so nothing is requested for a
@@ -137,7 +137,10 @@ export function MemberSetupChecklist() {
       items={items}
       loading={loading}
       storageKey={`member-get-started:${user?.id ?? "anon"}`}
-      className="bottom-[calc(5.5rem_+_var(--nav-pad))] lg:bottom-4"
+      variant={variant}
+      title="First steps"
+      // Phones get the row on Home instead: a floating button there covers buttons like "Vote now" and "Pay".
+      className={variant === "floating" ? "max-lg:hidden" : className}
     />
   );
 }

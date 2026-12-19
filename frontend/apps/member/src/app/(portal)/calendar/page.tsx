@@ -163,7 +163,7 @@ export default function CalendarPage() {
         >
           <Clock size={16} className="shrink-0" style={{ color: "var(--primary)" }} />
           <p className="text-[13px]" style={{ color: "var(--foreground)" }}>
-            <span className="font-semibold">Your membership renewal is due.</span> Renew to keep your active status.
+            <span className="font-semibold">Your membership renewal is due.</span> <span className="font-semibold underline underline-offset-2">Pay now</span>
           </p>
         </Link>
       )}

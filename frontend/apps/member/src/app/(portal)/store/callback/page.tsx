@@ -85,7 +85,7 @@ export default function StoreCallbackPage() {
         <CardHeader className="items-center pb-2">
           <div
             className={cn(
-              "w-[72px] h-[72px] rounded-full flex items-center justify-center mb-2",
+              "mx-auto w-[72px] h-[72px] rounded-full flex items-center justify-center mb-2",
               status === "success" ? "bg-success/10" : status === "error" ? "bg-destructive/10" : "bg-warning/10",
             )}
           >

@@ -39,6 +39,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Referrals'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Referrals'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Referrals'));
     await tester.pumpAndSettle();
     return server;

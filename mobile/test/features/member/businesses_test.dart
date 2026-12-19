@@ -52,6 +52,8 @@ void main() {
     if (disabled.contains('BusinessDirectory')) return server;
     await tester.ensureVisible(find.text('Businesses'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Businesses'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Businesses'));
     await tester.pumpAndSettle();
     return server;

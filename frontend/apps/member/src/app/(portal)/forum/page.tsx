@@ -220,7 +220,7 @@ export default function MemberForumPage() {
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
           style={{ color: "var(--muted-foreground)" }} />
         <Input
-          placeholder="Search threads…"
+          aria-label="Search threads" placeholder="Search threads…"
           value={search}
           onChange={e => { setSearch(e.target.value); setThreadPage(1); }}
           className="h-11 pl-9 text-[14px]"
@@ -236,7 +236,7 @@ export default function MemberForumPage() {
         <ChipRow label="Filter by category" activeKey={selectedCategory}>
           {categories.length > 0 && (
             <>
-              {[{ id: "", name: "All categories" }, ...categories].map(c => (
+              {[{ id: "", name: "All categories" }, ...categories].filter(c => !c.id || c.id === selectedCategory || categoryCounts[c.id] !== 0).map(c => (
                 <button
                   key={c.id || "all"}
                   onClick={() => { setSelectedCategory(c.id); setThreadPage(1); }}
@@ -294,10 +294,12 @@ export default function MemberForumPage() {
                         <span className="font-medium text-foreground/80">{t.authorName ?? "A member"}</span>
                         <span>{ago(t.createdAt)}</span>
                         {replies > 0 ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
-                            <MessageSquare size={12} /> {replies} {replies === 1 ? "reply" : "replies"}
-                            {t.lastReplyByName && <span className="font-normal text-muted-foreground">, latest from {t.lastReplyByName} {ago(t.lastActivityAt)}</span>}
-                          </span>
+                          <>
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-foreground/80">
+                              <MessageSquare size={12} /> {replies} {replies === 1 ? "reply" : "replies"}
+                            </span>
+                            {t.lastReplyByName && <span className="basis-full">Latest from {t.lastReplyByName} {ago(t.lastActivityAt)}</span>}
+                          </>
                         ) : !t.isClosed ? (
                           <span className="inline-flex items-center gap-1 font-semibold text-primary"><MessageSquare size={12} /> Be the first to reply</span>
                         ) : null}

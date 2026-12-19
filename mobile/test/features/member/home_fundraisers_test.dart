@@ -56,4 +56,19 @@ void main() {
     expect(find.text('Upcoming events'), findsWidgets);
     expect(find.text('Fundraisers'), findsNothing);
   });
+
+  testWidgets('Home says who is waiting on the member, and takes them there', (tester) async {
+    await openHome(tester, FakeMemberServer());
+    expect(find.textContaining('to connect'), findsOneWidget);
+    expect(find.textContaining('vote'), findsWidgets);
+    await tester.tap(find.textContaining('to connect'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with polls and introductions off, Home asks for neither', (tester) async {
+    await openHome(tester, FakeMemberServer(disabledFeatures: ['Polls', 'Introductions']));
+    expect(find.textContaining('to connect'), findsNothing);
+    expect(find.text('Your vote is needed'), findsNothing);
+  });
 }

@@ -131,7 +131,7 @@ export default function MyServiceRequestsPage() {
 
   return (
     <div className="mx-auto max-w-[860px] space-y-5 p-4 sm:p-6 lg:p-8">
-      <PageHeader eyebrow="Services" title="My requests" description="Every service you have asked for, and which step it is at. Your institution handles each one directly." />
+      <PageHeader title="My requests" description="Every service you have asked for, and which step it is at. Your institution handles each one directly." />
 
       {isLoading ? (<LoadingState kind="serviceRequests" />) : isError || !data ? (
         <LoadError onRetry={() => refetch()} />

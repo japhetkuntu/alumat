@@ -34,6 +34,8 @@ void main() {
     if (disabled.isEmpty) {
       await tester.ensureVisible(find.text('Jobs'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Jobs'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Jobs'));
       await tester.pumpAndSettle();
     }

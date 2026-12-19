@@ -61,7 +61,6 @@ export default function LeaderboardPage() {
 
       {/* ── Header ── */}
       <PageHeader
-        eyebrow="Community progress"
         title={`${label.singular} leaderboard`}
         description={`See how each ${label.singular.toLowerCase()} ranks against the others through membership, contributions, and events.`}
       />
@@ -117,9 +116,9 @@ export default function LeaderboardPage() {
                   {/* Stats — 3 columns on sm+, condensed on mobile */}
                   <div className="hidden sm:flex items-center gap-6 sm:gap-8 shrink-0">
                     {[
-                      { icon: TrendingUp, value: `${Math.round(entry.membershipRate)}%`, label: "Membership" },
+                      { icon: TrendingUp, value: `${Math.round(entry.membershipRate)}%`, label: "Paid dues" },
                       { icon: CreditCard, value: given(entry.totalContributed),  label: "Contributed" },
-                      { icon: Calendar,   value: entry.eventAttendanceCount,              label: "Events"      },
+                      { icon: Calendar,   value: entry.eventAttendanceCount,              label: "RSVPs"       },
                     ].map(({ icon: Icon, value, label }) => (
                       <div key={label} className="text-center">
                         <div className="flex items-center justify-center gap-1 mb-0.5">
@@ -133,19 +132,6 @@ export default function LeaderboardPage() {
                     ))}
                   </div>
 
-                  {/* Mobile — show just membership rate + contributions stacked */}
-                  <div className="sm:hidden flex flex-col items-end gap-1 shrink-0">
-                    <p
-                      className="text-[14px] font-bold tabular-nums"
-                      style={{ color: "var(--primary)" }}
-                    >
-                      {Math.round(entry.membershipRate)}%
-                    </p>
-                    <p className="text-[12px] font-medium tabular-nums" style={{ color: "var(--muted-foreground)" }}>
-                      {given(entry.totalContributed)}
-                    </p>
-                  </div>
-
                 </div>
 
                 {/* Mobile stat row — sits below the main row, only on xs */}
@@ -154,9 +140,9 @@ export default function LeaderboardPage() {
                   style={{ borderColor: "var(--border)" }}
                 >
                   {[
-                    { label: "Membership rate", value: `${Math.round(entry.membershipRate)}%` },
+                    { label: "Paid dues", value: `${Math.round(entry.membershipRate)}%` },
                     { label: "Contributed",     value: given(entry.totalContributed)  },
-                    { label: "Events",          value: entry.eventAttendanceCount              },
+                    { label: "RSVPs",           value: entry.eventAttendanceCount              },
                   ].map(({ label, value }) => (
                     <div key={label} className="text-center pt-3">
                       <p className="text-[13px] font-bold tabular-nums" style={{ color: "var(--foreground)" }}>

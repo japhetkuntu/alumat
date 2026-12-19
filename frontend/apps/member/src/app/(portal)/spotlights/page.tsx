@@ -334,7 +334,6 @@ export default function SpotlightsPage() {
 
       {/* ── Header ── */}
       <PageHeader
-        eyebrow="Stories that stay with us"
         title="Spotlight"
         description="Celebrate the wins. A spotlight on members making waves globally and giving back to the community."
       >

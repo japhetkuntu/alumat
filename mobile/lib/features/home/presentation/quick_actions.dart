@@ -27,14 +27,21 @@ class QuickActions extends StatelessWidget {
     if (shown.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: Gap.xl),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (_, icon, label, route) in shown)
-            Expanded(
-              child: FeatureTile(icon: icon, label: label, onTap: () => context.push(route)),
-            ),
-        ],
+      // Two to a row once text is large, so a label is never broken mid-word.
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final across = MediaQuery.textScalerOf(context).scale(10) > 13 ? 2 : shown.length;
+          return Wrap(
+            runSpacing: Gap.md,
+            children: [
+              for (final (_, icon, label, route) in shown)
+                SizedBox(
+                  width: (box.maxWidth / across).floorToDouble(),
+                  child: FeatureTile(icon: icon, label: label, onTap: () => context.push(route)),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

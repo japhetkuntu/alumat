@@ -6,10 +6,12 @@ import type { Member } from "@/types";
 
 export type DirectoryMember = Pick<Member, "id" | "firstName" | "lastName" | "profilePictureUrl" | "jobTitle" | "company" | "location" | "graduationYear" | "departmentName" | "linkedInUrl">;
 
-export function DirectoryMemberCard({ member: m, selected = false, isCommunity = false, canConnect = false, titles = [], onSelect }: {
+export function DirectoryMemberCard({ member: m, selected = false, isCommunity = false, canConnect = false, titles = [], note, onSelect }: {
   member: DirectoryMember; selected?: boolean; isCommunity?: boolean;
   /** Leadership titles this member holds, shown under their name. */
   titles?: string[];
+  /** Why this member is being suggested. */
+  note?: string;
   /** Shows a Connect button, so it is plain that a member can be asked for an introduction. It opens the profile, where the request is made. */
   canConnect?: boolean; onSelect: () => void;
 }) {
@@ -29,6 +31,7 @@ export function DirectoryMemberCard({ member: m, selected = false, isCommunity =
           </div>
         </div>
       </button>
+      {note && <p className="-mt-2 mb-3 text-[12.5px] text-muted-foreground">{note}</p>}
       <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-border">
         {!isCommunity && m.graduationYear > 0 && <Badge variant="secondary" className="text-[12px] font-semibold">{cohort.of(m.graduationYear)}</Badge>}
         {m.departmentName && <Badge variant="outline" className="text-[12px] font-semibold truncate max-w-[110px]">{m.departmentName}</Badge>}

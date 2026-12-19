@@ -20,7 +20,7 @@ const EVENT_FILTERS: { value: EventFilter; label: string }[] = [
   { value: "all",       label: "All events" },
   { value: "upcoming",  label: "Upcoming" },
   { value: "going",     label: "Going" },
-  { value: "completed", label: "Completed" },
+  { value: "completed", label: "Past" },
 ];
 
 export default function MemberEventsPage() {
@@ -92,7 +92,7 @@ export default function MemberEventsPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6 sm:space-y-8">
 
-      <PageHeader eyebrow="Connect in person" title="Events" description="Never miss a Speech Day or AGM. RSVP for annual dinners, speech and prize-giving days, chapter meetings, and reunions." />
+      <PageHeader title="Events" description="Dinners, reunions and meetings. RSVP to say you are coming." />
 
       {/* ── Filters ── */}
       <div className="flex flex-wrap items-center gap-2">

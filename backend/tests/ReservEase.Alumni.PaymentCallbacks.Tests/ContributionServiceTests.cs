@@ -839,7 +839,7 @@ public class ContributionServiceTests
         var status = (await rig.Service.GetContributionStatusAsync(reference, rig.Member)).Data!;
         Assert.Equal("Pending", status.Status);
         Assert.Null(status.Amount);
-        Assert.Contains("not yet completed", status.Message);
+        Assert.Contains("do not pay again", status.Message);
     }
 
     [Fact]

@@ -298,7 +298,7 @@ public class ServiceRequestService(
                 Message = request.PaymentStatus switch
                 {
                     "Successful" => "Payment confirmed",
-                    "Pending" => "Payment has been initiated but not yet completed.",
+                    "Pending" => "We are still waiting for confirmation. Please do not pay again if money has left your account.",
                     _ => request.FailureMessage ?? "Payment failed",
                 },
             }.ToOkApiResponse("Request status retrieved");

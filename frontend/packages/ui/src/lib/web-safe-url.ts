@@ -8,10 +8,14 @@ export function webSafeUrl(url?: string | null): string {
   if (!url) return "";
   const match = /^(https?:\/\/[^/]+)(\/.*)$/i.exec(url);
   if (!match) return url;
+  // A real query string (name=value pairs, as image services and signed links use) is left exactly as it is.
+  // A "?" that is only part of an old file name has no such pairs after it, so it is written as %3F.
+  const query = /\?[\w.~%+-]+=[^\s#/?&]*(&[\w.~%+-]+(=[^\s#&]*)?)*$/.exec(match[2])?.[0] ?? "";
   const path = match[2]
+    .slice(0, match[2].length - query.length)
     .replace(/%(?![0-9A-Fa-f]{2})/g, "%25")
     .replace(/#/g, "%23")
     .replace(/\?/g, "%3F")
     .replace(/ /g, "%20");
-  return match[1] + path;
+  return match[1] + path + query;
 }

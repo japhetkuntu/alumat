@@ -72,24 +72,14 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           </div>
 
           {/* Feature list */}
-          <ul className="space-y-3">
+          <ul className="max-w-[440px] divide-y divide-white/15 border-t border-white/15">
             {[
               "Find and reconnect with your people",
               "Get first access to jobs and mentorship",
               "Support the causes and initiatives that matter to you",
             ].map(item => (
-              <li key={item} className="flex items-center gap-3.5">
-                <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-                  style={{ background: "rgba(255,255,255,0.15)" }}
-                >
-                  <svg width="12" height="10" viewBox="0 0 10 8" fill="none">
-                    <path d="M1 4l2.5 2.5L9 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </div>
-                <span className="text-[16px] font-medium" style={{ color: "rgba(255,255,255,0.85)" }}>
-                  {item}
-                </span>
+              <li key={item} className="py-3 text-[16px] font-medium" style={{ color: "rgba(255,255,255,0.85)" }}>
+                {item}
               </li>
             ))}
           </ul>

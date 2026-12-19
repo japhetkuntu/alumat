@@ -105,21 +105,23 @@ class _BusinessView extends StatelessWidget {
                 const SizedBox(width: Gap.sm),
               ],
               flexibleSpace: FlexibleSpaceBar(
-                background: Semantics(
-                  button: true,
-                  label: 'See the picture',
-                  child: GestureDetector(
-                    onTap: () => unawaited(
-                      openGallery(context, [
-                        GalleryPhoto(banner),
-                        if ((b.logoUrl ?? '').isNotEmpty) GalleryPhoto(b.logoUrl!),
-                      ], title: b.businessName),
-                    ),
-                    child: CachedNetworkImage(
-                      imageUrl: banner,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
-                      errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                background: UnderStatusBar(
+                  child: Semantics(
+                    button: true,
+                    label: 'See the picture',
+                    child: GestureDetector(
+                      onTap: () => unawaited(
+                        openGallery(context, [
+                          GalleryPhoto(banner),
+                          if ((b.logoUrl ?? '').isNotEmpty) GalleryPhoto(b.logoUrl!),
+                        ], title: b.businessName),
+                      ),
+                      child: CachedNetworkImage(
+                        imageUrl: banner,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                        errorWidget: (_, _, _) => const ColoredBox(color: AppColors.muted),
+                      ),
                     ),
                   ),
                 ),

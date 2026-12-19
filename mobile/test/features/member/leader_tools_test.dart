@@ -39,6 +39,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(AppTabBar), matching: find.text('More')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Groups'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Groups'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kumasi Chapter'));

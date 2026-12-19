@@ -43,6 +43,7 @@ import { PaymentRedirectOverlay } from "@/components/member/payment-redirect-ove
 import { SourceBadge } from "@/components/member/source-badge";
 import { SourceFilterChips } from "@/components/member/source-filter-chips";
 import { useDisabledFeatures } from "@/components/member/member-layout";
+import { fundraiserDateLabel } from "@/lib/fundraiser-date";
 
 const statusVariant: Record<ContributionStatus, "success" | "warning" | "destructive"> = {
   Successful: "success",
@@ -114,7 +115,7 @@ function PaymentStatusModal({
         return;
       }
       if (n === "pending" || n === "unknown") {
-        setStatus("pending"); setMessage(res.message ?? "Still waiting for confirmation. Please do not pay again. If money left your account, it will show here shortly."); return;
+        setStatus("pending"); setMessage("We are still waiting for confirmation. Please do not pay again. If money left your account, it will show in your payment history shortly."); return;
       }
       setStatus("error"); setMessage(res.message ?? "We could not confirm this payment. If you were not charged, you can try again. If you were, it will show in your payment history once confirmed.");
     } catch (err) {
@@ -366,7 +367,7 @@ function CampaignCard({
             </div>
             <div className="text-right shrink-0">
               <p className="text-[12px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--muted-foreground)" }}>
-                Due
+                {fundraiserDateLabel(c.deadline, isMembership)}
               </p>
               <p className="text-[14px] font-semibold whitespace-nowrap" style={{ color: "var(--foreground)" }}>
                 {formatDate(c.deadline)}
@@ -523,8 +524,8 @@ function CampaignCard({
                 : !hasAmount
                 ? <><CreditCard size={14} /> Enter an amount</>
                 : makeMonthly
-                ? <><CreditCard size={14} /> Set up {formatCurrency(payAmount)}/month</>
-                : <><CreditCard size={14} /> Pay {formatCurrency(payAmount)}</>}
+                ? <><CreditCard size={14} /> Give {formatCurrency(payAmount)} monthly</>
+                : <><CreditCard size={14} /> {isMembership ? "Pay" : "Give"} {formatCurrency(payAmount)}</>}
             </Button>
           )}
         </div>
@@ -688,9 +689,8 @@ export default function MemberContributionsPage() {
       {/* ── Page header ── */}
       <div className="animate-in fade-in slide-in-from-bottom-3 duration-500">
         <PageHeader
-          eyebrow="Financial overview"
-          title="My Contributions"
-          description="Fund projects & welfare: easy payments for fundraisers, membership dues, and member welfare support."
+          title="Give"
+          description="Pay your dues and support fundraisers."
         />
       </div>
 

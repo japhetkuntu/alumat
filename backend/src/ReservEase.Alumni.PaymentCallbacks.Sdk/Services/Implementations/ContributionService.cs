@@ -815,7 +815,7 @@ public class ContributionService : IContributionService
                     {
                         Reference = reference,
                         Status = "Pending",
-                        Message = "Payment has been initiated but not yet completed.",
+                        Message = "We are still waiting for confirmation. Please do not pay again if money has left your account.",
                     }
                     .ToOkApiResponse("Payment pending");
                 }

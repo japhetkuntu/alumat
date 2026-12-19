@@ -79,7 +79,7 @@ export default function AlumniMapPage() {
         <div className="relative w-full sm:w-[280px]">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
-            placeholder="Search name or location…"
+            aria-label="Search the community map" placeholder="Search name or location…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"

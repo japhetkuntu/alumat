@@ -62,7 +62,7 @@ export default function MemberJobsPage() {
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: "var(--muted-foreground)" }} />
             <Input
-              placeholder="Search by title, company…"
+              aria-label="Search jobs" placeholder="Search by title, company…"
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1); }}
               className="h-11 pl-9 text-[14px]"
@@ -72,7 +72,7 @@ export default function MemberJobsPage() {
             <MapPin size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: "var(--muted-foreground)" }} />
             <Input
-              placeholder="Filter by location"
+              aria-label="Filter jobs by location" placeholder="Filter by location"
               value={locationFilter}
               onChange={e => { setLocationFilter(e.target.value); setPage(1); }}
               className="h-11 pl-9 text-[14px]"
@@ -82,7 +82,7 @@ export default function MemberJobsPage() {
 
         {/* Type pills + clear */}
         <ChipRow label="Filter by job type" activeKey={typeFilter}>
-          {JOB_TYPES.map(t => (
+          {JOB_TYPES.filter(t => t === "" || t === typeFilter || typeCounts[t] !== 0).map(t => (
             <button
               key={t}
               aria-pressed={typeFilter === t}
@@ -177,7 +177,7 @@ export default function MemberJobsPage() {
                         </Badge>
                       ) : (
                         <span className="flex items-center gap-1.5 text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-                          <Clock size={12} /> {formatDate(j.deadline)}
+                          <Clock size={12} /> Apply by {formatDate(j.deadline)}
                         </span>
                       )
                     )}

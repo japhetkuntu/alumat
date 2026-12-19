@@ -493,7 +493,7 @@ function RsvpBlock({
                 ? <><Ticket size={16} /> Choose an RSVP above</>
                 : <><Ticket size={16} /> RSVP{chosen ? ` · ${formatCurrency(chosen.price)}` : event.ticketPrice ? ` · ${formatCurrency(event.ticketPrice)}` : ""}</>
             ) : (
-              <><Calendar size={16} /> Confirm RSVP</>
+              <><Calendar size={16} /> RSVP</>
             )}
           </Button>
         )

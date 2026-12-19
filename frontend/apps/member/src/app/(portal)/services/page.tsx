@@ -6,7 +6,7 @@ import { richTextToPlain } from "@alumni/ui";
 import { LoadError } from "@alumni/ui";
 import { NotifyMeButton } from "@/components/member/notify-me-button";
 import { useQuery } from "@tanstack/react-query";
-import { Receipt, ArrowRight, GraduationCap, ScrollText, Award, Languages, Stamp } from "@alumni/ui";
+import { Receipt, ArrowRight, GraduationCap, ScrollText, Award, Stamp } from "@alumni/ui";
 import { Card, CardContent } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
@@ -20,7 +20,6 @@ const CARD_STYLES = [
   { icon: ScrollText, tint: "var(--chart-1, #6366f1)" },
   { icon: GraduationCap, tint: "var(--chart-2, #0ea5e9)" },
   { icon: Award, tint: "var(--chart-3, #f59e0b)" },
-  { icon: Languages, tint: "var(--chart-4, #10b981)" },
   { icon: Stamp, tint: "var(--chart-5, #ec4899)" },
 ];
 function cardStyleFor(name: string) {
@@ -52,9 +51,8 @@ export default function ServicesPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-8">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <PageHeader
-          eyebrow="Services"
           title={"Services"}
-          description="Request transcripts, attestation letters, and other institution services — submit, pay, and track progress right here."
+          description="Request transcripts, letters and other documents, then track them here."
         />
         <Link href="/services/requests">
           <Button variant="outline" className="gap-2">

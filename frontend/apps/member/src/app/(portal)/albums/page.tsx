@@ -30,7 +30,6 @@ export default function MemberAlbumsPage() {
   return (
     <div className="p-2 lg:px-6 lg:py-5 w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 lg:space-y-10 selection:bg-primary/20">
       <PageHeader
-        eyebrow="Community"
         title="Photo Albums"
         description="Relive the moments: browse photo albums from events, gatherings, and reunions."
       />
