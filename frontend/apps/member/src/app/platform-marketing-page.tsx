@@ -9,6 +9,7 @@ import { memberClient, handleApiError } from "@/lib/api-client";
 import type { Showcase, ShowcaseInstitution } from "@/lib/showcase";
 import { MarketingFooter } from "./_marketing/footer";
 import { ProductTour } from "./_marketing/product-tour";
+import { MobileApp } from "./_marketing/mobile-app";
 import { CountUp } from "./_marketing/count-up";
 import { WalkthroughForm } from "./_marketing/walkthrough-form";
 import { FAQS } from "./_marketing/faqs";
@@ -21,6 +22,7 @@ const NAV_LINKS = [
   { label: "The problem", href: "#problems" },
   { label: "How we help", href: "#features" },
   { label: "How it works", href: "#how-it-works" },
+  { label: "Mobile app", href: "#app" },
   { label: "FAQ", href: "#faq" },
 ];
 
@@ -566,6 +568,7 @@ export default function PlatformMarketingPage({ showcase = null }: { showcase?: 
           <div className="mk-section-heading mk-heading-centred"><h2>See what your community actually gets.</h2><p>This is what a member sees when they sign in. Go on, click around.</p></div>
           <div className="mk-wrap"><div className="mk-product-frame"><ProductTour /></div></div>
         </section>
+        <MobileApp />
         <section id="problems" className="mk-section mk-problems">
           <div className="mk-wrap">
             <div className="mk-section-heading mk-heading-centred"><h2>Your community should not run on <em>scattered chats</em>, <em>stale spreadsheets</em> and <em>payment screenshots</em>.</h2><p>One trusted place for people, activity and money is what most community teams are missing.</p></div>
