@@ -8,6 +8,7 @@ const PLATFORM_LINKS = [
   { label: "Costs", href: "/#costs" },
   { label: "Features",     href: "/#features"     },
   { label: "How it works", href: "/#how-it-works" },
+  { label: "Mobile app",   href: "/#app"          },
   { label: "FAQ",          href: "/#faq"          },
 ];
 
