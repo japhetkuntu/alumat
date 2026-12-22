@@ -276,4 +276,71 @@ public class ReportJobServiceTests(TemporalFixture temporal)
         Assert.NotNull(await rig.Service.OpenDownloadAsync(Admin(), "old"));
         Assert.NotNull(await rig.Service.OpenDownloadAsync(Admin(), "none"));
     }
+
+    // ── The ledger report ───────────────────────────────────────────────────
+
+    [Fact]
+    public void The_ledger_report_is_offered_to_a_super_admin_with_the_ledger_on_and_to_nobody_else()
+    {
+        var rig = Create(Unavailable());
+        Assert.Contains(ReportTypes.Ledger, Keys(rig, Admin()));
+        Assert.DoesNotContain(ReportTypes.Ledger, Keys(rig, Admin(scoped: true)));
+        Assert.DoesNotContain(ReportTypes.Ledger, Keys(rig, Admin(disabled: InstitutionFeatures.Ledger)));
+        Assert.DoesNotContain(ReportTypes.Ledger, Keys(rig, Staff("SuperAdmin")));
+    }
+
+    [Theory]
+    [InlineData(ReportParameters.Direction, "Both")]
+    [InlineData(ReportParameters.Proof, "Maybe")]
+    [InlineData(ReportParameters.Linked, "perhaps")]
+    [InlineData(ReportParameters.IncludeVoided, "sometimes")]
+    [InlineData(ReportParameters.MinAmount, "-5")]
+    [InlineData(ReportParameters.MaxAmount, "ten")]
+    [InlineData(ReportParameters.Activity, "one two")]
+    [InlineData(ReportParameters.Category, ",,,")]
+    public async Task A_bad_ledger_filter_is_refused(string key, string value)
+    {
+        var rig = Create(Unavailable());
+        var result = await rig.Service.RequestAsync(Admin(), new RequestReportRequest { ReportType = ReportTypes.Ledger, Parameters = new() { [key] = value } });
+        Assert.Equal(400, result.Code);
+        Assert.Empty(await rig.Jobs());
+    }
+
+    [Fact]
+    public async Task A_ledger_report_for_too_many_activities_or_a_backwards_amount_range_is_refused()
+    {
+        var rig = Create(Unavailable());
+        var many = string.Join(',', Enumerable.Range(1, 26).Select(n => $"a{n}"));
+        Assert.Equal(400, (await rig.Service.RequestAsync(Admin(), new RequestReportRequest { ReportType = ReportTypes.Ledger, Parameters = new() { [ReportParameters.Activity] = many } })).Code);
+        Assert.Equal(400, (await rig.Service.RequestAsync(Admin(), new RequestReportRequest
+        {
+            ReportType = ReportTypes.Ledger, Parameters = new() { [ReportParameters.MinAmount] = "500", [ReportParameters.MaxAmount] = "100" },
+        })).Code);
+    }
+
+    [Fact]
+    public async Task Ledger_filters_are_tidied_and_the_voided_switch_is_only_kept_when_on()
+    {
+        var rig = Create(Broken()); // the job is stored before the workflow fails to start, so its saved filters can be read back
+        await rig.Service.RequestAsync(Admin(), new RequestReportRequest
+        {
+            ReportType = ReportTypes.Ledger, Format = "csv",
+            Parameters = new()
+            {
+                [ReportParameters.Direction] = "Income", [ReportParameters.Activity] = " a1, a2 ,,a3 ", [ReportParameters.IncludeVoided] = "True",
+                [ReportParameters.MinAmount] = "10.5", [ReportParameters.Proof] = "With", [ReportParameters.Search] = "  tuition ",
+                [ReportParameters.Linked] = "yes", [ReportParameters.Status] = "Successful",
+            },
+        });
+        await rig.Service.RequestAsync(Admin("admin-2"), new RequestReportRequest { ReportType = ReportTypes.Ledger, Parameters = new() { [ReportParameters.IncludeVoided] = "false" } });
+
+        var jobs = await rig.Jobs();
+        var first = jobs.Single(j => j.RequestedById == "admin-1").Parameters;
+        Assert.Equal("a1,a2,a3", first[ReportParameters.Activity]);
+        Assert.Equal("true", first[ReportParameters.IncludeVoided]);
+        Assert.Equal("tuition", first[ReportParameters.Search]);
+        Assert.Equal("10.5", first[ReportParameters.MinAmount]);
+        Assert.False(first.ContainsKey(ReportParameters.Status)); // not a ledger filter, so dropped
+        Assert.False(jobs.Single(j => j.RequestedById == "admin-2").Parameters.ContainsKey(ReportParameters.IncludeVoided));
+    }
 }

@@ -472,4 +472,89 @@ public class ReportDataBuilderTests
         });
         Assert.Equal([30m], ReportRig.Column(paid, await ReportRig.Rows(paid), "Amount"));
     }
+
+    // ── Ledger ──────────────────────────────────────────────────────────────
+
+    private static object[] LedgerSeed()
+    {
+        var march = (int day) => new DateOnly(2026, 3, day);
+        LedgerEntry Entry(string id, string direction, decimal amount, DateOnly date, string? category, string? activity = "act-home", string? counterparty = null, string? proof = null, string institution = Ours) => new()
+        {
+            Id = id, InstitutionId = institution, Direction = direction, Amount = amount, EntryDate = date, Month = new DateOnly(date.Year, date.Month, 1),
+            ActivityId = activity, CategoryId = category, MethodId = "m-bank", Counterparty = counterparty, ProofUrl = proof, CreatedBy = "boss",
+            CreatedAt = new DateTime(2026, 3, 20, 9, 0, 0, DateTimeKind.Utc),
+        };
+        var opening = Entry("opening", "Income", 8500m, new DateOnly(2025, 12, 31), null, activity: null);
+        opening.Kind = "Opening"; opening.Description = "Opening balance";
+        var voided = Entry("voided", "Expense", 250m, march(15), "c-food", counterparty: "Wrong caterer");
+        voided.Status = "Voided"; voided.VoidReason = "Entered twice";
+        return
+        [
+            new LedgerActivity { Id = "act-home", InstitutionId = Ours, Name = "Homecoming 2027" },
+            new LedgerActivity { Id = "act-run", InstitutionId = Ours, Name = "Running costs" },
+            new LedgerCategory { Id = "c-spons", InstitutionId = Ours, Name = "Sponsorship", Direction = "Income" },
+            new LedgerCategory { Id = "c-food", InstitutionId = Ours, Name = "Catering", Direction = "Expense" },
+            new LedgerMethod { Id = "m-bank", InstitutionId = Ours, Name = "Bank transfer" },
+            new InstitutionStaff { Id = "boss", InstitutionId = Ours, FirstName = "Ama", LastName = "Boateng" },
+            opening,
+            Entry("in", "Income", 1000m, march(10), "c-spons", counterparty: "Brightside Ltd", proof: "https://files.example/r1.png"),
+            Entry("out", "Expense", 400m, march(12), "c-food", counterparty: "Accra Caterers"),
+            Entry("run", "Expense", 75m, march(20), "c-food", activity: "act-run", counterparty: "Printer"),
+            voided,
+            Entry("theirs", "Expense", 999m, march(11), "c-food", institution: Theirs),
+        ];
+    }
+
+    private static List<string?> Ids(List<object?[]> rows, ReportData data) =>
+        ReportRig.Column(data, rows, "From or to").Select(v => v as string).ToList();
+
+    [Fact]
+    public async Task The_ledger_report_lists_the_institutions_entries_oldest_first_with_money_in_and_out_apart()
+    {
+        var (data, rows) = await Run(await Create(LedgerSeed()), Job(ReportTypes.Ledger));
+
+        Assert.Equal(["Opening balance", "Income", "Expense", "Expense"], ReportRig.Column(data, rows, "Type"));
+        Assert.Equal([8500m, 1000m, null, null], ReportRig.Column(data, rows, "Money in"));
+        Assert.Equal([null, null, 400m, 75m], ReportRig.Column(data, rows, "Money out"));
+        Assert.Equal([null, "Homecoming 2027", "Homecoming 2027", "Running costs"], ReportRig.Column(data, rows, "Activity"));
+        Assert.Equal([null, "Sponsorship", "Catering", "Catering"], ReportRig.Column(data, rows, "Category"));
+        Assert.Equal("Bank transfer", ReportRig.Column(data, rows, "Method")[1]);
+        Assert.Equal("Ama Boateng", ReportRig.Column(data, rows, "Recorded by")[1]);
+        Assert.Equal("https://files.example/r1.png", ReportRig.Column(data, rows, "Receipt")[1]);
+        Assert.All(ReportRig.Column(data, rows, "Status"), s => Assert.Equal("Recorded", s));
+        Assert.DoesNotContain(999m, ReportRig.Column(data, rows, "Money out")); // another institution's entry
+    }
+
+    [Fact]
+    public async Task Voided_entries_appear_only_when_asked_for_and_never_in_the_money_columns()
+    {
+        var builder = await Create(LedgerSeed());
+        var (data, rows) = await Run(builder, Job(ReportTypes.Ledger, new() { [ReportParameters.IncludeVoided] = "true" }));
+
+        Assert.Equal(5, rows.Count);
+        var index = ReportRig.Column(data, rows, "Status").IndexOf("Voided");
+        Assert.True(index >= 0);
+        Assert.Null(ReportRig.Column(data, rows, "Money out")[index]);
+        Assert.Equal(250m, ReportRig.Column(data, rows, "Voided amount")[index]);
+        Assert.Equal("Entered twice", ReportRig.Column(data, rows, "Voided because")[index]);
+        Assert.Equal(475m, ReportRig.Column(data, rows, "Money out").OfType<decimal>().Sum());
+    }
+
+    [Fact]
+    public async Task The_ledger_report_takes_the_same_filters_as_the_page()
+    {
+        var builder = await Create(LedgerSeed());
+        async Task<List<string?>> Who(Dictionary<string, string> p) { var (d, r) = await Run(builder, Job(ReportTypes.Ledger, p)); return Ids(r, d); }
+
+        Assert.Equal(["Accra Caterers", "Printer"], await Who(new() { [ReportParameters.Direction] = "Expense" }));
+        Assert.Equal(["Accra Caterers"], await Who(new() { [ReportParameters.Search] = "caterers" }));
+        Assert.Equal(["Brightside Ltd"], await Who(new() { [ReportParameters.Search] = "homecoming", [ReportParameters.Direction] = "Income" })); // matches the activity's name
+        Assert.Equal(["Printer"], await Who(new() { [ReportParameters.Activity] = "act-run" }));
+        Assert.Equal(["Accra Caterers", "Printer"], await Who(new() { [ReportParameters.Proof] = "Without" }));
+        Assert.Equal(["Brightside Ltd"], await Who(new() { [ReportParameters.Proof] = "With" }));
+        Assert.Equal(["Accra Caterers", "Printer"], await Who(new() { [ReportParameters.From] = "2026-03-11" }));
+        Assert.Equal(["Brightside Ltd"], await Who(new() { [ReportParameters.From] = "2026-03-01", [ReportParameters.To] = "2026-03-10" }));
+        Assert.Equal(["Accra Caterers"], await Who(new() { [ReportParameters.MinAmount] = "100", [ReportParameters.MaxAmount] = "500", [ReportParameters.Direction] = "Expense" }));
+        Assert.Equal(["Accra Caterers", "Printer"], await Who(new() { [ReportParameters.Category] = "c-food" }));
+    }
 }

@@ -21,7 +21,29 @@ public static class ReportParameters
     /// <summary>One fundraiser (campaign id) the report is restricted to. Never widens what the requester may see.</summary>
     public const string Fundraiser = "fundraiser";
 
-    public static readonly IReadOnlyList<string> All = [From, To, Status, YearFrom, YearTo, Profession, Location, Year, Segment, Fundraiser];
+    // The institution ledger's filters, the same ones its page offers.
+    public const string Search = "q";
+    /// <summary>Income or Expense.</summary>
+    public const string Direction = "direction";
+    /// <summary>Activity ids, comma-separated.</summary>
+    public const string Activity = "activity";
+    /// <summary>Ledger category ids, comma-separated.</summary>
+    public const string Category = "category";
+    /// <summary>Ledger payment-method ids, comma-separated.</summary>
+    public const string Method = "method";
+    public const string MinAmount = "minAmount";
+    public const string MaxAmount = "maxAmount";
+    /// <summary>With or Without a receipt.</summary>
+    public const string Proof = "proof";
+    /// <summary>"true" to list voided entries too.</summary>
+    public const string IncludeVoided = "includeVoided";
+    /// <summary>Staff id of who recorded the entry.</summary>
+    public const string RecordedBy = "recordedBy";
+    /// <summary>"yes": only entries linked to a fundraiser. "no": only those not.</summary>
+    public const string Linked = "linked";
+
+    public static readonly IReadOnlyList<string> All = [From, To, Status, YearFrom, YearTo, Profession, Location, Year, Segment, Fundraiser,
+        Search, Direction, Activity, Category, Method, MinAmount, MaxAmount, Proof, IncludeVoided, RecordedBy, Linked];
 }
 
 public static class ReportFormats
@@ -42,6 +64,7 @@ public static class ReportTypes
     public const string EventAttendance = "event-attendance";
     public const string StoreOrders = "store-orders";
     public const string ServiceRequests = "service-requests";
+    public const string Ledger = "ledger";
 
     // Platform
     public const string PlatformInstitutions = "platform-institutions";
@@ -115,6 +138,11 @@ public static class ReportCatalog
             "Which services were requested, were they paid for, and what stage is each at?",
             Feature: InstitutionFeatures.Services, UnscopedOnly: true,
             Parameters: [.. DateRange, ReportParameters.Status], StatusOptions: ["Successful", "Pending", "Failed"]),
+        new(ReportTypes.Ledger, ReportAudiences.Institution, "Income and expense ledger",
+            "Every income and expense the institution recorded, by activity and category, with receipts and who recorded each.",
+            Feature: InstitutionFeatures.Ledger, UnscopedOnly: true, Roles: ["SuperAdmin"],
+            Parameters: [.. DateRange, ReportParameters.Search, ReportParameters.Direction, ReportParameters.Activity, ReportParameters.Category, ReportParameters.Method,
+                ReportParameters.MinAmount, ReportParameters.MaxAmount, ReportParameters.Proof, ReportParameters.IncludeVoided, ReportParameters.RecordedBy, ReportParameters.Linked]),
 
         new(ReportTypes.PlatformInstitutions, ReportAudiences.Platform, "Institutions overview",
             "Every institution: its size, how active it is, and what it has collected.",

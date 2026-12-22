@@ -6,6 +6,15 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- Test tooling still pulls in old transitive packages with known vulnerabilities (the test SDK's netstandard 1.x chain and the SQLite provider's
+       native library). Nothing here ships, but a clean audit is worth keeping, so these are raised to patched versions. Drop a line once the
+       package that needs it has moved on. -->
+  <ItemGroup>
+    <PackageReference Include="System.Net.Http" Version="4.3.4" />
+    <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+  </ItemGroup>
+
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'ReservEase.Alumni.TestKit'">
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>

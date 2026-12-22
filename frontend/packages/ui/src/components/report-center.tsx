@@ -87,7 +87,25 @@ const FILTER_LABELS: Record<string, string> = {
   year: "Dues year",
   segment: "Saved audience",
   fundraiser: "Fundraiser",
+  // The ledger report's filters.
+  q: "Search",
+  direction: "Type",
+  activity: "Activities",
+  category: "Categories",
+  method: "Methods",
+  minAmount: "At least",
+  maxAmount: "At most",
+  proof: "Receipt",
+  includeVoided: "Including voided",
+  recordedBy: "Recorded by",
+  linked: "Fundraiser link",
 };
+
+/**
+ * Filters that are chosen where the data is (the ledger page's own filter bar), then sent here by the Export button. They ride along on a request
+ * and are listed on the finished report, but this form doesn't offer them: they'd be bare id boxes, and the page already does it better.
+ */
+const FILTERS_SET_ELSEWHERE = new Set(["q", "direction", "activity", "category", "method", "minAmount", "maxAmount", "proof", "includeVoided", "recordedBy", "linked"]);
 
 const FILTER_PLACEHOLDERS: Record<string, string> = {
   yearFrom: "e.g. 1990",
@@ -118,9 +136,18 @@ function fileSize(bytes: number): string {
 
 /** The filters a report was run with, as one readable line: "From 2026-01-01 · Status Paid". */
 function filterSummary(job: ReportJobItem, segmentNames: Record<string, string> = {}, fundraiserNames: Record<string, string> = {}): string {
+  // Ids are no use to read, so a list of them is counted instead; the file itself has the names.
+  const counted = (value: string, one: string, many: string) => { const n = value.split(",").filter(Boolean).length; return n === 1 ? `1 ${one}` : `${n} ${many}`; };
   return Object.entries(job.parameters)
-    .map(([key, value]) => `${filterLabel(key, job.reportType)} ${
-      key === "segment" ? segmentNames[value] ?? "(removed)" : key === "fundraiser" ? fundraiserNames[value] ?? "(a fundraiser)" : value}`)
+    .map(([key, value]) => {
+      if (key === "activity") return `Activities: ${counted(value, "activity", "activities")}`;
+      if (key === "category") return `Categories: ${counted(value, "category", "categories")}`;
+      if (key === "method") return `Methods: ${counted(value, "method", "methods")}`;
+      if (key === "includeVoided") return "Including voided entries";
+      if (key === "recordedBy") return "By one person";
+      return `${filterLabel(key, job.reportType)} ${
+        key === "segment" ? segmentNames[value] ?? "(removed)" : key === "fundraiser" ? fundraiserNames[value] ?? "(a fundraiser)" : value}`;
+    })
     .join(" · ");
 }
 
@@ -202,7 +229,7 @@ export function ReportCenter({ api, errorMessage, hideYearFilters = false }: Rep
   const selected = definitions.find((d) => d.key === selectedKey) ?? definitions[0] ?? null;
   // The audience filter is only offered where the community has saved audiences to choose from.
   const visibleFilters = (selected?.parameters ?? []).filter((p) =>
-    !(hideYearFilters && (p === "yearFrom" || p === "yearTo")) && !(p === "segment" && (segments.data ?? []).length === 0)
+    !FILTERS_SET_ELSEWHERE.has(p) && !(hideYearFilters && (p === "yearFrom" || p === "yearTo")) && !(p === "segment" && (segments.data ?? []).length === 0)
     && !(p === "fundraiser" && (fundraisers.data ?? []).length === 0));
 
   const request = useMutation({

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
+using ReservEase.Alumni.PostgresDb.Sdk.Ledger;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
 using ReservEase.Alumni.PostgresDb.Sdk.Services;
 using ReservEase.Alumni.Reports.Sdk.Models;
@@ -33,7 +34,12 @@ public class ReportDataBuilder(
     IAlumniPgRepository<Institution> institutionRepo,
     IAlumniPgRepository<AudienceSegment> segmentRepo,
     IAlumniPgRepository<Community> communityRepo,
-    IAlumniPgRepository<Pledge> pledgeRepo)
+    IAlumniPgRepository<Pledge> pledgeRepo,
+    IAlumniPgRepository<LedgerEntry> ledgerEntryRepo,
+    IAlumniPgRepository<LedgerActivity> ledgerActivityRepo,
+    IAlumniPgRepository<LedgerCategory> ledgerCategoryRepo,
+    IAlumniPgRepository<LedgerMethod> ledgerMethodRepo,
+    IAlumniPgRepository<InstitutionStaff> staffRepo)
 {
     private const int PageSize = 500;
 
@@ -47,6 +53,7 @@ public class ReportDataBuilder(
         ReportTypes.EventAttendance => EventAttendance(job),
         ReportTypes.StoreOrders => StoreOrders(job),
         ReportTypes.ServiceRequests => ServiceRequests(job),
+        ReportTypes.Ledger => Ledger(job),
         ReportTypes.PlatformInstitutions => PlatformInstitutions(),
         ReportTypes.PlatformPayments => PlatformPayments(job),
         ReportTypes.PlatformRevenue => PlatformRevenue(job),
@@ -220,6 +227,79 @@ public class ReportDataBuilder(
                 ];
             }
         }
+    }
+
+    // The institution's own books. Reads exactly the rows the ledger page shows for the same filters (the filter is shared with the page), oldest
+    // first as a statement reads. Money in and out are separate columns so a spreadsheet can add them up, and a voided entry carries its amount in
+    // its own column so it can never be counted twice.
+    private ReportData Ledger(ReportJob job) => new(
+        [
+            new("Date", Date), new("Type"), new("Activity"), new("Category"), new("Method"), new("From or to"), new("What it was for"), new("Reference"),
+            new("Money in", Money), new("Money out", Money), new("Voided amount", Money), new("Status"), new("Receipt"), new("Fundraiser"),
+            new("Recorded by"), new("Recorded on", Timestamp), new("Voided because"),
+        ],
+        LedgerRows(job));
+
+    private async IAsyncEnumerable<object?[]> LedgerRows(ReportJob job, [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        var institutionId = job.InstitutionId!;
+        var activities = ledgerActivityRepo.GetQueryable(a => a.InstitutionId == institutionId, ignoreQueryFilters: true).AsNoTracking();
+        var entries = await LedgerEntryFilters.ApplyAsync(
+            ledgerEntryRepo.GetQueryable(e => e.InstitutionId == institutionId, ignoreQueryFilters: true).AsNoTracking(), activities, LedgerCriteriaFrom(job));
+        var ordered = entries.OrderBy(e => e.EntryDate).ThenBy(e => e.CreatedAt).ThenBy(e => e.Id);
+
+        var activityNames = await activities.ToDictionaryAsync(a => a.Id, a => a.Name, ct);
+        var categoryNames = await ledgerCategoryRepo.GetQueryable(c => c.InstitutionId == institutionId, ignoreQueryFilters: true).AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+        var methodNames = await ledgerMethodRepo.GetQueryable(m => m.InstitutionId == institutionId, ignoreQueryFilters: true).AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Name, ct);
+
+        await foreach (var page in PagesAsync(ordered, ct))
+        {
+            var staffIds = page.Select(e => e.CreatedBy).Distinct().ToList();
+            var staff = (await staffRepo.GetQueryable(s => staffIds.Contains(s.Id), ignoreQueryFilters: true).AsNoTracking()
+                .Select(s => new { s.Id, s.FirstName, s.LastName }).ToListAsync(ct)).ToDictionary(s => s.Id, s => $"{s.FirstName} {s.LastName}".Trim());
+            var campaignIds = page.Where(e => e.CampaignId != null).Select(e => e.CampaignId!).Distinct().ToList();
+            var campaigns = campaignIds.Count == 0 ? [] : await campaignRepo.GetQueryable(c => campaignIds.Contains(c.Id), ignoreQueryFilters: true).AsNoTracking()
+                .Select(c => new { c.Id, c.Title }).ToDictionaryAsync(c => c.Id, c => c.Title, ct);
+
+            foreach (var e in page)
+            {
+                var voided = e.Status == LedgerEntryStatuses.Voided;
+                yield return
+                [
+                    e.EntryDate.ToDateTime(TimeOnly.MinValue),
+                    e.Kind == LedgerEntryKinds.Opening ? "Opening balance" : e.Direction,
+                    e.ActivityId is null ? null : activityNames.GetValueOrDefault(e.ActivityId),
+                    e.CategoryId is null ? null : categoryNames.GetValueOrDefault(e.CategoryId),
+                    e.MethodId is null ? null : methodNames.GetValueOrDefault(e.MethodId),
+                    e.Counterparty, e.Description, e.Reference,
+                    !voided && e.Direction == LedgerDirections.Income ? e.Amount : null,
+                    !voided && e.Direction == LedgerDirections.Expense ? e.Amount : null,
+                    voided ? e.Amount : null,
+                    voided ? "Voided" : "Recorded",
+                    e.ProofUrl,
+                    e.CampaignId is null ? null : campaigns.GetValueOrDefault(e.CampaignId),
+                    staff.GetValueOrDefault(e.CreatedBy), e.CreatedAt, e.VoidReason,
+                ];
+            }
+        }
+    }
+
+    /// <summary>The report's saved filters as the ledger's own criteria. Values were checked when the report was requested.</summary>
+    private static LedgerCriteria LedgerCriteriaFrom(ReportJob job)
+    {
+        static DateOnly? Day(string? v) => DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+        static decimal? Amount(string? v) => decimal.TryParse(v, NumberStyles.Number, CultureInfo.InvariantCulture, out var a) ? a : null;
+        static List<string>? Ids(string? v) => v?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        return new LedgerCriteria
+        {
+            Search = Param(job, ReportParameters.Search), Direction = Param(job, ReportParameters.Direction),
+            ActivityIds = Ids(Param(job, ReportParameters.Activity)), CategoryIds = Ids(Param(job, ReportParameters.Category)), MethodIds = Ids(Param(job, ReportParameters.Method)),
+            From = Day(Param(job, ReportParameters.From)), To = Day(Param(job, ReportParameters.To)),
+            MinAmount = Amount(Param(job, ReportParameters.MinAmount)), MaxAmount = Amount(Param(job, ReportParameters.MaxAmount)),
+            Proof = Param(job, ReportParameters.Proof), IncludeVoided = Param(job, ReportParameters.IncludeVoided) == "true",
+            RecordedBy = Param(job, ReportParameters.RecordedBy),
+            LinkedToFundraiser = Param(job, ReportParameters.Linked) switch { "yes" => true, "no" => false, _ => null },
+        };
     }
 
     private ReportData Fundraisers(ReportJob job) => new(
