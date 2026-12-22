@@ -188,3 +188,35 @@ export async function saveLedgerBudget(activityId: string, lines: { categoryId: 
   const res = await institutionClient.put<ApiResponse<LedgerBudget>>(`${base}/activities/${activityId}/budget`, { lines });
   return res.data.data!;
 }
+
+// ── Saved views ─────────────────────────────────────────────────────────────
+
+/** A named set of the ledger page's filters, shared by the institution's super admins. `query` is the page's own URL query string. */
+export interface LedgerSavedView { id: string; name: string; query: string; byName?: string; createdAt: string }
+
+export async function getLedgerViews() {
+  const res = await institutionClient.get<ApiResponse<LedgerSavedView[]>>(`${base}/views`);
+  return res.data.data!;
+}
+export async function saveLedgerView(body: { name: string; query: string }) {
+  const res = await institutionClient.post<ApiResponse<LedgerSavedView>>(`${base}/views`, body);
+  return res.data.data!;
+}
+export async function updateLedgerView(id: string, body: { name: string; query: string }) {
+  const res = await institutionClient.put<ApiResponse<LedgerSavedView>>(`${base}/views/${id}`, body);
+  return res.data.data!;
+}
+export async function deleteLedgerView(id: string) {
+  await institutionClient.delete(`${base}/views/${id}`);
+}
+
+// ── Export ──────────────────────────────────────────────────────────────────
+
+/**
+ * Asks for the ledger as a file. Nothing is built while the page waits: the request queues a background report, which then
+ * appears on the Reports page ready to download, like every other report.
+ */
+export async function requestLedgerExport(format: "xlsx" | "csv", parameters: Record<string, string>) {
+  const res = await institutionClient.post<ApiResponse<{ id: string; title: string }>>("/reports/jobs", { reportType: "ledger", format, parameters });
+  return res.data.data!;
+}

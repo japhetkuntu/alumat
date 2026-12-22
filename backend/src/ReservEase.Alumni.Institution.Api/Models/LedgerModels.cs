@@ -195,3 +195,14 @@ public record LedgerBudgetLineDto(
 public record LedgerBudgetDto(
     string ActivityId, IReadOnlyList<LedgerBudgetLineDto> Lines,
     decimal PlannedIncome, decimal PlannedExpense, decimal ActualIncome, decimal ActualExpense);
+
+// ── Saved views ─────────────────────────────────────────────────────────────
+
+public class SaveLedgerViewRequest
+{
+    public string Name { get; set; } = "";
+    /// <summary>The ledger page's filters as a URL query string.</summary>
+    public string Query { get; set; } = "";
+}
+
+public record LedgerSavedViewDto(string Id, string Name, string Query, string? ByName, DateTime CreatedAt);

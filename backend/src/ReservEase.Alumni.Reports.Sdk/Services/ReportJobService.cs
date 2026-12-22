@@ -22,6 +22,9 @@ public class ReportJobService(
     /// </summary>
     public const int MaxInFlightPerRequester = 3;
 
+    /// <summary>How many activities, categories or methods one ledger report can be narrowed to.</summary>
+    private const int MaxIdsPerFilter = 25;
+
     private static bool MayRun(ReportDefinition definition, ReportRequester requester) =>
         definition.Audience == requester.Audience
         && (definition.Feature is null || !requester.DisabledFeatures.Contains(definition.Feature))
@@ -183,6 +186,32 @@ public class ReportJobService(
                     if (!definition.StatusOptions.Contains(value))
                         return (clean, $"Status must be one of: {string.Join(", ", definition.StatusOptions)}.");
                     break;
+                case ReportParameters.Direction:
+                    if (value is not ("Income" or "Expense")) return (clean, "Direction must be Income or Expense.");
+                    break;
+                case ReportParameters.Proof:
+                    if (value is not ("With" or "Without")) return (clean, "Receipt must be With or Without.");
+                    break;
+                case ReportParameters.Linked:
+                    if (value is not ("yes" or "no")) return (clean, "Fundraiser link must be yes or no.");
+                    break;
+                case ReportParameters.IncludeVoided:
+                    if (!bool.TryParse(value, out var voided)) return (clean, "Voided entries must be true or false.");
+                    if (!voided) continue; // the default, so nothing to carry
+                    value = "true";
+                    break;
+                case ReportParameters.MinAmount or ReportParameters.MaxAmount:
+                    if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) || amount < 0)
+                        return (clean, "Enter an amount as a plain number, for example 250.50.");
+                    break;
+                case ReportParameters.Activity or ReportParameters.Category or ReportParameters.Method:
+                    {
+                        var ids = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                        if (ids.Length == 0 || ids.Length > MaxIdsPerFilter || ids.Any(id => id.Length > 64 || id.Any(char.IsWhiteSpace)))
+                            return (clean, $"Choose at most {MaxIdsPerFilter} of each.");
+                        value = string.Join(',', ids);
+                        break;
+                    }
                 default:
                     if (value.Length > 100)
                         return (clean, "That filter is too long. Keep it under 100 characters.");
@@ -194,6 +223,9 @@ public class ReportJobService(
         if (clean.TryGetValue(ReportParameters.From, out var from) && clean.TryGetValue(ReportParameters.To, out var to)
             && string.CompareOrdinal(from, to) > 0)
             return (clean, "The start date is after the end date.");
+        if (clean.TryGetValue(ReportParameters.MinAmount, out var min) && clean.TryGetValue(ReportParameters.MaxAmount, out var max)
+            && decimal.Parse(min, CultureInfo.InvariantCulture) > decimal.Parse(max, CultureInfo.InvariantCulture))
+            return (clean, "The smallest amount is more than the largest.");
         if (clean.TryGetValue(ReportParameters.YearFrom, out var yearFrom) && clean.TryGetValue(ReportParameters.YearTo, out var yearTo)
             && int.Parse(yearFrom) > int.Parse(yearTo))
             return (clean, "The first year is after the last year.");

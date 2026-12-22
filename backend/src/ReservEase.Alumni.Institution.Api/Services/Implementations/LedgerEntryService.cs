@@ -425,44 +425,17 @@ public class LedgerEntryService(
 
     // ── Query building ──────────────────────────────────────────────────────
 
-    private async Task<IQueryable<LedgerEntry>> FilteredAsync(LedgerEntryFilter f)
+    private async Task<IQueryable<LedgerEntry>> FilteredAsync(LedgerEntryFilter f) =>
+        await LedgerEntryFilters.ApplyAsync(entryRepo.GetQueryable(), activityRepo.GetQueryable(), Criteria(f));
+
+    private static LedgerCriteria Criteria(LedgerEntryFilter f) => new()
     {
-        var q = entryRepo.GetQueryable();
-        if (!f.IncludeVoided) q = q.Where(e => e.Status == LedgerEntryStatuses.Active);
-        if (f.Direction is not null) q = q.Where(e => e.Direction == f.Direction);
-        if (f.ActivityIds is { Count: > 0 }) { var ids = f.ActivityIds; q = q.Where(e => e.ActivityId != null && ids.Contains(e.ActivityId)); }
-        if (f.CategoryIds is { Count: > 0 }) { var ids = f.CategoryIds; q = q.Where(e => e.CategoryId != null && ids.Contains(e.CategoryId)); }
-        if (f.MethodIds is { Count: > 0 }) { var ids = f.MethodIds; q = q.Where(e => e.MethodId != null && ids.Contains(e.MethodId)); }
-        if (f.From is not null) { var from = f.From.Value; q = q.Where(e => e.EntryDate >= from); }
-        if (f.To is not null) { var to = f.To.Value; q = q.Where(e => e.EntryDate <= to); }
-        if (f.MinAmount is not null) { var min = f.MinAmount.Value; q = q.Where(e => e.Amount >= min); }
-        if (f.MaxAmount is not null) { var max = f.MaxAmount.Value; q = q.Where(e => e.Amount <= max); }
-        if (f.Proof == "With") q = q.Where(e => e.ProofUrl != null && e.ProofUrl != "");
-        else if (f.Proof == "Without") q = q.Where(e => e.Kind == LedgerEntryKinds.Normal && (e.ProofUrl == null || e.ProofUrl == ""));
-        if (!string.IsNullOrWhiteSpace(f.RecordedBy)) { var by = f.RecordedBy; q = q.Where(e => e.CreatedBy == by); }
-        if (f.LinkedToFundraiser == true) q = q.Where(e => e.CampaignId != null);
-        else if (f.LinkedToFundraiser == false) q = q.Where(e => e.CampaignId == null);
+        Search = f.Search, Direction = f.Direction, ActivityIds = f.ActivityIds, CategoryIds = f.CategoryIds, MethodIds = f.MethodIds,
+        From = f.From, To = f.To, MinAmount = f.MinAmount, MaxAmount = f.MaxAmount, Proof = f.Proof, IncludeVoided = f.IncludeVoided,
+        RecordedBy = f.RecordedBy, LinkedToFundraiser = f.LinkedToFundraiser,
+    };
 
-        var search = f.Search?.Trim();
-        if (!string.IsNullOrEmpty(search) && TextSearch.Words(search).Length > 0)
-        {
-            // The activities whose name matches are found first (a small table), so entries are matched by id rather than by a join.
-            var activityIds = (await activityRepo.GetQueryable().WhereMatches(a => TextSearch.Matches(search, a.Name)).Select(a => a.Id).Take(200).ToListAsync());
-            // A search that is just a number also finds entries of exactly that amount.
-            decimal? amount = decimal.TryParse(search.Replace(",", "").Replace(" ", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out var n) ? n : null;
-            var amountSearch = amount ?? 0m; var hasAmount = amount is not null;
-            q = q.WhereMatches(e => TextSearch.Matches(search, e.Counterparty, e.Description, e.Reference)
-                || (hasAmount && e.Amount == amountSearch)
-                || (e.ActivityId != null && activityIds.Contains(e.ActivityId)));
-        }
-        return q;
-    }
-
-    /// <summary>True when nothing narrows the list, so its totals are the whole ledger's. The voided switch only changes which rows show, never the totals.</summary>
-    private static bool IsUnfiltered(LedgerEntryFilter f) =>
-        string.IsNullOrWhiteSpace(f.Search) && f.Direction is null && f.ActivityIds is not { Count: > 0 } && f.CategoryIds is not { Count: > 0 }
-        && f.MethodIds is not { Count: > 0 } && f.From is null && f.To is null && f.MinAmount is null && f.MaxAmount is null && f.Proof is null
-        && string.IsNullOrWhiteSpace(f.RecordedBy) && f.LinkedToFundraiser is null;
+    private static bool IsUnfiltered(LedgerEntryFilter f) => Criteria(f).IsUnfiltered;
 
     private static IOrderedQueryable<LedgerEntry> Ordered(IQueryable<LedgerEntry> q, string sort) => sort switch
     {

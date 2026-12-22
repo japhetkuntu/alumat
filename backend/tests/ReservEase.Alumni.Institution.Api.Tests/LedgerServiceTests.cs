@@ -31,6 +31,7 @@ public class LedgerServiceTests
         public required LedgerSetupService Setup { get; init; }
         public required LedgerEntryService Entries { get; init; }
         public required LedgerPlanningService Planning { get; init; }
+        public required LedgerViewService Views { get; init; }
         public required CapturingLogger<LedgerPlanningService> PlanningLog { get; init; }
         public required LedgerBalances Balances { get; init; }
         public required CapturingLogger<LedgerSetupService> SetupLog { get; init; }
@@ -63,6 +64,7 @@ public class LedgerServiceTests
         var rig = new Rig
         {
             Db = db, Connection = connection, Balances = balances, SetupLog = setupLog, EntryLog = entryLog, PlanningLog = planningLog,
+            Views = new LedgerViewService(new AlumniPgRepository<LedgerSavedView>(db), new AlumniPgRepository<InstitutionStaff>(db), audit, current, NullLogger<LedgerViewService>.Instance),
             Planning = new LedgerPlanningService(
                 new AlumniPgRepository<LedgerSettings>(db), new AlumniPgRepository<LedgerPeriodEvent>(db), new AlumniPgRepository<LedgerBudgetLine>(db),
                 new AlumniPgRepository<LedgerActivity>(db), new AlumniPgRepository<LedgerCategory>(db), new AlumniPgRepository<LedgerBalance>(db),
@@ -751,6 +753,76 @@ public class LedgerServiceTests
         row.Status = "Closed"; await rig.Db.SaveChangesAsync();
         var closed = await SaveBudgetAsync(rig, activity.Id, (expense.Id, 150m, null));
         Assert.Equal(400, closed.Code); Assert.Contains("closed", closed.Message);
+    }
+
+    // ── Saved views ─────────────────────────────────────────────────────────
+
+    private static async Task<IApiResponse<LedgerSavedViewDto>> SaveViewAsync(Rig rig, string name, string query = "dir=Expense&proof=Without") =>
+        await rig.Views.CreateViewAsync(new SaveLedgerViewRequest { Name = name, Query = query }, Boss);
+
+    [Fact]
+    public async Task A_saved_view_keeps_the_pages_filters_and_is_listed_by_name()
+    {
+        var (rig, _) = await SetUpAsync(relational: false);
+        using var _ = rig;
+        var saved = await SaveViewAsync(rig, "Unreceipted expenses", "?dir=Expense&proof=Without&period=thisFinancialYear");
+        Assert.True(saved.Code == 200, saved.Message);
+        Assert.Equal("dir=Expense&proof=Without&period=thisFinancialYear", saved.Data!.Query); // the leading ? is not kept
+        await SaveViewAsync(rig, "Homecoming sponsors", "a=x&dir=Income");
+
+        var list = (await rig.Views.GetViewsAsync()).Data!;
+        Assert.Equal(["Homecoming sponsors", "Unreceipted expenses"], list.Select(v => v.Name));
+    }
+
+    [Theory]
+    [InlineData("", "dir=Expense")]
+    [InlineData("x", "dir=Expense")]
+    [InlineData("A name that is far too long to be useful as the name of a saved view in a list", "dir=Expense")]
+    [InlineData("Fine name", "dir=Expense\nproof=With")]
+    public async Task A_view_with_a_bad_name_or_filters_is_refused(string name, string query)
+    {
+        var (rig, _) = await SetUpAsync(relational: false);
+        using var _ = rig;
+        Assert.Equal(400, (await SaveViewAsync(rig, name, query)).Code);
+        Assert.Equal(400, (await SaveViewAsync(rig, "Too long", new string('a', 2001))).Code);
+        Assert.Empty((await rig.Views.GetViewsAsync()).Data!);
+    }
+
+    [Fact]
+    public async Task Two_views_cannot_share_a_name_whatever_its_case_and_a_rename_is_checked_too()
+    {
+        var (rig, _) = await SetUpAsync(relational: false);
+        using var _ = rig;
+        var first = (await SaveViewAsync(rig, "Big expenses")).Data!;
+        Assert.Equal(409, (await SaveViewAsync(rig, "  big EXPENSES ")).Code);
+        var second = (await SaveViewAsync(rig, "Welfare")).Data!;
+
+        Assert.Equal(409, (await rig.Views.UpdateViewAsync(second.Id, new SaveLedgerViewRequest { Name = "BIG expenses", Query = "dir=Expense" }, Boss)).Code);
+        // Keeping its own name while changing the filters is fine.
+        var kept = await rig.Views.UpdateViewAsync(first.Id, new SaveLedgerViewRequest { Name = "Big expenses", Query = "dir=Expense&min=1000" }, Boss);
+        Assert.Equal(200, kept.Code); Assert.Equal("dir=Expense&min=1000", kept.Data!.Query);
+    }
+
+    [Fact]
+    public async Task A_view_can_be_deleted_and_a_missing_one_is_not_found()
+    {
+        var (rig, _) = await SetUpAsync(relational: false);
+        using var _ = rig;
+        var view = (await SaveViewAsync(rig, "Old filter")).Data!;
+        Assert.Equal(200, (await rig.Views.DeleteViewAsync(view.Id, Boss)).Code);
+        Assert.Empty((await rig.Views.GetViewsAsync()).Data!);
+        Assert.Equal(404, (await rig.Views.DeleteViewAsync(view.Id, Boss)).Code);
+        Assert.Equal(404, (await rig.Views.UpdateViewAsync("nope", new SaveLedgerViewRequest { Name = "Anything", Query = "" }, Boss)).Code);
+    }
+
+    [Fact]
+    public async Task An_institution_keeps_at_most_thirty_views()
+    {
+        var (rig, _) = await SetUpAsync(relational: false);
+        using var _ = rig;
+        for (var i = 1; i <= 30; i++) Assert.Equal(200, (await SaveViewAsync(rig, $"View {i:00}")).Code);
+        var extra = await SaveViewAsync(rig, "One too many");
+        Assert.Equal(400, extra.Code); Assert.Contains("30", extra.Message);
     }
 
     // ── Access ──────────────────────────────────────────────────────────────

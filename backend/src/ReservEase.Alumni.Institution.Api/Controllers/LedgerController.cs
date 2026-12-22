@@ -17,7 +17,7 @@ namespace ReservEase.Alumni.Institution.Api.Controllers;
 /// </summary>
 [Authorize(Roles = "SuperAdmin")]
 [RequireFeature(InstitutionFeatures.Ledger)]
-public class LedgerController(ILedgerSetupService setup, ILedgerEntryService entries, ILedgerPlanningService planning) : DefaultController
+public class LedgerController(ILedgerSetupService setup, ILedgerEntryService entries, ILedgerPlanningService planning, ILedgerViewService views) : DefaultController
 {
     // ── Setup ───────────────────────────────────────────────────────────────
 
@@ -150,4 +150,26 @@ public class LedgerController(ILedgerSetupService setup, ILedgerEntryService ent
     [SwaggerOperation(Summary = "Set an activity's budget", Description = "Replaces the whole plan: a category left out has no planned amount")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerBudgetDto>))]
     public async Task<IActionResult> SaveBudget(string id, [FromBody] SaveLedgerBudgetRequest request) => (await planning.SaveBudgetAsync(id, request, User.GetAccount())).ToActionResult();
+
+    // ── Saved views ─────────────────────────────────────────────────────────
+
+    [HttpGet("views")]
+    [SwaggerOperation(Summary = "Saved sets of ledger filters, shared by the institution's super admins")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<List<LedgerSavedViewDto>>))]
+    public async Task<IActionResult> Views() => (await views.GetViewsAsync()).ToActionResult();
+
+    [HttpPost("views")]
+    [SwaggerOperation(Summary = "Save the current filters as a named view")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerSavedViewDto>))]
+    public async Task<IActionResult> CreateView([FromBody] SaveLedgerViewRequest request) => (await views.CreateViewAsync(request, User.GetAccount())).ToActionResult();
+
+    [HttpPut("views/{id}")]
+    [SwaggerOperation(Summary = "Rename a view or replace its filters")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerSavedViewDto>))]
+    public async Task<IActionResult> UpdateView(string id, [FromBody] SaveLedgerViewRequest request) => (await views.UpdateViewAsync(id, request, User.GetAccount())).ToActionResult();
+
+    [HttpDelete("views/{id}")]
+    [SwaggerOperation(Summary = "Delete a saved view", Description = "A view is only a shortcut to some filters, so unlike entries it can be deleted")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<bool>))]
+    public async Task<IActionResult> DeleteView(string id) => (await views.DeleteViewAsync(id, User.GetAccount())).ToActionResult();
 }

@@ -7,7 +7,7 @@ Status: agreed in discussion, not yet built.
 - The ledger belongs to the **institution**. Year groups and communities appear only as an optional tag on an activity, for reporting. A tag gives nobody access.
 - **SuperAdmin only.** ScopedAdmins have no access. Members never see it.
 - Its own feature key in `InstitutionFeatures`, on by default for new institutions. Platform staff can switch it off.
-- **One currency per institution ledger.** Foreign-currency entries are a phase 3 idea, added by a later migration.
+- **One currency per institution ledger.** Foreign-currency entries were dropped from the plan: if they are ever wanted, they are a later migration.
 
 ## Rules that must hold
 
@@ -68,7 +68,7 @@ Date range (presets: this month, last month, this financial year, last financial
 
 - **First-run setup** in three steps: currency, financial year, opening balance. Default categories already in place.
 - **Add entry** in a side drawer with separate "Add income" and "Add expense" actions. It remembers the last activity, category, method and date. The amount formats live in the chosen currency (`Intl.NumberFormat`, only the ISO code is stored). Receipts can be dropped or pasted in. "Save and add another". Duplicate warnings appear inline.
-- **Ledger table** built like a ledger: tabular numerals, right-aligned amounts, + and − signs (never colour alone), infinite scroll over the cursor, and a sticky totals bar that always adds up exactly what is listed. A row opens a detail drawer with the receipt and the void and replacement history. Shortcuts: `/` search, `i` record income, `e` record an expense, `j`/`k` move, `Enter` open. Not built yet: a density toggle and column show/hide (phase 3, with saved views).
+- **Ledger table** built like a ledger: tabular numerals, right-aligned amounts, + and − signs (never colour alone), infinite scroll over the cursor, and a sticky totals bar that always adds up exactly what is listed. A row opens a detail drawer with the receipt and the void and replacement history. Shortcuts: `/` search, `i` record income, `e` record an expense, `j`/`k` move, `Enter` open. Row height and optional columns can be switched from the Table menu (phase 3).
 - Debounced search that cancels stale requests, entries shown instantly, skeletons with no layout shift.
 - **Phone width (375px) first:** rows become cards, filters move into a bottom sheet.
 - Follow the anti-AI-slop design checklist: no gradient KPI tiles or stock SaaS cards.
@@ -80,7 +80,8 @@ Date range (presets: this month, last month, this financial year, last financial
 |---|---|
 | **1** | Entities and migration, settings and currency, categories and methods, activities, entries with void and proof, opening balance, rollups and indexes, cursor list, filters and search, summary, Finance pages (Overview, Activities, Ledger), the 1M-row performance check |
 | **2 (built)** | Closing the books through a date, reopening with a reason, the history of both, and budgets per activity with budget versus actual on the activity page |
-| **3** | Export, saved views, foreign-currency entries, accounts and reconciliation, partitioning if data demands it |
+| **3 (built)** | Export of the filtered ledger as a background report, saved views, and a table density and column switch |
+| **Later** | Accounts (cash, MoMo, bank) and reconciliation, and partitioning if the data ever demands it. Foreign-currency entries are dropped. |
 
 ## Defaults chosen
 
@@ -96,3 +97,12 @@ Date range (presets: this month, last month, this financial year, last financial
 - Closing needs a day that has already passed, later than the current one. Reopening needs a reason, and can go back to an earlier day or open everything. Two admins acting at once: only the one that still finds the books as it read them wins, the other is asked to reload.
 - Closing is never silent: the Finance pages show "Books closed through ..." under the tabs, the date picker in the entry form starts the day after, and a locked entry's drawer explains why it can't be changed.
 - Budget amounts follow the currency's decimal places, a closed activity's budget can't be changed, and a put-away category can't start a new line but a line that already exists can stay.
+
+## Export, saved views and the table (phase 3)
+
+- **Export.** The Ledger page's Export button asks for a `ledger` report with the filters currently on the page: search, type, activities, categories, methods, dates, amounts, receipt, voided, who recorded it, fundraiser link. It runs as a background report job like every other report (Excel or CSV) and appears on the Reports page, so nothing is built while a request waits. The report is for SuperAdmins only (`UnscopedOnly` plus the SuperAdmin role) and needs the Ledger feature on.
+- **Same rows as the page.** The page and the report share one filter (`LedgerEntryFilters`), so the file holds exactly what the page listed. The file is in date order, like a statement, with money in and money out as separate columns so a spreadsheet can add them up. A voided entry keeps its amount in its own "Voided amount" column and is never in the money columns. The opening balance is a row of its own.
+- **Saved views.** A view is a name plus the page's own query string, shared by all super admins of the institution (up to 30, unique names ignoring case). Opening one is the same as opening the page with those filters. Unlike entries, views can be renamed and deleted, since they are only shortcuts. Each change is written to the audit log.
+- **Table options.** Row height (comfortable or compact) and whether the Date and the Activity and category columns show. Kept in the browser, not on the server: they change how the table reads, not what the books say. The entry's title and its amount are never hidden.
+- **Reports page.** The ledger's filters are set on the Ledger page, so the Reports page only offers the dates and the format for this report, and describes the filters on a finished file in words (for example "3 activities").
+- **Not covered by tests that run here:** the request-to-download path needs the Temporal worker, which is not part of the local setup. The report's rows, its filters and its request validation are covered by unit tests.

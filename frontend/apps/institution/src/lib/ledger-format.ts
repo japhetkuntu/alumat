@@ -197,3 +197,20 @@ export function activeFilterCount(f: LedgerFilters): number {
     + (f.period !== "all" ? 1 : 0) + (f.minAmount || f.maxAmount ? 1 : 0) + (f.proof ? 1 : 0) + (f.includeVoided ? 1 : 0)
     + (f.recordedBy ? 1 : 0) + (f.fundraiser ? 1 : 0);
 }
+
+/**
+ * The same narrowing, as the parameters of the ledger report, so the file holds exactly the rows the page was showing. Only filters that are
+ * set are sent. Amounts go as plain numbers (the report reads them without a locale).
+ */
+export function filtersToReportParams(f: LedgerFilters, fyStartMonth: number): Record<string, string> {
+  const q = filtersToQuery(f, fyStartMonth);
+  const out: Record<string, string> = {};
+  const put = (key: string, value: string | number | undefined | null) => { if (value !== undefined && value !== null && value !== "") out[key] = String(value); };
+  put("q", q.search); put("direction", q.direction);
+  put("activity", q.activityIds?.join(",")); put("category", q.categoryIds?.join(",")); put("method", q.methodIds?.join(","));
+  put("from", q.from); put("to", q.to); put("minAmount", q.minAmount); put("maxAmount", q.maxAmount);
+  put("proof", q.proof); put("recordedBy", q.recordedBy);
+  if (q.includeVoided) out.includeVoided = "true";
+  if (q.linkedToFundraiser !== undefined) out.linked = q.linkedToFundraiser ? "yes" : "no";
+  return out;
+}

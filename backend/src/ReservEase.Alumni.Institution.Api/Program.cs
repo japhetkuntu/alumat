@@ -122,6 +122,7 @@ builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Ledger.LedgerBalance
 builder.Services.AddScoped<ILedgerSetupService, LedgerSetupService>();
 builder.Services.AddScoped<ILedgerEntryService, LedgerEntryService>();
 builder.Services.AddScoped<ILedgerPlanningService, LedgerPlanningService>();
+builder.Services.AddScoped<ILedgerViewService, LedgerViewService>();
 builder.Services.AddScoped<IAlbumService, AlbumService>();
 builder.Services.AddScoped<IWebsiteService, WebsiteService>();
 builder.Services.AddScoped<IWebsiteContentService, WebsiteContentService>();

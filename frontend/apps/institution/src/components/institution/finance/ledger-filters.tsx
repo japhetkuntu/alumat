@@ -12,10 +12,14 @@ const SORT_OPTIONS = [
 ];
 const DIRECTIONS = [{ value: "All", label: "All" }, { value: "Income", label: "Income" }, { value: "Expense", label: "Expenses" }] as const;
 
-interface Props { filters: LedgerFilters; onChange: (next: LedgerFilters) => void; searchRef: React.RefObject<HTMLInputElement | null> }
+interface Props {
+  filters: LedgerFilters; onChange: (next: LedgerFilters) => void; searchRef: React.RefObject<HTMLInputElement | null>;
+  /** Buttons that sit at the end of the period and sort row (saved views, table options, export). */
+  actions?: React.ReactNode;
+}
 
 /** The row above the ledger: search, income or expenses, the period, and a button for everything else. */
-export function LedgerFilterBar({ filters, onChange, searchRef }: Props) {
+export function LedgerFilterBar({ filters, onChange, searchRef, actions }: Props) {
   const [sheet, setSheet] = useState(false);
   // What is in the box can run ahead of the address bar while someone types. `pushed` is the last value this box sent, so a change
   // that came back from our own push is not mistaken for someone else changing the filters (the back button, "Clear all").
@@ -61,6 +65,7 @@ export function LedgerFilterBar({ filters, onChange, searchRef }: Props) {
         {count + (filters.search ? 1 : 0) > 0 && (
           <button type="button" onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })} className="px-1 text-[13px] font-semibold text-primary underline-offset-2 hover:underline">Clear all</button>
         )}
+        {actions}
       </div>
 
       <FilterSheet open={sheet} onClose={() => setSheet(false)} filters={filters} onApply={(f) => { onChange(f); setSheet(false); }} />

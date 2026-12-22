@@ -175,3 +175,16 @@ public class LedgerBudgetLine : BaseEntity, ITenantScoped
     public decimal Planned { get; set; }
     public string? Note { get; set; }
 }
+
+/// <summary>
+/// A named set of ledger filters the institution's super admins can come back to ("Unreceipted expenses", "Homecoming sponsors"). Shared by all of
+/// them. It holds the ledger page's own query string, so loading one is exactly the same as opening the page with those filters. Not a financial
+/// record: it can be renamed, changed and deleted.
+/// </summary>
+public class LedgerSavedView : BaseEntity, ITenantScoped
+{
+    public string InstitutionId { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    /// <summary>The page's filters as a URL query string, for example <c>dir=Expense&amp;proof=Without&amp;period=thisFinancialYear</c>.</summary>
+    public string Query { get; set; } = string.Empty;
+}
