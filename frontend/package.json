@@ -19,7 +19,12 @@
   },
   "pnpm": {
     "overrides": {
-      "dompurify": "^3.5.1"
+      "dompurify": "^3.5.1",
+      "cross-spawn@<7.1.1": "^7.1.1",
+      "js-yaml@<4.3.2": "^4.3.2",
+      "brace-expansion@<1.1.21": "^1.1.21",
+      "source-map-js@<1.2.2": "^1.2.2",
+      "vite": "^7.3.8"
     }
   }
 }
