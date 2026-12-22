@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, CheckOption, FormSelect, FormSheet, FormSection, Input, Label, SegmentedControl, Search, SlidersHorizontal, X } from "@alumni/ui";
+import { FormSelect, Input, Label, SegmentedControl, Search, X } from "@alumni/ui";
 import { activeFilterCount, EMPTY_FILTERS, PERIOD_LABELS, type LedgerFilters, type PeriodPreset } from "@/lib/ledger-format";
 import { useLedger } from "./finance-shell";
+import { FilterPopover, OptionList, type PickItem } from "./filter-popover";
 
-const PERIOD_OPTIONS = (Object.keys(PERIOD_LABELS) as PeriodPreset[]).map((v) => ({ value: v, label: PERIOD_LABELS[v] }));
+const PERIODS = (Object.keys(PERIOD_LABELS) as PeriodPreset[]);
 const SORT_OPTIONS = [
   { value: "date", label: "Newest first" }, { value: "date_asc", label: "Oldest first" },
   { value: "amount_desc", label: "Largest first" }, { value: "amount_asc", label: "Smallest first" },
@@ -14,13 +15,24 @@ const DIRECTIONS = [{ value: "All", label: "All" }, { value: "Income", label: "I
 
 interface Props {
   filters: LedgerFilters; onChange: (next: LedgerFilters) => void; searchRef: React.RefObject<HTMLInputElement | null>;
-  /** Buttons that sit at the end of the period and sort row (saved views, table options, export). */
+  /** Buttons that sit at the end of the sort row (saved views, table options, export). */
   actions?: React.ReactNode;
 }
 
-/** The row above the ledger: search, income or expenses, the period, and a button for everything else. */
+/** "Venue and hosting", or "Venue and hosting +2" when more than one is chosen. */
+function summarise(names: (string | undefined)[]) {
+  const named = names.filter(Boolean) as string[];
+  if (named.length === 0) return "";
+  return named.length === 1 ? named[0] : `${named[0]} +${named.length - 1}`;
+}
+
+/**
+ * The bar above the ledger. Search and income or expenses come first; below them, one button for each way of narrowing the list (when, activity,
+ * category, how it was paid, amount, and the rest). Each shows what it is set to and changes the list as it is changed, so there is no
+ * "apply" step and the figures update while a panel is open.
+ */
 export function LedgerFilterBar({ filters, onChange, searchRef, actions }: Props) {
-  const [sheet, setSheet] = useState(false);
+  const { lookups, currency } = useLedger();
   // What is in the box can run ahead of the address bar while someone types. `pushed` is the last value this box sent, so a change
   // that came back from our own push is not mistaken for someone else changing the filters (the back button, "Clear all").
   const [text, setText] = useState(filters.search);
@@ -38,7 +50,22 @@ export function LedgerFilterBar({ filters, onChange, searchRef, actions }: Props
     return () => clearTimeout(t);
   }, [text, filters, onChange]);
 
+  const set = (patch: Partial<LedgerFilters>) => onChange({ ...filters, ...patch });
   const count = activeFilterCount(filters);
+
+  const activities: PickItem[] = [...lookups.activities]
+    .sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === "Open" ? -1 : 1))
+    .map((a) => ({ id: a.id, label: a.name, hint: a.status === "Closed" ? "closed" : undefined }));
+  // With income or expenses chosen above, only that side's categories are offered; otherwise both, each under its own heading.
+  const categories: PickItem[] = lookups.categories
+    .filter((c) => !filters.direction || c.direction === filters.direction)
+    .map((c) => ({ id: c.id, label: c.isRetired ? `${c.name} (put away)` : c.name, group: filters.direction ? undefined : c.direction === "Income" ? "Income" : "Expenses" }));
+  const methods: PickItem[] = lookups.methods.map((m) => ({ id: m.id, label: m.isRetired ? `${m.name} (put away)` : m.name }));
+  const nameOf = (list: { id: string; name: string }[], ids: string[]) => ids.map((id) => list.find((x) => x.id === id)?.name);
+
+  const moreCount = (filters.proof ? 1 : 0) + (filters.fundraiser ? 1 : 0) + (filters.includeVoided ? 1 : 0);
+  const amountSummary = filters.minAmount && filters.maxAmount ? `${filters.minAmount} to ${filters.maxAmount}` : filters.minAmount ? `from ${filters.minAmount}` : filters.maxAmount ? `up to ${filters.maxAmount}` : "";
+
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -51,116 +78,113 @@ export function LedgerFilterBar({ filters, onChange, searchRef, actions }: Props
               className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"><X size={14} /></button>
           )}
         </div>
-        <div className="flex gap-2">
-          <SegmentedControl label="Show" className="flex-1 sm:flex-none" options={DIRECTIONS} value={filters.direction ?? "All"}
-            onChange={(v) => onChange({ ...filters, direction: v === "All" ? undefined : v })} />
-          <Button variant="outline" onClick={() => setSheet(true)} className="shrink-0"><SlidersHorizontal size={14} />Filters{count > 0 ? ` (${count})` : ""}</Button>
-        </div>
+        <SegmentedControl label="Show" className="sm:flex-none" options={DIRECTIONS} value={filters.direction ?? "All"}
+          onChange={(v) => set({ direction: v === "All" ? undefined : v })} />
+      </div>
+
+      <div role="group" aria-label="Filters" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+        <FilterPopover label="When" summary={filters.period === "custom" ? `${filters.from ?? "…"} to ${filters.to ?? "…"}` : filters.period === "all" ? "" : PERIOD_LABELS[filters.period]} active={filters.period !== "all"}
+          onClear={() => set({ period: "all", from: undefined, to: undefined })} width={300}>
+          {(close) => <WhenPanel filters={filters} onChange={onChange} close={close} />}
+        </FilterPopover>
+        <FilterPopover label="Activity" summary={summarise(nameOf(lookups.activities, filters.activityIds))} active={filters.activityIds.length > 0} onClear={() => set({ activityIds: [] })}>
+          {() => <OptionList items={activities} selected={filters.activityIds} onChange={(v) => set({ activityIds: v })} noun="activities" empty="No activities yet." />}
+        </FilterPopover>
+        <FilterPopover label="Category" summary={summarise(nameOf(lookups.categories, filters.categoryIds))} active={filters.categoryIds.length > 0} onClear={() => set({ categoryIds: [] })}>
+          {() => <OptionList items={categories} selected={filters.categoryIds} onChange={(v) => set({ categoryIds: v })} noun="categories" empty="No categories yet. They appear as you add them." />}
+        </FilterPopover>
+        <FilterPopover label="Paid by" summary={summarise(nameOf(lookups.methods, filters.methodIds))} active={filters.methodIds.length > 0} onClear={() => set({ methodIds: [] })} width={260}>
+          {() => <OptionList items={methods} selected={filters.methodIds} onChange={(v) => set({ methodIds: v })} noun="methods" empty="No payment methods." />}
+        </FilterPopover>
+        <FilterPopover label="Amount" summary={amountSummary} active={!!(filters.minAmount || filters.maxAmount)} onClear={() => set({ minAmount: undefined, maxAmount: undefined })} width={280}>
+          {() => <AmountPanel filters={filters} onChange={onChange} currency={currency} />}
+        </FilterPopover>
+        <FilterPopover label="More" summary={moreCount ? `${moreCount}` : ""} active={moreCount > 0} onClear={() => set({ proof: undefined, fundraiser: undefined, includeVoided: false })} width={320}>
+          {() => <MorePanel filters={filters} onChange={onChange} />}
+        </FilterPopover>
+        {count + (filters.search ? 1 : 0) > 0 && (
+          <button type="button" onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })} className="shrink-0 px-1 text-[13px] font-semibold text-primary underline-offset-2 hover:underline">Clear all</button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <FormSelect className="w-auto min-w-[210px]" value={filters.period} onValueChange={(v) => onChange({ ...filters, period: v as PeriodPreset })} options={PERIOD_OPTIONS} />
-        <FormSelect className="w-auto min-w-[150px]" value={filters.sort} onValueChange={(v) => onChange({ ...filters, sort: v as LedgerFilters["sort"] })} options={SORT_OPTIONS} />
-        <ActiveChips filters={filters} onChange={onChange} />
-        {count + (filters.search ? 1 : 0) > 0 && (
-          <button type="button" onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })} className="px-1 text-[13px] font-semibold text-primary underline-offset-2 hover:underline">Clear all</button>
-        )}
+        <FormSelect className="w-auto min-w-[150px]" value={filters.sort} onValueChange={(v) => set({ sort: v as LedgerFilters["sort"] })} options={SORT_OPTIONS} />
         {actions}
       </div>
-
-      <FilterSheet open={sheet} onClose={() => setSheet(false)} filters={filters} onApply={(f) => { onChange(f); setSheet(false); }} />
     </div>
   );
 }
 
-function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
+function WhenPanel({ filters, onChange, close }: { filters: LedgerFilters; onChange: (f: LedgerFilters) => void; close: () => void }) {
   return (
-    <span className="inline-flex h-8 items-center gap-1 border border-border bg-muted/40 pl-2.5 text-[12.5px] font-semibold">
-      <span className="max-w-[180px] truncate">{label}</span>
-      <button type="button" aria-label={`Remove filter: ${label}`} onClick={onRemove} className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground"><X size={12} /></button>
-    </span>
+    <div className="space-y-2">
+      <div role="radiogroup" aria-label="Period">
+        {PERIODS.map((p) => (
+          <label key={p} className="flex min-h-10 cursor-pointer items-center gap-3 px-2 py-1.5 hover:bg-muted/50 has-[:checked]:bg-primary/5">
+            <input type="radio" name="ledger-period" checked={filters.period === p} className="size-4 shrink-0 accent-[var(--primary)]"
+              onChange={() => { onChange({ ...filters, period: p, ...(p === "custom" ? {} : { from: undefined, to: undefined }) }); if (p !== "custom") close(); }} />
+            <span className="text-[14px]">{PERIOD_LABELS[p]}</span>
+          </label>
+        ))}
+      </div>
+      {filters.period === "custom" && (
+        <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+          <div className="space-y-1.5"><Label htmlFor="f-from">From</Label><Input id="f-from" type="date" value={filters.from ?? ""} max={filters.to || undefined} onChange={(e) => onChange({ ...filters, from: e.target.value || undefined })} /></div>
+          <div className="space-y-1.5"><Label htmlFor="f-to">To</Label><Input id="f-to" type="date" value={filters.to ?? ""} min={filters.from || undefined} onChange={(e) => onChange({ ...filters, to: e.target.value || undefined })} /></div>
+        </div>
+      )}
+    </div>
   );
 }
 
-function ActiveChips({ filters, onChange }: Pick<Props, "filters" | "onChange">) {
-  const { activityById, categoryById, methodById, currency } = useLedger();
-  const chips: { key: string; label: string; clear: () => void }[] = [];
-  const dropId = (list: string[], id: string) => list.filter((x) => x !== id);
-  filters.activityIds.forEach((id) => chips.push({ key: `a${id}`, label: activityById.get(id)?.name ?? "Activity", clear: () => onChange({ ...filters, activityIds: dropId(filters.activityIds, id) }) }));
-  filters.categoryIds.forEach((id) => chips.push({ key: `c${id}`, label: categoryById.get(id)?.name ?? "Category", clear: () => onChange({ ...filters, categoryIds: dropId(filters.categoryIds, id) }) }));
-  filters.methodIds.forEach((id) => chips.push({ key: `m${id}`, label: methodById.get(id)?.name ?? "Method", clear: () => onChange({ ...filters, methodIds: dropId(filters.methodIds, id) }) }));
-  if (filters.minAmount || filters.maxAmount) chips.push({ key: "amt", label: `${currency} ${filters.minAmount || "0"} to ${filters.maxAmount || "any"}`, clear: () => onChange({ ...filters, minAmount: undefined, maxAmount: undefined }) });
-  if (filters.proof) chips.push({ key: "proof", label: filters.proof === "With" ? "Has a receipt" : "No receipt", clear: () => onChange({ ...filters, proof: undefined }) });
-  if (filters.fundraiser) chips.push({ key: "fund", label: filters.fundraiser === "yes" ? "From a fundraiser" : "Not from a fundraiser", clear: () => onChange({ ...filters, fundraiser: undefined }) });
-  if (filters.includeVoided) chips.push({ key: "void", label: "Including voided", clear: () => onChange({ ...filters, includeVoided: false }) });
-  if (filters.period === "custom") chips.push({ key: "range", label: `${filters.from ?? "…"} to ${filters.to ?? "…"}`, clear: () => onChange({ ...filters, period: "all", from: undefined, to: undefined }) });
-  return <>{chips.map((c) => <Chip key={c.key} label={c.label} onRemove={c.clear} />)}</>;
-}
-
-function Toggle({ list, id, onChange, label }: { list: string[]; id: string; onChange: (next: string[]) => void; label: string }) {
-  return <CheckOption id={`f-${id}`} checked={list.includes(id)} onChange={(on) => onChange(on ? [...list, id] : list.filter((x) => x !== id))} label={label} />;
-}
-
-function FilterSheet({ open, onClose, filters, onApply }: { open: boolean; onClose: () => void; filters: LedgerFilters; onApply: (f: LedgerFilters) => void }) {
+/** Amounts are held back a moment while typing, like the search box, so "1500" is one request and not four. */
+function AmountPanel({ filters, onChange, currency }: { filters: LedgerFilters; onChange: (f: LedgerFilters) => void; currency: string }) {
+  const [min, setMin] = useState(filters.minAmount ?? "");
+  const [max, setMax] = useState(filters.maxAmount ?? "");
+  const [pushed, setPushed] = useState({ min: filters.minAmount ?? "", max: filters.maxAmount ?? "" });
+  const [seen, setSeen] = useState({ min: filters.minAmount ?? "", max: filters.maxAmount ?? "" });
+  const outside = { min: filters.minAmount ?? "", max: filters.maxAmount ?? "" };
+  if (outside.min !== seen.min || outside.max !== seen.max) {
+    setSeen(outside);
+    if (outside.min !== pushed.min || outside.max !== pushed.max) { setMin(outside.min); setMax(outside.max); setPushed(outside); }
+  }
+  useEffect(() => {
+    if (min === (filters.minAmount ?? "") && max === (filters.maxAmount ?? "")) return;
+    const t = setTimeout(() => { setPushed({ min, max }); onChange({ ...filters, minAmount: min || undefined, maxAmount: max || undefined }); }, 450);
+    return () => clearTimeout(t);
+  }, [min, max, filters, onChange]);
+  const clean = (v: string) => v.replace(/[^0-9.]/g, "");
   return (
-    <FormSheet open={open} onClose={onClose} formId="ledger-filters" title="Filters" description="Narrow the ledger down. Nothing changes until you apply." submitLabel="Show results" noDiscardPrompt size="lg">
-      <FilterForm initial={filters} onApply={onApply} />
-    </FormSheet>
+    <div className="space-y-3">
+      <p className="text-[12.5px] text-muted-foreground">In {currency}. Leave one side empty for no limit.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5"><Label htmlFor="f-min">At least</Label><Input id="f-min" inputMode="decimal" className="tabular-nums" autoComplete="off" value={min} onChange={(e) => setMin(clean(e.target.value))} /></div>
+        <div className="space-y-1.5"><Label htmlFor="f-max">At most</Label><Input id="f-max" inputMode="decimal" className="tabular-nums" autoComplete="off" value={max} onChange={(e) => setMax(clean(e.target.value))} /></div>
+      </div>
+    </div>
   );
 }
 
-function FilterForm({ initial, onApply }: { initial: LedgerFilters; onApply: (f: LedgerFilters) => void }) {
-  const { lookups } = useLedger();
-  const [draft, setDraft] = useState(initial);
-  const set = <K extends keyof LedgerFilters>(k: K, v: LedgerFilters[K]) => setDraft((d) => ({ ...d, [k]: v }));
-
+function MorePanel({ filters, onChange }: { filters: LedgerFilters; onChange: (f: LedgerFilters) => void }) {
   return (
-    <form id="ledger-filters" className="space-y-6" onSubmit={(e) => { e.preventDefault(); onApply(draft); }}>
-        <FormSection title="When">
-          <FormSelect fullWidth value={draft.period} onValueChange={(v) => set("period", v as PeriodPreset)} options={PERIOD_OPTIONS} />
-          {draft.period === "custom" && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2"><Label htmlFor="f-from">From</Label><Input id="f-from" type="date" value={draft.from ?? ""} max={draft.to || undefined} onChange={(e) => set("from", e.target.value || undefined)} /></div>
-              <div className="space-y-2"><Label htmlFor="f-to">To</Label><Input id="f-to" type="date" value={draft.to ?? ""} min={draft.from || undefined} onChange={(e) => set("to", e.target.value || undefined)} /></div>
-            </div>
-          )}
-        </FormSection>
-
-        <FormSection title="Activity" hint={draft.activityIds.length ? `${draft.activityIds.length} chosen` : "Any activity"}>
-          <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-            {lookups.activities.map((a) => <Toggle key={a.id} list={draft.activityIds} id={a.id} label={a.status === "Closed" ? `${a.name} (closed)` : a.name} onChange={(v) => set("activityIds", v)} />)}
-            {lookups.activities.length === 0 && <p className="text-[13px] text-muted-foreground">No activities yet.</p>}
-          </div>
-        </FormSection>
-
-        <FormSection title="Category" hint={draft.categoryIds.length ? `${draft.categoryIds.length} chosen` : "Any category"}>
-          <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-            {lookups.categories.map((c) => <Toggle key={c.id} list={draft.categoryIds} id={c.id} label={`${c.name}${c.direction === "Income" ? "  ·  income" : "  ·  expense"}`} onChange={(v) => set("categoryIds", v)} />)}
-          </div>
-        </FormSection>
-
-        <FormSection title="How it was paid" hint={draft.methodIds.length ? `${draft.methodIds.length} chosen` : "Any method"}>
-          <div className="space-y-2">{lookups.methods.map((m) => <Toggle key={m.id} list={draft.methodIds} id={m.id} label={m.name} onChange={(v) => set("methodIds", v)} />)}</div>
-        </FormSection>
-
-        <FormSection title="Amount">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="f-min">At least</Label><Input id="f-min" inputMode="decimal" className="tabular-nums" value={draft.minAmount ?? ""} onChange={(e) => set("minAmount", e.target.value || undefined)} /></div>
-            <div className="space-y-2"><Label htmlFor="f-max">At most</Label><Input id="f-max" inputMode="decimal" className="tabular-nums" value={draft.maxAmount ?? ""} onChange={(e) => set("maxAmount", e.target.value || undefined)} /></div>
-          </div>
-        </FormSection>
-
-        <FormSection title="Receipt and source">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="f-proof">Receipt</Label>
-              <FormSelect id="f-proof" fullWidth value={draft.proof ?? "any"} onValueChange={(v) => set("proof", v === "any" ? undefined : (v as "With" | "Without"))}
-                options={[{ value: "any", label: "Either" }, { value: "With", label: "Has a receipt" }, { value: "Without", label: "No receipt" }]} /></div>
-            <div className="space-y-2"><Label htmlFor="f-fund">Fundraiser</Label>
-              <FormSelect id="f-fund" fullWidth value={draft.fundraiser ?? "any"} onValueChange={(v) => set("fundraiser", v === "any" ? undefined : (v as "yes" | "no"))}
-                options={[{ value: "any", label: "Either" }, { value: "yes", label: "From a fundraiser" }, { value: "no", label: "Not from a fundraiser" }]} /></div>
-          </div>
-          <CheckOption id="f-voided" checked={draft.includeVoided} onChange={(v) => set("includeVoided", v)} label="Include voided entries" hint="They are shown struck through and never counted in the totals." />
-        </FormSection>
-    </form>
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <p className="text-[13px] font-bold">Receipt</p>
+        <SegmentedControl label="Receipt" className="w-full" options={[{ value: "any", label: "Either" }, { value: "With", label: "Has one" }, { value: "Without", label: "None" }] as const}
+          value={filters.proof ?? "any"} onChange={(v) => onChange({ ...filters, proof: v === "any" ? undefined : v })} />
+      </div>
+      <div className="space-y-1.5">
+        <p className="text-[13px] font-bold">Fundraiser</p>
+        <SegmentedControl label="Fundraiser" className="w-full" options={[{ value: "any", label: "Either" }, { value: "yes", label: "From one" }, { value: "no", label: "Not from one" }] as const}
+          value={filters.fundraiser ?? "any"} onChange={(v) => onChange({ ...filters, fundraiser: v === "any" ? undefined : v })} />
+      </div>
+      <label className="flex cursor-pointer items-start gap-3 border-t border-border pt-3">
+        <input type="checkbox" checked={filters.includeVoided} onChange={(e) => onChange({ ...filters, includeVoided: e.target.checked })} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" />
+        <span className="min-w-0">
+          <span className="block text-[14px] font-semibold">Include voided entries</span>
+          <span className="mt-0.5 block text-[12.5px] text-muted-foreground">Shown struck through, and never counted in the totals.</span>
+        </span>
+      </label>
+    </div>
   );
 }

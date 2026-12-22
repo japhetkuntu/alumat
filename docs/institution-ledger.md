@@ -62,7 +62,7 @@ Every ledger action also goes to the institution audit log.
 
 ## Filters and search
 
-Date range (presets: this month, last month, this financial year, last financial year, custom), direction, activity (multi), category (multi), method, amount range, has proof or missing proof, status (active only or include voided), recorded by, fundraiser-linked, free-text search, sort by date or amount. Filters show as removable chips and live in the URL so a view can be bookmarked or shared. Saved views come in phase 3.
+Date range (presets: this month, last month, this financial year, last financial year, custom), direction, activity (multi), category (multi), method, amount range, has proof or missing proof, status (active only or include voided), recorded by, fundraiser-linked, free-text search, sort by date or amount. Each way of narrowing is its own button in the bar under the search box (When, Activity, Category, Paid by, Amount, More). A button shows what it is set to (for example "Category Venue and hosting +2"), has a small × to clear just that filter, and opens a panel that changes the list as it is changed: there is no apply step, and the totals bar and count update behind the open panel. Long lists have their own search box, and Enter ticks the first match. Categories are grouped under Income and Expenses, or show only one side when Income or Expenses is chosen above. On a phone each panel is a bottom sheet and the row of buttons scrolls sideways. Filters live in the URL so a view can be bookmarked or shared. Saved views come in phase 3.
 
 ## Experience
 
