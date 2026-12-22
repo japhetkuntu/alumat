@@ -1,0 +1,89 @@
+# Institution Ledger: plan
+
+Status: agreed in discussion, not yet built.
+
+## Scope
+
+- The ledger belongs to the **institution**. Year groups and communities appear only as an optional tag on an activity, for reporting. A tag gives nobody access.
+- **SuperAdmin only.** ScopedAdmins have no access. Members never see it.
+- Its own feature key in `InstitutionFeatures`, on by default for new institutions. Platform staff can switch it off.
+- **One currency per institution ledger.** Foreign-currency entries are a phase 3 idea, added by a later migration.
+
+## Rules that must hold
+
+1. **Fees stay hidden.** The ledger never reads `PlatformFeeAmount`, `NetAmountToInstitution`, `PlatformRevenueAmount`, `GatewayFeeAmount` or `GrossChargeAmount`. A fundraiser link on an income entry is a reference only (campaign title). The admin types the amount.
+2. **Append-only.** No edit or delete of amounts, dates or categories. A mistake is voided with a mandatory reason and replaced by a new entry that points back at the original.
+3. **Repository, not DbSet.** Services use `IAlumniPgRepository<T>`.
+4. **By-id endpoints mirror the list rules.** Every getter enforces SuperAdmin, so a ScopedAdmin gets 403 or 404 everywhere.
+5. **Money is `numeric(18,4)` / `decimal`**, with decimals validated against the chosen currency.
+
+## Data model
+
+All entities extend `BaseEntity` and implement `ITenantScoped`.
+
+| Entity | Purpose |
+|---|---|
+| **LedgerSettings** | One row per institution: currency (ISO 4217), financial year start month, proof rule (always for expenses / above an amount / never), setup completed. Currency is locked after the first entry. |
+| **LedgerCategory** | Name, direction (income or expense), retired flag. Seeded defaults (dues, sponsorship, donation, venue, catering, welfare, admin); super admins add their own. |
+| **LedgerMethod** | Cash, MoMo, bank, other, plus custom ones. |
+| **LedgerActivity** | Name, description, open or closed, optional dates, optional year-group or community tag. |
+| **LedgerEntry** | Direction, activity, category, method, amount, entry date, counterparty (free text), description, reference number, proof URL, optional campaign link. Status `Active` or `Voided`, with void reason, voided-by and voided-at. `CorrectsEntryId` for a replacement. Recorded-by and recorded-at come from `BaseEntity`. An opening balance is a special entry type. |
+| **LedgerBalance** | Rollup per institution, month, activity, category and direction: total and count. Updated in the same transaction as each entry or void. |
+| **LedgerPeriod** (phase 2) | Closed-through date, who closed it, reopen history with reasons. |
+| **LedgerBudgetLine** (phase 2) | Activity, category, planned amount, note. |
+
+## Performance design
+
+- `InstitutionId` leads every index (the tenant filter applies to every query):
+  - `(InstitutionId, EntryDate DESC, Id DESC)` for the default list
+  - the same shape with `ActivityId`, `CategoryId` and `Direction`
+  - a partial index on `Status = 'Active'` for totals
+  - trigram indexes on counterparty, description and reference, following `AddSearchTrigramIndexes`
+- **Cursor pagination** on `(EntryDate, Id)`. Fetch one extra row to know if there is more. No `COUNT(*)` per page and no `OFFSET`.
+- Slim DTOs with ids. The browser maps names from small cached lookup lists.
+- **Rollups** (`LedgerBalance`) feed the overview, activity totals and charts. Upsert is atomic (`ON CONFLICT DO UPDATE SET total = total + delta`), and a void reverses the delta. A nightly worker job recomputes from entries and flags drift.
+- The filtered totals bar is one indexed aggregate over the narrowed range.
+- Search reuses `TextSearch` (every word must match, any order) across counterparty, description and reference. A numeric query also matches amount. Activity names resolve against the small activities table first.
+- Exports run as background report jobs, never inside a request.
+- Escape hatch, not built now: yearly range partitioning on entry date for an institution with tens of millions of rows.
+- **Check:** seed about 1M realistic entries, read the `EXPLAIN` plans, target p95 under 100 ms for list, search and summary. Extend the existing load-test setup.
+
+## API (Institution.Api, SuperAdmin + feature check)
+
+- `GET/PUT /ledger/settings`
+- `GET/POST /ledger/categories`, `GET/POST /ledger/methods`
+- `GET/POST /ledger/activities`, `GET/PUT /ledger/activities/{id}`
+- `GET/POST /ledger/entries` (filters below), `GET /ledger/entries/{id}`, `POST /ledger/entries/{id}/void`
+- `GET /ledger/summary` (overall, per activity, per category, over time)
+- Phase 2: `GET/POST /ledger/periods`, `POST /ledger/periods/{id}/reopen`, budget line endpoints
+
+Every ledger action also goes to the institution audit log.
+
+## Filters and search
+
+Date range (presets: this month, last month, this financial year, last financial year, custom), direction, activity (multi), category (multi), method, amount range, has proof or missing proof, status (active only or include voided), recorded by, fundraiser-linked, free-text search, sort by date or amount. Filters show as removable chips and live in the URL so a view can be bookmarked or shared. Saved views come in phase 3.
+
+## Experience
+
+- **First-run setup** in three steps: currency, financial year, opening balance. Default categories already in place.
+- **Add entry** in a side drawer with separate "Add income" and "Add expense" actions. It remembers the last activity, category, method and date. The amount formats live in the chosen currency (`Intl.NumberFormat`, only the ISO code is stored). Receipts can be dropped or pasted in. "Save and add another". Duplicate warnings appear inline.
+- **Ledger table** built like a ledger: tabular numerals, right-aligned amounts, + and − signs (never colour alone), infinite scroll over the cursor, and a sticky totals bar that always adds up exactly what is listed. A row opens a detail drawer with the receipt and the void and replacement history. Shortcuts: `/` search, `i` record income, `e` record an expense, `j`/`k` move, `Enter` open. Not built yet: a density toggle and column show/hide (phase 3, with saved views).
+- Debounced search that cancels stale requests, entries shown instantly, skeletons with no layout shift.
+- **Phone width (375px) first:** rows become cards, filters move into a bottom sheet.
+- Follow the anti-AI-slop design checklist: no gradient KPI tiles or stock SaaS cards.
+- Demo and test data uses believable names, descriptions and receipt images.
+
+## Phases
+
+| Phase | Contents |
+|---|---|
+| **1** | Entities and migration, settings and currency, categories and methods, activities, entries with void and proof, opening balance, rollups and indexes, cursor list, filters and search, summary, Finance pages (Overview, Activities, Ledger), the 1M-row performance check |
+| **2** | Period closing and reopening, budget lines, budget versus actual on the activity page |
+| **3** | Export, saved views, foreign-currency entries, accounts and reconciliation, partitioning if data demands it |
+
+## Defaults chosen
+
+- Feature on by default for new institutions.
+- A super admin's entry counts immediately. No second-person confirmation. The audit trail is the safeguard.
+- A fundraiser link is one fundraiser to one entry. Splitting means several entries with the same link.
+- `ManualPayments` (staff recording a member's offline payment) stays separate. Nothing links it to the ledger automatically.

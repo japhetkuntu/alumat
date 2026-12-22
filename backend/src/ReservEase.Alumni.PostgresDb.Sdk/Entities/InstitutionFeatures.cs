@@ -49,13 +49,15 @@ public static class InstitutionFeatures
     public const string Polls = "Polls";
     /// <summary>Members ask each other for an introduction; once accepted they chat privately. Self-service: an institution's own SuperAdmin can switch it off.</summary>
     public const string Introductions = "Introductions";
+    /// <summary>The institution's own books: SuperAdmins record income and expenses by activity, in the institution's own currency. Institution portal only, SuperAdmin only. On for a new institution; platform staff can switch it off.</summary>
+    public const string Ledger = "Ledger";
 
     public static readonly IReadOnlyList<string> All =
     [
         Contributions, Events, Jobs, News, Forum, Mentorship,
         Resources, Spotlights, Leaderboard, Referrals, ClassNotes, Directory,
         Communities, ManualPayments, AlumniMap, Calendar, Store, PhotoAlbums,
-        BusinessDirectory, Digest, RecurringGiving, BirthdaySpotlight, Services, Polls, Introductions,
+        BusinessDirectory, Digest, RecurringGiving, BirthdaySpotlight, Services, Polls, Introductions, Ledger,
     ];
 
     /// <summary>Features a new institution starts WITHOUT. Platform staff switch them on once the institution asks. Everything else starts on.</summary>
@@ -103,6 +105,7 @@ public static class InstitutionFeatures
         (RecurringGiving, "Recurring giving", "Members can set up a standing monthly gift, charged automatically."),
         (BirthdaySpotlight, "Birthday spotlight", "Members can add their date of birth; on their birthday the system automatically creates a spotlight celebrating them."),
         (Introductions, "Introductions and private chat", "Members ask each other for an introduction with a short note. If the other member accepts, the two can chat privately. Admins see counts only, never the messages."),
+        (Ledger, "Finance ledger", "SuperAdmins record the institution's income and expenses by activity, in its own currency, with receipts, filters and totals. Entries are never edited or deleted, only voided with a reason."),
         (Polls, "Polls and elections", "SuperAdmins run elections: positions with aspirants (photos and details), an audience, open and close times. Members vote once, in secret, and results show live, after closing, or when the admin publishes them."),
     ];
 }

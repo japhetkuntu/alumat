@@ -77,6 +77,12 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
     public DbSet<PollAspirant> PollAspirants => Set<PollAspirant>();
     public DbSet<PollParticipation> PollParticipations => Set<PollParticipation>();
     public DbSet<PollVote> PollVotes => Set<PollVote>();
+    public DbSet<LedgerSettings> LedgerSettingsRows => Set<LedgerSettings>();
+    public DbSet<LedgerCategory> LedgerCategories => Set<LedgerCategory>();
+    public DbSet<LedgerMethod> LedgerMethods => Set<LedgerMethod>();
+    public DbSet<LedgerActivity> LedgerActivities => Set<LedgerActivity>();
+    public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
+    public DbSet<LedgerBalance> LedgerBalances => Set<LedgerBalance>();
     public DbSet<MentorProfile> MentorProfiles => Set<MentorProfile>();
     public DbSet<MentorshipRequest> MentorshipRequests => Set<MentorshipRequest>();
     public DbSet<Introduction> Introductions => Set<Introduction>();
@@ -534,6 +540,26 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
         modelBuilder.Entity<PollVote>().HasOne<Poll>().WithMany().HasForeignKey(v => v.PollId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<PollVote>().HasOne<PollPosition>().WithMany().HasForeignKey(v => v.PositionId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<PollVote>().HasOne<PollAspirant>().WithMany().HasForeignKey(v => v.AspirantId).OnDelete(DeleteBehavior.Restrict);
+
+        // The institution ledger. InstitutionId leads every index because the tenant filter puts it on every query. The list pages by cursor
+        // on (EntryDate, Id), so those two columns, both descending, serve either direction by scanning the index forwards or backwards. Totals
+        // only look at active rows, so they get a partial index. Trigram search indexes on the text columns are created in the migration.
+        modelBuilder.Entity<LedgerSettings>().ToTable("LedgerSettings");
+        modelBuilder.Entity<LedgerSettings>().HasIndex(s => s.InstitutionId).IsUnique();
+        modelBuilder.Entity<LedgerSettings>().Property(s => s.ProofThreshold).HasPrecision(18, 4);
+        modelBuilder.Entity<LedgerCategory>().HasIndex(c => new { c.InstitutionId, c.Direction, c.SortOrder });
+        modelBuilder.Entity<LedgerMethod>().HasIndex(m => new { m.InstitutionId, m.SortOrder });
+        modelBuilder.Entity<LedgerActivity>().HasIndex(a => new { a.InstitutionId, a.Status });
+        modelBuilder.Entity<LedgerEntry>().Property(e => e.Amount).HasPrecision(18, 4);
+        modelBuilder.Entity<LedgerEntry>().HasIndex(e => new { e.InstitutionId, e.EntryDate, e.Id }).IsDescending(false, true, true);
+        modelBuilder.Entity<LedgerEntry>().HasIndex(e => new { e.InstitutionId, e.Amount, e.Id }).IsDescending(false, true, true);
+        modelBuilder.Entity<LedgerEntry>().HasIndex(e => new { e.InstitutionId, e.ActivityId, e.EntryDate }).IsDescending(false, false, true);
+        modelBuilder.Entity<LedgerEntry>().HasIndex(e => new { e.InstitutionId, e.CategoryId, e.EntryDate }).IsDescending(false, false, true);
+        modelBuilder.Entity<LedgerEntry>().HasIndex(e => new { e.InstitutionId, e.Direction, e.EntryDate }).IsDescending(false, false, true);
+        modelBuilder.Entity<LedgerEntry>().HasIndex(e => new { e.InstitutionId, e.EntryDate }).HasFilter("\"Status\" = 'Active'").HasDatabaseName("IX_LedgerEntries_Active");
+        modelBuilder.Entity<LedgerEntry>().HasIndex(e => e.CorrectsEntryId);
+        modelBuilder.Entity<LedgerBalance>().Property(b => b.Total).HasPrecision(18, 4);
+        modelBuilder.Entity<LedgerBalance>().HasIndex(b => new { b.InstitutionId, b.Month, b.ActivityId, b.CategoryId, b.Direction }).IsUnique();
 
         // A member can mark a reply helpful once; counts are read per thread.
         modelBuilder.Entity<ForumPostHelpful>().HasIndex(h => h.ThreadId);
