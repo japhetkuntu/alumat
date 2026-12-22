@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 /** One entry in full: everything recorded about it, its receipt, and what happened to it since (voided, or corrected by another). */
 export function EntryDetail({ id, onClose, onOpenOther }: { id: string | null; onClose: () => void; onOpenOther: (id: string) => void }) {
-  const { money, activityById, categoryById, methodById } = useLedger();
+  const { money, activityById, categoryById, methodById, lookups } = useLedger();
   const refresh = useRefreshLedger();
   const [voiding, setVoiding] = useState(false);
   const [reason, setReason] = useState("");
@@ -39,6 +40,8 @@ export function EntryDetail({ id, onClose, onOpenOther }: { id: string | null; o
   });
 
   const isActive = entry?.status === "Active" && entry.kind === "Normal";
+  const closedThrough = lookups.settings.closedThrough;
+  const locked = !!entry && !!closedThrough && entry.entryDate <= closedThrough;
   const income = entry?.direction === "Income";
 
   return (
@@ -96,7 +99,10 @@ export function EntryDetail({ id, onClose, onOpenOther }: { id: string | null; o
               </div>
             )}
 
-            {isActive && (
+            {isActive && locked && (
+              <p className="border-t border-border pt-4 text-[12.5px] text-muted-foreground">This entry is dated inside the closed books (through {formatDay(closedThrough!)}), so it can&apos;t be corrected or voided. <Link href="/finance/settings#closing" className="font-semibold text-primary underline-offset-2 hover:underline">Reopen the books</Link> if it has to change.</p>
+            )}
+            {isActive && !locked && (
               <div className="flex flex-wrap gap-2 border-t border-border pt-4">
                 <Button variant="outline" size="sm" onClick={() => setCorrecting(entry)}><Pencil size={13} />Correct</Button>
                 <Button variant="outline" size="sm" onClick={() => setVoiding(true)}><Ban size={13} />Void</Button>

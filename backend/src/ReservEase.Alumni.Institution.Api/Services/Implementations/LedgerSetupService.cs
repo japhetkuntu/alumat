@@ -364,7 +364,7 @@ public class LedgerSetupService(
     {
         if (s is null) return new LedgerSettingsDto(false, null, 2, 1, LedgerProofRules.ExpensesAlways, null, false, null);
         var decimals = LedgerCurrencies.Find(s.CurrencyCode)?.Decimals ?? 2;
-        return new LedgerSettingsDto(true, s.CurrencyCode, decimals, s.FinancialYearStartMonth, s.ProofRule, s.ProofThreshold, await entryRepo.CountAsync() > 0, s.SetupCompletedAt);
+        return new LedgerSettingsDto(true, s.CurrencyCode, decimals, s.FinancialYearStartMonth, s.ProofRule, s.ProofThreshold, await entryRepo.CountAsync() > 0, s.SetupCompletedAt, s.ClosedThrough);
     }
 
     private static LedgerCategoryDto ToDto(LedgerCategory c) => new(c.Id, c.Name, c.Direction, c.IsRetired, c.SortOrder);

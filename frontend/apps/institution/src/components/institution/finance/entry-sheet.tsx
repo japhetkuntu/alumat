@@ -8,7 +8,7 @@ import { CheckOption, ConfirmModal, FormSelect, FormSheet, ImageUpload, Input, L
 import { handleApiError } from "@/lib/api-client";
 import { getCampaigns, uploadFile, uploadImage } from "@/lib/institution-api";
 import { createLedgerEntry, voidLedgerEntry, type LedgerDirection, type LedgerEntry, type SaveLedgerEntry } from "@/lib/ledger-api";
-import { decimalPlaces, isoDate, parseAmount } from "@/lib/ledger-format";
+import { decimalPlaces, formatDay, isoDate, nextDay, parseAmount } from "@/lib/ledger-format";
 import { useLedger } from "./finance-shell";
 
 const REMEMBER_KEY = "ledger:last-entry";
@@ -40,6 +40,7 @@ export function useRefreshLedger() {
     qc.invalidateQueries({ queryKey: ["ledger", "summary"] }),
     qc.invalidateQueries({ queryKey: ["ledger", "activities"] }),
     qc.invalidateQueries({ queryKey: ["ledger", "activity"] }),
+    qc.invalidateQueries({ queryKey: ["ledger", "budget"] }),
     qc.invalidateQueries({ queryKey: ["ledger", "lookups"] }),
   ]);
 }
@@ -113,6 +114,7 @@ export function EntrySheet({ open, onClose, direction, activityId, correcting, o
 
 function EntryForm({ direction, activityId, correcting, onSubmit }: { direction: LedgerDirection; activityId?: string; correcting: LedgerEntry | null; onSubmit: (s: Submission) => void }) {
   const { lookups, currency, decimals } = useLedger();
+  const closedThrough = lookups.settings.closedThrough;
   const settings = lookups.settings;
   const isIncome = direction === "Income";
   const today = isoDate(new Date());
@@ -132,7 +134,7 @@ function EntryForm({ direction, activityId, correcting, onSubmit }: { direction:
       activity: lookups.activities.some((a) => a.id === remembered && a.status === "Open") ? remembered! : "",
       category: lookups.categories.some((c) => c.id === cat && !c.isRetired && c.direction === direction) ? cat! : "",
       method: lookups.methods.some((m) => m.id === last.methodId && !m.isRetired) ? last.methodId! : "",
-      amount: "", date: last.date && last.date <= today ? last.date : today,
+      amount: "", date: last.date && last.date <= today && !(closedThrough && last.date <= closedThrough) ? last.date : today,
       counterparty: "", description: "", reference: "", proofUrl: "", campaign: "",
     };
   });
@@ -178,7 +180,7 @@ function EntryForm({ direction, activityId, correcting, onSubmit }: { direction:
     activity: activity ? null : "Choose the activity this belongs to",
     category: category ? null : "Choose a category",
     amount: amountProblem,
-    date: !date ? "Choose a date" : date > today ? "The date can't be in the future" : null,
+    date: !date ? "Choose a date" : date > today ? "The date can't be in the future" : closedThrough && date <= closedThrough ? `The books are closed through ${formatDay(closedThrough)}` : null,
     proof: proofRequired && !hasProof ? "Attach a receipt for this expense" : null,
     reason: correcting && reason.trim().length < 3 ? "Say why this entry is being corrected" : null,
   };
@@ -223,8 +225,8 @@ function EntryForm({ direction, activityId, correcting, onSubmit }: { direction:
         </div>
         <div className="space-y-2">
           <Label htmlFor="entry-date">Date</Label>
-          <Input id="entry-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} error={!!show("date")} />
-          {show("date") && <p role="alert" className="text-[12.5px] text-destructive">{show("date")}</p>}
+          <Input id="entry-date" type="date" min={closedThrough ? nextDay(closedThrough) : undefined} max={today} value={date} onChange={(e) => setDate(e.target.value)} error={!!show("date")} />
+          {show("date") ? <p role="alert" className="text-[12.5px] text-destructive">{show("date")}</p> : closedThrough ? <p className="text-[12.5px] text-muted-foreground">Books closed through {formatDay(closedThrough)}.</p> : null}
         </div>
       </div>
 

@@ -55,6 +55,11 @@ public class LedgerSettings : BaseEntity, ITenantScoped
     public string ProofRule { get; set; } = LedgerProofRules.ExpensesAlways;
     public decimal? ProofThreshold { get; set; }
     public DateTime? SetupCompletedAt { get; set; }
+    /// <summary>
+    /// Nothing dated on or before this day can be recorded or voided: the books for it have been closed. Null when nothing is closed. Kept here so every
+    /// write reads it with the settings it already loads; the history of closing and reopening is in <see cref="LedgerPeriodEvent"/>.
+    /// </summary>
+    public DateOnly? ClosedThrough { get; set; }
 }
 
 public class LedgerCategory : BaseEntity, ITenantScoped
@@ -137,4 +142,36 @@ public class LedgerBalance : BaseEntity, ITenantScoped
     public string Direction { get; set; } = LedgerDirections.Income;
     public decimal Total { get; set; }
     public int EntryCount { get; set; }
+}
+
+public static class LedgerPeriodActions
+{
+    public const string Close = "Close";
+    public const string Reopen = "Reopen";
+}
+
+/// <summary>
+/// One closing or reopening of the books, kept for good. The institution's current <see cref="LedgerSettings.ClosedThrough"/> is the result of the
+/// latest one. Reopening always carries a reason, so a closed year cannot be quietly changed after a report went out.
+/// </summary>
+public class LedgerPeriodEvent : BaseEntity, ITenantScoped
+{
+    public string InstitutionId { get; set; } = string.Empty;
+    public string Action { get; set; } = LedgerPeriodActions.Close;
+    /// <summary>What the books were closed through once this happened. Null when everything was reopened.</summary>
+    public DateOnly? ClosedThrough { get; set; }
+    public DateOnly? PreviousClosedThrough { get; set; }
+    /// <summary>Required to reopen. Optional note when closing.</summary>
+    public string? Reason { get; set; }
+}
+
+/// <summary>What an activity plans to receive or spend in one category. The direction is the category's. Compared with the rollup for budget against actual.</summary>
+public class LedgerBudgetLine : BaseEntity, ITenantScoped
+{
+    public string InstitutionId { get; set; } = string.Empty;
+    public string ActivityId { get; set; } = string.Empty;
+    public string CategoryId { get; set; } = string.Empty;
+    /// <summary>Always positive, in the ledger's currency.</summary>
+    public decimal Planned { get; set; }
+    public string? Note { get; set; }
 }

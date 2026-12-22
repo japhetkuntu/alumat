@@ -121,6 +121,7 @@ builder.Services.AddScoped<IPollService, PollService>();
 builder.Services.AddScoped<ReservEase.Alumni.PostgresDb.Sdk.Ledger.LedgerBalances>();
 builder.Services.AddScoped<ILedgerSetupService, LedgerSetupService>();
 builder.Services.AddScoped<ILedgerEntryService, LedgerEntryService>();
+builder.Services.AddScoped<ILedgerPlanningService, LedgerPlanningService>();
 builder.Services.AddScoped<IAlbumService, AlbumService>();
 builder.Services.AddScoped<IWebsiteService, WebsiteService>();
 builder.Services.AddScoped<IWebsiteContentService, WebsiteContentService>();

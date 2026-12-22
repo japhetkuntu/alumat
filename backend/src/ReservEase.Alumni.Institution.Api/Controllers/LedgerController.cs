@@ -17,7 +17,7 @@ namespace ReservEase.Alumni.Institution.Api.Controllers;
 /// </summary>
 [Authorize(Roles = "SuperAdmin")]
 [RequireFeature(InstitutionFeatures.Ledger)]
-public class LedgerController(ILedgerSetupService setup, ILedgerEntryService entries) : DefaultController
+public class LedgerController(ILedgerSetupService setup, ILedgerEntryService entries, ILedgerPlanningService planning) : DefaultController
 {
     // ── Setup ───────────────────────────────────────────────────────────────
 
@@ -121,4 +121,33 @@ public class LedgerController(ILedgerSetupService setup, ILedgerEntryService ent
     [SwaggerOperation(Summary = "Check the totals against the entries, and repair any that differ")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerReconcileResult>))]
     public async Task<IActionResult> Reconcile() => (await entries.ReconcileAsync(User.GetAccount())).ToActionResult();
+
+    // ── Periods ─────────────────────────────────────────────────────────────
+
+    [HttpGet("periods")]
+    [SwaggerOperation(Summary = "The day the books are closed through, and the history of closing and reopening")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerPeriodsDto>))]
+    public async Task<IActionResult> Periods() => (await planning.GetPeriodsAsync()).ToActionResult();
+
+    [HttpPost("periods/close")]
+    [SwaggerOperation(Summary = "Close the books through a date", Description = "Nothing dated on or before it can then be recorded, voided or corrected until the books are reopened")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerPeriodsDto>))]
+    public async Task<IActionResult> ClosePeriod([FromBody] CloseLedgerPeriodRequest request) => (await planning.ClosePeriodAsync(request, User.GetAccount())).ToActionResult();
+
+    [HttpPost("periods/reopen")]
+    [SwaggerOperation(Summary = "Reopen the books, fully or back to an earlier date", Description = "A reason is required and stays in the history")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerPeriodsDto>))]
+    public async Task<IActionResult> ReopenPeriod([FromBody] ReopenLedgerPeriodRequest request) => (await planning.ReopenPeriodAsync(request, User.GetAccount())).ToActionResult();
+
+    // ── Budgets ─────────────────────────────────────────────────────────────
+
+    [HttpGet("activities/{id}/budget")]
+    [SwaggerOperation(Summary = "An activity's budget against what has actually been received and spent")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerBudgetDto>))]
+    public async Task<IActionResult> GetBudget(string id) => (await planning.GetBudgetAsync(id)).ToActionResult();
+
+    [HttpPut("activities/{id}/budget")]
+    [SwaggerOperation(Summary = "Set an activity's budget", Description = "Replaces the whole plan: a category left out has no planned amount")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<LedgerBudgetDto>))]
+    public async Task<IActionResult> SaveBudget(string id, [FromBody] SaveLedgerBudgetRequest request) => (await planning.SaveBudgetAsync(id, request, User.GetAccount())).ToActionResult();
 }

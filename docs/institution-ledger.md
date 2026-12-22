@@ -29,8 +29,8 @@ All entities extend `BaseEntity` and implement `ITenantScoped`.
 | **LedgerActivity** | Name, description, open or closed, optional dates, optional year-group or community tag. |
 | **LedgerEntry** | Direction, activity, category, method, amount, entry date, counterparty (free text), description, reference number, proof URL, optional campaign link. Status `Active` or `Voided`, with void reason, voided-by and voided-at. `CorrectsEntryId` for a replacement. Recorded-by and recorded-at come from `BaseEntity`. An opening balance is a special entry type. |
 | **LedgerBalance** | Rollup per institution, month, activity, category and direction: total and count. Updated in the same transaction as each entry or void. |
-| **LedgerPeriod** (phase 2) | Closed-through date, who closed it, reopen history with reasons. |
-| **LedgerBudgetLine** (phase 2) | Activity, category, planned amount, note. |
+| **LedgerPeriodEvent** (phase 2) | One row per closing or reopening: the date the books were closed through, the date before it, who, when, and the reason (required to reopen). The current state is `ClosedThrough` on LedgerSettings, so every write reads it with the settings it already loads. Never edited or deleted. |
+| **LedgerBudgetLine** (phase 2) | Activity, category, planned amount, note. One per activity and category. The direction is the category's. Actuals are read from the rollup, never by scanning entries. |
 
 ## Performance design
 
@@ -55,7 +55,8 @@ All entities extend `BaseEntity` and implement `ITenantScoped`.
 - `GET/POST /ledger/activities`, `GET/PUT /ledger/activities/{id}`
 - `GET/POST /ledger/entries` (filters below), `GET /ledger/entries/{id}`, `POST /ledger/entries/{id}/void`
 - `GET /ledger/summary` (overall, per activity, per category, over time)
-- Phase 2: `GET/POST /ledger/periods`, `POST /ledger/periods/{id}/reopen`, budget line endpoints
+- Phase 2, closing the books: `GET /ledger/periods` (closed-through date and history), `POST /ledger/periods/close`, `POST /ledger/periods/reopen`
+- Phase 2, budgets: `GET` and `PUT /ledger/activities/{id}/budget` (the PUT replaces the whole plan; a zero or empty amount means no plan for that category)
 
 Every ledger action also goes to the institution audit log.
 
@@ -78,7 +79,7 @@ Date range (presets: this month, last month, this financial year, last financial
 | Phase | Contents |
 |---|---|
 | **1** | Entities and migration, settings and currency, categories and methods, activities, entries with void and proof, opening balance, rollups and indexes, cursor list, filters and search, summary, Finance pages (Overview, Activities, Ledger), the 1M-row performance check |
-| **2** | Period closing and reopening, budget lines, budget versus actual on the activity page |
+| **2 (built)** | Closing the books through a date, reopening with a reason, the history of both, and budgets per activity with budget versus actual on the activity page |
 | **3** | Export, saved views, foreign-currency entries, accounts and reconciliation, partitioning if data demands it |
 
 ## Defaults chosen
@@ -87,3 +88,11 @@ Date range (presets: this month, last month, this financial year, last financial
 - A super admin's entry counts immediately. No second-person confirmation. The audit trail is the safeguard.
 - A fundraiser link is one fundraiser to one entry. Splitting means several entries with the same link.
 - `ManualPayments` (staff recording a member's offline payment) stays separate. Nothing links it to the ledger automatically.
+
+## How closing the books works (phase 2)
+
+- Closing sets one date, `ClosedThrough`. Anything dated on or before it is refused when recording, voiding, correcting, or setting the opening balance. The refusal is checked again inside the write's transaction, so a close that lands a moment earlier still wins.
+- A correction counts twice: the entry being voided and its replacement must both be dated after the closed day, so a correction can't move an entry into closed books either.
+- Closing needs a day that has already passed, later than the current one. Reopening needs a reason, and can go back to an earlier day or open everything. Two admins acting at once: only the one that still finds the books as it read them wins, the other is asked to reload.
+- Closing is never silent: the Finance pages show "Books closed through ..." under the tabs, the date picker in the entry form starts the day after, and a locked entry's drawer explains why it can't be changed.
+- Budget amounts follow the currency's decimal places, a closed activity's budget can't be changed, and a put-away category can't start a new line but a line that already exists can stay.

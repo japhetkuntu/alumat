@@ -17,7 +17,7 @@ public class SaveLedgerSettingsRequest
 public record LedgerSettingsDto(
     bool IsSetUp, string? CurrencyCode, int CurrencyDecimals, int FinancialYearStartMonth, string ProofRule, decimal? ProofThreshold,
     /// <summary>True once the first entry exists: the currency can then no longer change.</summary>
-    bool CurrencyLocked, DateTime? SetupCompletedAt);
+    bool CurrencyLocked, DateTime? SetupCompletedAt, DateOnly? ClosedThrough = null);
 
 public class SaveLedgerCategoryRequest
 {
@@ -152,3 +152,46 @@ public record LedgerSummaryDto(
     IReadOnlyList<LedgerMonthFigure> Months, IReadOnlyList<LedgerActivityFigure> Activities, IReadOnlyList<LedgerCategoryFigure> Categories);
 
 public record LedgerReconcileResult(int Checked, int Repaired);
+
+// ── Periods ─────────────────────────────────────────────────────────────────
+
+public class CloseLedgerPeriodRequest
+{
+    /// <summary>The last day to close. Everything dated on or before it is closed.</summary>
+    public DateOnly ThroughDate { get; set; }
+    public string? Note { get; set; }
+}
+
+public class ReopenLedgerPeriodRequest
+{
+    /// <summary>The books stay closed through this day. Leave empty to reopen everything.</summary>
+    public DateOnly? ClosedThrough { get; set; }
+    public string Reason { get; set; } = "";
+}
+
+public record LedgerPeriodEventDto(string Id, string Action, DateOnly? ClosedThrough, DateOnly? PreviousClosedThrough, string? Reason, string? ByName, DateTime At);
+
+public record LedgerPeriodsDto(DateOnly? ClosedThrough, IReadOnlyList<LedgerPeriodEventDto> History);
+
+// ── Budgets ─────────────────────────────────────────────────────────────────
+
+public class SaveLedgerBudgetLine
+{
+    public string CategoryId { get; set; } = "";
+    public decimal Planned { get; set; }
+    public string? Note { get; set; }
+}
+
+public class SaveLedgerBudgetRequest
+{
+    /// <summary>The whole plan: a category that is left out has no planned amount.</summary>
+    public List<SaveLedgerBudgetLine> Lines { get; set; } = [];
+}
+
+/// <summary>One category of an activity's plan. Remaining is planned minus actual: what is left to spend, or still to raise. Negative means the plan was passed.</summary>
+public record LedgerBudgetLineDto(
+    string CategoryId, string CategoryName, string Direction, bool CategoryRetired, decimal Planned, decimal Actual, decimal Remaining, int EntryCount, string? Note);
+
+public record LedgerBudgetDto(
+    string ActivityId, IReadOnlyList<LedgerBudgetLineDto> Lines,
+    decimal PlannedIncome, decimal PlannedExpense, decimal ActualIncome, decimal ActualExpense);

@@ -83,6 +83,8 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
     public DbSet<LedgerActivity> LedgerActivities => Set<LedgerActivity>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<LedgerBalance> LedgerBalances => Set<LedgerBalance>();
+    public DbSet<LedgerPeriodEvent> LedgerPeriodEvents => Set<LedgerPeriodEvent>();
+    public DbSet<LedgerBudgetLine> LedgerBudgetLines => Set<LedgerBudgetLine>();
     public DbSet<MentorProfile> MentorProfiles => Set<MentorProfile>();
     public DbSet<MentorshipRequest> MentorshipRequests => Set<MentorshipRequest>();
     public DbSet<Introduction> Introductions => Set<Introduction>();
@@ -560,6 +562,9 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
         modelBuilder.Entity<LedgerEntry>().HasIndex(e => e.CorrectsEntryId);
         modelBuilder.Entity<LedgerBalance>().Property(b => b.Total).HasPrecision(18, 4);
         modelBuilder.Entity<LedgerBalance>().HasIndex(b => new { b.InstitutionId, b.Month, b.ActivityId, b.CategoryId, b.Direction }).IsUnique();
+        modelBuilder.Entity<LedgerPeriodEvent>().HasIndex(e => new { e.InstitutionId, e.CreatedAt });
+        modelBuilder.Entity<LedgerBudgetLine>().Property(b => b.Planned).HasPrecision(18, 4);
+        modelBuilder.Entity<LedgerBudgetLine>().HasIndex(b => new { b.InstitutionId, b.ActivityId, b.CategoryId }).IsUnique();
 
         // A member can mark a reply helpful once; counts are read per thread.
         modelBuilder.Entity<ForumPostHelpful>().HasIndex(h => h.ThreadId);

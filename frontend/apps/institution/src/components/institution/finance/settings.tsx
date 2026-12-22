@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Badge, Button, ChoiceOption, FormSection, FormSelect, Input, Label, Lock, Plus, SearchableSelect } from "@alumni/ui";
+import { Badge, Button, ChoiceOption, ConfirmModal, FormSection, FormSelect, Input, Label, Lock, Plus, SearchableSelect } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
 import {
-  createLedgerCategory, createLedgerMethod, getLedgerCurrencies, getLedgerSummary, reconcileLedger, saveLedgerOpeningBalance, saveLedgerSettings,
+  closeLedgerPeriod, createLedgerCategory, createLedgerMethod, getLedgerCurrencies, getLedgerPeriods, reopenLedgerPeriod, getLedgerSummary, reconcileLedger, saveLedgerOpeningBalance, saveLedgerSettings,
   updateLedgerCategory, updateLedgerMethod, type LedgerCategory, type LedgerDirection, type LedgerMethod, type ProofRule,
 } from "@/lib/ledger-api";
-import { decimalPlaces, formatDay, isoDate, monthName, parseAmount } from "@/lib/ledger-format";
+import { addDays, decimalPlaces, formatDay, formatMoment, isoDate, monthName, nextDay, parseAmount } from "@/lib/ledger-format";
 import { useRefreshLedger } from "./entry-sheet";
 import { useLedger } from "./finance-shell";
 
@@ -147,6 +147,101 @@ function MethodList() {
   );
 }
 
+/** The last day of the previous month, and of the previous financial year, as ISO dates. */
+function closingPresets(fyStartMonth: number) {
+  const t = new Date();
+  const lastMonth = isoDate(new Date(t.getFullYear(), t.getMonth(), 0));
+  const startYear = t.getMonth() >= fyStartMonth - 1 ? t.getFullYear() : t.getFullYear() - 1;
+  const lastYear = isoDate(new Date(startYear, fyStartMonth - 1, 0));
+  return [{ label: "End of last month", date: lastMonth }, { label: "End of last financial year", date: lastYear }];
+}
+
+function ClosingBooks() {
+  const { lookups, refreshLookups, fyStartMonth } = useLedger();
+  const qc = useQueryClient();
+  const closed = lookups.settings.closedThrough;
+  const today = isoDate(new Date());
+  const { data: periods } = useQuery({ queryKey: ["ledger", "periods"], queryFn: getLedgerPeriods });
+
+  const [date, setDate] = useState(""); const [note, setNote] = useState("");
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const [reopening, setReopening] = useState(false);
+  const [reason, setReason] = useState(""); const [keepThrough, setKeepThrough] = useState("");
+
+  const settled = async () => { await Promise.all([refreshLookups(), qc.invalidateQueries({ queryKey: ["ledger", "periods"] })]); };
+  const close = useMutation({
+    mutationFn: () => closeLedgerPeriod({ throughDate: date, note: note.trim() || undefined }),
+    onSuccess: async () => { toast.success(`Books closed through ${formatDay(date)}`); setConfirmingClose(false); setDate(""); setNote(""); await settled(); },
+    onError: (e) => { setConfirmingClose(false); toast.error(handleApiError(e)); },
+  });
+  const reopen = useMutation({
+    mutationFn: () => reopenLedgerPeriod({ reason: reason.trim(), closedThrough: keepThrough || undefined }),
+    onSuccess: async () => { toast.success(keepThrough ? `Books now closed through ${formatDay(keepThrough)}` : "Books reopened"); setReopening(false); setReason(""); setKeepThrough(""); await settled(); },
+    onError: (e) => toast.error(handleApiError(e)),
+  });
+
+  const presets = closingPresets(fyStartMonth).filter((p) => p.date <= today && (!closed || p.date > closed));
+  const dateOk = !!date && date <= today && (!closed || date > closed);
+  const keepOk = !keepThrough || (!!closed && keepThrough < closed);
+
+  return (
+    <div id="closing" className="scroll-mt-4">
+      <Panel title="Close the books" hint="Closing locks everything up to a day, so figures you have already reported can't change. Nothing dated on or before it can be added, voided or corrected until you reopen it. Reopening needs a reason, and every closing and reopening is kept below.">
+        <p className="flex items-center gap-2 border border-border bg-muted/30 px-3 py-2.5 text-[14px]">
+          <Lock size={13} className="text-muted-foreground" aria-hidden="true" />
+          {closed ? <span>Closed through <span className="font-bold">{formatDay(closed)}</span>.</span> : <span className="text-muted-foreground">Nothing is closed yet. Every day is open.</span>}
+        </p>
+
+        <div className="space-y-3">
+          {presets.length > 0 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Quick choices">
+              {presets.map((p) => <button key={p.label} type="button" onClick={() => setDate(p.date)} aria-pressed={date === p.date}
+                className="border border-border px-3 py-1.5 text-[13px] font-semibold transition-colors hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary/5">{p.label}<span className="ml-1.5 font-normal text-muted-foreground">{formatDay(p.date)}</span></button>)}
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+            <div className="space-y-2"><Label htmlFor="close-date">Close through</Label><Input id="close-date" type="date" min={closed ? nextDay(closed) : undefined} max={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="close-note">Note <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="close-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="For example: 2026 accounts signed off" /></div>
+            <Button onClick={() => setConfirmingClose(true)} disabled={!dateOk}>Close the books</Button>
+          </div>
+        </div>
+
+        {closed && <div><Button variant="outline" size="sm" onClick={() => setReopening(true)}>Reopen the books</Button></div>}
+
+        {periods && periods.history.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-[13px] font-bold">History</h3>
+            <ul className="divide-y divide-border border border-border">
+              {periods.history.map((h) => (
+                <li key={h.id} className="px-3 py-2.5 text-[13.5px]">
+                  <p className="flex flex-wrap items-center gap-x-2"><Badge variant={h.action === "Close" ? "info" : "warning"}>{h.action === "Close" ? "Closed" : "Reopened"}</Badge>
+                    <span className="font-semibold">{h.closedThrough ? `Closed through ${formatDay(h.closedThrough)}` : "Everything open"}</span></p>
+                  {h.reason && <p className="mt-1 text-muted-foreground">{h.action === "Reopen" ? "Reason: " : ""}{h.reason}</p>}
+                  <p className="mt-0.5 text-[12.5px] text-muted-foreground">{h.byName ?? "A super admin"} · {formatMoment(h.at)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Panel>
+
+      <ConfirmModal open={confirmingClose} variant="default" title={`Close the books through ${date ? formatDay(date) : ""}?`} confirmLabel="Close the books" isLoading={close.isPending}
+        message="Nothing dated on or before that day can then be added, voided or corrected. You can reopen the books later, with a reason, and it will be recorded."
+        onConfirm={() => close.mutate()} onCancel={() => setConfirmingClose(false)} />
+
+      <ConfirmModal open={reopening} title="Reopen the books?" variant="destructive" confirmLabel="Reopen" isLoading={reopen.isPending}
+        message="Closed days become open to changes again. Your reason and the time are kept in the history."
+        confirmDisabled={reason.trim().length < 3 || !keepOk} onConfirm={() => reopen.mutate()} onCancel={() => { setReopening(false); setReason(""); setKeepThrough(""); }}>
+        <div className="space-y-4">
+          <div className="space-y-2"><Label htmlFor="reopen-reason">Reason</Label><Input id="reopen-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="For example: late invoice for September" autoFocus /></div>
+          <div className="space-y-2"><Label htmlFor="reopen-keep">Keep closed through <span className="font-normal text-muted-foreground">(leave empty to reopen everything)</span></Label>
+            <Input id="reopen-keep" type="date" max={closed ? addDays(closed, -1) : undefined} value={keepThrough} onChange={(e) => setKeepThrough(e.target.value)} error={!keepOk} /></div>
+        </div>
+      </ConfirmModal>
+    </div>
+  );
+}
+
 function Maintenance() {
   const [result, setResult] = useState<string | null>(null);
   const run = useMutation({
@@ -167,6 +262,7 @@ export function FinanceSettings() {
       <div><h1 className="text-[20px] font-bold sm:text-[25px]">Finance settings</h1><p className="mt-0.5 text-[13px] text-muted-foreground">Changes apply to new entries. Nothing already recorded is altered.</p></div>
       <GeneralSettings />
       <OpeningBalance />
+      <ClosingBooks />
       <CategoryList direction="Income" />
       <CategoryList direction="Expense" />
       <MethodList />

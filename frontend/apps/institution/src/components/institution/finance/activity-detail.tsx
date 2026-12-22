@@ -8,6 +8,7 @@ import { Figures } from "./figures";
 import { getLedgerActivity, getLedgerEntries, type LedgerDirection } from "@/lib/ledger-api";
 import { formatDay } from "@/lib/ledger-format";
 import { ActivitySheet } from "./activities";
+import { BudgetPanel } from "./budget-panel";
 import { EntryDetail } from "./entry-detail";
 import { EntrySheet } from "./entry-sheet";
 import { useLedger } from "./finance-shell";
@@ -48,6 +49,8 @@ export function ActivityDetail({ id }: { id: string }) {
       </div>
 
       <Figures items={[{ label: "Received", value: money(activity.income) }, { label: "Spent", value: money(activity.expense) }, { label: "Balance", value: signed(activity.balance), strong: true }]} />
+
+      <BudgetPanel activity={activity} />
 
       <section aria-label="Entries">
         <div className="mb-2 flex items-baseline justify-between">

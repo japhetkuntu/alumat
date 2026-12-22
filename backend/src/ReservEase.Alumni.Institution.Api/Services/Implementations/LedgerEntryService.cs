@@ -180,11 +180,15 @@ public class LedgerEntryService(
             var entry = built.Entry!; entry.CreatedBy = admin.Id;
 
             await balances.EnsureRowAsync(InstitutionId, entry.Month, entry.ActivityId!, entry.CategoryId!, entry.Direction);
+            string? closedNow = null;
             await entryRepo.RunInTransactionAsync(async () =>
             {
+                // The books may have been closed since the settings were read above, so look again before writing.
+                if ((closedNow = ClosedError(await FreshSettingsAsync(), entry.EntryDate)) is not null) return;
                 await entryRepo.AddAsync(entry);
                 await balances.ApplyAsync(entry, entry.Amount, 1);
             });
+            if (closedNow is not null) return Bad<LedgerEntryDto>(closedNow);
 
             await auditLog.LogAsync(admin, "Ledger Entry Added", Describe(entry, built.CategoryName, settings.CurrencyCode));
             return (await ToDtosAsync([entry]))[0].ToOkApiResponse($"{entry.Direction} recorded");
@@ -210,6 +214,7 @@ public class LedgerEntryService(
             if (string.IsNullOrEmpty(reason) || reason.Length < 3) return Bad<LedgerEntryDto>("Say why this entry is being voided");
             if (reason.Length > 500) reason = reason[..500];
             if (entry.Status != LedgerEntryStatuses.Active) return Bad<LedgerEntryDto>("This entry has already been voided");
+            if (ClosedError(settings, entry.EntryDate, voiding: true) is { } closedError) return Bad<LedgerEntryDto>(closedError);
             if (request.Replacement is not null && entry.Kind == LedgerEntryKinds.Opening)
                 return Bad<LedgerEntryDto>("To change the opening balance, void it and record a new one");
 
@@ -227,8 +232,11 @@ public class LedgerEntryService(
 
             var now = DateTime.UtcNow;
             var lost = false;
+            string? closedNow = null;
             await entryRepo.RunInTransactionAsync(async () =>
             {
+                var fresh = await FreshSettingsAsync();
+                if ((closedNow = ClosedError(fresh, entry.EntryDate, voiding: true) ?? (replacement is null ? null : ClosedError(fresh, replacement.Entry!.EntryDate))) is not null) return;
                 // The only winner is the call that still finds the entry active, so two admins voiding at once can't take the total off twice.
                 var rows = await entryRepo.ExecuteUpdateAsync(e => e.Id == id && e.Status == LedgerEntryStatuses.Active,
                     s => s.SetProperty(e => e.Status, LedgerEntryStatuses.Voided).SetProperty(e => e.VoidReason, reason)
@@ -242,6 +250,7 @@ public class LedgerEntryService(
                     await balances.ApplyAsync(replacement.Entry!, replacement.Entry!.Amount, 1);
                 }
             });
+            if (closedNow is not null) return Bad<LedgerEntryDto>(closedNow);
             if (lost) return Bad<LedgerEntryDto>("This entry has already been voided");
 
             entry.Status = LedgerEntryStatuses.Voided; entry.VoidReason = reason; entry.VoidedAt = now; entry.VoidedBy = admin.Id;
@@ -272,6 +281,7 @@ public class LedgerEntryService(
                 return Bad<LedgerEntryDto>(decimals == 0 ? $"{settings.CurrencyCode} has no decimal places" : $"{settings.CurrencyCode} uses {decimals} decimal places at most");
             var dateError = CheckDate(request.AsOfDate);
             if (dateError is not null) return Bad<LedgerEntryDto>(dateError);
+            if (ClosedError(await FreshSettingsAsync(), request.AsOfDate) is { } closedError) return Bad<LedgerEntryDto>(closedError);
             if (await entryRepo.CountAsync(e => e.Kind == LedgerEntryKinds.Opening && e.Status == LedgerEntryStatuses.Active) > 0)
                 return Bad<LedgerEntryDto>("An opening balance is already recorded. Void it, then record the new one.");
 
@@ -324,6 +334,7 @@ public class LedgerEntryService(
             return Fail(decimals == 0 ? $"{settings.CurrencyCode} has no decimal places" : $"{settings.CurrencyCode} uses {decimals} decimal places at most");
         var dateError = CheckDate(request.EntryDate);
         if (dateError is not null) return Fail(dateError);
+        if (ClosedError(settings, request.EntryDate) is { } closed) return Fail(closed);
 
         var activity = string.IsNullOrWhiteSpace(request.ActivityId) ? null : await activityRepo.GetOneAsync(x => x.Id == request.ActivityId);
         if (activity is null) return Fail("Choose the activity this belongs to");
@@ -389,6 +400,20 @@ public class LedgerEntryService(
         };
         return new Built(entry, null, false, category.Name);
     }
+
+    /// <summary>Why a change dated <paramref name="date"/> is refused because the books are closed through a later day, or null when it is allowed.</summary>
+    private static string? ClosedError(LedgerSettings? settings, DateOnly date, bool voiding = false)
+    {
+        if (settings?.ClosedThrough is not { } closed || date > closed) return null;
+        var through = closed.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+        return voiding
+            ? $"This entry is dated {date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}, and the books are closed through {through}. Reopen them to change it."
+            : $"The books are closed through {through}. Choose a later date, or reopen the books to record on or before that day.";
+    }
+
+    /// <summary>The settings as they are now, not as an earlier read left them tracked.</summary>
+    private Task<LedgerSettings?> FreshSettingsAsync() =>
+        settingsRepo.GetQueryable(s => s.InstitutionId == InstitutionId).AsNoTracking().FirstOrDefaultAsync();
 
     private static string? CheckDate(DateOnly date)
     {

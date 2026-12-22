@@ -30,10 +30,12 @@ public class LedgerServiceTests
         public required Microsoft.Data.Sqlite.SqliteConnection? Connection { get; init; }
         public required LedgerSetupService Setup { get; init; }
         public required LedgerEntryService Entries { get; init; }
+        public required LedgerPlanningService Planning { get; init; }
+        public required CapturingLogger<LedgerPlanningService> PlanningLog { get; init; }
         public required LedgerBalances Balances { get; init; }
         public required CapturingLogger<LedgerSetupService> SetupLog { get; init; }
         public required CapturingLogger<LedgerEntryService> EntryLog { get; init; }
-        public string Errors => string.Join(" | ", SetupLog.Entries.Concat(EntryLog.Entries).Where(e => e.Exception is not null).Select(e => e.Exception!.ToString()));
+        public string Errors => string.Join(" | ", SetupLog.Entries.Concat(EntryLog.Entries).Concat(PlanningLog.Entries).Where(e => e.Exception is not null).Select(e => e.Exception!.ToString()));
         public void Dispose() { Db.Dispose(); Connection?.Dispose(); }
     }
 
@@ -57,10 +59,14 @@ public class LedgerServiceTests
         var audit = Mock.Of<IInstitutionAuditLogService>();
         var current = TestDb.Tenant(tenant, "umat");
         var balances = new LedgerBalances(new AlumniPgRepository<LedgerBalance>(db), new AlumniPgRepository<LedgerEntry>(db));
-        var setupLog = new CapturingLogger<LedgerSetupService>(); var entryLog = new CapturingLogger<LedgerEntryService>();
+        var setupLog = new CapturingLogger<LedgerSetupService>(); var entryLog = new CapturingLogger<LedgerEntryService>(); var planningLog = new CapturingLogger<LedgerPlanningService>();
         var rig = new Rig
         {
-            Db = db, Connection = connection, Balances = balances, SetupLog = setupLog, EntryLog = entryLog,
+            Db = db, Connection = connection, Balances = balances, SetupLog = setupLog, EntryLog = entryLog, PlanningLog = planningLog,
+            Planning = new LedgerPlanningService(
+                new AlumniPgRepository<LedgerSettings>(db), new AlumniPgRepository<LedgerPeriodEvent>(db), new AlumniPgRepository<LedgerBudgetLine>(db),
+                new AlumniPgRepository<LedgerActivity>(db), new AlumniPgRepository<LedgerCategory>(db), new AlumniPgRepository<LedgerBalance>(db),
+                new AlumniPgRepository<InstitutionStaff>(db), audit, current, planningLog),
             Setup = new LedgerSetupService(
                 new AlumniPgRepository<LedgerSettings>(db), new AlumniPgRepository<LedgerCategory>(db), new AlumniPgRepository<LedgerMethod>(db),
                 new AlumniPgRepository<LedgerActivity>(db), new AlumniPgRepository<LedgerEntry>(db), new AlumniPgRepository<LedgerBalance>(db),
@@ -536,6 +542,215 @@ public class LedgerServiceTests
         await rig.Db.SaveChangesAsync();
         var got = (await rig.Setup.GetActivityAsync(activity.Id)).Data!;
         Assert.Equal(900, got.Income); Assert.Equal(400, got.Expense); Assert.Equal(500, got.Balance); Assert.Equal(5, got.EntryCount);
+    }
+
+    // ── Closing the books ───────────────────────────────────────────────────
+
+    private static async Task<LedgerPeriodsDto> CloseAsync(Rig rig, DateOnly through)
+    {
+        var result = await rig.Planning.ClosePeriodAsync(new CloseLedgerPeriodRequest { ThroughDate = through }, Boss);
+        Assert.True(result.Code == 200, result.Message + " " + rig.Errors);
+        return result.Data!;
+    }
+
+    [Fact]
+    public async Task Closing_sets_the_day_and_refuses_a_missing_future_or_earlier_day()
+    {
+        var (rig, _) = await SetUpAsync();
+        using var _ = rig;
+        Assert.Equal(400, (await rig.Planning.ClosePeriodAsync(new CloseLedgerPeriodRequest(), Boss)).Code);
+        Assert.Equal(400, (await rig.Planning.ClosePeriodAsync(new CloseLedgerPeriodRequest { ThroughDate = Today.AddDays(1) }, Boss)).Code);
+
+        Assert.Equal(Today.AddDays(-30), (await CloseAsync(rig, Today.AddDays(-30))).ClosedThrough);
+        Assert.Equal(400, (await rig.Planning.ClosePeriodAsync(new CloseLedgerPeriodRequest { ThroughDate = Today.AddDays(-30) }, Boss)).Code);
+        Assert.Equal(400, (await rig.Planning.ClosePeriodAsync(new CloseLedgerPeriodRequest { ThroughDate = Today.AddDays(-40) }, Boss)).Code);
+
+        var later = await CloseAsync(rig, Today.AddDays(-10));
+        Assert.Equal(Today.AddDays(-10), later.ClosedThrough);
+        Assert.Equal(2, later.History.Count);
+        Assert.Equal(Today.AddDays(-30), later.History[0].PreviousClosedThrough); // newest first
+        Assert.Equal(Today.AddDays(-10), (await LookupsAsync(rig)).Settings.ClosedThrough);
+    }
+
+    [Fact]
+    public async Task The_books_cannot_be_closed_before_the_ledger_is_set_up()
+    {
+        using var rig = Create();
+        Assert.Equal(400, (await rig.Planning.ClosePeriodAsync(new CloseLedgerPeriodRequest { ThroughDate = Today.AddDays(-1) }, Boss)).Code);
+    }
+
+    [Fact]
+    public async Task Closed_books_refuse_new_entries_dated_on_or_before_the_closing_day()
+    {
+        var (rig, activity) = await SetUpAsync();
+        using var _ = rig;
+        var l = await LookupsAsync(rig);
+        await CloseAsync(rig, Today.AddDays(-10));
+
+        foreach (var offset in new[] { -10, -11, -400 })
+        {
+            var refused = await rig.Entries.CreateEntryAsync(Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(offset)), Boss);
+            Assert.Equal(400, refused.Code);
+            Assert.Contains("closed", refused.Message);
+        }
+        Assert.Equal(200, (await rig.Entries.CreateEntryAsync(Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(-9)), Boss)).Code);
+        Assert.Equal(1, await rig.Db.LedgerEntries.CountAsync());
+    }
+
+    [Fact]
+    public async Task Closed_books_refuse_to_void_or_correct_an_entry_inside_the_period_but_not_after_it()
+    {
+        var (rig, activity) = await SetUpAsync();
+        using var _ = rig;
+        var l = await LookupsAsync(rig);
+        var inside = (await rig.Entries.CreateEntryAsync(Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(-20)), Boss)).Data!;
+        var after = (await rig.Entries.CreateEntryAsync(Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(-5)), Boss)).Data!;
+        await CloseAsync(rig, Today.AddDays(-10));
+
+        var voidInside = await rig.Entries.VoidEntryAsync(inside.Id, new VoidLedgerEntryRequest { Reason = "Wrong supplier" }, Boss);
+        Assert.Equal(400, voidInside.Code); Assert.Contains("closed", voidInside.Message);
+        var correctInside = await rig.Entries.VoidEntryAsync(inside.Id, new VoidLedgerEntryRequest { Reason = "Wrong figure", Replacement = Entry(l, activity.Id, amount: 450m, tweak: r => r.EntryDate = Today.AddDays(-3)) }, Boss);
+        Assert.Equal(400, correctInside.Code);
+        Assert.Equal("Active", (await rig.Entries.GetEntryAsync(inside.Id)).Data!.Status);
+
+        // An entry after the period can't be moved back into it by a correction either.
+        var movedBack = await rig.Entries.VoidEntryAsync(after.Id, new VoidLedgerEntryRequest { Reason = "Wrong date", Replacement = Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(-15)) }, Boss);
+        Assert.Equal(400, movedBack.Code);
+        Assert.Equal("Active", (await rig.Entries.GetEntryAsync(after.Id)).Data!.Status);
+
+        Assert.Equal(200, (await rig.Entries.VoidEntryAsync(after.Id, new VoidLedgerEntryRequest { Reason = "Entered twice" }, Boss)).Code);
+    }
+
+    [Fact]
+    public async Task Closed_books_refuse_an_opening_balance_dated_inside_them()
+    {
+        var (rig, _) = await SetUpAsync();
+        using var _ = rig;
+        await CloseAsync(rig, Today.AddDays(-10));
+        Assert.Equal(400, (await rig.Entries.SaveOpeningBalanceAsync(new SaveLedgerOpeningBalanceRequest { Amount = 8500m, AsOfDate = Today.AddDays(-20) }, Boss)).Code);
+        Assert.Equal(200, (await rig.Entries.SaveOpeningBalanceAsync(new SaveLedgerOpeningBalanceRequest { Amount = 8500m, AsOfDate = Today.AddDays(-5) }, Boss)).Code);
+    }
+
+    [Fact]
+    public async Task Reopening_needs_a_reason_goes_back_a_step_or_all_the_way_and_is_kept_in_the_history()
+    {
+        var (rig, activity) = await SetUpAsync();
+        using var _ = rig;
+        var l = await LookupsAsync(rig);
+        Assert.Equal(400, (await rig.Planning.ReopenPeriodAsync(new ReopenLedgerPeriodRequest { Reason = "Audit asked" }, Boss)).Code); // nothing closed
+        await CloseAsync(rig, Today.AddDays(-10));
+
+        Assert.Equal(400, (await rig.Planning.ReopenPeriodAsync(new ReopenLedgerPeriodRequest { Reason = "  " }, Boss)).Code);
+        Assert.Equal(400, (await rig.Planning.ReopenPeriodAsync(new ReopenLedgerPeriodRequest { ClosedThrough = Today.AddDays(-10), Reason = "No change" }, Boss)).Code);
+
+        var back = await rig.Planning.ReopenPeriodAsync(new ReopenLedgerPeriodRequest { ClosedThrough = Today.AddDays(-20), Reason = "Late invoice for September" }, Boss);
+        Assert.True(back.Code == 200, back.Message + rig.Errors);
+        Assert.Equal(Today.AddDays(-20), back.Data!.ClosedThrough);
+        Assert.Equal(200, (await rig.Entries.CreateEntryAsync(Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(-15)), Boss)).Code);
+        Assert.Equal(400, (await rig.Entries.CreateEntryAsync(Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(-25)), Boss)).Code);
+
+        var open = await rig.Planning.ReopenPeriodAsync(new ReopenLedgerPeriodRequest { Reason = "Restating the year" }, Boss);
+        Assert.Null(open.Data!.ClosedThrough);
+        Assert.Equal(200, (await rig.Entries.CreateEntryAsync(Entry(l, activity.Id, tweak: r => r.EntryDate = Today.AddDays(-25)), Boss)).Code);
+
+        var history = (await rig.Planning.GetPeriodsAsync()).Data!.History;
+        Assert.Equal(["Reopen", "Reopen", "Close"], history.Select(h => h.Action));
+        Assert.Equal("Restating the year", history[0].Reason);
+        Assert.Equal(Today.AddDays(-20), history[0].PreviousClosedThrough);
+    }
+
+    // ── Budgets ─────────────────────────────────────────────────────────────
+
+    private static async Task<IApiResponse<LedgerBudgetDto>> SaveBudgetAsync(Rig rig, string activityId, params (string CategoryId, decimal Planned, string? Note)[] lines) =>
+        await rig.Planning.SaveBudgetAsync(activityId, new SaveLedgerBudgetRequest { Lines = lines.Select(x => new SaveLedgerBudgetLine { CategoryId = x.CategoryId, Planned = x.Planned, Note = x.Note }).ToList() }, Boss);
+
+    [Fact]
+    public async Task A_budget_is_read_against_the_rollup_with_what_is_left_to_spend_or_raise()
+    {
+        var (rig, activity) = await SetUpAsync(relational: false);
+        using var _ = rig;
+        var l = await LookupsAsync(rig);
+        var income = l.Categories.First(c => c.Direction == "Income");
+        var venue = l.Categories.First(c => c.Direction == "Expense");
+        var other = l.Categories.Last(c => c.Direction == "Expense");
+        Assert.NotEqual(venue.Id, other.Id);
+
+        var saved = await SaveBudgetAsync(rig, activity.Id, (income.Id, 1000m, "Sponsors and tickets"), (venue.Id, 400m, null));
+        Assert.True(saved.Code == 200, saved.Message + rig.Errors);
+        Assert.Equal(1000, saved.Data!.PlannedIncome); Assert.Equal(400, saved.Data.PlannedExpense); Assert.Equal(0, saved.Data.ActualIncome);
+
+        var month = LedgerBalances.MonthOf(Today);
+        rig.Db.AddRange(
+            new LedgerBalance { InstitutionId = Tenant, Month = month, ActivityId = activity.Id, CategoryId = income.Id, Direction = "Income", Total = 900, EntryCount = 3 },
+            new LedgerBalance { InstitutionId = Tenant, Month = month.AddMonths(-1), ActivityId = activity.Id, CategoryId = venue.Id, Direction = "Expense", Total = 300, EntryCount = 1 },
+            new LedgerBalance { InstitutionId = Tenant, Month = month, ActivityId = activity.Id, CategoryId = venue.Id, Direction = "Expense", Total = 150, EntryCount = 1 },
+            new LedgerBalance { InstitutionId = Tenant, Month = month, ActivityId = activity.Id, CategoryId = other.Id, Direction = "Expense", Total = 75, EntryCount = 1 });
+        await rig.Db.SaveChangesAsync();
+
+        var budget = (await rig.Planning.GetBudgetAsync(activity.Id)).Data!;
+        Assert.Equal(3, budget.Lines.Count);
+        Assert.Equal("Income", budget.Lines[0].Direction); // income first
+        var raise = budget.Lines.Single(x => x.CategoryId == income.Id);
+        Assert.Equal((1000m, 900m, 100m, 3), (raise.Planned, raise.Actual, raise.Remaining, raise.EntryCount));
+        Assert.Equal("Sponsors and tickets", raise.Note);
+        var spend = budget.Lines.Single(x => x.CategoryId == venue.Id);
+        Assert.Equal((400m, 450m, -50m, 2), (spend.Planned, spend.Actual, spend.Remaining, spend.EntryCount)); // spent across two months, over plan
+        var unplanned = budget.Lines.Single(x => x.CategoryId == other.Id);
+        Assert.Equal((0m, 75m, -75m), (unplanned.Planned, unplanned.Actual, unplanned.Remaining)); // shows up although nobody planned it
+        Assert.Equal(525, budget.ActualExpense); Assert.Equal(400, budget.PlannedExpense);
+    }
+
+    [Fact]
+    public async Task Saving_a_budget_replaces_the_whole_plan_and_a_zero_amount_drops_the_line()
+    {
+        var (rig, activity) = await SetUpAsync(relational: false);
+        using var _ = rig;
+        var l = await LookupsAsync(rig);
+        var income = l.Categories.First(c => c.Direction == "Income");
+        var expense = l.Categories.First(c => c.Direction == "Expense");
+
+        await SaveBudgetAsync(rig, activity.Id, (income.Id, 1000m, null), (expense.Id, 400m, null));
+        Assert.Equal(2, await rig.Db.LedgerBudgetLines.CountAsync());
+
+        var again = await SaveBudgetAsync(rig, activity.Id, (income.Id, 0m, null), (expense.Id, 550m, "Raised after the quote"));
+        Assert.Equal(200, again.Code);
+        Assert.Equal(1, await rig.Db.LedgerBudgetLines.CountAsync());
+        var line = Assert.Single(again.Data!.Lines);
+        Assert.Equal((550m, "Raised after the quote"), (line.Planned, line.Note));
+
+        Assert.Equal(200, (await SaveBudgetAsync(rig, activity.Id)).Code); // an empty plan clears it
+        Assert.Equal(0, await rig.Db.LedgerBudgetLines.CountAsync());
+    }
+
+    [Fact]
+    public async Task A_budget_refuses_bad_amounts_unknown_or_repeated_categories_and_closed_activities()
+    {
+        var (rig, activity) = await SetUpAsync(currency: "JPY", relational: false);
+        using var _ = rig;
+        var l = await LookupsAsync(rig);
+        var expense = l.Categories.First(c => c.Direction == "Expense");
+        var other = l.Categories.Last(c => c.Direction == "Expense");
+
+        Assert.Equal(400, (await SaveBudgetAsync(rig, activity.Id, (expense.Id, -5m, null))).Code);
+        Assert.Equal(400, (await SaveBudgetAsync(rig, activity.Id, (expense.Id, 12.5m, null))).Code); // yen has no decimals
+        Assert.Equal(400, (await SaveBudgetAsync(rig, activity.Id, (expense.Id, 1_000_000_000_000m, null))).Code);
+        Assert.Equal(400, (await SaveBudgetAsync(rig, activity.Id, (expense.Id, 100m, null), (expense.Id, 200m, null))).Code);
+        Assert.Equal(400, (await SaveBudgetAsync(rig, activity.Id, ("no-such-category", 100m, null))).Code);
+        Assert.Equal(404, (await SaveBudgetAsync(rig, "no-such-activity", (expense.Id, 100m, null))).Code);
+        Assert.Equal(404, (await rig.Planning.GetBudgetAsync("no-such-activity")).Code);
+        Assert.Equal(0, await rig.Db.LedgerBudgetLines.CountAsync());
+
+        // A put-away category can't start a new line, but a line that already existed can stay.
+        Assert.Equal(200, (await SaveBudgetAsync(rig, activity.Id, (expense.Id, 100m, null))).Code);
+        foreach (var c in rig.Db.LedgerCategories.Where(c => c.Id == expense.Id || c.Id == other.Id)) c.IsRetired = true;
+        await rig.Db.SaveChangesAsync();
+        Assert.Equal(200, (await SaveBudgetAsync(rig, activity.Id, (expense.Id, 150m, null))).Code);
+        Assert.Equal(400, (await SaveBudgetAsync(rig, activity.Id, (expense.Id, 150m, null), (other.Id, 50m, null))).Code);
+
+        var row = await rig.Db.LedgerActivities.SingleAsync();
+        row.Status = "Closed"; await rig.Db.SaveChangesAsync();
+        var closed = await SaveBudgetAsync(rig, activity.Id, (expense.Id, 150m, null));
+        Assert.Equal(400, closed.Code); Assert.Contains("closed", closed.Message);
     }
 
     // ── Access ──────────────────────────────────────────────────────────────

@@ -13,6 +13,8 @@ export interface LedgerSettings {
   proofThreshold?: number;
   currencyLocked: boolean;
   setupCompletedAt?: string;
+  /** Nothing dated on or before this day can be recorded, voided or corrected. */
+  closedThrough?: string;
 }
 export interface LedgerCategory { id: string; name: string; direction: LedgerDirection; isRetired: boolean; sortOrder: number }
 export interface LedgerMethod { id: string; name: string; isRetired: boolean; sortOrder: number }
@@ -149,5 +151,40 @@ export async function getLedgerSummary(from?: string, to?: string, signal?: Abor
 }
 export async function reconcileLedger() {
   const res = await institutionClient.post<ApiResponse<{ checked: number; repaired: number }>>(`${base}/reconcile`);
+  return res.data.data!;
+}
+
+// ── Closing the books ───────────────────────────────────────────────────────
+
+export interface LedgerPeriodEvent { id: string; action: "Close" | "Reopen"; closedThrough?: string; previousClosedThrough?: string; reason?: string; byName?: string; at: string }
+export interface LedgerPeriods { closedThrough?: string; history: LedgerPeriodEvent[] }
+
+export async function getLedgerPeriods() {
+  const res = await institutionClient.get<ApiResponse<LedgerPeriods>>(`${base}/periods`);
+  return res.data.data!;
+}
+export async function closeLedgerPeriod(body: { throughDate: string; note?: string }) {
+  const res = await institutionClient.post<ApiResponse<LedgerPeriods>>(`${base}/periods/close`, body);
+  return res.data.data!;
+}
+export async function reopenLedgerPeriod(body: { reason: string; closedThrough?: string }) {
+  const res = await institutionClient.post<ApiResponse<LedgerPeriods>>(`${base}/periods/reopen`, body);
+  return res.data.data!;
+}
+
+// ── Budgets ─────────────────────────────────────────────────────────────────
+
+export interface LedgerBudgetLine {
+  categoryId: string; categoryName: string; direction: LedgerDirection; categoryRetired: boolean;
+  planned: number; actual: number; remaining: number; entryCount: number; note?: string;
+}
+export interface LedgerBudget { activityId: string; lines: LedgerBudgetLine[]; plannedIncome: number; plannedExpense: number; actualIncome: number; actualExpense: number }
+
+export async function getLedgerBudget(activityId: string) {
+  const res = await institutionClient.get<ApiResponse<LedgerBudget>>(`${base}/activities/${activityId}/budget`);
+  return res.data.data!;
+}
+export async function saveLedgerBudget(activityId: string, lines: { categoryId: string; planned: number; note?: string }[]) {
+  const res = await institutionClient.put<ApiResponse<LedgerBudget>>(`${base}/activities/${activityId}/budget`, { lines });
   return res.data.data!;
 }
