@@ -58,3 +58,8 @@ export function useLedgerTablePrefs(): LedgerTablePrefs {
 export function tableColumns(p: LedgerTablePrefs): string {
   return [p.showDate ? "96px" : null, "minmax(0,1.4fr)", p.showDetails ? "minmax(0,1fr)" : null, "176px"].filter(Boolean).join(" ");
 }
+
+/** The statement layout: date, description, activity and category, money out, money in, and the running balance when there is one. */
+export function statementColumns(p: LedgerTablePrefs, hasBalance: boolean): string {
+  return [p.showDate ? "128px" : null, "minmax(0,1.7fr)", p.showDetails ? "minmax(0,1fr) minmax(0,.9fr)" : null, "128px", "128px", hasBalance ? "140px" : null].filter(Boolean).join(" ");
+}

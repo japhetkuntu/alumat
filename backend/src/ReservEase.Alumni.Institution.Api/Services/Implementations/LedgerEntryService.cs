@@ -82,6 +82,7 @@ public class LedgerEntryService(
             if (hasMore) rows.RemoveAt(rows.Count - 1);
 
             var items = await ToDtosAsync(rows);
+            if (sort is "date" or "date_asc" && rows.Count > 0 && IsOnlyDated(filter)) items = await WithRunningBalanceAsync(items, rows, sort);
             var next = hasMore && rows.Count > 0 ? EncodeCursor(sort, rows[^1]) : null;
             return new LedgerEntryPage(items, next, hasMore, totals).ToOkApiResponse();
         }
@@ -436,6 +437,43 @@ public class LedgerEntryService(
     };
 
     private static bool IsUnfiltered(LedgerEntryFilter f) => Criteria(f).IsUnfiltered;
+
+    /// <summary>Whether the list is the whole ledger, at most cut to a stretch of dates. Only then does a running balance mean anything.</summary>
+    private static bool IsOnlyDated(LedgerEntryFilter f) => string.IsNullOrWhiteSpace(f.Search) && f.Direction is null
+        && f.ActivityIds is not { Count: > 0 } && f.CategoryIds is not { Count: > 0 } && f.MethodIds is not { Count: > 0 }
+        && f.MinAmount is null && f.MaxAmount is null && f.Proof is null && string.IsNullOrWhiteSpace(f.RecordedBy) && f.LinkedToFundraiser is null;
+
+    private static decimal Net(LedgerEntry e) =>
+        e.Status != LedgerEntryStatuses.Active || e.Kind != LedgerEntryKinds.Normal ? 0m : e.Direction == LedgerDirections.Income ? e.Amount : -e.Amount;
+
+    /// <summary>
+    /// The balance after each listed entry. One starting figure is worked out for the page's first row: the opening balance, plus the monthly
+    /// running totals for every earlier month, plus the few entries of that row's own month that come before it. The rest of the page is then
+    /// added or taken off row by row, so a page costs the same however large the ledger is.
+    /// </summary>
+    private async Task<List<LedgerEntryDto>> WithRunningBalanceAsync(List<LedgerEntryDto> items, IReadOnlyList<LedgerEntry> rows, string sort)
+    {
+        var opening = await entryRepo.GetOneAsync(e => e.Kind == LedgerEntryKinds.Opening && e.Status == LedgerEntryStatuses.Active);
+        var start = opening is null ? 0m : opening.Direction == LedgerDirections.Income ? opening.Amount : -opening.Amount;
+
+        var anchor = rows[0];
+        var earlier = await balanceRepo.GetQueryable(b => b.Month < anchor.Month).GroupBy(b => b.Direction)
+            .Select(g => new { Direction = g.Key, Total = g.Sum(x => x.Total) }).ToListAsync();
+        var sameMonth = await entryRepo.GetQueryable(e => e.Month == anchor.Month && e.Status == LedgerEntryStatuses.Active && e.Kind == LedgerEntryKinds.Normal
+                && (e.EntryDate < anchor.EntryDate || (e.EntryDate == anchor.EntryDate && e.Id.CompareTo(anchor.Id) <= 0)))
+            .GroupBy(e => e.Direction).Select(g => new { Direction = g.Key, Total = g.Sum(x => x.Amount) }).ToListAsync();
+        decimal Sum(IEnumerable<(string Direction, decimal Total)> parts) =>
+            parts.Where(p => p.Direction == LedgerDirections.Income).Sum(p => p.Total) - parts.Where(p => p.Direction == LedgerDirections.Expense).Sum(p => p.Total);
+        var through = start + Sum(earlier.Select(f => (f.Direction, f.Total))) + Sum(sameMonth.Select(f => (f.Direction, f.Total)));
+
+        // Newest first: the first row's balance is the latest, and each older row is what was left before the one above it. Oldest first: the reverse.
+        var after = new decimal[rows.Count];
+        after[0] = through;
+        for (var i = 1; i < rows.Count; i++) after[i] = sort == "date" ? after[i - 1] - Net(rows[i - 1]) : after[i - 1] + Net(rows[i]);
+
+        return items.Select((dto, i) => rows[i].Status == LedgerEntryStatuses.Active
+            ? dto with { RunningBalance = rows[i].Kind == LedgerEntryKinds.Opening ? start : after[i] } : dto).ToList();
+    }
 
     private static IOrderedQueryable<LedgerEntry> Ordered(IQueryable<LedgerEntry> q, string sort) => sort switch
     {

@@ -104,7 +104,12 @@ public record LedgerEntryDto(
     decimal Amount, DateOnly EntryDate, string? Counterparty, string? Description, string? Reference, string? ProofUrl,
     string? CampaignId, string? CampaignTitle,
     string Status, string? VoidReason, DateTime? VoidedAt, string? CorrectsEntryId, string? ReplacedByEntryId,
-    string RecordedById, string? RecordedByName, DateTime RecordedAt);
+    string RecordedById, string? RecordedByName, DateTime RecordedAt,
+    /// <summary>
+    /// What the institution held just after this entry, counting the opening balance and every active entry up to this one in date order.
+    /// Only filled when the list is the whole ledger (at most narrowed by dates) and sorted by date; empty for a voided entry.
+    /// </summary>
+    decimal? RunningBalance = null);
 
 /// <summary>Active entries only, whatever the status filter shows.</summary>
 public record LedgerTotalsDto(decimal Income, decimal Expense, decimal Balance, int Count);

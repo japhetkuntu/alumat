@@ -70,6 +70,16 @@ export function formatDay(s: string) { return dayFmt.format(parseIsoDate(s)); }
 export function formatDayShort(s: string) { return dayShortFmt.format(parseIsoDate(s)); }
 export function formatMonth(s: string) { return monthFmt.format(parseIsoDate(s)); }
 export function monthName(month: number) { return monthLongFmt.format(new Date(2000, month - 1, 1)); }
+const timeFmt = new Intl.DateTimeFormat("en-GH", { hour: "numeric", minute: "2-digit" });
+/**
+ * What goes under an entry's date. An entry holds the day the money moved and the moment it was recorded, so the time shown is when it was
+ * recorded. An entry made on its own day shows just that time; one entered later for an earlier day adds the day it was entered.
+ */
+export function recordedLine(entryDate: string, recordedAt: string): { text: string; sameDay: boolean; full: string } {
+  const at = new Date(recordedAt);
+  const sameDay = isoDate(at) === entryDate;
+  return { text: sameDay ? timeFmt.format(at) : `${timeFmt.format(at)}, ${dayShortFmt.format(at)}`, sameDay, full: `Recorded ${formatMoment(recordedAt)}` };
+}
 export function formatMoment(iso: string) {
   return new Intl.DateTimeFormat("en-GH", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }

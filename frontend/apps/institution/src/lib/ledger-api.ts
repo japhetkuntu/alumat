@@ -35,6 +35,8 @@ export interface LedgerEntry {
   campaignId?: string; campaignTitle?: string;
   status: "Active" | "Voided"; voidReason?: string; voidedAt?: string; correctsEntryId?: string; replacedByEntryId?: string;
   recordedById: string; recordedByName?: string; recordedAt: string;
+  /** What the institution held just after this entry. Only sent when the list is the whole ledger, sorted by date. */
+  runningBalance?: number;
 }
 export interface LedgerTotals { income: number; expense: number; balance: number; count: number }
 export interface LedgerEntryPage { items: LedgerEntry[]; nextCursor?: string; hasMore: boolean; totals?: LedgerTotals }

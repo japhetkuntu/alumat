@@ -5,8 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button, EmptyState, LoadError, Plus, Receipt, Skeleton, cn } from "@alumni/ui";
 import { getLedgerEntries, type LedgerDirection, type LedgerEntry } from "@/lib/ledger-api";
-import { DEFAULT_TABLE_PREFS, tableColumns, useLedgerTablePrefs, type LedgerTablePrefs } from "@/lib/ledger-table-prefs";
-import { EMPTY_FILTERS, filtersFromParams, filtersToParams, filtersToQuery, formatDay, formatDayShort, type LedgerFilters } from "@/lib/ledger-format";
+import { DEFAULT_TABLE_PREFS, statementColumns, useLedgerTablePrefs, type LedgerTablePrefs } from "@/lib/ledger-table-prefs";
+import { EMPTY_FILTERS, filtersFromParams, filtersToParams, filtersToQuery, formatDay, formatDayShort, recordedLine, type LedgerFilters } from "@/lib/ledger-format";
 import { EntryDetail } from "./entry-detail";
 import { EntrySheet } from "./entry-sheet";
 import { useLedger } from "./finance-shell";
@@ -61,6 +61,65 @@ export function Row({ e, selected, onOpen, layout = DEFAULT_TABLE_PREFS }: { e: 
   );
 }
 
+/**
+ * One entry as a line of a statement: money out and money in in their own columns, and what the institution held afterwards. Below the wide
+ * layout it is a card, with the same facts stacked, so nothing has to be squeezed to fit a phone.
+ */
+function StatementRow({ e, selected, onOpen, layout, hasBalance }: { e: LedgerEntry; selected: boolean; onOpen: () => void; layout: LedgerTablePrefs; hasBalance: boolean }) {
+  const { categoryById, activityById, methodById, money } = useLedger();
+  const cat = e.categoryId ? categoryById.get(e.categoryId)?.name : undefined;
+  const act = e.activityId ? activityById.get(e.activityId)?.name : undefined;
+  const meta = [act, cat, e.methodId ? methodById.get(e.methodId)?.name : undefined].filter(Boolean).join("  ·  ");
+  const compact = layout.density === "compact";
+  const income = e.direction === "Income";
+  const voided = e.status === "Voided";
+  const when = recordedLine(e.entryDate, e.recordedAt);
+  const phoneLine = [layout.showDate ? `${formatDayShort(e.entryDate)}${when.sameDay ? `, ${when.text}` : ""}` : null, layout.showDetails ? meta : null].filter(Boolean).join("  ·  ");
+  const none = <span className="text-muted-foreground/60" aria-hidden>—</span>;
+  const figure = (show: boolean, tone?: string) => show
+    ? <span className={cn("font-semibold tabular-nums", voided ? "text-muted-foreground line-through" : tone ?? "text-foreground")}>{money(e.amount)}</span> : none;
+  const bal = e.runningBalance;
+  const balance = bal == null ? none : <span className={cn("font-semibold tabular-nums", bal < 0 && "text-destructive")}>{bal < 0 ? "−" : ""}{money(Math.abs(bal))}</span>;
+  return (
+    <li>
+      <button type="button" onClick={onOpen} data-selected={selected || undefined}
+        className={cn("block w-full border-b border-border px-4 text-left transition-colors hover:bg-muted/40 data-[selected]:bg-primary/5 data-[selected]:shadow-[inset_3px_0_0_var(--primary)] lg:grid lg:items-center lg:gap-x-4 lg:px-5 lg:[grid-template-columns:var(--ledger-cols)]",
+          compact ? "py-2.5 lg:py-1.5" : "py-3.5 lg:py-3.5")}>
+        <span className="flex items-start justify-between gap-3 lg:hidden">
+          <span className="min-w-0">
+            <span className={cn("block truncate text-[14px] font-semibold", voided && "text-muted-foreground line-through")}>{titleOf(e, cat)}</span>
+            {phoneLine && <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{phoneLine}</span>}
+          </span>
+          <span className="shrink-0 text-right">
+            <span className="flex items-center justify-end gap-2">
+              {voided && <span className="border border-destructive/40 px-1.5 text-[10.5px] font-bold uppercase tracking-wider text-destructive">Void</span>}
+              {e.proofUrl && <Receipt size={13} className="text-muted-foreground" aria-label="Has a receipt" />}
+              <Amount entry={e} className="text-[14.5px]" />
+            </span>
+            {bal != null && <span className="mt-0.5 block text-[12px] tabular-nums text-muted-foreground">Balance {bal < 0 ? "−" : ""}{money(Math.abs(bal))}</span>}
+          </span>
+        </span>
+
+        <span className="hidden text-[13.5px] text-muted-foreground lg:contents">
+          {layout.showDate && <span title={when.full}><span className="block">{formatDay(e.entryDate)}</span><span className="mt-0.5 block text-[12.5px] text-muted-foreground/80">{when.text}</span></span>}
+          <span className="min-w-0">
+            <span className="flex items-center gap-2">
+              <span className={cn("truncate text-[14px] font-semibold text-foreground", voided && "text-muted-foreground line-through")}>{titleOf(e, cat)}</span>
+              {voided && <span className="shrink-0 border border-destructive/40 px-1.5 text-[10.5px] font-bold uppercase tracking-wider text-destructive">Void</span>}
+              {e.proofUrl && <Receipt size={13} className="shrink-0 text-muted-foreground" aria-label="Has a receipt" />}
+            </span>
+            {e.counterparty && e.description && !compact && <span className="mt-0.5 block truncate text-[12.5px]">{e.counterparty}</span>}
+          </span>
+          {layout.showDetails && <><span className="min-w-0 truncate">{act ?? none}</span><span className="min-w-0 truncate">{cat ?? none}</span></>}
+          <span className="text-right text-[14px]">{figure(!income)}</span>
+          <span className="text-right text-[14px]">{figure(income, "text-success")}</span>
+          {hasBalance && <span className="text-right text-[14px] text-foreground">{balance}</span>}
+        </span>
+      </button>
+    </li>
+  );
+}
+
 function LedgerList() {
   const { fyStartMonth, money, signed } = useLedger();
   const layout = useLedgerTablePrefs();
@@ -81,6 +140,8 @@ function LedgerList() {
   });
   const rows = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
   const totals = data?.pages[0]?.totals;
+  // A running balance only comes with a list that is the whole ledger by date; any narrowing takes it away rather than mislead.
+  const hasBalance = rows.some((r) => r.runningBalance != null);
 
   const [adding, setAdding] = useState<LedgerDirection | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -121,7 +182,7 @@ function LedgerList() {
   const narrowed = filters.search !== "" || JSON.stringify({ ...filters, sort: "date", search: "" }) !== JSON.stringify({ ...EMPTY_FILTERS, sort: "date" });
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-4 p-4 sm:p-[26px]">
+    <div className="mx-auto max-w-[1320px] space-y-4 p-4 sm:p-[26px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-bold sm:text-[25px]">Ledger</h1>
@@ -159,15 +220,19 @@ function LedgerList() {
             <EmptyState icon={<Receipt size={34} />} title="No entries yet" description="Record the first income or expense and it appears here, with running totals." action={<Button size="sm" onClick={() => setAdding("Income")}><Plus size={14} />Record income</Button>} />
           )
         ) : (
-          <div style={{ "--ledger-cols": tableColumns(layout) } as React.CSSProperties}>
-            <div className="hidden gap-x-4 border border-b-0 border-border bg-muted/40 px-5 py-2 text-[11.5px] font-bold uppercase tracking-[.08em] text-muted-foreground md:grid md:[grid-template-columns:var(--ledger-cols)]">
-              {layout.showDate && <span>Date</span>}<span>Entry</span>{layout.showDetails && <span>Activity and category</span>}<span className="text-right">Amount</span>
+          <div style={{ "--ledger-cols": statementColumns(layout, hasBalance) } as React.CSSProperties} className="-mx-4 border-y border-border bg-card sm:mx-0 sm:border">
+            <div className="hidden gap-x-4 border-b border-border bg-muted/60 px-5 py-3 text-[13.5px] font-bold text-foreground lg:grid lg:[grid-template-columns:var(--ledger-cols)]">
+              {layout.showDate && <span>Date</span>}<span>Description</span>{layout.showDetails && <><span>Activity</span><span>Category</span></>}
+              <span className="text-right">Money out</span><span className="text-right">Money in</span>{hasBalance && <span className="text-right">Balance</span>}
             </div>
-            <ul className="-mx-4 border-t border-border sm:mx-0 sm:border sm:border-t-0 md:border-t-0" aria-label="Ledger entries">
-              {rows.map((e, i) => <Row key={e.id} e={e} layout={layout} selected={i === cursor} onOpen={() => { setCursor(i); setOpenId(e.id); }} />)}
+            <ul aria-label="Ledger entries">
+              {rows.map((e, i) => <StatementRow key={e.id} e={e} layout={layout} hasBalance={hasBalance} selected={i === cursor} onOpen={() => { setCursor(i); setOpenId(e.id); }} />)}
             </ul>
-            <div ref={sentinel} className="flex h-12 items-center justify-center text-[13px] text-muted-foreground">
-              {isFetchingNextPage ? "Loading more" : hasNextPage ? <Button variant="ghost" size="sm" onClick={() => fetchNextPage()}>Load more</Button> : rows.length > 20 ? "That's everything" : null}
+            <div ref={sentinel} className="flex min-h-12 flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[13px] text-muted-foreground lg:px-5">
+              <span className="tabular-nums" aria-live="polite">
+                {hasNextPage && totals ? `1 – ${rows.length.toLocaleString()} of ${Math.max(totals.count, rows.length).toLocaleString()} entries` : `${rows.length.toLocaleString()} ${rows.length === 1 ? "entry" : "entries"}`}
+              </span>
+              {isFetchingNextPage ? <span>Loading more</span> : hasNextPage ? <Button variant="outline" size="sm" onClick={() => fetchNextPage()}>Show more</Button> : rows.length > 20 ? <span>That&apos;s everything</span> : null}
             </div>
           </div>
         )}
