@@ -40,7 +40,8 @@ public class LedgerServiceTests
         public void Dispose() { Db.Dispose(); Connection?.Dispose(); }
     }
 
-    private static Rig Create(bool relational = true, string tenant = Tenant)
+    /// <summary>Two rigs given the same <paramref name="store"/> (and different tenants) share one database, as two institutions do in production.</summary>
+    private static Rig Create(bool relational = true, string tenant = Tenant, string? store = null)
     {
         Microsoft.Data.Sqlite.SqliteConnection? connection = null;
         AlumniDbContext db;
@@ -48,7 +49,7 @@ public class LedgerServiceTests
         else
         {
             // The in-memory store has no transactions; the service asks for one, which is fine to ignore here.
-            var options = new DbContextOptionsBuilder<AlumniDbContext>().UseInMemoryDatabase(TestDb.NewName())
+            var options = new DbContextOptionsBuilder<AlumniDbContext>().UseInMemoryDatabase(store ?? TestDb.NewName())
                 .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning)).Options;
             db = new AlumniDbContext(options, TestDb.Tenant(tenant));
         }
@@ -81,11 +82,25 @@ public class LedgerServiceTests
         return rig;
     }
 
+    private static readonly string[] IncomeNames = ["Dues and levies", "Donations", "Sponsorship", "Event income", "Fundraising", "Other income"];
+    private static readonly string[] ExpenseNames = ["Venue and hosting", "Catering", "Printing and branding", "Transport", "Welfare and support", "Projects and donations", "Administration", "Other expense"];
+
+    /// <summary>A new ledger has no categories, so tests that need some add them as an admin would: these are the ones a typical institution makes.</summary>
+    private static async Task AddCategoriesAsync(Rig rig, string tenant = Tenant)
+    {
+        var order = 0;
+        rig.Db.LedgerCategories.AddRange(
+            IncomeNames.Select(n => new LedgerCategory { InstitutionId = tenant, Name = n, Direction = "Income", SortOrder = order++ })
+                .Concat(ExpenseNames.Select(n => new LedgerCategory { InstitutionId = tenant, Name = n, Direction = "Expense", SortOrder = order++ })));
+        await rig.Db.SaveChangesAsync();
+    }
+
     private static async Task<(Rig Rig, LedgerActivityDto Activity)> SetUpAsync(string currency = "GHS", string proofRule = "Never", bool relational = true)
     {
         var rig = Create(relational);
         var saved = await rig.Setup.SaveSettingsAsync(new SaveLedgerSettingsRequest { CurrencyCode = currency, ProofRule = proofRule }, Boss);
         Assert.True(saved.Code == 200, rig.Errors);
+        await AddCategoriesAsync(rig);
         if (relational)
         {
             // SQLite cannot add decimals in SQL, which the activity's totals do, so on this database the activity is written directly.
@@ -114,7 +129,7 @@ public class LedgerServiceTests
     // ── Setup ───────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Setting_up_adds_the_standard_categories_and_methods_and_nothing_works_before_it()
+    public async Task Setting_up_adds_the_payment_methods_but_no_categories_and_nothing_works_before_it()
     {
         using var rig = Create();
         Assert.Equal(400, (await rig.Setup.CreateActivityAsync(new SaveLedgerActivityRequest { Name = "X" }, Boss)).Code);
@@ -127,8 +142,7 @@ public class LedgerServiceTests
         Assert.True(lookups.Settings.IsSetUp);
         Assert.Equal("NGN", lookups.Settings.CurrencyCode);
         Assert.Equal(4, lookups.Settings.FinancialYearStartMonth);
-        Assert.Equal(LedgerDefaults.IncomeCategories.Length, lookups.Categories.Count(c => c.Direction == "Income"));
-        Assert.Equal(LedgerDefaults.ExpenseCategories.Length, lookups.Categories.Count(c => c.Direction == "Expense"));
+        Assert.Empty(lookups.Categories);   // what is raised and spent on is the institution's to name: nothing is made for it
         Assert.Equal(LedgerDefaults.Methods.Length, lookups.Methods.Count);
     }
 
@@ -823,6 +837,96 @@ public class LedgerServiceTests
         for (var i = 1; i <= 30; i++) Assert.Equal(200, (await SaveViewAsync(rig, $"View {i:00}")).Code);
         var extra = await SaveViewAsync(rig, "One too many");
         Assert.Equal(400, extra.Code); Assert.Contains("30", extra.Message);
+    }
+
+    // ── One institution never reaches another's books ──────────────────────
+
+    [Fact]
+    public async Task The_list_carries_a_running_balance_only_when_it_is_the_whole_ledger()
+    {
+        var (rig, activity) = await SetUpAsync(relational: false);
+        LedgerEntry Row(string id, string kind, string direction, decimal amount, DateOnly date, string status = "Active") => new()
+        {
+            Id = id, InstitutionId = Tenant, Kind = kind, Direction = direction, Amount = amount, EntryDate = date, Month = new DateOnly(date.Year, date.Month, 1),
+            ActivityId = kind == "Opening" ? null : activity.Id, CategoryId = kind == "Opening" ? null : "cat", Status = status, CreatedBy = "boss", Counterparty = id,
+        };
+        LedgerBalance Total(DateOnly month, string direction, decimal total) => new() { InstitutionId = Tenant, Month = month, ActivityId = activity.Id, CategoryId = "cat", Direction = direction, Total = total, EntryCount = 1 };
+        // Opening 1,000, then: Jan 10 +500, Jan 20 -200, Feb 5 -100 (and a voided +999 the same day), Mar 1 +50.
+        rig.Db.LedgerEntries.AddRange(
+            Row("e0", "Opening", "Income", 1000, new DateOnly(2026, 1, 1)),
+            Row("e1", "Normal", "Income", 500, new DateOnly(2026, 1, 10)), Row("e2", "Normal", "Expense", 200, new DateOnly(2026, 1, 20)),
+            Row("e3", "Normal", "Expense", 100, new DateOnly(2026, 2, 5)), Row("e4", "Normal", "Income", 999, new DateOnly(2026, 2, 5), status: "Voided"),
+            Row("e5", "Normal", "Income", 50, new DateOnly(2026, 3, 1)));
+        rig.Db.LedgerBalances.AddRange(
+            Total(new DateOnly(2026, 1, 1), "Income", 500), Total(new DateOnly(2026, 1, 1), "Expense", 200),
+            Total(new DateOnly(2026, 2, 1), "Expense", 100), Total(new DateOnly(2026, 3, 1), "Income", 50));
+        await rig.Db.SaveChangesAsync();
+
+        var all = (await rig.Entries.GetEntriesAsync(new LedgerEntryFilter { IncludeVoided = true })).Data!.Items;
+        Assert.Equal(["e5", "e4", "e3", "e2", "e1", "e0"], all.Select(e => e.Id));
+        Assert.Equal([1250m, null, 1200m, 1300m, 1500m, 1000m], all.Select(e => e.RunningBalance));   // a voided entry has none
+
+        // A second page starts from its own first row and still agrees, so the figure never depends on where the page began.
+        var first = (await rig.Entries.GetEntriesAsync(new LedgerEntryFilter { IncludeVoided = true, PageSize = 2 })).Data!;
+        var second = (await rig.Entries.GetEntriesAsync(new LedgerEntryFilter { IncludeVoided = true, PageSize = 2, Cursor = first.NextCursor })).Data!;
+        Assert.Equal([1200m, 1300m], second.Items.Select(e => e.RunningBalance));
+
+        // Oldest first reads the same figures from the other end.
+        var oldest = (await rig.Entries.GetEntriesAsync(new LedgerEntryFilter { IncludeVoided = true, Sort = "date_asc" })).Data!.Items;
+        Assert.Equal([1000m, 1500m, 1300m, 1200m, null, 1250m], oldest.Select(e => e.RunningBalance));
+
+        // Cut to a stretch of dates it is still the institution's balance at that point, not a total of what is listed.
+        var february = (await rig.Entries.GetEntriesAsync(new LedgerEntryFilter { From = new DateOnly(2026, 2, 1), To = new DateOnly(2026, 2, 28) })).Data!.Items;
+        Assert.Equal([1200m], february.Select(e => e.RunningBalance));
+
+        // Narrowed by anything else, a running balance of the whole ledger would mislead, so none is sent.
+        Assert.All((await rig.Entries.GetEntriesAsync(new LedgerEntryFilter { Direction = "Income" })).Data!.Items, e => Assert.Null(e.RunningBalance));
+        Assert.All((await rig.Entries.GetEntriesAsync(new LedgerEntryFilter { Sort = "amount_desc" })).Data!.Items, e => Assert.Null(e.RunningBalance));
+    }
+
+    [Fact]
+    public async Task Another_institution_cannot_list_open_void_or_total_an_entry_it_does_not_own()
+    {
+        var store = TestDb.NewName();
+        using var a = Create(relational: false, tenant: "inst-a", store: store);
+        using var b = Create(relational: false, tenant: "inst-b", store: store);
+        foreach (var rig in new[] { a, b }) Assert.Equal(200, (await rig.Setup.SaveSettingsAsync(new SaveLedgerSettingsRequest { CurrencyCode = "GHS" }, Boss)).Code);
+        // Written directly: on this database the service's own write (a set-based update of the running totals) is not available.
+        a.Db.LedgerActivities.Add(new LedgerActivity { Id = "act-a", InstitutionId = "inst-a", Name = "Homecoming 2027", CreatedBy = "boss" });
+        a.Db.LedgerEntries.Add(new LedgerEntry
+        {
+            Id = "entry-a", InstitutionId = "inst-a", Direction = "Expense", Amount = 750m, EntryDate = Today, Month = new DateOnly(Today.Year, Today.Month, 1),
+            ActivityId = "act-a", Counterparty = "Accra Conference Centre", CreatedBy = "boss",
+        });
+        await a.Db.SaveChangesAsync();
+        var entry = (await a.Entries.GetEntryAsync("entry-a")).Data!; // the owner can see it, so a miss below is isolation, not a bad id
+
+        Assert.Equal(404, (await b.Entries.GetEntryAsync(entry.Id)).Code);
+        Assert.Equal(404, (await b.Entries.VoidEntryAsync(entry.Id, new VoidLedgerEntryRequest { Reason = "Not yours to void" }, Boss)).Code);
+        var page = (await b.Entries.GetEntriesAsync(new LedgerEntryFilter())).Data!;
+        Assert.Empty(page.Items);
+        Assert.Equal(0m, page.Totals!.Expense);
+        Assert.Empty((await LookupsAsync(b)).Activities);
+        // The owner's entry is untouched by the attempt.
+        Assert.Equal("Active", (await a.Entries.GetEntryAsync(entry.Id)).Data!.Status);
+    }
+
+    [Fact]
+    public async Task Another_institution_cannot_see_rename_or_delete_a_saved_view_and_may_reuse_its_name()
+    {
+        var store = TestDb.NewName();
+        using var a = Create(relational: false, tenant: "inst-a", store: store);
+        using var b = Create(relational: false, tenant: "inst-b", store: store);
+        var saved = (await SaveViewAsync(a, "Unreceipted expenses")).Data!;
+
+        Assert.Empty((await b.Views.GetViewsAsync()).Data!);
+        Assert.Equal(404, (await b.Views.UpdateViewAsync(saved.Id, new SaveLedgerViewRequest { Name = "Hijacked", Query = "dir=Income" }, Boss)).Code);
+        Assert.Equal(404, (await b.Views.DeleteViewAsync(saved.Id, Boss)).Code);
+        Assert.Equal(200, (await SaveViewAsync(b, "Unreceipted expenses")).Code); // names are unique per institution, not across them
+
+        var mine = Assert.Single((await a.Views.GetViewsAsync()).Data!);
+        Assert.Equal("Unreceipted expenses", mine.Name);
+        Assert.Equal("dir=Expense&proof=Without", mine.Query);
     }
 
     // ── Access ──────────────────────────────────────────────────────────────

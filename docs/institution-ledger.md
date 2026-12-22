@@ -66,7 +66,7 @@ Date range (presets: this month, last month, this financial year, last financial
 
 ## Experience
 
-- **First-run setup** in three steps: currency, financial year, opening balance. Default categories already in place.
+- **First-run setup** in three steps: currency, financial year, opening balance. No categories are made for you: payment methods are, but what the institution raises and spends on is named by its super admins, in Settings, while recording an entry, or while planning a budget.
 - **Add entry** in a side drawer with separate "Add income" and "Add expense" actions. It remembers the last activity, category, method and date. The amount formats live in the chosen currency (`Intl.NumberFormat`, only the ISO code is stored). Receipts can be dropped or pasted in. "Save and add another". Duplicate warnings appear inline.
 - **Ledger table** built like a ledger: tabular numerals, right-aligned amounts, + and − signs (never colour alone), infinite scroll over the cursor, and a sticky totals bar that always adds up exactly what is listed. A row opens a detail drawer with the receipt and the void and replacement history. Shortcuts: `/` search, `i` record income, `e` record an expense, `j`/`k` move, `Enter` open. Row height and optional columns can be switched from the Table menu (phase 3).
 - Debounced search that cancels stale requests, entries shown instantly, skeletons with no layout shift.
@@ -106,3 +106,15 @@ Date range (presets: this month, last month, this financial year, last financial
 - **Table options.** Row height (comfortable or compact) and whether the Date and the Activity and category columns show. Kept in the browser, not on the server: they change how the table reads, not what the books say. The entry's title and its amount are never hidden.
 - **Reports page.** The ledger's filters are set on the Ledger page, so the Reports page only offers the dates and the format for this report, and describes the filters on a finished file in words (for example "3 activities").
 - **Not covered by tests that run here:** the request-to-download path needs the Temporal worker, which is not part of the local setup. The report's rows, its filters and its request validation are covered by unit tests.
+
+## Statement layout and running balance
+
+The Ledger page reads like a bank statement: Date, Description, Activity, Category, Money out, Money in and Balance, with the figures right-aligned in tabular numerals. Below the wide layout each entry is a card with the same facts stacked.
+
+- **Balance** is what the institution held just after that entry: the opening balance plus every active entry up to it, in date order. It is worked out for the first row of each page from the opening balance, the monthly running totals for earlier months, and the few entries of that row's own month; the rest of the page is added or taken off row by row. A page therefore costs the same however large the ledger is.
+- It is sent only when the list is the whole ledger, at most cut to a stretch of dates, and sorted by date. Any other filter, a search, or an amount sort takes the column away, because a running balance of the whole ledger beside a handful of rows would mislead. A voided entry has no balance.
+- The list still loads by cursor, not numbered pages: a numbered page deep in a large ledger has to count past everything before it, which is what keeps this fast. The footer says how many of the matching entries are shown.
+
+## Who can use it
+
+Institution administrators only (SuperAdmin, and the Ledger feature on). Members, and leaders of year groups and communities, have no access and no ledger privilege exists for them. This was considered and ruled out.

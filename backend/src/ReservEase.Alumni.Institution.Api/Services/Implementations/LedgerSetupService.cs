@@ -93,7 +93,6 @@ public class LedgerSetupService(
                     await settingsRepo.RunInTransactionAsync(async () =>
                     {
                         await settingsRepo.AddAsync(created);
-                        await categoryRepo.AddRangeAsync(LedgerDefaults.Categories(InstitutionId));
                         await methodRepo.AddRangeAsync(LedgerDefaults.PaymentMethods(InstitutionId));
                     });
                 }
@@ -140,7 +139,7 @@ public class LedgerSetupService(
             if (!LedgerDirections.IsValid(request.Direction)) return Bad<LedgerCategoryDto>("A category is for income or for expenses");
             var lower = name.ToLowerInvariant();
             if (await categoryRepo.CountAsync(c => c.Direction == request.Direction && c.Name.ToLower() == lower) > 0)
-                return Bad<LedgerCategoryDto>($"There is already a {request.Direction.ToLowerInvariant()} category called {name}");
+                return Bad<LedgerCategoryDto>($"There is already {(request.Direction == LedgerDirections.Expense ? "an expense" : "an income")} category called {name}");
 
             var next = (await categoryRepo.GetQueryable().Select(c => (int?)c.SortOrder).MaxAsync() ?? -1) + 1;
             var category = new LedgerCategory { InstitutionId = InstitutionId, Name = name, Direction = request.Direction, SortOrder = next, CreatedBy = admin.Id };
@@ -167,7 +166,7 @@ public class LedgerSetupService(
                 return Bad<LedgerCategoryDto>("A category can't change between income and expense. Put it away and add a new one.");
             var lower = name.ToLowerInvariant();
             if (await categoryRepo.CountAsync(c => c.Id != id && c.Direction == category.Direction && c.Name.ToLower() == lower) > 0)
-                return Bad<LedgerCategoryDto>($"There is already a {category.Direction.ToLowerInvariant()} category called {name}");
+                return Bad<LedgerCategoryDto>($"There is already {(category.Direction == LedgerDirections.Expense ? "an expense" : "an income")} category called {name}");
 
             category.Name = name; category.IsRetired = request.IsRetired;
             category.UpdatedAt = DateTime.UtcNow; category.UpdatedBy = admin.Id;

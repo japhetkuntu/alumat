@@ -121,6 +121,7 @@ function CategoryList({ direction }: { direction: LedgerDirection }) {
   const update = useMutation({ mutationFn: (v: { c: LedgerCategory; name?: string; retired?: boolean }) => updateLedgerCategory(v.c.id, { name: v.name ?? v.c.name, direction, isRetired: v.retired ?? v.c.isRetired }), ...wrap });
   return (
     <Panel title={direction === "Income" ? "Income categories" : "Expense categories"} hint="Retiring a category hides it from new entries. Past entries keep it.">
+      {items.length === 0 && <p className="text-[13px] text-muted-foreground">None yet. Add the first one below, or while you record an entry or plan a budget.</p>}
       <ul className="divide-y divide-border">{items.map((c) => <NameRow key={`${c.id}:${c.name}`} name={c.name} retired={c.isRetired} onRename={(n) => update.mutate({ c, name: n })} onToggle={() => update.mutate({ c, retired: !c.isRetired })} />)}</ul>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim().length >= 2) add.mutate(); }}>
         <Input aria-label={`New ${direction.toLowerCase()} category`} className="h-10" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Add a category" />

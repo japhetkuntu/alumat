@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button, FormSheet, Input, Label, Pencil, Plus, Skeleton } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
-import { getLedgerBudget, saveLedgerBudget, type LedgerActivity, type LedgerBudget, type LedgerBudgetLine, type LedgerCategory, type LedgerDirection } from "@/lib/ledger-api";
+import { createLedgerCategory, getLedgerBudget, saveLedgerBudget, type LedgerActivity, type LedgerBudget, type LedgerBudgetLine, type LedgerCategory, type LedgerDirection } from "@/lib/ledger-api";
 import { decimalPlaces, parseAmount } from "@/lib/ledger-format";
 import { Figures } from "./figures";
 import { useLedger } from "./finance-shell";
@@ -101,9 +101,50 @@ function BudgetSheet({ open, onClose, activity, budget }: { open: boolean; onClo
   });
   return (
     <FormSheet open={open} onClose={close} formId="ledger-budget-form" title={`Budget for ${activity.name}`}
-      description="Plan an amount for each category you expect to use. Leave a category empty if you aren't planning for it." submitLabel="Save budget" saving={save.isPending} error={error}>
+      description="Add a line for each thing this activity will raise or spend money on, and plan an amount for it." submitLabel="Save budget" saving={save.isPending} error={error}>
       <BudgetForm key={`${activity.id}:${open}`} budget={budget} onSubmit={(lines) => { setError(null); save.mutate(lines); }} />
     </FormSheet>
+  );
+}
+
+/**
+ * How a line gets into the budget. Nothing is listed up front: the admin names what this activity will raise or spend money on. Naming one the
+ * institution already uses picks it; naming a new one creates it as a normal category, there for entries and every other budget too, and it can
+ * be renamed or put away later in Settings. Not a form of its own: it sits inside the budget's form, so Enter adds the line and never saves.
+ */
+function AddLine({ direction, taken, onPick }: { direction: LedgerDirection; taken: Set<string>; onPick: (id: string) => void }) {
+  const { lookups, refreshLookups } = useLedger();
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const listId = `lines-${direction}`;
+  const mine = lookups.categories.filter((c) => c.direction === direction);
+  const offered = mine.filter((c) => !c.isRetired && !taken.has(c.id));
+  const create = useMutation({
+    mutationFn: () => createLedgerCategory({ name: name.trim(), direction }),
+    onSuccess: async (created) => { setName(""); setError(null); await refreshLookups(); onPick(created.id); },
+    onError: (e) => setError(handleApiError(e)),
+  });
+  const ready = name.trim().length >= 2 && !create.isPending;
+  const submit = () => {
+    if (!ready) return;
+    const wanted = name.trim().toLowerCase();
+    const known = mine.find((c) => c.name.trim().toLowerCase() === wanted);
+    if (!known) { create.mutate(); return; }
+    if (taken.has(known.id)) { setError(`${known.name} is already in this budget`); return; }
+    if (known.isRetired) { setError(`${known.name} has been put away. Bring it back in Settings, or use another name.`); return; }
+    setName(""); setError(null); onPick(known.id);
+  };
+  const label = direction === "Income" ? "Add a source of income" : "Add something to spend on";
+  return (
+    <div className="space-y-1.5 pt-1">
+      <div className="flex gap-2">
+        <Input aria-label={label} value={name} maxLength={80} placeholder={label} className="h-10" list={listId} autoComplete="off"
+          onChange={(e) => { setName(e.target.value); setError(null); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} error={!!error} />
+        <Button type="button" variant="outline" disabled={!ready} onClick={submit}><Plus size={14} />Add</Button>
+      </div>
+      <datalist id={listId}>{offered.map((c) => <option key={c.id} value={c.name} />)}</datalist>
+      {error && <p role="alert" className="text-[12.5px] text-destructive">{error}</p>}
+    </div>
   );
 }
 
@@ -113,14 +154,21 @@ function BudgetForm({ budget, onSubmit }: { budget: LedgerBudget; onSubmit: (lin
   const { lookups, currency, decimals, money } = useLedger();
   const existing = new Map(budget.lines.filter((l) => l.planned > 0).map((l) => [l.categoryId, l]));
   const [draft, setDraft] = useState<Draft>(() => Object.fromEntries([...existing].map(([id, l]) => [id, { amount: String(l.planned), note: l.note ?? "" }])));
+  // The lines on the form: what this budget already plans, then whatever the admin adds. Nothing else is offered up front.
+  const [added, setAdded] = useState<string[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
   const [touched, setTouched] = useState(false);
+  // The line just added, so its amount box can take focus the moment it appears.
+  const justAdded = useRef<string | null>(null);
+  useEffect(() => { if (justAdded.current) { document.getElementById(`b-${justAdded.current}`)?.focus(); justAdded.current = null; } }, [added, lookups.categories]);
 
-  // A put-away category stays in the list only while this budget still uses it.
-  const usable = (c: LedgerCategory) => !c.isRetired || existing.has(c.id);
-  const groups: { direction: LedgerDirection; title: string; categories: LedgerCategory[] }[] = [
-    { direction: "Income", title: "To raise", categories: lookups.categories.filter((c) => c.direction === "Income" && usable(c)) },
-    { direction: "Expense", title: "To spend", categories: lookups.categories.filter((c) => c.direction === "Expense" && usable(c)) },
+  const onList = (id: string) => (existing.has(id) || added.includes(id)) && !removed.includes(id);
+  const groups: { direction: LedgerDirection; title: string; empty: string; categories: LedgerCategory[] }[] = [
+    { direction: "Income", title: "To raise", empty: "Nothing planned to raise yet.", categories: lookups.categories.filter((c) => c.direction === "Income" && onList(c.id)) },
+    { direction: "Expense", title: "To spend", empty: "Nothing planned to spend yet.", categories: lookups.categories.filter((c) => c.direction === "Expense" && onList(c.id)) },
   ];
+  const pick = (id: string) => { justAdded.current = id; setRemoved((r) => r.filter((x) => x !== id)); setAdded((a) => (a.includes(id) ? a : [...a, id])); };
+  const drop = (id: string) => { setRemoved((r) => [...r, id]); setDraft((d) => Object.fromEntries(Object.entries(d).filter(([key]) => key !== id))); };
 
   const set = (id: string, patch: Partial<{ amount: string; note: string }>) => setDraft((d) => ({ ...d, [id]: { ...(d[id] ?? { amount: "", note: "" }), ...patch } }));
   const problem = (id: string) => {
@@ -143,6 +191,7 @@ function BudgetForm({ budget, onSubmit }: { budget: LedgerBudget; onSubmit: (lin
       {groups.map((g) => (
         <fieldset key={g.direction} className="space-y-3">
           <legend className="mb-1 text-[13px] font-bold">{g.title} <span className="font-normal text-muted-foreground">in {currency}</span></legend>
+          {g.categories.length === 0 && <p className="text-[13px] text-muted-foreground">{g.empty}</p>}
           {g.categories.map((c) => {
             const p = touched ? problem(c.id) : null;
             const has = (draft[c.id]?.amount.trim() ?? "") !== "";
@@ -150,13 +199,17 @@ function BudgetForm({ budget, onSubmit }: { budget: LedgerBudget; onSubmit: (lin
               <div key={c.id} className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor={`b-${c.id}`} className="min-w-0 truncate">{c.name}{c.isRetired && <span className="ml-1.5 font-normal text-muted-foreground">(put away)</span>}</Label>
-                  <Input id={`b-${c.id}`} className="w-36 text-right tabular-nums" inputMode="decimal" value={draft[c.id]?.amount ?? ""} onChange={(e) => set(c.id, { amount: e.target.value })} placeholder={decimals ? `0.${"0".repeat(decimals)}` : "0"} error={!!p} aria-label={`Planned for ${c.name}`} />
+                  <div className="flex items-center gap-1.5">
+                    <Input id={`b-${c.id}`} className="w-36 text-right tabular-nums" inputMode="decimal" value={draft[c.id]?.amount ?? ""} onChange={(e) => set(c.id, { amount: e.target.value })} placeholder={decimals ? `0.${"0".repeat(decimals)}` : "0"} error={!!p} aria-label={`Planned for ${c.name}`} />
+                    <Button type="button" variant="ghost" size="sm" className="px-2 text-muted-foreground" aria-label={`Remove ${c.name} from this budget`} onClick={() => drop(c.id)}>×</Button>
+                  </div>
                 </div>
                 {p && <p role="alert" className="text-right text-[12.5px] text-destructive">{p}</p>}
                 {has && <Input value={draft[c.id]?.note ?? ""} maxLength={500} onChange={(e) => set(c.id, { note: e.target.value })} placeholder="A note about this line (optional)" aria-label={`Note for ${c.name}`} />}
               </div>
             );
           })}
+          <AddLine direction={g.direction} taken={new Set(g.categories.map((c) => c.id))} onPick={pick} />
         </fieldset>
       ))}
       <p className="border-t border-border pt-3 text-[13px] text-muted-foreground tabular-nums">Planned to raise <span className="font-bold text-foreground">{money(total("Income"))}</span> · to spend <span className="font-bold text-foreground">{money(total("Expense"))}</span></p>

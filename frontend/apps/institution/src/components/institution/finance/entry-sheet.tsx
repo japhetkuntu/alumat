@@ -4,12 +4,46 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { toast } from "sonner";
-import { CheckOption, ConfirmModal, FormSelect, FormSheet, ImageUpload, Input, Label, SearchableSelect } from "@alumni/ui";
+import { Button, CheckOption, ConfirmModal, FormSelect, FormSheet, ImageUpload, Input, Label, Plus, SearchableSelect } from "@alumni/ui";
 import { handleApiError } from "@/lib/api-client";
 import { getCampaigns, uploadFile, uploadImage } from "@/lib/institution-api";
-import { createLedgerEntry, voidLedgerEntry, type LedgerDirection, type LedgerEntry, type SaveLedgerEntry } from "@/lib/ledger-api";
+import { createLedgerCategory, createLedgerEntry, voidLedgerEntry, type LedgerDirection, type LedgerEntry, type SaveLedgerEntry } from "@/lib/ledger-api";
 import { decimalPlaces, formatDay, isoDate, nextDay, parseAmount } from "@/lib/ledger-format";
 import { useLedger } from "./finance-shell";
+
+/**
+ * A category made while recording an entry. A new ledger has none, so the first entries are where an institution names what it raises and spends
+ * on. It opens by itself while there are none to choose from, and otherwise sits behind a small link. Not a form: it lives inside the entry's form.
+ */
+function NewCategory({ direction, empty, onCreated }: { direction: LedgerDirection; empty: boolean; onCreated: (id: string) => void }) {
+  const { refreshLookups } = useLedger();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const create = useMutation({
+    mutationFn: () => createLedgerCategory({ name: name.trim(), direction }),
+    onSuccess: async (created) => { setName(""); setError(null); setOpen(false); await refreshLookups();
+      // A tick later, once the select has taken the new option in: choosing it in the same pass makes the select clear itself.
+      setTimeout(() => onCreated(created.id), 0);
+    },
+    onError: (e) => setError(handleApiError(e)),
+  });
+  const ready = name.trim().length >= 2 && !create.isPending;
+  const submit = () => { if (ready) create.mutate(); };
+  const kind = direction === "Income" ? "income" : "expense";
+  if (!open && !empty) return <Button type="button" variant="ghost" size="sm" className="-ml-2 h-8 px-2 text-[13px]" onClick={() => setOpen(true)}><Plus size={13} />New category</Button>;
+  return (
+    <div className="space-y-1.5">
+      {empty && <p className="text-[13px] text-muted-foreground">No {kind} categories yet. Name the first one, for example {direction === "Income" ? "Dues or Sponsorship" : "Venue or Catering"}.</p>}
+      <div className="flex gap-2">
+        <Input aria-label={`New ${kind} category`} value={name} maxLength={80} className="h-10" placeholder={`Name an ${kind} category`} autoFocus={!empty}
+          onChange={(e) => { setName(e.target.value); setError(null); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} error={!!error} />
+        <Button type="button" variant="outline" disabled={!ready} onClick={submit}><Plus size={14} />Add</Button>
+      </div>
+      {error && <p role="alert" className="text-[12.5px] text-destructive">{error}</p>}
+    </div>
+  );
+}
 
 const REMEMBER_KEY = "ledger:last-entry";
 
@@ -239,8 +273,9 @@ function EntryForm({ direction, activityId, correcting, onSubmit }: { direction:
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="entry-category">Category</Label>
-          <FormSelect id="entry-category" fullWidth value={category} onValueChange={setCategory} options={categoryOptions} placeholder="Choose" error={!!show("category")} />
+          <FormSelect id="entry-category" fullWidth value={categoryOptions.some((o) => o.value === category) ? category : ""} onValueChange={setCategory} options={categoryOptions} placeholder="Choose" error={!!show("category")} />
           {show("category") && <p role="alert" className="text-[12.5px] text-destructive">{show("category")}</p>}
+          <NewCategory direction={direction} empty={categoryOptions.length === 0} onCreated={setCategory} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="entry-method">How it was paid</Label>
