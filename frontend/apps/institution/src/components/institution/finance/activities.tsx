@@ -79,7 +79,7 @@ export function ActivitiesList() {
   const shown = (data ?? []).filter((a) => filter === "All" || a.status === filter);
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-5 p-4 sm:p-[26px]">
+    <div className="w-full space-y-5 p-4 sm:p-[26px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-bold sm:text-[25px]">Activities</h1>

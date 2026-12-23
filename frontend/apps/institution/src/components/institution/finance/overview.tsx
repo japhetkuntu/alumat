@@ -52,7 +52,7 @@ export function FinanceOverview() {
   const empty = !!data && data.allTimeIncome === 0 && data.allTimeExpense === 0 && data.openingBalance === 0;
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-6 p-4 sm:p-[26px]">
+    <div className="w-full space-y-6 p-4 sm:p-[26px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-bold sm:text-[25px]">Finance</h1>
