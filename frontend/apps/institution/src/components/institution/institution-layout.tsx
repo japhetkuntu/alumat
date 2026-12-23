@@ -463,13 +463,13 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
 
         <main className="flex-1 overflow-y-auto bg-background selection:bg-accent/20 relative pt-14 lg:pt-0">
           <div className="max-w-[1800px] mx-auto min-h-full">
+            <AgreementGate />
             <PortalNudge />
             {holdPage ? <div className="p-4 sm:p-6 space-y-4" aria-busy="true"><Skeleton className="h-8 w-56" /><Skeleton className="h-40 w-full" /></div> : children}
           </div>
         </main>
       </div>
       <InstitutionSetupChecklist />
-      <AgreementGate />
     </div>
   );
 }

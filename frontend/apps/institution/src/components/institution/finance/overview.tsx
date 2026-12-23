@@ -4,12 +4,13 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, EmptyState, FormSelect, LoadError, Plus, Receipt, Skeleton } from "@alumni/ui";
+import { Button, FormSelect, LoadError, Plus, Skeleton } from "@alumni/ui";
 import { Figures } from "./figures";
 import { getLedgerSummary, type LedgerDirection } from "@/lib/ledger-api";
 import { formatCompact, formatDay, formatMonth, PERIOD_LABELS, resolvePeriod, type PeriodPreset } from "@/lib/ledger-format";
 import { EntrySheet } from "./entry-sheet";
 import { useLedger } from "./finance-shell";
+import { FinanceGuide } from "./guide";
 
 const TrendChart = dynamic(() => import("@alumni/ui").then((m) => m.TrendChart), { ssr: false, loading: () => <Skeleton className="h-[240px] w-full" /> });
 const PRESETS: PeriodPreset[] = ["this-fy", "this-month", "last-month", "last-fy", "last-12"];
@@ -66,8 +67,12 @@ export function FinanceOverview() {
       {isError ? <LoadError onRetry={() => refetch()} /> : isLoading || !data ? (
         <div className="space-y-4" aria-busy="true"><Skeleton className="h-28 w-full" /><div className="grid gap-3 sm:grid-cols-2"><Skeleton className="h-20" /><Skeleton className="h-20" /></div><Skeleton className="h-[260px] w-full" /></div>
       ) : empty ? (
-        <EmptyState icon={<Receipt size={36} />} title="Your books are ready" description="Add an activity (for example a reunion, a project or the year's running costs), then record income and expenses against it."
-          action={<div className="flex gap-2"><Link href="/finance/activities"><Button size="sm">Add an activity</Button></Link><Button size="sm" variant="outline" onClick={() => setAdding("Income")}>Record income</Button></div>} />
+        <div className="space-y-8">
+          <p className="border border-primary bg-card p-4 text-[14px] leading-relaxed sm:p-5">
+            <span className="font-bold">Your books are set up and empty.</span> Start by adding an activity (a reunion, a project or this year&apos;s running costs), then record income and expenses against it.
+          </p>
+          <FinanceGuide headingLevel="h2" actions={<><Link href="/finance/activities"><Button>Add an activity</Button></Link><Button variant="outline" onClick={() => setAdding("Income")}>Record income</Button></>} />
+        </div>
       ) : (
         <>
           <section aria-label="Balance" className="border border-border-emphasis bg-card p-5 sm:p-7">

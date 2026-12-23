@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { cn, LoadError, Lock, Skeleton } from "@alumni/ui";
+import { cn, Dialog, DialogContent, DialogTitle, HelpCircle, LoadError, Lock, Skeleton } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { getLedgerLookups, type LedgerActivityOption, type LedgerCategory, type LedgerLookups, type LedgerMethod } from "@/lib/ledger-api";
 import { formatDay, formatMoney, formatSigned } from "@/lib/ledger-format";
+import { FinanceGuide } from "./guide";
 import { SetupWizard } from "./setup-wizard";
 
 export interface LedgerContextValue {
@@ -47,6 +48,7 @@ export function FinanceShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const qc = useQueryClient();
+  const [guideOpen, setGuideOpen] = useState(false);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["ledger", "lookups"], queryFn: getLedgerLookups, staleTime: 60_000, enabled: user?.role === "SuperAdmin" });
 
   const refreshLookups = useCallback(() => qc.invalidateQueries({ queryKey: ["ledger", "lookups"] }), [qc]);
@@ -102,7 +104,12 @@ export function FinanceShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-          <p className="hidden pb-2.5 text-[12.5px] text-muted-foreground sm:block">Kept in {value.lookups.settings.currencyCode}</p>
+          <div className="flex shrink-0 items-center gap-4 pb-2.5 text-[12.5px] text-muted-foreground">
+            <p className="hidden sm:block">Kept in {value.lookups.settings.currencyCode}</p>
+            <button type="button" onClick={() => setGuideOpen(true)} className="flex items-center gap-1.5 font-semibold text-primary underline-offset-2 hover:underline">
+              <HelpCircle size={14} aria-hidden="true" /><span className="sr-only sm:not-sr-only">How Finance works</span>
+            </button>
+          </div>
         </div>
       </div>
       {value.lookups.settings.closedThrough && (
@@ -115,6 +122,12 @@ export function FinanceShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
       {children}
+      <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-[860px] sm:p-7">
+          <DialogTitle className="sr-only">How Finance works</DialogTitle>
+          <FinanceGuide headingLevel="h2" />
+        </DialogContent>
+      </Dialog>
     </LedgerContext.Provider>
   );
 }

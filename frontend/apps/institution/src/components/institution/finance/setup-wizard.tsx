@@ -7,6 +7,7 @@ import { Button, ChoiceOption, FormSelect, Input, Label, SearchableSelect, Skele
 import { handleApiError } from "@/lib/api-client";
 import { getLedgerCurrencies, saveLedgerOpeningBalance, saveLedgerSettings, type ProofRule } from "@/lib/ledger-api";
 import { decimalPlaces, formatMoney, isoDate, monthName, parseAmount } from "@/lib/ledger-format";
+import { FinanceGuide } from "./guide";
 
 const STEPS = ["Currency", "Rules", "Opening balance"] as const;
 
@@ -15,6 +16,7 @@ const STEPS = ["Currency", "Rules", "Opening balance"] as const;
  * purpose, and because most groups already hold some money, which the opening balance records without back-entering their history.
  */
 export function SetupWizard({ onDone }: { onDone: () => void }) {
+  const [started, setStarted] = useState(false);
   const [step, setStep] = useState(0);
   const [currency, setCurrency] = useState("GHS");
   const [fyStart, setFyStart] = useState(1);
@@ -46,6 +48,30 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
     onSuccess: () => { toast.success("The ledger is ready"); onDone(); },
     onError: (e) => setError(handleApiError(e)),
   });
+
+  const start = () => { setStarted(true); window.scrollTo({ top: 0 }); document.querySelector("main")?.scrollTo({ top: 0 }); };
+
+  if (!started) {
+    return (
+      <div className="mx-auto max-w-[860px] space-y-8 p-4 sm:p-10">
+        <FinanceGuide actions={<Button onClick={start}>Set up the books</Button>} />
+        <section className="border-t border-border pt-7">
+          <h2 className="text-[18px] font-bold sm:text-[20px]">Before you start</h2>
+          <p className="mt-1.5 text-[14px] text-muted-foreground">Setup takes three short steps. Have these ready.</p>
+          <ol className="mt-4 grid gap-px border border-border bg-border sm:grid-cols-3">
+            {[
+              ["1. Your currency", "The one you keep accounts in. It can't change after the first entry."],
+              ["2. Your rules", "The month your financial year starts, and when a receipt is required."],
+              ["3. What you hold today", "Cash, mobile money and bank together. You can skip this and add it later."],
+            ].map(([title, body]) => (
+              <li key={title} className="bg-card p-4"><p className="text-[14px] font-bold">{title}</p><p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{body}</p></li>
+            ))}
+          </ol>
+          <Button className="mt-5" onClick={start}>Set up the books</Button>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[620px] space-y-6 p-4 sm:p-10">
@@ -126,7 +152,7 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
       {error && <p role="alert" className="border border-destructive/40 bg-destructive/5 px-3 py-2 text-[13px] text-destructive">{error}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {step > 0 ? <Button variant="outline" onClick={() => { setError(null); setStep(step - 1); }} disabled={finish.isPending}>Back</Button> : <span />}
+        <Button variant="outline" onClick={() => { setError(null); if (step > 0) setStep(step - 1); else setStarted(false); }} disabled={finish.isPending}>Back</Button>
         {step < STEPS.length - 1 ? (
           <Button onClick={() => setStep(step + 1)} disabled={!chosen || (step === 1 && !rulesOk)}>Continue</Button>
         ) : (
