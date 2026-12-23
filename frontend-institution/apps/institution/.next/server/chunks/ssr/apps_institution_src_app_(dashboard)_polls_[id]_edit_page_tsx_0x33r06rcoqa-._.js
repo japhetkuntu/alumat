@@ -1,0 +1,3 @@
+module.exports=[23938,a=>{"use strict";var b=a.i(85548),c=a.i(35817),d=a.i(89965),e=a.i(18015),f=a.i(15894),g=a.i(20318),h=a.i(14634);a.s(["default",0,function(){let{id:a}=(0,c.useParams)(),{data:i,isLoading:j,isError:k,refetch:l}=(0,d.f)({queryKey:["poll",a],queryFn:()=>(0,g.WN)(a)});return j?(0,b.jsxs)("div",{className:"mx-auto max-w-[900px] space-y-4 p-4 sm:p-[26px]",children:[(0,b.jsx)(e.i,{}),(0,b.jsx)(e.i,{})]}):k||!i?(0,b.jsx)("div",{className:"mx-auto max-w-[900px] p-4 sm:p-[26px]",children:(0,b.jsx)(f.f,{onRetry:()=>l()})}):(0,b.jsx)(h.f,{poll:i},i.id+(i.locked?"l":""))}])}];
+
+//# sourceMappingURL=apps_institution_src_app_%28dashboard%29_polls_%5Bid%5D_edit_page_tsx_0x33r06rcoqa-._.js.map

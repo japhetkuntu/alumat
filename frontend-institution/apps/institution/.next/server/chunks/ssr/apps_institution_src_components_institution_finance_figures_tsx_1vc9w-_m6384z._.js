@@ -1,0 +1,3 @@
+module.exports=[90095,a=>{"use strict";var b=a.i(85548),c=a.i(87052);a.s(["f",0,function({items:a,className:d}){return(0,b.jsx)("dl",{className:(0,c.c)("grid divide-y divide-border border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0",d),children:a.map(a=>(0,b.jsxs)("div",{className:"flex items-baseline justify-between gap-4 px-4 py-3.5 sm:block sm:px-5 sm:py-4",children:[(0,b.jsx)("dt",{className:"text-[13px] text-muted-foreground sm:mb-1.5",children:a.label}),(0,b.jsx)("dd",{className:(0,c.c)("min-w-0 text-right text-[17px] tabular-nums sm:text-left sm:text-[21px]",a.strong?"font-bold":"font-semibold"),children:a.value})]},a.label))})}])}];
+
+//# sourceMappingURL=apps_institution_src_components_institution_finance_figures_tsx_1vc9w-_m6384z._.js.map

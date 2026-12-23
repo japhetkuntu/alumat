@@ -1,0 +1,3 @@
+module.exports=[36404,a=>{"use strict";var b=a.i(85548),c=a.i(35449),d=a.i(87052);a.s(["f",0,function({message:a,className:e}){return a?(0,b.jsxs)("div",{role:"alert",className:(0,d.c)("flex items-start gap-2 border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive",e),children:[(0,b.jsx)(c.zV,{className:"h-4 w-4 shrink-0 mt-0.5"}),(0,b.jsx)("span",{children:a})]}):null}])}];
+
+//# sourceMappingURL=packages_ui_src_components_form-error_tsx_0_zdtqytonqif._.js.map

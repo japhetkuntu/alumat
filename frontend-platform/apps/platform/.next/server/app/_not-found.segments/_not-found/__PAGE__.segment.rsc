@@ -1,0 +1,36 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/1kkl5hnu4m2qj.js"
+3:"/_next/static/chunks/18t0oal930r0f.js"
+4:"/_next/static/chunks/1pgfftfb_b0xp.js"
+5:"/_next/static/chunks/12cajuzki2dcn.js"
+6:"/_next/static/chunks/0k0rupaxzm7xg.js"
+7:"/_next/static/chunks/0h4tlnn8whhi2.js"
+8:I[14267,["$2","$3","$4","$5","$6","$7"],"Providers"]
+9:I[87213,["$2","$3","$4","$5","$6","$7"],"default"]
+a:"/_next/static/chunks/0t8pi_x4jxbly.js"
+b:I[31498,["$2","$3","$4","$5","$6","$7","$a"],"default"]
+c:I[43628,["$2","$3","$4","$5","$6","$7"],"default"]
+d:"/_next/static/chunks/17bei79ao1zjt.js"
+e:I[30823,["$2","$3","$4","$5","$6","$7","$d"],""]
+15:I[35740,["$2","$3","$4","$5","$6","$7"],"OutletBoundary"]
+16:"$Sreact.suspense"
+19:"ViewportBoundary"
+1a:I[35740,["$2","$3","$4","$5","$6","$7"],"$19"]
+1b:"MetadataBoundary"
+1c:I[35740,["$2","$3","$4","$5","$6","$7"],"$1b"]
+1d:I[92400,["$2","$3","$4","$5","$6","$7"],"IconMark"]
+:HL["/_next/static/chunks/3t01lsnsuf2h8.css","style"]
+10:X
+13:X
+13:C
+14:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","div",null,{"className":"min-h-screen flex items-center justify-center bg-background","children":["$","div",null,{"className":"text-center space-y-4 px-4","children":[["$","h1",null,{"className":"text-6xl font-bold tracking-tight text-foreground","children":"404"}],["$","p",null,{"className":"text-lg text-muted-foreground","children":"The page you're looking for doesn't exist."}],["$","$Le",null,{"href":"/dashboard","className":"inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90","children":"Back to Dashboard"}]]}]}],[["$","script","script-0",{"src":"/_next/static/chunks/17bei79ao1zjt.js","async":true}]],["$","$L15",null,{"children":["$","$16",null,{"name":"Next.MetadataOutlet","children":"$@17"}]}]]}],"p":"$@18","v":null,"s":"$10"}}]]
+11:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L9",null,{"parallelRouterKey":"children","template":["$","$Lc",null,{}]}]]}],"p":"$@12","v":"$13","s":"$10"},"c":"$Q14"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/3t01lsnsuf2h8.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/1kkl5hnu4m2qj.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/18t0oal930r0f.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/1pgfftfb_b0xp.js","async":true}],["$","script","script-3",{"src":"/_next/static/chunks/12cajuzki2dcn.js","async":true}],["$","script","script-4",{"src":"/_next/static/chunks/0k0rupaxzm7xg.js","async":true}],["$","script","script-5",{"src":"/_next/static/chunks/0h4tlnn8whhi2.js","async":true}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"O3STCa_variable","children":["$","body",null,{"className":"min-h-screen bg-background font-sans antialiased","children":["$","$L8",null,{"children":["$","$L9",null,{"parallelRouterKey":"children","error":"$b","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/_next/static/chunks/0t8pi_x4jxbly.js","async":true}]],"template":["$","$Lc",null,{}],"notFound":[["$","div",null,{"className":"min-h-screen flex items-center justify-center bg-background","children":["$","div",null,{"className":"text-center space-y-4 px-4","children":[["$","h1",null,{"className":"text-6xl font-bold tracking-tight text-foreground","children":"404"}],["$","p",null,{"className":"text-lg text-muted-foreground","children":"The page you're looking for doesn't exist."}],["$","$Le",null,{"href":"/dashboard","className":"inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90","children":"Back to Dashboard"}]]}]}],[]]}]}]}]}]]}],"p":"$@f","v":null,"s":"$10"},"c":"$Q11"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L1a",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$16",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Platform Portal"}],["$","meta","1",{"name":"description","content":"Onboard and manage every institution on the platform."}],["$","link","2",{"rel":"manifest","href":"/manifest.json"}],["$","meta","3",{"name":"robots","content":"noindex, nofollow, nocache"}],["$","meta","4",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","5",{"name":"apple-mobile-web-app-title","content":"Platform Portal"}],["$","meta","6",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}],["$","link","7",{"rel":"icon","href":"/icon.svg?icon.26cv5o2cpzbkp.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1d","8",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1e","v":null,"s":"$10"}},"u":"$@1f","b":"WkgkPHWQhPech4A0CIM1J"}
+17:null
+10:300
+1f:true
+10:C
+12:"$undefined"
+f:"$undefined"
+1e:"$undefined"
+18:"$undefined"
