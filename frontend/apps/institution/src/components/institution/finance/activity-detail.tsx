@@ -26,12 +26,12 @@ export function ActivityDetail({ id }: { id: string }) {
     queryFn: ({ signal }) => getLedgerEntries({ activityIds: [id] }, undefined, signal, 15),
   });
 
-  if (isError) return <div className="mx-auto max-w-[1100px] p-4 sm:p-[26px]"><LoadError onRetry={() => refetch()} /></div>;
-  if (isLoading || !activity) return <div className="mx-auto max-w-[1100px] space-y-4 p-4 sm:p-[26px]" aria-busy="true"><Skeleton className="h-9 w-72" /><Skeleton className="h-24 w-full" /><Skeleton className="h-64 w-full" /></div>;
+  if (isError) return <div className="w-full p-4 sm:p-[26px]"><LoadError onRetry={() => refetch()} /></div>;
+  if (isLoading || !activity) return <div className="w-full space-y-4 p-4 sm:p-[26px]" aria-busy="true"><Skeleton className="h-9 w-72" /><Skeleton className="h-24 w-full" /><Skeleton className="h-64 w-full" /></div>;
 
   const open = activity.status === "Open";
   return (
-    <div className="mx-auto max-w-[1100px] space-y-6 p-4 sm:p-[26px]">
+    <div className="w-full space-y-6 p-4 sm:p-[26px]">
       <div>
         <Link href="/finance/activities" className="text-[13px] font-semibold text-primary hover:underline">All activities</Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">

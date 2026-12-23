@@ -53,7 +53,7 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
 
   if (!started) {
     return (
-      <div className="mx-auto max-w-[860px] space-y-8 p-4 sm:p-10">
+      <div className="w-full space-y-8 p-4 sm:p-[26px]">
         <FinanceGuide actions={<Button onClick={start}>Set up the books</Button>} />
         <section className="border-t border-border pt-7">
           <h2 className="text-[18px] font-bold sm:text-[20px]">Before you start</h2>

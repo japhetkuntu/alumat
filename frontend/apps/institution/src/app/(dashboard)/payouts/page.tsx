@@ -91,7 +91,7 @@ export default function PayoutsPage() {
   const selected = accounts.find((a) => a.key === account);
 
   return (
-    <div className="mx-auto max-w-[980px] space-y-6 p-4 sm:p-[26px]">
+    <div className="w-full space-y-6 p-4 sm:p-[26px]">
       <header className="space-y-1">
         <h1 className="m-0 text-[20px] font-bold sm:text-[25px]">Payouts</h1>
         <p className="max-w-[62ch] text-[13px] leading-relaxed text-muted-foreground">

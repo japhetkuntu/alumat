@@ -244,5 +244,5 @@ function LedgerList() {
 }
 
 export function LedgerView() {
-  return <Suspense fallback={<div className="mx-auto max-w-[1100px] p-4 sm:p-[26px]"><Skeleton className="h-64 w-full" /></div>}><LedgerList /></Suspense>;
+  return <Suspense fallback={<div className="w-full p-4 sm:p-[26px]"><Skeleton className="h-64 w-full" /></div>}><LedgerList /></Suspense>;
 }

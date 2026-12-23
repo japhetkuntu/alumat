@@ -77,7 +77,7 @@ export function FinanceShell({ children }: { children: React.ReactNode }) {
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-[1100px] space-y-5 p-4 sm:p-[26px]" aria-busy="true">
+      <div className="w-full space-y-5 p-4 sm:p-[26px]" aria-busy="true">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-10 w-full max-w-md" />
         <div className="grid gap-3 sm:grid-cols-3"><Skeleton className="h-24" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
@@ -85,13 +85,13 @@ export function FinanceShell({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (isError || !data) return <div className="mx-auto max-w-[1100px] p-4 sm:p-[26px]"><LoadError onRetry={() => refetch()} /></div>;
+  if (isError || !data) return <div className="w-full p-4 sm:p-[26px]"><LoadError onRetry={() => refetch()} /></div>;
   if (!value) return <SetupWizard onDone={() => { void refreshLookups(); }} />;
 
   return (
     <LedgerContext.Provider value={value}>
       <div className="border-b border-border bg-background">
-        <div className="mx-auto flex max-w-[1100px] items-end justify-between gap-4 px-4 pt-4 sm:px-[26px] sm:pt-5">
+        <div className="flex w-full items-end justify-between gap-4 px-4 pt-4 sm:px-[26px] sm:pt-5">
           <nav aria-label="Finance" className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map((t) => {
               const active = t.exact ? pathname === t.href : pathname === t.href || pathname.startsWith(t.href + "/");
@@ -114,7 +114,7 @@ export function FinanceShell({ children }: { children: React.ReactNode }) {
       </div>
       {value.lookups.settings.closedThrough && (
         <div className="border-b border-border bg-muted/40">
-          <p className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 text-[12.5px] text-muted-foreground sm:px-[26px]">
+          <p className="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 text-[12.5px] text-muted-foreground sm:px-[26px]">
             <Lock size={12} aria-hidden="true" />
             <span>Books closed through <span className="font-semibold text-foreground">{formatDay(value.lookups.settings.closedThrough)}</span>. Nothing on or before that day can be added or changed.</span>
             <Link href="/finance/settings#closing" className="font-semibold text-primary underline-offset-2 hover:underline">Manage</Link>
