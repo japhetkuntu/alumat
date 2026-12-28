@@ -36,7 +36,7 @@ export function MarketingFooter() {
             </a>
           </div>
           <Link href="/#onboard" className="shrink-0">
-            <span className="inline-flex min-h-11 whitespace-nowrap items-center bg-primary px-6 text-primary-foreground text-[15px] font-semibold">Build your community</span>
+            <span className="inline-flex min-h-11 whitespace-nowrap items-center rounded-full bg-primary px-6 text-primary-foreground text-[15px] font-semibold">Build your community</span>
           </Link>
         </div>
 

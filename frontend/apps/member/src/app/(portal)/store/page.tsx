@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { NotifyMeButton } from "@/components/member/notify-me-button";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default function StorePage() {
       {isLoading ? (<LoadingState kind="products" />) : products.length === 0 ? (
         <EmptyState scene="shop" title="The community store" description="Your institution sells merchandise and other items here, and the money supports the community. No products have been added yet." action={<NotifyMeButton />} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 ${CARD_GRID}`}>
           {products.map((p) => {
             const hasVariants = p.variantOptionTypes.length > 0;
             const linesForProduct = cart.filter((l) => l.productId === p.id);

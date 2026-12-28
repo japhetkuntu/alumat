@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState } from "@/components/member/states";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -294,7 +295,7 @@ function Preview({ poll }: { poll: MemberPollDetail }) {
       {poll.positions.map((p) => (
         <div key={p.id} className="space-y-2.5">
           <h3 className="text-[15px] font-semibold">{p.title}</h3>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className={`grid gap-3 sm:grid-cols-2 ${CARD_GRID}`}>
             {p.aspirants.map((a) => (
               <li key={a.id} className="card flex gap-3 p-4"><Face a={a} size={56} /><div className="min-w-0"><p className="text-[15px] font-semibold">{a.name}</p>{a.details && <ReadMore lines={3} className="text-[13px] text-muted-foreground">{a.details}</ReadMore>}</div></li>
             ))}

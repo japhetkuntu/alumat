@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { useState } from "react";
 import { richTextToPlain } from "@alumni/ui";
@@ -55,7 +56,7 @@ function GroupSection({ title, groups, onOpen, onJoin, joiningId }: { title?: st
   return (
     <section className="space-y-3">
       {title && <h2 className="text-[15px] font-bold">{title}</h2>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${CARD_GRID}`}>
         {groups.map((c) => (
           <div
             key={c.id}
@@ -81,8 +82,8 @@ function GroupSection({ title, groups, onOpen, onJoin, joiningId }: { title?: st
             <div className="flex flex-1 flex-col gap-3 p-5">
               <div className="min-w-0 space-y-1.5">
                 {c.kind && <p className="text-[11.5px] font-semibold text-muted-foreground">{c.kind}</p>}
-                <p className="font-[family-name:var(--font-display)] text-[18px] font-semibold leading-snug transition-colors group-hover:text-primary">{c.name}</p>
-                {c.description && <p className="line-clamp-2 text-[13px] text-muted-foreground">{richTextToPlain(c.description)}</p>}
+                <p className="font-[family-name:var(--font-display)] text-[18px] font-semibold leading-snug line-clamp-2 transition-colors group-hover:text-primary">{c.name}</p>
+                <p className="line-clamp-2 min-h-[2lh] text-[13px] text-muted-foreground">{richTextToPlain(c.description ?? "")}</p>
               </div>
               <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3">
                 <span className="flex items-center gap-1.5 whitespace-nowrap text-[12.5px] text-muted-foreground">

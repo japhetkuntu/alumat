@@ -17,7 +17,7 @@ export function DirectoryMemberCard({ member: m, selected = false, isCommunity =
 }) {
   const cohort = useCohortPhrase();
   return (
-    <div className={cn("rounded-2xl border p-5 transition-colors hover:border-primary/40", selected && "ring-2 ring-primary/30")}
+    <div className={cn("flex h-full flex-col rounded-2xl border p-5 transition-colors hover:border-primary/40", selected && "ring-2 ring-primary/30")}
       style={{ borderColor: selected ? "var(--primary)" : "var(--border)", background: "var(--background)" }}>
       <button type="button" onClick={onSelect} aria-pressed={selected}
         className="block w-full text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary mb-4">
@@ -32,7 +32,7 @@ export function DirectoryMemberCard({ member: m, selected = false, isCommunity =
         </div>
       </button>
       {note && <p className="-mt-2 mb-3 text-[12.5px] text-muted-foreground">{note}</p>}
-      <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-border">
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3 border-t border-border">
         {!isCommunity && m.graduationYear > 0 && <Badge variant="secondary" className="text-[12px] font-semibold">{cohort.of(m.graduationYear)}</Badge>}
         {m.departmentName && <Badge variant="outline" className="text-[12px] font-semibold truncate max-w-[110px]">{m.departmentName}</Badge>}
         {canConnect && (

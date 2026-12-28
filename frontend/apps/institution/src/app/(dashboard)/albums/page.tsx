@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { FormError } from "@alumni/ui";
 import { richTextToPlain } from "@alumni/ui";
 import { RichTextEditor } from "@alumni/ui";
@@ -116,7 +117,7 @@ export default function AdminAlbumsPage() {
           action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />New album</Button>}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 ${CARD_GRID}`}>
           {albums.map((a) => (
             <Card key={a.id} className="flex flex-col overflow-hidden group">
               <Link href={`/albums/${a.id}`} className="block">

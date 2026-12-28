@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -159,13 +160,13 @@ export default function IncentivesPage() {
             data.balances.length === 0 ? (
               <EmptyState title="No representatives yet" description="Add a representative from Platform Staff, then record what they earn here." />
             ) : (
-              <section aria-label="Balances" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <section aria-label="Balances" className={`grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 ${CARD_GRID}`}>
                 {data.balances.map((b) => (
                   <button
                     key={b.staffId}
                     type="button"
                     onClick={() => setOnly(only === b.staffId ? "" : b.staffId)}
-                    className={`border bg-card p-3.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${only === b.staffId ? "border-primary" : b.owed > 0 ? "border-warning/60" : "border-border"}`}
+                    className={`flex h-full flex-col border bg-card p-3.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${only === b.staffId ? "border-primary" : b.owed > 0 ? "border-warning/60" : "border-border"}`}
                   >
                     <span className="block truncate text-[14.5px] font-semibold">{b.staffName}</span>
                     <span className="mt-1 block text-[18px] font-bold tabular-nums">{money(b.owed, currency)} <span className="text-[12px] font-normal text-muted-foreground">owed</span></span>

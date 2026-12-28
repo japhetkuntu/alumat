@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { useState } from "react";
 import { SegmentedControl, ConfirmModal } from "@alumni/ui";
@@ -109,7 +110,7 @@ export default function MemberEventsPage() {
           action={<NotifyMeButton />}
         />
       ) : (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))]">
+        <div className={`grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))] ${CARD_GRID}`}>
           {events.map((e) => {
             const hasRsvp = rsvpSet.has(e.id);
             const isPast = new Date(e.endDate ?? e.startDate).getTime() < Date.now();

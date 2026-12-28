@@ -1,5 +1,6 @@
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/core/widgets/lines_text.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/news/domain/news_models.dart';
@@ -63,13 +64,7 @@ class NewsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Two lines even for a short title, so the cards in the row end level.
-                Stack(
-                  children: [
-                    // Holds two lines open for a short title, so the cards in the row end level.
-                    ExcludeSemantics(child: Text('\n', maxLines: 2, style: title)),
-                    Text(post.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: title),
-                  ],
-                ),
+                LinesText(post.title, lines: 2, style: title),
                 const SizedBox(height: 3),
                 Text(
                   [if (post.category.isNotEmpty) post.category, Format.ago(post.date)].join(' · '),

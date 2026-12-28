@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState } from "@/components/member/states";
 import { useState } from "react";
 import { RichText, richTextToPlain } from "@alumni/ui";
@@ -240,10 +241,10 @@ export default function MemberResourceDetailPage() {
         <Card className="">
           <CardContent className="p-6 space-y-4">
             <p className="text-[12px] font-semibold text-muted-foreground/50">Related Resources</p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className={`grid grid-cols-1 md:grid-cols-3 gap-3 ${CARD_GRID}`}>
               {related.map((item) => (
                 <Link key={item.id} href={`/resources/${item.id}`}>
-                  <div className="rounded-xl border border-border/40 p-3 hover:border-primary/30 transition-colors">
+                  <div className="h-full rounded-xl border border-border/40 p-3 hover:border-primary/30 transition-colors">
                     <p className="text-sm font-semibold line-clamp-2">{item.title}</p>
                     <p className="text-[12px] text-muted-foreground mt-1">{item.category} · {item.type}</p>
                   </div>

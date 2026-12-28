@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID, ReadMore } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { withCount } from "@alumni/ui";
 
@@ -303,7 +304,7 @@ export default function MemberMentorshipPage() {
               action={<Button size="sm" className="font-semibold" onClick={() => setView("become")}>Become a mentor</Button>}
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 ${CARD_GRID}`}>
               {mentors.map(m => {
                 const mentorName = m.memberName ?? "Mentor";
                 const isFull     = m.currentMenteeCount >= m.maxMentees;
@@ -317,7 +318,7 @@ export default function MemberMentorshipPage() {
                   <div
                     key={m.id}
                     className={cn(
-                      "rounded-2xl border p-5 flex flex-col gap-4 transition-all duration-150",
+                      "h-full rounded-2xl border p-5 flex flex-col gap-4 transition-all duration-150",
                       isSelected && "ring-2 ring-primary/30",
                     )}
                     style={{
@@ -339,7 +340,7 @@ export default function MemberMentorshipPage() {
                         <p className="text-[14.5px] font-semibold truncate" style={{ color: "var(--foreground)" }}>
                           {mentorName}
                         </p>
-                        <p className="text-[12.5px] mt-0.5" style={{ color: "var(--muted-foreground)" }}>
+                        <p className="text-[12.5px] mt-0.5 line-clamp-2" style={{ color: "var(--muted-foreground)" }}>
                           {m.area}
                         </p>
                         <div className="flex items-center gap-1.5 mt-1.5">
@@ -363,7 +364,7 @@ export default function MemberMentorshipPage() {
                     )}
 
                     {!isSelf && (
-                      <div className="-mb-2 flex justify-end">
+                      <div className="-mb-2 mt-auto flex justify-end">
                         <ReportButton entityType="MentorProfile" entityId={m.id} entityTitle={`Mentor: ${mentorName}`} />
                       </div>
                     )}
@@ -428,9 +429,9 @@ export default function MemberMentorshipPage() {
               action={<Button size="sm" className="font-semibold" onClick={() => setView("find")}>Find a mentor</Button>}
             />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${CARD_GRID}`}>
               {requests.map(r => (
-                <div key={r.id} className="card p-5 space-y-3">
+                <div key={r.id} className="card h-full p-5 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[14.5px] font-semibold truncate" style={{ color: "var(--foreground)" }}>
@@ -447,9 +448,7 @@ export default function MemberMentorshipPage() {
                     </Badge>
                   </div>
                   {r.message && (
-                    <p className="text-[13px] leading-relaxed italic" style={{ color: "var(--muted-foreground)" }}>
-                      &ldquo;{r.message}&rdquo;
-                    </p>
+                    <ReadMore lines={3} className="text-[13px] leading-relaxed italic text-muted-foreground">{`\u201c${r.message}\u201d`}</ReadMore>
                   )}
                   {r.status === "Accepted" && (r.contactLinkedInUrl || r.contactPhoneNumber) && (
                     <div
@@ -502,9 +501,9 @@ export default function MemberMentorshipPage() {
               description="When a member asks you for guidance, you can accept or decline it here."
             />
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${CARD_GRID}`}>
               {incoming.map(r => (
-                <div key={r.id} className="card p-5 space-y-4">
+                <div key={r.id} className="card flex h-full flex-col gap-4 p-5">
                   {/* Mentee info */}
                   <div className="flex items-start gap-3">
                     <Avatar size="default" className="shrink-0">
@@ -530,16 +529,14 @@ export default function MemberMentorshipPage() {
                         {r.area} · {formatDate(r.createdAt)}
                       </p>
                       {r.message && (
-                        <p className="text-[12.5px] mt-1.5 italic leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-                          &ldquo;{r.message}&rdquo;
-                        </p>
+                        <div className="mt-1.5"><ReadMore lines={3} className="text-[12.5px] italic leading-relaxed text-muted-foreground">{`\u201c${r.message}\u201d`}</ReadMore></div>
                       )}
                     </div>
                   </div>
 
                   {/* Actions */}
                   {r.status === "Pending" && (
-                    <div className="flex items-center gap-2">
+                    <div className="mt-auto flex items-center gap-2">
                       <Button
                         size="sm"
                         className="flex-1 gap-1.5 font-semibold text-[13px]"

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getMarketingShareId } from "@/lib/marketing-attribution";
 import { useState, useEffect, useRef } from "react";
 import type { IconType as LucideIcon } from "@alumni/ui";
-import { Menu, X, ArrowRight, Briefcase, Users, CreditCard, Globe, Heart, ShoppingBag, Trophy, Bell, FileText, Images, Building2, ShieldCheck, Mail, MessageCircleOff, SearchX, ShieldAlert, UserX, Wallet, PartyPopper, Upload, BookOpen, Megaphone, Stamp, Receipt, UsersRound, HandCoins, Button, Input, Label, Textarea, FormError, cn, Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@alumni/ui";
+import { Menu, X, ArrowRight, ChevronRight, ChevronDown, Briefcase, Users, CreditCard, Globe, Heart, ShoppingBag, Trophy, Bell, FileText, Images, Building2, ShieldCheck, Layer, Mail, MessageCircleOff, SearchX, ShieldAlert, UserX, Wallet, PartyPopper, Crown, UserCheck, Upload, BookOpen, Megaphone, Users2, Stamp, Receipt, UsersRound, HandCoins, Button, Input, Label, Textarea, FormError, cn, Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@alumni/ui";
 import { memberClient, handleApiError } from "@/lib/api-client";
 import type { Showcase, ShowcaseInstitution } from "@/lib/showcase";
 import { MarketingFooter } from "./_marketing/footer";
@@ -15,7 +15,7 @@ import { WalkthroughForm } from "./_marketing/walkthrough-form";
 import { FAQS } from "./_marketing/faqs";
 import { INSTITUTION_AGREEMENT_VERSION } from "@alumni/ui";
 import { JobsIllustration, MentorshipIllustration, ScatteredChatIllustration, DirectoryIllustration, FundraisingIllustration, EventsIllustration, StoreIllustration, AlbumsIllustration, SpotlightIllustration, BusinessIllustration, NotificationsIllustration, ServicesIllustration, UnknownAlumniIllustration, ManualReconciliationIllustration } from "./_marketing/product-panels";
-import { FeatureShowcase, ProblemStories, ScrollReveal } from "./_marketing/lively";
+import { FeatureShowcase, HeroHeadline, HeroScene, ProblemStories, ScrollReveal, ZeroCounter } from "./_marketing/lively";
 import "./marketing-page.css";
 
 const NAV_LINKS = [
@@ -62,6 +62,17 @@ const FEATURE_GROUPS: { label: string; blurb: string; items: Feature[] }[] = [
       { icon: FileText,    label: "Services",    title: "Take requests for paid services", desc: "Transcripts, letters, certificate reissues, or other requests: set up the form, take payment online and track each request.", illustration: ServicesIllustration },
     ],
   },
+];
+
+// The pipeline behind building a community from scratch — flexible enough for
+// alumni groups, churches, associations, nonprofits, and other organizations.
+const NETWORK_PIPELINE: { icon: LucideIcon; label: string }[] = [
+  { icon: Building2,     label: "Organization" },
+  { icon: Layer,         label: "Groups & Chapters" },
+  { icon: Crown,         label: "Community Leaders" },
+  { icon: Users,         label: "Members" },
+  { icon: UserCheck,     label: "Trusted Profiles" },
+  { icon: Users2,        label: "Community" },
 ];
 
 // The concrete, no-friction version of "we'll build it for you" — every
@@ -320,7 +331,7 @@ function OnboardingForm() {
         <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5" style={{ background: "var(--card)", border: "1px solid var(--border-emphasis, var(--border))" }}>
           <PartyPopper size={28} style={{ color: "var(--primary)" }} />
         </div>
-        <p className="text-[13px] font-bold mb-2" style={{ color: "var(--primary)" }}>You&apos;re on your way</p>
+        <p className="text-[13px] font-bold uppercase tracking-[0.12em] mb-2" style={{ color: "var(--primary)" }}>You&apos;re on your way</p>
         <h3 className="font-[family-name:var(--font-display)] mb-2.5" style={{ fontSize: "1.5rem", color: "var(--foreground)" }}>Let&apos;s build something your community will love.</h3>
         <p className="max-w-[42ch]" style={{ color: "var(--muted-foreground)", fontSize: "0.925rem", lineHeight: 1.7 }}>
           We&apos;ll reach out to <strong style={{ color: "var(--foreground)" }}>{form.contactEmail}</strong> within one business day with a thoughtful next step for {form.institutionName}.
@@ -497,7 +508,7 @@ function OnboardingForm() {
         </>
       )}
       {step === 3 && (
-        <label className="flex cursor-pointer items-start gap-3 border p-4 text-[16px] leading-relaxed" style={{ borderColor: form.agreementAccepted ? "var(--primary)" : "var(--border)", background: "var(--card)" }}>
+        <label className="flex cursor-pointer items-start gap-3 rounded-[18px] border p-4 text-[16px] leading-relaxed" style={{ borderColor: form.agreementAccepted ? "var(--primary)" : "var(--border)", background: "var(--card)" }}>
           <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-primary" checked={form.agreementAccepted} onChange={(e) => set("agreementAccepted", e.target.checked)} />
           <span style={{ color: "var(--foreground)" }}>
             I confirm I am authorised to act for {form.institutionName.trim() || "this institution"}, and I accept the{" "}
@@ -544,30 +555,30 @@ export default function PlatformMarketingPage({ showcase = null }: { showcase?: 
       <main>
         <section className="mk-hero">
           <div className="mk-wrap mk-hero-content">
-            <h1>Give your community a home, at no cost to your institution.</h1>
-            <div className="mk-hero-copy">
-              <p className="mk-hero-description">A member directory, dues, events, jobs and news under your own name and colours. For associations, churches, clubs, schools and professional bodies.</p>
-              <div className="mk-hero-actions"><a href="#onboard" className="mk-button mk-button-large">Set up my community <ArrowRight size={17} /></a></div>
-              <p className="mk-hero-assurances"><span>Free for your institution</span><span>We set it up with you</span></p>
-              {showcase && <HeroProof institutions={showcase.institutions} />}
-            </div>
+            <div className="mk-hero-copy"><HeroHeadline />
+            <p className="mk-hero-description">A member directory, dues, events, jobs and news under your own name and colours. For associations, churches, clubs, schools and professional bodies.</p>
+            <div className="mk-hero-actions"><a href="#onboard" className="mk-button mk-button-large">Set up my community <ArrowRight size={17} /></a><a href="#product" className="mk-text-link">See the member experience <ChevronDown size={14} /></a></div>
+            <p className="mk-hero-assurances"><span>Free for your institution</span><span>We set it up with you</span><span>No charge per member</span></p>
+            {showcase && <HeroProof institutions={showcase.institutions} />}</div>
+            <HeroScene />
           </div>
         </section>
-        <section id="product" className="mk-product-section">
-          <div className="mk-wrap"><div className="mk-product-frame"><ProductTour /></div><p className="mk-tour-note">This is the member portal with example data. Click around.</p></div>
-        </section>
         {showcase && <ShowcaseSection showcase={showcase} />}
+        <section id="product" className="mk-product-section">
+          <div className="mk-section-heading mk-heading-centred"><h2>See what your community actually gets.</h2><p>This is the member portal with example data. Click around.</p></div>
+          <div className="mk-wrap"><div className="mk-product-frame"><ProductTour /></div></div>
+        </section>
         <MobileApp />
         <section id="problems" className="mk-section mk-problems">
           <div className="mk-wrap">
-            <div className="mk-section-heading"><h2>Your community should not run on <em>scattered chats</em>, <em>stale spreadsheets</em> and <em>payment screenshots</em>.</h2><p>Pick the one that sounds most like yours to see what changes.</p></div>
+            <div className="mk-section-heading mk-heading-centred"><h2>Your community should not run on <em>scattered chats</em>, <em>stale spreadsheets</em> and <em>payment screenshots</em>.</h2><p>Pick the one that sounds most like yours to see what changes.</p></div>
             <ProblemStories items={PROBLEMS.map((item, index) => ({ icon: <item.icon size={19} />, tab: ["Scattered chats", "Stale spreadsheets", "Payment screenshots"][index], title: item.title, desc: item.desc, fix: item.fix, before: <item.illustration className="w-full" />, after: <item.after className="w-full" /> }))} />
             <section className="mk-whatsapp" aria-labelledby="whatsapp-comparison"><h3 id="whatsapp-comparison" className="mk-whatsapp-title">Specifically, if you’re running this over WhatsApp</h3><div className="mk-whatsapp-grid">{WHATSAPP_PROBLEMS.map(item => <div key={item.title}><span className="mk-whatsapp-figure" aria-hidden><item.icon size={22} />{item.figure}</span><h3>{item.title}</h3><p>{item.desc}</p></div>)}</div><Link href="/why-not-whatsapp" className="mk-text-link">See the full comparison <ArrowRight size={14} /></Link></section>
           </div>
         </section>
         <section id="features" className="mk-section">
           <div className="mk-wrap">
-            <div className="mk-section-heading"><h2>What members and your team can do.</h2><p>You can turn any of these off if your community does not need it.</p></div>
+            <div className="mk-section-heading mk-heading-centred"><h2>What members and your team can do.</h2><p>You can turn any of these off if your community does not need it.</p></div>
             <FeatureShowcase groups={FEATURE_GROUPS.map(group => ({ ...group, items: group.items.map(feature => ({ label: feature.label, title: feature.title, desc: feature.desc, icon: <feature.icon size={21} />, visual: <feature.illustration className="w-full" /> })) }))} />
             <p className="mk-example-note">Interface examples illustrate the features. Names, dates and amounts shown are sample data.</p>
             <a href="#onboard" className="mk-feature-cta"><div className="mk-feature-cta-copy"><h3>Ready to see it with your own name and colours?</h3><p>We will help you set it up, at no cost to your institution.</p></div><span className="mk-feature-cta-action">Set up my community <ArrowRight size={17} /></span></a>
@@ -575,13 +586,14 @@ export default function PlatformMarketingPage({ showcase = null }: { showcase?: 
         </section>
         <section id="how-it-works" className="mk-section mk-setup">
           <div className="mk-wrap">
-            <div className="mk-section-heading"><h2>Start with the member list you already have.</h2><p>Send us your spreadsheet or contact list. We import it, set up your groups and train the people who will run the portal.</p></div>
-            <p className="mk-setup-intro">Each group or chapter can have its own leader who approves and invites its members, so the work does not all fall on one administrator.</p>
+            <div className="mk-section-heading mk-heading-centred"><h2>Start with the member list you already have.</h2><p>Send us your spreadsheet or contact list. We import it, set up your groups and train the people who will run the portal.</p></div>
+            <div className="mk-pipeline" aria-label="How your community is organised">{NETWORK_PIPELINE.map((node,index) => <div key={node.label} className="mk-pipeline-node"><span className={index===2 ? "mk-pipeline-icon mk-pipeline-highlight" : "mk-pipeline-icon"}><node.icon size={23} /></span><p>{node.label}</p>{index < NETWORK_PIPELINE.length-1 && <ChevronRight size={17} className="mk-pipeline-arrow" />}</div>)}</div>
+            <p className="mk-pipeline-description">Each group or chapter can have its own leader who approves and invites its members, so the work does not all fall on one administrator.</p>
             <StoryPhoto photo={STORY_PHOTOS.collaboration} className="mk-wide-story-photo" />
             <div className="mk-offer-heading"><h3>We do the setup with you.</h3><p>From your first imported record to your first live campaign, our team helps at every step.</p></div>
             <div className="mk-phases">{["We build it", "We move your people in", "We launch it with you"].map((phase, p) => <section key={phase} className="mk-phase">
               <h4>{phase}</h4>
-              <ol>{WHITE_GLOVE_STEPS.slice(p * 3, p * 3 + 3).map((step) => <li key={step.title} className="mk-setup-step"><span className="mk-phase-icon" aria-hidden><step.icon size={20} /></span><div><h5>{step.title}</h5><p>{step.desc}</p></div></li>)}</ol>
+              <ol>{WHITE_GLOVE_STEPS.slice(p * 3, p * 3 + 3).map((step, index) => <li key={step.title} className="mk-setup-step"><span className="mk-phase-icon" aria-hidden><step.icon size={20} /></span><div><h5>{step.title}</h5><p>{step.desc}</p></div></li>)}</ol>
             </section>)}</div>
           </div>
         </section>
@@ -591,7 +603,7 @@ export default function PlatformMarketingPage({ showcase = null }: { showcase?: 
             <div className="mk-receipt">
               <h3>What your institution pays</h3>
               <dl>{["Setting up your portal", "Your logo and colours", "Moving your records in", "Training your executives", "Monthly subscription", "Charge per member"].map(line => <div key={line}><dt>{line}</dt><dd>GH₵0</dd></div>)}</dl>
-              <div className="mk-receipt-total"><span>Total</span><strong><span className="mk-zero-number">GH₵0</span></strong></div>
+              <div className="mk-receipt-total"><span>Total</span><strong>GH₵<ZeroCounter /></strong></div>
             </div>
           </div>
           <div className="mk-wrap"><p className="mk-payment-note">Your portal is free. Fees apply to online payments and are shown before payment.</p></div>

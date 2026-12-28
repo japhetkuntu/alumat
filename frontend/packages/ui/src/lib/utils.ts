@@ -5,6 +5,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * Add to a grid of cards so every card is the same height, in every row, whatever its content. Give the card itself `h-full`, cap its text
+ * with line-clamp, and push its buttons down with `mt-auto`. While something inside a card is opened (a toggle marked `data-card-more`),
+ * rows go back to their own height, so opening one card does not stretch all the others.
+ */
+export const CARD_GRID = "auto-rows-fr has-[[data-card-more][aria-expanded=true]]:auto-rows-auto";
+
 export function formatCurrency(amount: number, currency = "GHS"): string {
   return new Intl.NumberFormat("en-GH", {
     style: "currency",

@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { useFilterCounts, withCount } from "@alumni/ui";
 
@@ -79,7 +80,7 @@ export default function MemberNewsPage() {
           action={<NotifyMeButton />}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${CARD_GRID}`}>
           {posts.map(p => (
             <Link
               key={p.id}

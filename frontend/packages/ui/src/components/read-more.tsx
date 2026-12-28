@@ -40,6 +40,7 @@ export function ReadMore({ children, lines = 2, className }: ReadMoreProps) {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
+          data-card-more
           className="mt-1 text-[12px] font-semibold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
           {open ? "Show less" : "Read more"}

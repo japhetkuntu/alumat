@@ -4,6 +4,7 @@ import 'package:alumunion_app/core/community/community_settings.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
+import 'package:alumunion_app/core/widgets/lines_text.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/spotlights/domain/spotlight_models.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -102,8 +103,12 @@ class SpotlightPeople extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall,
               ),
-              if (year > 0 && spotlight.coCelebrants.isEmpty)
-                Text(settings.yearLabel(year), style: theme.textTheme.bodySmall),
+              // The line is held open without a year, so story cards stay one height.
+              LinesText(
+                year > 0 && spotlight.coCelebrants.isEmpty ? settings.yearLabel(year) : '',
+                lines: 1,
+                style: theme.textTheme.bodySmall,
+              ),
             ],
           ),
         ),
@@ -133,7 +138,20 @@ class SpotlightCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (image != null && image.isNotEmpty) SpotlightPhoto(url: image),
+            // Every story has the picture area and the same number of lines, so the cards are all one height.
+            if (image != null && image.isNotEmpty)
+              SpotlightPhoto(url: image)
+            else
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: ColoredBox(
+                  color: Color.alphaBlend(
+                    theme.colorScheme.primary.withValues(alpha: 0.10),
+                    AppColors.surface,
+                  ),
+                  child: Icon(Icons.star_rounded, size: 40, color: theme.colorScheme.primary),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.all(Gap.lg),
               child: Column(
@@ -148,16 +166,16 @@ class SpotlightCard extends StatelessWidget {
                       if (spotlight.isBirthday) const Tag('Birthday', tone: TagTone.brand),
                       if (spotlight.isFeatured) const Tag('Featured', tone: TagTone.brand),
                       if (month != null) Tag(featuredMonthLabel(month)),
+                      if (!spotlight.isBirthday && !spotlight.isFeatured && month == null)
+                        const Tag('Story'),
                     ],
                   ),
-                  if (spotlight.isBirthday || spotlight.isFeatured || month != null)
-                    const SizedBox(height: Gap.sm),
-                  Text(spotlight.title, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: Gap.sm),
+                  LinesText(spotlight.title, lines: 2, style: theme.textTheme.titleMedium),
                   const SizedBox(height: Gap.xs),
-                  Text(
+                  LinesText(
                     spotlight.paragraphs.join(' '),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                    lines: 3,
                     style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.mutedForeground),
                   ),
                   const SizedBox(height: Gap.sm),

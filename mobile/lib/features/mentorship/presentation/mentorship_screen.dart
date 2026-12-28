@@ -8,6 +8,7 @@ import 'package:alumunion_app/core/state/drafts.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/avatar.dart';
 import 'package:alumunion_app/core/widgets/confirm.dart';
+import 'package:alumunion_app/core/widgets/lines_text.dart';
 import 'package:alumunion_app/core/widgets/links.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
@@ -234,9 +235,10 @@ class _MentorCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(m.name, style: theme.textTheme.titleMedium),
-                    Text(
+                    LinesText(m.name, lines: 1, style: theme.textTheme.titleMedium),
+                    LinesText(
                       m.area,
+                      lines: 1,
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary),
                     ),
                     Text(m.placesLabel, style: theme.textTheme.bodySmall),
@@ -245,17 +247,15 @@ class _MentorCard extends StatelessWidget {
               ),
             ],
           ),
-          if ((m.bio ?? '').trim().isNotEmpty) ...[
-            const SizedBox(height: Gap.md),
-            Text(
-              m.bio!.trim(),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
           const SizedBox(height: Gap.md),
-          action,
+          LinesText((m.bio ?? '').trim(), lines: 4, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: Gap.md),
+          // A tag takes the button's height, so a card you have asked ends level with the rest.
+          Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            alignment: Alignment.centerLeft,
+            child: action,
+          ),
         ],
       ),
     );

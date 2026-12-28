@@ -1,6 +1,7 @@
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/fit_text.dart';
+import 'package:alumunion_app/core/widgets/lines_text.dart';
 import 'package:alumunion_app/core/widgets/panel.dart';
 import 'package:alumunion_app/core/widgets/tag.dart';
 import 'package:alumunion_app/features/give/domain/give_models.dart';
@@ -112,19 +113,18 @@ class CampaignTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Fundraisers are about something you can see; dues without a picture stay compact.
-          if (hasImage || !c.isMembershipCampaign)
-            SizedBox(
-              height: hasImage ? 156 : 96,
-              child: hasImage
-                  ? CachedNetworkImage(
-                      imageUrl: image,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
-                      errorWidget: (_, _, _) => empty,
-                    )
-                  : empty,
-            ),
+          // Every card has the picture area, the same number of lines and the bar's space, so they are all one height.
+          SizedBox(
+            height: 156,
+            child: hasImage
+                ? CachedNetworkImage(
+                    imageUrl: image,
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => const ColoredBox(color: AppColors.muted),
+                    errorWidget: (_, _, _) => empty,
+                  )
+                : empty,
+          ),
           Padding(
             padding: const EdgeInsets.all(Gap.lg),
             child: Column(
@@ -142,10 +142,12 @@ class CampaignTile extends StatelessWidget {
                               if (c.isMembershipCampaign) 'Membership dues',
                               ?c.communityName,
                             ].join(' · ').ifEmpty('Fundraiser'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelSmall,
                           ),
                           const SizedBox(height: 2),
-                          Text(c.title, style: theme.textTheme.titleMedium),
+                          LinesText(c.title, lines: 2, style: theme.textTheme.titleMedium),
                         ],
                       ),
                     ),
@@ -153,10 +155,12 @@ class CampaignTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: Gap.md),
-                if (!c.openEnded) ...[ProgressLine(c.progress), const SizedBox(height: Gap.sm)],
-                Text(
+                if (c.openEnded) const SizedBox(height: 8) else ProgressLine(c.progress),
+                const SizedBox(height: Gap.sm),
+                LinesText(
                   '${campaignProgressText(c)} · '
                   '${c.ended ? 'ended ${Format.date(c.deadline)}' : deadlineText(c.deadline)}',
+                  lines: 2,
                   style: theme.textTheme.bodySmall?.copyWith(fontFeatures: tabularFigures),
                 ),
                 const SizedBox(height: Gap.md),

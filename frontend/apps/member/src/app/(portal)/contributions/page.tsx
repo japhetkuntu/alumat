@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
@@ -7,7 +8,7 @@ import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2, CreditCard, Loader2, RefreshCcw,
-  XCircle, Award, TrendingUp, AlertCircle,
+  XCircle, HandCoins, Award, TrendingUp, AlertCircle,
 } from "@alumni/ui";
 import { Pagination, richTextToPlain } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
@@ -284,22 +285,26 @@ function CampaignCard({
 
   return (
     <div
-      className="rounded-2xl border overflow-hidden"
+      className="flex h-full flex-col rounded-2xl border overflow-hidden"
       style={{ borderColor: "var(--border)", background: "var(--background)" }}
     >
-      {/* Banner image — fixed height, never breaks layout */}
-      {c.bannerImageUrl && (
-        <div className="relative w-full overflow-hidden" style={{ height: 160 }}>
+      {/* The picture area is always there, so a card without a photo is laid out like the rest */}
+      <div className="relative flex w-full shrink-0 items-center justify-center overflow-hidden" style={{ height: 160, background: "color-mix(in oklch, var(--primary) 8%, var(--muted))" }}>
+        {c.bannerImageUrl ? (
           <img
             src={c.bannerImageUrl}
             alt={c.title}
             className="absolute inset-0 w-full h-full object-cover"
           />
-        </div>
-      )}
+        ) : isMembership ? (
+          <CreditCard size={36} style={{ color: "var(--primary)", opacity: 0.6 }} />
+        ) : (
+          <HandCoins size={36} style={{ color: "var(--primary)", opacity: 0.6 }} />
+        )}
+      </div>
 
       {/* Card body */}
-      <div className="p-5 space-y-4">
+      <div className="flex flex-1 flex-col gap-4 p-5">
 
         {/* Title + status badge */}
         <div className="flex items-start justify-between gap-3">
@@ -311,7 +316,7 @@ function CampaignCard({
               </p>
             )}
             <h3
-              className="font-[family-name:var(--font-display)] leading-snug"
+              className="font-[family-name:var(--font-display)] leading-snug line-clamp-2"
               style={{ fontSize: "1rem", fontWeight: 700, color: "var(--foreground)" }}
             >
               {c.title}
@@ -350,20 +355,45 @@ function CampaignCard({
         </div>
 
         {/* Amount + deadline row */}
-        <div className="rounded-xl overflow-hidden" style={{ background: "var(--secondary)" }}>
+        <div className="mt-auto rounded-xl overflow-hidden" style={{ background: "var(--secondary)" }}>
           <div className="flex items-start justify-between gap-3 py-3 px-4">
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="text-[12px] font-semibold mb-0.5" style={{ color: "var(--muted-foreground)" }}>
                 {isMembership ? "Your amount" : memberChooses ? "Amount" : "Suggested"}
               </p>
-              <p className="text-[17px] font-bold tabular-nums" title={hasAmount ? formatCurrency(payAmount) : undefined} style={{ color: isBumped ? "var(--primary)" : "var(--foreground)" }}>
+              {memberChooses && open ? (
+                <input
+                  type="number"
+                  min={1}
+                  value={customAmount}
+                  onChange={(e) => setCustomAmount(e.target.value)}
+                  placeholder="GH₵ you choose"
+                  aria-label="Amount to give, in Ghana cedis"
+                  className="mt-1 h-10 w-full rounded-lg border px-2 py-1 text-[16px] font-semibold tabular-nums"
+                  style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--foreground)" }}
+                />
+              ) : <p className="text-[17px] font-bold tabular-nums" title={hasAmount ? formatCurrency(payAmount) : undefined} style={{ color: isBumped ? "var(--primary)" : "var(--foreground)" }}>
                 {hasAmount ? formatCurrencyFit(payAmount) : "You choose"}
                 {isPensioner && isMembership && (
                   <span className="text-[12px] font-normal ml-1.5" style={{ color: "var(--muted-foreground)" }}>
                     pensioner rate
                   </span>
                 )}
-              </p>
+                {open && !isMembership && !membershipPaid && (
+                  <button
+                    type="button"
+                    onClick={() => setAdjusting((v) => !v)}
+                    aria-expanded={adjusting}
+                    aria-label={isBumped ? "Change the amount" : "Give more than the suggested amount"}
+                    data-card-more
+                    className="ml-2.5 inline-flex items-center gap-1 text-[12px] font-semibold"
+                    style={{ color: "var(--primary)" }}
+                  >
+                    <TrendingUp size={11} />
+                    {isBumped ? "Change" : "Give more"}
+                  </button>
+                )}
+              </p>}
             </div>
             <div className="text-right shrink-0">
               <p className="text-[12px] font-semibold mb-0.5" style={{ color: "var(--muted-foreground)" }}>
@@ -374,22 +404,11 @@ function CampaignCard({
               </p>
             </div>
           </div>
-          {open && !isMembership && !membershipPaid && !memberChooses && (
-            <button
-              type="button"
-              onClick={() => setAdjusting((v) => !v)}
-              className="flex items-center gap-1 px-4 pb-3 text-[12px] font-semibold"
-              style={{ color: "var(--primary)" }}
-            >
-              <TrendingUp size={11} />
-              {isBumped ? "Change amount" : "Give more than the suggested amount"}
-            </button>
-          )}
 
           {/* Quick amount picker — one extra tap to give more, never in the way of the default one-tap pay flow below. */}
-          {open && (adjusting || memberChooses) && !isMembership && !membershipPaid && (
+          {open && adjusting && !memberChooses && !isMembership && !membershipPaid && (
             <div className="flex flex-wrap items-center gap-1.5 px-4 pb-3 pt-0.5 animate-in fade-in slide-in-from-top-1 duration-200">
-              {!memberChooses && quickMultiples.map((mult) => {
+              {quickMultiples.map((mult) => {
                 const value = Math.round(amount * mult);
                 const active = Number(customAmount) === value;
                 return (
@@ -411,12 +430,12 @@ function CampaignCard({
                 min={1}
                 value={customAmount}
                 onChange={(e) => setCustomAmount(e.target.value)}
-                placeholder={memberChooses ? "Enter an amount (GHS)" : "Custom"}
+                placeholder="Custom"
                 aria-label="Amount to give, in Ghana cedis"
-                className={`${memberChooses ? "w-full h-10 text-[16px]" : "w-20 text-[12px]"} px-2 py-1 font-semibold rounded-lg border tabular-nums`}
+                className="w-20 text-[12px] px-2 py-1 font-semibold rounded-lg border tabular-nums"
                 style={{ background: "var(--background)", borderColor: "var(--border)", color: "var(--foreground)" }}
               />
-              {customAmount && !memberChooses && (
+              {customAmount && (
                 <button
                   type="button"
                   onClick={() => { setCustomAmount(""); setAdjusting(false); }}
@@ -444,7 +463,7 @@ function CampaignCard({
             <span className="text-[12.5px] leading-snug" style={{ color: "var(--muted-foreground)" }}>
               Make this monthly
               <span className="block text-[12px] mt-0.5 opacity-75">
-                Automatically give {hasAmount ? formatCurrency(payAmount) : "this amount"} every month. Cancel anytime from your contributions.
+                Charged automatically. Cancel anytime on this page.
               </span>
             </span>
           </label>
@@ -705,7 +724,7 @@ export default function MemberContributionsPage() {
         </div>
 
         {activeCampaigns.length > 0 && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className={`grid grid-cols-1 xl:grid-cols-2 gap-4 ${CARD_GRID}`}>
             {activeCampaigns.map((c) => {
               const myPayment = allContributions
                 .filter((co) => co.campaignId === c.id && co.status !== "Rejected")
@@ -756,11 +775,11 @@ export default function MemberContributionsPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${CARD_GRID}`}>
             {recurringGifts.filter((r) => r.status === "Active" || r.status === "Paused").map((r) => (
               <div
                 key={r.id}
-                className="rounded-2xl border p-4 flex items-start justify-between gap-3"
+                className="h-full rounded-2xl border p-4 flex items-start justify-between gap-3"
                 style={{ borderColor: "var(--border)", background: "var(--card)" }}
               >
                 <div className="min-w-0">

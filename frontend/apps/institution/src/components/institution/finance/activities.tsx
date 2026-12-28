@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -95,16 +96,16 @@ export function ActivitiesList() {
         <EmptyState title={(data ?? []).length === 0 ? "No activities yet" : `No ${filter.toLowerCase()} activities`} description="Add one, then record income and expenses against it."
           action={<Button size="sm" onClick={() => setAdding(true)}><Plus size={14} />Add activity</Button>} />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className={`grid gap-3 sm:grid-cols-2 ${CARD_GRID}`}>
           {shown.map((a) => (
             <li key={a.id}>
-              <Link href={`/finance/activities/${a.id}`} className="block h-full border border-border bg-card p-4 transition-colors hover:border-primary/40 sm:p-5">
+              <Link href={`/finance/activities/${a.id}`} className="flex h-full flex-col border border-border bg-card p-4 transition-colors hover:border-primary/40 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="min-w-0 text-[15.5px] font-bold leading-snug">{a.name}</h2>
+                  <h2 className="min-w-0 text-[15.5px] font-bold leading-snug line-clamp-2">{a.name}</h2>
                   {a.status === "Closed" && <Badge variant="neutral">Closed</Badge>}
                 </div>
                 {(a.startDate || a.endDate) && <p className="mt-1 text-[12.5px] text-muted-foreground">{a.startDate ? formatDay(a.startDate) : ""}{a.startDate && a.endDate ? " to " : ""}{a.endDate ? formatDay(a.endDate) : ""}</p>}
-                <p className="mt-3 text-[22px] font-bold tabular-nums leading-none">{signed(a.balance)}</p>
+                <p className="mt-auto pt-3 text-[22px] font-bold tabular-nums leading-none">{signed(a.balance)}</p>
                 <p className="mt-2 text-[12.5px] tabular-nums text-muted-foreground">+{money(a.income)} in  ·  −{money(a.expense)} out  ·  {a.entryCount} {a.entryCount === 1 ? "entry" : "entries"}</p>
               </Link>
             </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { useQuery } from "@tanstack/react-query";
 import { UserAvatar } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,7 +25,7 @@ export function MeetYourLeaders({ scopeType, scopeId, noun }: { scopeType: Leade
     <section aria-labelledby={`leaders-${scopeId}`} className="border border-border bg-background p-4 sm:p-5">
       <h2 id={`leaders-${scopeId}`} className="text-[15px] font-semibold">{leaders.length === 1 ? "Your leader" : "Meet your leaders"}</h2>
       <p className="mt-0.5 text-[13px] text-muted-foreground">{leaders.length === 1 ? `The person who looks after this ${noun}.` : `The people who look after this ${noun}.`}</p>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+      <ul className={`mt-4 grid gap-3 sm:grid-cols-2 ${CARD_GRID}`}>
         {leaders.map((p) => (
           <li key={p.id} className="flex flex-col gap-3 bg-muted/40 p-3">
             <div className="flex items-center gap-3">
