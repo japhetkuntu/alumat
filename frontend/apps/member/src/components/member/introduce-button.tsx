@@ -10,6 +10,7 @@ import {
   INTRO_REASON_MAX, INTRO_REASON_MIN, getIntroState, requestIntroduction, resumeIntroduction, unblockMember, withdrawIntroduction,
 } from "@/lib/member-api";
 import { handleApiError } from "@/lib/api-client";
+import { refreshAfterBlockChange } from "@/components/member/member-safety-actions";
 import { useAuth } from "@/hooks/use-auth";
 import { useFeatures } from "@/components/member/member-layout";
 
@@ -72,7 +73,7 @@ export function IntroduceButton({ memberId, firstName, person }: { memberId: str
   });
   const unblock = useMutation({
     mutationFn: () => unblockMember(memberId),
-    onSuccess: () => { toast.success(`${firstName} unblocked.`); refresh(); },
+    onSuccess: () => { toast.success(`${firstName} unblocked.`); refresh(); refreshAfterBlockChange(qc); },
     onError: (e) => toast.error(handleApiError(e)),
   });
 
@@ -110,8 +111,8 @@ export function IntroduceButton({ memberId, firstName, person }: { memberId: str
                 : "They'll see your note and can accept or decline. When they accept, a private chat opens here and we'll let you know."}</DialogDescription>
               </div>
               <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-                <Button className="h-12 rounded-full px-7 text-[15px] font-semibold sm:h-11" onClick={() => close(false)}>Done</Button>
-                <Link href="/connections?tab=requests" onClick={() => { if (refreshAfterClose.current) { refreshAfterClose.current = false; refresh(); } }}><Button variant="outline" className="h-12 w-full rounded-full text-[15px] font-semibold text-foreground sm:h-11">See my requests</Button></Link>
+                <Button className="h-12 px-7 text-[15px] font-semibold sm:h-11" onClick={() => close(false)}>Done</Button>
+                <Link href="/connections?tab=requests" onClick={() => { if (refreshAfterClose.current) { refreshAfterClose.current = false; refresh(); } }}><Button variant="outline" className="h-12 w-full text-[15px] font-semibold text-foreground sm:h-11">See my requests</Button></Link>
               </div>
             </div>
           ) : (
@@ -122,7 +123,7 @@ export function IntroduceButton({ memberId, firstName, person }: { memberId: str
                 ? `${firstName} ended your conversation. If they accept, it reopens right where you left off, with all your messages. Your note is stored encrypted.`
                 : `${firstName} reads your note and chooses whether to accept. Nothing is shared until they do, and your note is stored encrypted.`}</DialogDescription>
               </DialogHeader>
-              <div className="mt-3 flex items-center gap-3 rounded-[12px] border p-3" style={{ borderColor: "var(--border)" }}>
+              <div className="mt-3 flex items-center gap-3 border p-3" style={{ borderColor: "var(--border)" }}>
                 <UserAvatar src={person?.photoUrl} name={person?.name ?? firstName} size="lg" />
                 <div className="min-w-0">
                   <p className="truncate text-[14.5px] font-semibold leading-tight">{person?.name ?? firstName}</p>
@@ -132,21 +133,21 @@ export function IntroduceButton({ memberId, firstName, person }: { memberId: str
               <div className="mt-4 space-y-2">
                 <Label htmlFor="intro-reason">{reconnect ? "Why would you like to reconnect?" : "Why would you like to connect?"}</Label>
                 <Textarea id="intro-reason" rows={4} maxLength={INTRO_REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus
-                  placeholder="Same programme, 2014, and I'm moving into data work. I'd value your advice." className="resize-none rounded-[12px] text-[14px]" />
+                  placeholder="Same programme, 2014, and I'm moving into data work. I'd value your advice." className="resize-none text-[14px]" />
                 <div className="flex items-center justify-between gap-3 text-[12px]" style={{ color: "var(--muted-foreground)" }}>
                   <span>{length > 0 && length < INTRO_REASON_MIN ? `A little more, please (${INTRO_REASON_MIN - length} to go)` : "Be specific and kind. People say yes to a clear reason."}</span>
                   <span className="tabular-nums">{length}/{INTRO_REASON_MAX}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Ways to start">
                   {starters.map((s) => (
-                    <button key={s} type="button" onClick={() => addStarter(s)} className="rounded-full border px-3 py-1 text-[12.5px] transition-colors hover:bg-muted" style={{ borderColor: "var(--border)" }}>{s}</button>
+                    <button key={s} type="button" onClick={() => addStarter(s)} className="border px-3 py-1 text-[12.5px] transition-colors hover:bg-muted" style={{ borderColor: "var(--border)" }}>{s}</button>
                   ))}
                 </div>
               </div>
               <FormError message={error} className="mt-2" />
               <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => close(false)} className="rounded-full px-5 py-2.5 text-[14px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Cancel</button>
-                <Button className="h-12 rounded-full px-7 text-[15px] font-semibold sm:h-11" onClick={() => { setError(null); send.mutate(); }} disabled={length < INTRO_REASON_MIN} isLoading={send.isPending} loadingText="Sending…">Send request</Button>
+                <button type="button" onClick={() => close(false)} className="px-5 py-2.5 text-[14px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Cancel</button>
+                <Button className="h-12 px-7 text-[15px] font-semibold sm:h-11" onClick={() => { setError(null); send.mutate(); }} disabled={length < INTRO_REASON_MIN} isLoading={send.isPending} loadingText="Sending…">Send request</Button>
               </div>
             </>
           )}
@@ -157,7 +158,7 @@ export function IntroduceButton({ memberId, firstName, person }: { memberId: str
   if (!on || !state || state.state === "self" || state.state === "unavailable") return null;
 
   const note = (children: React.ReactNode) => (
-    <div className="rounded-[12px] border px-4 py-3 text-[13px] leading-relaxed" style={{ borderColor: "var(--border)", background: "color-mix(in oklch, var(--muted) 55%, transparent)" }}>{children}</div>
+    <div className="border px-4 py-3 text-[13px] leading-relaxed" style={{ borderColor: "var(--border)", background: "color-mix(in oklch, var(--muted) 55%, transparent)" }}>{children}</div>
   );
 
   if (state.state === "connected" && state.introductionId)

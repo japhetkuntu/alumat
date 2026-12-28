@@ -223,7 +223,7 @@ export default function AdminAlbumDetailPage() {
             onSuccess={(result) => {
               toast.success(result === "shared" ? "Share sheet opened" : "Member portal link copied");
               if (!institution?.memberPortalUrl) {
-                toast.warning("Member portal URL is not configured — this shared the current admin URL instead, which members can't open. Set it up in institution settings.");
+                toast.warning("Members can't open this link: it points to the admin portal because no member portal address is set. Add one in Settings.");
               }
             }}
             onError={(message) => {
@@ -278,7 +278,7 @@ export default function AdminAlbumDetailPage() {
                   </span>
                 </button>
                 {isCover && (
-                  <div className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 bg-primary text-primary-foreground text-[12px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-sm shadow">
+                  <div className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 bg-primary text-primary-foreground text-[12px] font-bold px-1.5 py-0.5 rounded-sm shadow">
                     <Star size={10} className="fill-current" />Cover
                   </div>
                 )}
@@ -319,7 +319,7 @@ export default function AdminAlbumDetailPage() {
               <img src={u.previewUrl} alt="" className="w-full h-full object-cover opacity-50" />
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/25">
                 <Loader2 size={20} className="animate-spin text-white" />
-                <span className="text-[12px] font-bold text-white uppercase tracking-wide">Uploading</span>
+                <span className="text-[12px] font-bold text-white">Uploading</span>
               </div>
             </div>
           ))}

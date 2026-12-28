@@ -227,9 +227,9 @@ function ScorecardTab() {
           <p className="text-[14px] font-semibold">Onboarding funnel</p>
           <p className="text-[12px] text-muted-foreground mt-0.5">
             All time. Percentages are conversion from the stage before.{" "}
-            <span className="font-medium text-foreground">New leads</span> — submitted interest, not yet reached out to.{" "}
-            <span className="font-medium text-foreground">Contacted</span> — a staff member has reached out.{" "}
-            <span className="font-medium text-foreground">Live</span> — the institution is onboarded and active on the platform.
+            <span className="font-medium text-foreground">New leads</span>: submitted interest, not yet reached out to.{" "}
+            <span className="font-medium text-foreground">Contacted</span>: a staff member has reached out.{" "}
+            <span className="font-medium text-foreground">Live</span>: the institution is onboarded and active on the platform.
           </p>
         </div>
         {funnel.isError ? (
@@ -368,9 +368,9 @@ function ScorecardTab() {
           <p className="text-[14px] font-semibold">Week by week</p>
           <p className="text-[12px] text-muted-foreground mt-0.5">
             How many leads and institutions first reached each stage that week (weeks start Monday).{" "}
-            <span className="font-medium text-foreground">New leads</span> — submitted interest, not yet reached out to.{" "}
-            <span className="font-medium text-foreground">Contacted</span> — a staff member has reached out.{" "}
-            <span className="font-medium text-foreground">Live</span> — the institution is onboarded and active on the platform.
+            <span className="font-medium text-foreground">New leads</span>: submitted interest, not yet reached out to.{" "}
+            <span className="font-medium text-foreground">Contacted</span>: a staff member has reached out.{" "}
+            <span className="font-medium text-foreground">Live</span>: the institution is onboarded and active on the platform.
           </p>
         </div>
         <Table stackOnMobile>

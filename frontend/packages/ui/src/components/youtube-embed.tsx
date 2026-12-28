@@ -53,7 +53,7 @@ export function YouTubeEmbed({ url, className }: YouTubeEmbedProps) {
             loading="lazy"
           />
           <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors duration-150 flex items-center justify-center">
-            <div className="h-14 w-14 rounded-full bg-red-600 flex items-center justify-center shadow-xl group-hover:scale-105 transition-transform duration-150">
+            <div className="h-14 w-14 rounded-full bg-red-600 flex items-center justify-center shadow-xl">
               <Play size={22} className="text-white ml-0.5" fill="white" />
             </div>
           </div>

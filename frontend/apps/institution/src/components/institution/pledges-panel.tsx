@@ -195,7 +195,7 @@ function PledgeDetailSheet({ pledge, canManage, reminding, onClose, onRemind, on
         <div className="space-y-6">
           <section>
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground m-0">Pledge</h3>
+              <h3 className="text-[13px] font-semibold text-muted-foreground m-0">Pledge</h3>
               <Badge variant={STATE_VARIANT[pledge.state]}>{STATE_LABEL[pledge.state]}</Badge>
             </div>
             <dl className="mt-2 m-0">
@@ -217,7 +217,7 @@ function PledgeDetailSheet({ pledge, canManage, reminding, onClose, onRemind, on
 
           <section>
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground m-0">Member</h3>
+              <h3 className="text-[13px] font-semibold text-muted-foreground m-0">Member</h3>
               {m && <Link href={`/members/${m.id}`} className="text-[13px] font-semibold text-accent hover:underline">Open full profile</Link>}
             </div>
             {member.isLoading ? (

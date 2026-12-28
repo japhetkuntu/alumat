@@ -103,15 +103,15 @@ export default function AdminNewsDetailPage() {
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
               {post.isPinned && <Pin size={14} className="text-orange-500" />}
-              <Badge variant="accent" className="text-[12px] font-black uppercase tracking-widest">{post.category}</Badge>
+              <Badge variant="accent" className="text-[12px] font-bold">{post.category}</Badge>
               <Badge
                 variant={post.status === "Published" ? "success" : post.status === "Archived" ? "warning" : "secondary"}
-                className="text-[12px] font-black uppercase tracking-widest"
+                className="text-[12px] font-bold"
               >
                 {post.status}
               </Badge>
             </div>
-            <h1 className="text-3xl font-black tracking-tight leading-tight">{post.title}</h1>
+            <h1 className="text-3xl font-bold tracking-tight leading-tight">{post.title}</h1>
             <p className="text-muted-foreground text-sm mt-1 font-medium">
               {post.publishedAt ? `Published ${formatDate(post.publishedAt)}` : "Not yet published"}
             </p>
@@ -128,7 +128,7 @@ export default function AdminNewsDetailPage() {
             onSuccess={(result) => {
               toast.success(result === "shared" ? "Share sheet opened" : "Member portal link copied");
               if (!institution?.memberPortalUrl) {
-                toast.warning("Member portal URL is not configured — this shared the current admin URL instead, which members can't open. Set it up in institution settings.");
+                toast.warning("Members can't open this link: it points to the admin portal because no member portal address is set. Add one in Settings.");
               }
             }}
             onError={(message) => {
@@ -198,7 +198,7 @@ export default function AdminNewsDetailPage() {
                   <img
                     src={url}
                     alt={`Image ${i + 2}`}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 cursor-zoom-in"
+                    className="w-full h-full object-cover cursor-zoom-in"
                     loading="lazy"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors" />
@@ -231,13 +231,13 @@ export default function AdminNewsDetailPage() {
       {/* Lightbox */}
       {lightbox && (
         <div
-          className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-black/85 flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
           <img
             src={lightbox}
             alt="Expanded"
-            className="max-h-[90vh] max-w-[95vw] object-contain rounded-xl shadow-2xl"
+            className="max-h-[90vh] max-w-[95vw] object-contain rounded-xl"
             onClick={(e) => e.stopPropagation()}
           />
         </div>

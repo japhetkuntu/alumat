@@ -42,22 +42,22 @@ export default function MemberAlbumsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
           {albums.map((album) => (
             <Link key={album.id} href={`/albums/${album.id}`}>
-              <Card className="group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg transition-all duration-300 h-full">
+              <Card className="group flex flex-col overflow-hidden transition-colors hover:border-primary/40 duration-300 h-full">
                 <div className="relative aspect-[4/3] overflow-hidden flex-shrink-0 bg-muted/30">
                   {album.coverImageUrl ? (
                     <img
                       src={album.coverImageUrl}
                       alt={album.title}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      className="w-full h-full object-cover"
                       loading="lazy"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted/50 to-muted/20">
+                    <div className="w-full h-full flex items-center justify-center bg-muted">
                       <ImageOff size={32} className="text-primary/30" />
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
-                  <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1 bg-black/40 backdrop-blur-sm text-white text-[12px] font-bold">
+                  <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1 bg-black/65 text-white text-[12px] font-bold">
                     <Images size={12} />
                     {album.photoCount} {album.photoCount === 1 ? "photo" : "photos"}
                   </div>

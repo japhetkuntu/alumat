@@ -29,7 +29,7 @@ export function StatCard({ label, value, sub, tone = "primary", variant = "defau
   return (
     <div
       className={cn(
-        "border bg-card flex flex-col gap-2 min-w-0 shadow-[var(--card-shadow)] transition-shadow hover:shadow-[var(--card-shadow-hover)]",
+        "border bg-card flex flex-col gap-2 min-w-0 shadow-[var(--card-shadow)]",
         isHero ? "border-border-emphasis p-5 sm:p-6" : "border-border p-4 sm:p-5",
         className
       )}

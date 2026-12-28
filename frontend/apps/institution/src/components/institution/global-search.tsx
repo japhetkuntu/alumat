@@ -128,7 +128,7 @@ export function GlobalSearch({ pages, hotkey = false }: { pages: SearchPage[]; h
           <div className="max-h-[calc(90dvh-3.5rem)] overflow-y-auto overscroll-contain">
             {q.length < MIN_CHARS ? (
               <div className="px-4 py-6">
-                <p className="text-[13px] font-semibold text-foreground">Find anything in one place</p>
+                <p className="text-[13px] font-semibold text-foreground">Search the portal</p>
                 <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
                   Type at least two letters to search members, fundraisers, events, jobs, news and resources. Or jump straight to a page:
                 </p>
@@ -149,7 +149,7 @@ export function GlobalSearch({ pages, hotkey = false }: { pages: SearchPage[]; h
               <div className="py-2" aria-live="polite">
                 {shown.map((g) => (
                   <section key={g.label} className="py-1">
-                    <p className="flex items-center gap-2 px-4 py-1.5 text-[12px] font-bold uppercase tracking-[.08em] text-muted-foreground">
+                    <p className="flex items-center gap-2 px-4 py-1.5 text-[12px] font-bold text-muted-foreground">
                       <g.icon size={12} />
                       {g.label}
                     </p>

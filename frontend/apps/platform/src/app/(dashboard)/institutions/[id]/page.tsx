@@ -712,7 +712,7 @@ export default function InstitutionDetailPage() {
                   onClick={() => { setDeleteConfirmation(""); setDeleteOpen(true); }}
                   className="text-destructive"
                 >
-                  {inst.memberCount > 0 ? "Delete unavailable — institution has members" : "Delete institution"}
+                  {inst.memberCount > 0 ? "Can’t delete: institution has members" : "Delete institution"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -1180,7 +1180,7 @@ export default function InstitutionDetailPage() {
                   {stories.map((story, i) => (
                     <div key={i} className="space-y-3 pb-5 border-b border-border xl:border-b-0 xl:border xl:rounded-lg xl:p-4 last:border-b-0 last:pb-0">
                       <div className="flex items-center justify-between">
-                        <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-wide">Story {i + 1}</p>
+                        <p className="text-[12px] font-bold text-muted-foreground">Story {i + 1}</p>
                         <button type="button" onClick={() => setStories((s) => s!.filter((_, idx) => idx !== i))} className="text-destructive hover:opacity-70">
                           <Trash2 size={14} />
                         </button>
@@ -1318,7 +1318,7 @@ export default function InstitutionDetailPage() {
                 {/* Where the money was paid into. Group and year group accounts are part of the totals above, listed here so none of it is invisible. */}
                 {revenue?.byAccount && revenue.byAccount.length > 0 && (
                   <div className="mt-4 border-t border-border pt-4">
-                    <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Paid into</p>
+                    <p className="text-[12px] font-semibold text-muted-foreground">Paid into</p>
                     <ul className="mt-2 divide-y divide-border">
                       {revenue.byAccount.map((a) => (
                         <li key={a.name} className="flex items-center justify-between gap-4 py-2 text-[13px]">
@@ -1452,7 +1452,7 @@ export default function InstitutionDetailPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-[13px]">
                     <thead>
-                      <tr className="border-b border-border text-left text-[12px] text-muted-foreground uppercase tracking-wide">
+                      <tr className="border-b border-border text-left text-[12px] text-muted-foreground">
                         <th className="px-5 py-2.5 font-semibold">Payer</th>
                         <th className="px-5 py-2.5 font-semibold">Description</th>
                         <th className="px-5 py-2.5 font-semibold">Source</th>
@@ -1663,7 +1663,7 @@ export default function InstitutionDetailPage() {
             <div className="space-y-5 mt-2">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[12px] text-muted-foreground uppercase tracking-wide">Payer</p>
+                  <p className="text-[12px] text-muted-foreground">Payer</p>
                   <p className="text-[13px] font-medium mt-0.5">{paymentDetail.payerName ?? "—"}</p>
                   <p className="text-[12px] text-muted-foreground">{paymentDetail.payerEmail ?? "—"}</p>
                   {paymentDetail.memberNumber && (
@@ -1671,7 +1671,7 @@ export default function InstitutionDetailPage() {
                   )}
                 </div>
                 <div>
-                  <p className="text-[12px] text-muted-foreground uppercase tracking-wide">Status</p>
+                  <p className="text-[12px] text-muted-foreground">Status</p>
                   <div className="mt-0.5">
                     <Badge variant={paymentDetail.status === "Successful" ? "success" : paymentDetail.status === "Pending" ? "warning" : "destructive"} size="sm">
                       {paymentDetail.status}
@@ -1686,14 +1686,14 @@ export default function InstitutionDetailPage() {
 
               {paymentDetail.campaignTitle && (
                 <div>
-                  <p className="text-[12px] text-muted-foreground uppercase tracking-wide">Campaign</p>
+                  <p className="text-[12px] text-muted-foreground">Campaign</p>
                   <p className="text-[13px] font-medium mt-0.5">{paymentDetail.campaignTitle}</p>
                 </div>
               )}
 
               {paymentDetail.items && paymentDetail.items.length > 0 && (
                 <div>
-                  <p className="text-[12px] text-muted-foreground uppercase tracking-wide mb-1.5">Items</p>
+                  <p className="text-[12px] text-muted-foreground mb-1.5">Items</p>
                   <div className="border border-border rounded-lg divide-y divide-border">
                     {paymentDetail.items.map((item, idx) => (
                       <div key={idx} className="px-3 py-2 flex items-center justify-between gap-3">
@@ -1715,7 +1715,7 @@ export default function InstitutionDetailPage() {
               )}
 
               <div>
-                <p className="text-[12px] text-muted-foreground uppercase tracking-wide mb-1.5">Fee breakdown</p>
+                <p className="text-[12px] text-muted-foreground mb-1.5">Fee breakdown</p>
                 <div className="border border-border rounded-lg divide-y divide-border text-[13px]">
                   <div className="px-3 py-2 flex items-center justify-between">
                     <span className="text-muted-foreground">Amount institution receives</span>
@@ -1746,18 +1746,18 @@ export default function InstitutionDetailPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[12px] text-muted-foreground uppercase tracking-wide">Payment method</p>
+                  <p className="text-[12px] text-muted-foreground">Payment method</p>
                   <p className="text-[13px] mt-0.5">{paymentDetail.paymentMethod}{paymentDetail.channel ? ` · ${paymentDetail.channel}` : ""}</p>
                 </div>
                 <div>
-                  <p className="text-[12px] text-muted-foreground uppercase tracking-wide">Transaction ref</p>
+                  <p className="text-[12px] text-muted-foreground">Transaction ref</p>
                   <p className="text-[13px] mt-0.5 font-mono">{paymentDetail.transactionRef ?? "—"}</p>
                 </div>
               </div>
 
               {paymentDetail.gatewayResponse && (
                 <div>
-                  <p className="text-[12px] text-muted-foreground uppercase tracking-wide">Gateway response</p>
+                  <p className="text-[12px] text-muted-foreground">Gateway response</p>
                   <p className="text-[13px] mt-0.5">{paymentDetail.gatewayResponse}</p>
                 </div>
               )}

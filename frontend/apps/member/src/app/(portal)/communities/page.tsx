@@ -63,11 +63,11 @@ function GroupSection({ title, groups, onOpen, onJoin, joiningId }: { title?: st
             tabIndex={0}
             onClick={() => onOpen(c.id)}
             onKeyDown={(e) => { if (e.key === "Enter") onOpen(c.id); }}
-            className="card group flex cursor-pointer flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[var(--card-shadow-hover)]"
+            className="card group flex cursor-pointer flex-col overflow-hidden transition-colors hover:border-primary/40"
           >
             <div className="relative shrink-0 overflow-hidden" style={{ height: 104 }}>
               {c.coverImageUrl ? (
-                <img src={c.coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+                <img src={c.coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
               ) : (
                 <div
                   className="absolute inset-0 flex items-center justify-center font-[family-name:var(--font-display)] text-[34px] font-bold tracking-wide"
@@ -80,7 +80,7 @@ function GroupSection({ title, groups, onOpen, onJoin, joiningId }: { title?: st
             </div>
             <div className="flex flex-1 flex-col gap-3 p-5">
               <div className="min-w-0 space-y-1.5">
-                {c.kind && <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">{c.kind}</p>}
+                {c.kind && <p className="text-[11.5px] font-semibold text-muted-foreground">{c.kind}</p>}
                 <p className="font-[family-name:var(--font-display)] text-[18px] font-semibold leading-snug transition-colors group-hover:text-primary">{c.name}</p>
                 {c.description && <p className="line-clamp-2 text-[13px] text-muted-foreground">{richTextToPlain(c.description)}</p>}
               </div>
@@ -149,7 +149,7 @@ export default function CommunitiesPage() {
               type="button"
               aria-pressed={kindFilter === k}
               onClick={() => setKindFilter(k)}
-              className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${kindFilter === k ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+              className={`border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${kindFilter === k ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
             >
               {k ?? "All"}
             </button>

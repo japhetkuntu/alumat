@@ -101,7 +101,7 @@ export default function StoreCallbackPage() {
           </div>
           <Badge
             variant={status === "success" ? "success" : status === "error" ? "destructive" : "warning"}
-            className="text-[12px] font-bold uppercase tracking-wide"
+            className="text-[12px] font-bold"
           >
             {statusLabel}
           </Badge>

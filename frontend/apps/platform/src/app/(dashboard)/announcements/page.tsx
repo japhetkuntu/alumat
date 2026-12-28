@@ -163,7 +163,7 @@ export default function AnnouncementsPage() {
 
   return (
     <div className="p-4 sm:p-7 max-w-[1500px]">
-      <PageHeading title="Notifications" description="Send a message to institution admins — in the app, by email, by SMS, or all three." />
+      <PageHeading title="Notifications" description="Send a message to institution admins in the app, by email, by SMS, or all three." />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-4">
         <Card>
@@ -197,7 +197,7 @@ export default function AnnouncementsPage() {
                 })}
               </div>
               {channels.includes("Sms") && (
-                <p className="text-[12px] text-muted-foreground">Only reaches admins who have a phone number on file. Most don&apos;t yet — this shows once you pick recipients.</p>
+                <p className="text-[12px] text-muted-foreground">Only reaches admins who have a phone number on file. Most don&apos;t yet. The count shows once you pick recipients.</p>
               )}
             </div>
 

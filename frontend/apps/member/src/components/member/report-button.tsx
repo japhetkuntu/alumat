@@ -14,8 +14,8 @@ import { handleApiError } from "@/lib/api-client";
  * that competes with the page.
  */
 export function ReportButton({
-  entityType, entityId, entityTitle, className, label = "Report",
-}: { entityType: ReportableType; entityId: string; entityTitle?: string; className?: string; label?: string }) {
+  entityType, entityId, entityTitle, className, label = "Report", title = "Report this", note,
+}: { entityType: ReportableType; entityId: string; entityTitle?: string; className?: string; label?: string; title?: string; /** One more sentence under the title, such as who is not told. */ note?: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>("");
   const [details, setDetails] = useState("");
@@ -47,9 +47,9 @@ export function ReportButton({
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Report this</DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              Tell the administrators what is wrong. They review reports and decide what to do. Your name is shared with them.
+              Tell the administrators what is wrong. They review reports and decide what to do. Your name is shared with them.{note ? ` ${note}` : ""}
             </DialogDescription>
           </DialogHeader>
 

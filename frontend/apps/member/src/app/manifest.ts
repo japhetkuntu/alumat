@@ -18,7 +18,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   return {
     name,
     short_name: shortName,
-    description: theme?.tagline || "Stay connected with your community. Access jobs, events, campaigns and more.",
+    description: theme?.tagline || "Member portal: dues, events, jobs, news and the member directory.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

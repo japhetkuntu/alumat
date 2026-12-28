@@ -80,7 +80,7 @@ export default function BusinessListingDetailPage() {
 
       {/* Banner + Logo */}
       <div className="relative animate-in fade-in duration-700">
-        <div className="rounded-2xl overflow-hidden h-44 sm:h-56 bg-gradient-to-br from-primary/10 to-muted/20">
+        <div className="rounded-2xl overflow-hidden h-44 sm:h-56 bg-muted">
           {biz.bannerUrl && (
             <ZoomableImage src={biz.bannerUrl} alt="" className="w-full h-full object-cover" loading="eager" wrapperClassName="w-full h-full" />
           )}
@@ -113,14 +113,14 @@ export default function BusinessListingDetailPage() {
         <CardContent className="p-6 lg:p-8 space-y-6">
           {biz.description && (
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground/50 mb-3">About</p>
+              <p className="text-[12px] font-semibold text-muted-foreground/50 mb-3">About</p>
               <p className="text-[15px] leading-relaxed text-foreground/90 whitespace-pre-line">{biz.description}</p>
             </div>
           )}
 
           {contactMethods.length > 0 && (
             <div className="space-y-3 pt-2 border-t border-border/40">
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground/50 pt-4">Contact</p>
+              <p className="text-[12px] font-semibold text-muted-foreground/50 pt-4">Contact</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {contactMethods.map((method, i) => (
                   <a

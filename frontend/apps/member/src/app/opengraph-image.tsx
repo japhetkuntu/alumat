@@ -6,7 +6,7 @@ import { SITE_NAME } from "@/lib/seo";
 // every request (via getInstitutionTheme) and can never be static.
 export const dynamic = "force-dynamic";
 
-export const alt = "AlumUnion — community platform for institutions";
+export const alt = "AlumUnion, community platform for institutions";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

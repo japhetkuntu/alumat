@@ -102,7 +102,7 @@ export default function MemberJobDetailPage() {
             onSuccess={(result) => toast.success(result === "shared" ? "Share sheet opened" : "Job link copied")}
             onError={(message) => toast.error(message)}
           />
-          <Badge variant={typeVariant[job.type] ?? "secondary"} className="text-[12px] font-semibold uppercase tracking-wide">
+          <Badge variant={typeVariant[job.type] ?? "secondary"} className="text-[12px] font-semibold">
             {job.type}
           </Badge>
         </div>

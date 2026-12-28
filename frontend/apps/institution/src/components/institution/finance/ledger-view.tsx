@@ -52,7 +52,7 @@ export function Row({ e, selected, onOpen, layout = DEFAULT_TABLE_PREFS }: { e: 
         </span>
         {layout.showDetails && <span className="hidden min-w-0 truncate text-[13px] text-muted-foreground md:block">{meta}</span>}
         <span className="order-1 flex items-center justify-end gap-2.5 md:order-none">
-          {e.status === "Voided" && <span className="border border-destructive/40 px-1.5 text-[10.5px] font-bold uppercase tracking-wider text-destructive">Void</span>}
+          {e.status === "Voided" && <span className="border border-destructive/40 px-1.5 text-[10.5px] font-bold text-destructive">Void</span>}
           {e.proofUrl && <Receipt size={13} className="text-muted-foreground" aria-label="Has a receipt" />}
           <Amount entry={e} className="text-[14.5px]" />
         </span>
@@ -92,7 +92,7 @@ function StatementRow({ e, selected, onOpen, layout, hasBalance }: { e: LedgerEn
           </span>
           <span className="shrink-0 text-right">
             <span className="flex items-center justify-end gap-2">
-              {voided && <span className="border border-destructive/40 px-1.5 text-[10.5px] font-bold uppercase tracking-wider text-destructive">Void</span>}
+              {voided && <span className="border border-destructive/40 px-1.5 text-[10.5px] font-bold text-destructive">Void</span>}
               {e.proofUrl && <Receipt size={13} className="text-muted-foreground" aria-label="Has a receipt" />}
               <Amount entry={e} className="text-[14.5px]" />
             </span>
@@ -105,7 +105,7 @@ function StatementRow({ e, selected, onOpen, layout, hasBalance }: { e: LedgerEn
           <span className="min-w-0">
             <span className="flex items-center gap-2">
               <span className={cn("truncate text-[14px] font-semibold text-foreground", voided && "text-muted-foreground line-through")}>{titleOf(e, cat)}</span>
-              {voided && <span className="shrink-0 border border-destructive/40 px-1.5 text-[10.5px] font-bold uppercase tracking-wider text-destructive">Void</span>}
+              {voided && <span className="shrink-0 border border-destructive/40 px-1.5 text-[10.5px] font-bold text-destructive">Void</span>}
               {e.proofUrl && <Receipt size={13} className="shrink-0 text-muted-foreground" aria-label="Has a receipt" />}
             </span>
             {e.counterparty && e.description && !compact && <span className="mt-0.5 block truncate text-[12.5px]">{e.counterparty}</span>}
@@ -199,7 +199,7 @@ function LedgerList() {
         actions={<div className="flex w-full gap-2 sm:ml-auto sm:w-auto"><SavedViews filters={filters} onApply={setFilters} /><ViewOptions /><ExportButton filters={filters} /></div>} />
 
       {/* The figures for exactly what is listed, so a filtered view always says what it adds up to. */}
-      <div className="sticky top-0 z-10 -mx-4 border-y border-border bg-background/95 px-4 py-2.5 backdrop-blur sm:mx-0 sm:border sm:px-5" aria-live="polite">
+      <div className="sticky top-0 z-10 -mx-4 border-y border-border bg-background px-4 py-2.5 sm:mx-0 sm:border sm:px-5" aria-live="polite">
         {totals ? (
           <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-[13px]">
             <div className="flex items-baseline gap-1.5"><dt className="text-muted-foreground">In</dt><dd className="font-semibold tabular-nums text-success">+{money(totals.income)}</dd></div>

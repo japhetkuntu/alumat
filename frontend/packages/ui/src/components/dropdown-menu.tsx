@@ -21,7 +21,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-[10010] min-w-[200px] overflow-hidden border border-border/40 bg-popover/80 backdrop-blur-xl p-1.5 text-popover-foreground shadow-xl animate-in fade-in zoom-in-95 duration-200",
+        "z-[10010] min-w-[200px] overflow-hidden border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-in fade-in zoom-in-95 duration-200",
         "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
         "data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
         "data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2",
@@ -115,7 +115,7 @@ const DropdownMenuLabel = React.forwardRef<
   <DropdownMenuPrimitive.Label
     ref={ref}
     className={cn(
-      "px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground/70",
+      "px-3 py-1.5 text-[11px] font-bold text-muted-foreground/70",
       inset && "pl-8",
       className
     )}
@@ -165,7 +165,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "z-[10010] min-w-[180px] overflow-hidden border border-border/40 bg-popover/80 backdrop-blur-xl p-1.5 text-popover-foreground shadow-xl animate-in fade-in zoom-in-95 duration-200",
+      "z-[10010] min-w-[180px] overflow-hidden border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-in fade-in zoom-in-95 duration-200",
       "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
       className
     )}

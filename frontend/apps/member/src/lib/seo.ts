@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 /** Product-wide constants — the marketing site's own copy, independent of
  *  any institution's branding. */
 export const SITE_NAME = "AlumUnion";
-export const MARKETING_TITLE = "AlumUnion — Community Platform for Institutions";
+export const MARKETING_TITLE = "AlumUnion: Community Platform for Institutions";
 export const MARKETING_DESCRIPTION =
   "AlumUnion gives institutions a home for their community, whatever kind it is: members, supporters, and stakeholders. Build, organize, and grow a structured community with a directory, events, fundraising, memberships, and more.";
 export const MARKETING_KEYWORDS = [

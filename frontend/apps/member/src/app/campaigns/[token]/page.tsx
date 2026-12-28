@@ -113,7 +113,7 @@ export default async function Page({params}:{params:Promise<{token:string}>}){
             )}
 
             <div className={`space-y-6 ${hero ? 'order-1 lg:order-2' : ''}`}>
-              <p className="cp-in cp-d1 text-[13px] font-bold tracking-[0.12em] uppercase" style={{color:'var(--primary)'}}>{story.audience||c.campaignTitle}</p>
+              <p className="cp-in cp-d1 text-[13px] font-bold" style={{color:'var(--primary)'}}>{story.audience||c.campaignTitle}</p>
               <h1 className="cp-in cp-d2 text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-balance">{c.title}</h1>
               <p className="cp-in cp-d3 text-base sm:text-lg leading-relaxed text-muted-foreground max-w-[58ch] whitespace-pre-wrap">{introduction}</p>
               <div className="cp-in cp-d3 flex flex-wrap items-center gap-4">
@@ -132,24 +132,24 @@ export default async function Page({params}:{params:Promise<{token:string}>}){
       <section className="border-y border-border bg-card/40">
         <div className="section__inner--wide py-12 sm:py-16">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.12em]" style={{color:'var(--primary)'}}>What you came for</p>
+            <p className="text-xs font-bold" style={{color:'var(--primary)'}}>What you came for</p>
             <h2 className="mt-3 text-2xl sm:text-3xl font-bold">Useful before you take the next step.</h2>
             <p className="mt-5 whitespace-pre-wrap text-base sm:text-lg leading-relaxed text-muted-foreground">{story.promisedValue}</p>
           </div>
-          {story.proof&&<div className="mt-8 max-w-3xl border-l-4 pl-5 py-1" style={{borderColor:'var(--primary)'}}><p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Why believe it</p><p className="mt-2 whitespace-pre-wrap leading-relaxed">{story.proof}</p></div>}
+          {story.proof&&<div className="mt-8 max-w-3xl border-l-4 pl-5 py-1" style={{borderColor:'var(--primary)'}}><p className="text-xs font-bold text-muted-foreground">Why believe it</p><p className="mt-2 whitespace-pre-wrap leading-relaxed">{story.proof}</p></div>}
         </div>
       </section>
 
       <section className="section">
         <div className="section__inner--wide">
           <div className="rounded-2xl border border-border bg-card p-6 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div><p className="text-xs font-bold uppercase tracking-[0.12em]" style={{color:'var(--primary)'}}>Your next step</p><h2 className="mt-2 text-2xl font-bold">Ready to continue?</h2><p className="mt-2 text-sm text-muted-foreground max-w-2xl">Take the next action when it is useful to you.</p></div>
+            <div><p className="text-xs font-bold" style={{color:'var(--primary)'}}>Your next step</p><h2 className="mt-2 text-2xl font-bold">Ready to continue?</h2><p className="mt-2 text-sm text-muted-foreground max-w-2xl">Take the next action when it is useful to you.</p></div>
             <a href={target} className="btn btn-primary inline-flex shrink-0 items-center justify-center gap-2">{ctaLabel}<span aria-hidden="true">&rarr;</span></a>
           </div>
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 backdrop-blur sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background p-3 sm:hidden">
         <a href={target} className="btn btn-primary flex w-full items-center justify-center gap-2">{ctaLabel}<span aria-hidden="true">&rarr;</span></a>
       </div>
 

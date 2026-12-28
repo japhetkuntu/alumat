@@ -72,7 +72,7 @@ export default function ServicesPage() {
             const { icon: Icon, tint } = cardStyleFor(s.name);
             return (
               <Link key={s.id} href={`/services/${s.id}`} className="group">
-                <Card className="h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-accent/50">
+                <Card className="h-full transition-all duration-200 hover:border-accent/50">
                   <CardContent className="p-6 space-y-4 flex flex-col h-full">
                     <div className="flex items-start justify-between gap-3">
                       <div

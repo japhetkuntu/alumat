@@ -84,7 +84,7 @@ export default function MemberNewsPage() {
             <Link
               key={p.id}
               href={`/news/${p.id}`}
-              className="group rounded-2xl border overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+              className="group rounded-2xl border overflow-hidden flex flex-col transition-colors hover:border-primary/40 duration-200"
               style={{ borderColor: "var(--border)", background: "var(--background)" }}
             >
               {/* Banner */}
@@ -93,7 +93,7 @@ export default function MemberNewsPage() {
                   <img
                     src={p.imageUrls[0]}
                     alt={p.title}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="absolute inset-0 w-full h-full object-cover"
                     loading="lazy"
                   />
                 ) : (
@@ -110,7 +110,7 @@ export default function MemberNewsPage() {
                 <div className="absolute top-3 left-3 flex items-center gap-1.5">
                   {p.isPinned && (
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-semibold backdrop-blur-sm"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-semibold"
                       style={{ background: "var(--warning)", color: "var(--warning-foreground)" }}
                     >
                       <Pin size={9} /> Pinned

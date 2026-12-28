@@ -66,7 +66,7 @@ export function SettlementAccountFields({
     } catch {
       onChange({ ...value, settlementAccountNumber: accountNumber, settlementBankCode: bankCode, settlementAccountName: "" });
       setResolveState("error");
-      setResolveError("Couldn't verify this account — check the account number and bank, then try again.");
+      setResolveError("Couldn't verify this account. Check the account number and bank, then try again.");
     }
   };
 

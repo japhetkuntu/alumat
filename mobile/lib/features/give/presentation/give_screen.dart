@@ -61,7 +61,7 @@ class GiveScreen extends ConsumerWidget {
                   onTap: () => context.push(Routes.givingStory),
                   child: Row(
                     children: [
-                      Icon(Icons.auto_graph_rounded, color: Theme.of(context).colorScheme.primary),
+                      Icon(Icons.history_rounded, color: Theme.of(context).colorScheme.primary),
                       const SizedBox(width: Gap.md),
                       Expanded(
                         child: Text(

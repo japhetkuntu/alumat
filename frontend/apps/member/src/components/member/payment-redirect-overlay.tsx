@@ -26,7 +26,7 @@ export function PaymentRedirectOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200"
       style={GPU_LAYER_STYLE}
       role="status"
       aria-live="polite"
@@ -66,7 +66,7 @@ export function PaymentRedirectOverlay({
           style={{ borderColor: "var(--border)" }}
         >
           <ShieldCheck size={13} style={{ color: "var(--muted-foreground)" }} />
-          <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
+          <span className="text-[12px] font-semibold" style={{ color: "var(--muted-foreground)" }}>
             Secured checkout
           </span>
         </div>

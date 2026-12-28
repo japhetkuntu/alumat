@@ -8,24 +8,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <aside
         className="hidden md:flex md:w-[42%] lg:w-[46%] relative flex-col justify-center overflow-y-auto px-10 lg:px-14 py-10"
         style={{
-          background: `
-            radial-gradient(120% 80% at 100% -10%, color-mix(in oklch, var(--primary) 45%, transparent) 0%, transparent 55%),
-            radial-gradient(110% 70% at -10% 110%, color-mix(in oklch, var(--primary) 25%, black) 0%, transparent 60%),
-            color-mix(in oklch, #0f172a 85%, black)
-          `,
+          background: "color-mix(in oklch, #0f172a 85%, black)",
         }}
       >
-        {/* Dot-grid texture — the same kind of quiet depth a flat fill can't give */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.12]"
-          style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)", backgroundSize: "26px 26px" }}
-        />
-
         <div className="relative space-y-7 w-full">
           <Link href="/" className="flex flex-col items-start gap-3 xl:flex-row xl:items-center xl:gap-5 w-fit transition-opacity hover:opacity-80">
             <img src="/alumunion-logo-white.svg" alt="AlumUnion" width={1490} height={405} className="h-12 w-auto object-contain" />
             <span className="hidden xl:block h-7 w-px" style={{ background: "rgba(255,255,255,0.25)" }} aria-hidden="true" />
-            <span className="text-[13px] font-semibold tracking-[0.14em] uppercase whitespace-nowrap" style={{ color: "rgba(255,255,255,0.75)" }}>
+            <span className="text-[13px] font-semibold whitespace-nowrap" style={{ color: "rgba(255,255,255,0.75)" }}>
               Platform Portal
             </span>
           </Link>
@@ -36,35 +26,18 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="max-w-[92%] xl:max-w-[480px] space-y-5">
             <h1
               className="font-[family-name:var(--font-display)] leading-[1.12]"
-              style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff" }}
+              style={{ fontSize: "clamp(2rem, 3.2vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff" }}
             >
-              Onboard institutions. Keep every tenant healthy.
+              Platform operations
             </h1>
             <p className="text-[18px] font-medium leading-relaxed max-w-[440px]" style={{ color: "rgba(255,255,255,0.7)" }}>
-              Provision new institutions, track platform revenue, and support every tenant from one governance workspace.
+              Add institutions, follow payments and answer support cases.
             </p>
           </div>
 
-          <ul className="space-y-3">
-            {[
-              "Onboard and provision institutions",
-              "Track institution activity and platform revenue",
-              "Support and audit every tenant",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-3.5">
-                <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ background: "rgba(255,255,255,0.15)" }}>
-                  <svg width="12" height="10" viewBox="0 0 10 8" fill="none">
-                    <path d="M1 4l2.5 2.5L9 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-                <span className="text-[16px] font-medium" style={{ color: "rgba(255,255,255,0.85)" }}>{item}</span>
-              </li>
-            ))}
-          </ul>
-
           {/* Footer line — plain and honest for an internal tool, no fabricated testimonial */}
           <div className="border-t pt-6" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
-            <p className="text-[13px] font-medium" style={{ color: "rgba(255,255,255,0.5)" }}>
+            <p className="text-[13px] font-medium" style={{ color: "rgba(255,255,255,0.7)" }}>
               Internal tool &middot; Platform staff access only
             </p>
           </div>

@@ -104,7 +104,7 @@ export default function MemberEventsPage() {
       {isLoading ? (<LoadingState kind="events" />) : events.length === 0 ? (
         <EmptyState
           scene="events"
-          title="Events bring your community together"
+          title="No events yet"
           description="Reunions, annual dinners, chapter meetings and career evenings are posted here. RSVP with one tap and see who else is going. Nothing is scheduled yet."
           action={<NotifyMeButton />}
         />

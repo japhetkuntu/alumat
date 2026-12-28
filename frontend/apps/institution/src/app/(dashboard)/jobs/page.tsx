@@ -7,16 +7,17 @@ import { richTextToPlain } from "@alumni/ui";
 import { RichTextEditor } from "@alumni/ui";
 import { LoadError } from "@alumni/ui";
 import { ChipRow } from "@alumni/ui";
+import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Briefcase, MapPin, Clock, ExternalLink, Pencil, Archive } from "@alumni/ui";
+import { Plus, Briefcase, ExternalLink, Pencil } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { FormSheet, FormSection } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { FormSelect } from "@alumni/ui";
-import { Card, CardContent, CardHeader, CardTitle } from "@alumni/ui";
+import { CardHeader, CardTitle } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { ConfirmModal } from "@alumni/ui";
 import { SearchModal } from "@alumni/ui";
@@ -33,16 +34,6 @@ import { toast } from "sonner";
 import { CardSkeleton } from "@alumni/ui";
 import { EmptyState } from "@alumni/ui";
 import type { Job } from "@/types";
-
-const typeColors: Record<string, string> = {
-  "Full-time": "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800",
-  FullTime: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800",
-  "Part-time": "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-200 dark:border-violet-800",
-  PartTime: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-200 dark:border-violet-800",
-  Contract: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800",
-  Internship: "bg-success/10 text-success dark:text-success border-success/30 dark:border-success/40",
-  Remote: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-200 dark:border-cyan-800",
-};
 
 const statusVariant: Record<string, "success" | "secondary" | "warning"> = {
   Pending: "warning",
@@ -279,7 +270,7 @@ export default function AdminJobsPage() {
                         <p className="text-sm font-semibold truncate">{j.title}</p>
                         <p className="text-xs text-muted-foreground truncate">{j.company} · {j.location}</p>
                       </div>
-                      <span className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground">{j.status}</span>
+                      <span className="text-[12px] font-bold text-muted-foreground">{j.status}</span>
                     </div>
                   ))}
                   {jobs.length > 5 && (
@@ -339,75 +330,46 @@ export default function AdminJobsPage() {
       ) : jobs.length === 0 ? (
         <EmptyState icon={<Briefcase size={40} />} title="Job listings help members find work" description="Post an opening with the role, the company and how to apply. Members see it on their job board and get notified." action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />Post Job</Button>} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {jobs.map((j, i) => (
-            <Card
-              key={j.id}
-              className="group flex flex-col overflow-hidden border-border/40 hover:border-primary/30 transition-all duration-500 hover:shadow-xl hover:shadow-primary/5 animate-in fade-in slide-in-from-bottom-6 duration-700"
-              style={{ animationDelay: `${i * 60}ms` }}
-            >
-              <CardContent className="flex-1 flex flex-col p-5 space-y-3">
-                {/* Top: Icon + badges */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="h-10 w-10 rounded-xl bg-muted/60 flex items-center justify-center shrink-0 group-hover:bg-primary/10 transition-colors">
-                    <Briefcase size={18} className="text-muted-foreground group-hover:text-primary transition-colors" />
-                  </div>
-                  <div className="flex gap-1.5 flex-wrap justify-end">
-                    <span className={`px-2 py-0.5 text-[12px] font-black uppercase tracking-widest border ${typeColors[j.type] ?? "bg-muted text-muted-foreground border-border"}`}>
-                      {j.type}
-                    </span>
-                    <Badge variant={statusVariant[j.status] ?? "neutral"} size="sm">{j.status}</Badge>
-                  </div>
+        <ul className="divide-y divide-border border-y border-border">
+          {jobs.map((j) => (
+            <li key={j.id} className="grid gap-x-6 gap-y-3 py-4 md:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <h3 className="text-[15px] font-semibold leading-snug" style={{ marginBottom: 0 }}>
+                    <Link href={`/jobs/${j.id}`} className="hover:text-primary hover:underline underline-offset-4">{j.title}</Link>
+                  </h3>
+                  <Badge variant={statusVariant[j.status] ?? "neutral"} size="sm">{j.status}</Badge>
                 </div>
-
-                {/* Title & company */}
-                <div className="flex-1 space-y-1 min-w-0">
-                  <h3 className="font-bold text-[15px] leading-snug line-clamp-2 group-hover:text-primary transition-colors">{j.title}</h3>
-                  <p className="text-sm font-medium text-muted-foreground">{j.company}</p>
-                </div>
-
-                {/* Meta */}
-                <div className="flex items-center gap-3 text-[12px] text-muted-foreground flex-wrap">
-                  <span className="flex items-center gap-1"><MapPin size={11} />{j.location}</span>
-                  {j.deadline && <span className="flex items-center gap-1"><Clock size={11} />{formatDate(j.deadline)}</span>}
-                </div>
-
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  <span className="font-medium text-foreground">{j.company}</span> · {j.location} · {j.type}{j.deadline ? ` · Closes ${formatDate(j.deadline)}` : ""}
+                </p>
                 {j.description && (
-                  <ReadMore lines={2} className="text-[12px] text-muted-foreground">{richTextToPlain(j.description)}</ReadMore>
+                  <div className="mt-1.5 max-w-[75ch]"><ReadMore lines={2} className="text-[13px] text-muted-foreground">{richTextToPlain(j.description)}</ReadMore></div>
                 )}
-
                 {j.status === "Pending" && (
-                  <div className="border border-border bg-muted/30 p-3 space-y-2.5">
-                    <p className="text-[12.5px] text-muted-foreground">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2.5 border-l-2 border-warning pl-3">
+                    <p className="text-[13px] text-muted-foreground">
                       Suggested by <span className="font-semibold text-foreground">{j.suggestedByName ?? "a member"}</span>. Members cannot see it until you approve it.
                     </p>
                     <div className="flex gap-2">
-                      <Button size="sm" className="flex-1 h-9 text-[12px] font-bold" disabled={review.isPending} onClick={() => review.mutate({ id: j.id, approve: true })}>Approve and share</Button>
-                      <Button size="sm" variant="outline" className="flex-1 h-9 text-[12px] font-bold" disabled={review.isPending} onClick={() => review.mutate({ id: j.id, approve: false })}>Decline</Button>
+                      <Button size="sm" disabled={review.isPending} onClick={() => review.mutate({ id: j.id, approve: true })}>Approve and share</Button>
+                      <Button size="sm" variant="outline" disabled={review.isPending} onClick={() => review.mutate({ id: j.id, approve: false })}>Decline</Button>
                     </div>
                   </div>
                 )}
-
-                {/* Actions */}
-                <div className="flex items-center gap-2 pt-1 border-t border-border/40">
-                  <Button size="sm" variant="outline" className="flex-1 h-9 text-[12px] font-bold gap-1" onClick={() => setEditJob(j)}>
-                    <Pencil size={12} />Edit
-                  </Button>
-                  {j.applyUrl && (
-                    <a href={ensureAbsoluteUrl(j.applyUrl)} target="_blank" rel="noopener noreferrer" className="flex-1">
-                      <Button size="sm" variant="outline" className="w-full h-9 text-[12px] font-bold gap-1">
-                        <ExternalLink size={12} />Preview
-                      </Button>
-                    </a>
-                  )}
-                  <Button size="sm" variant="ghost" className="h-9 px-2 text-destructive hover:bg-destructive/10" onClick={() => setDeleteTarget(j)} title="Delete">
-                    <Archive size={13} />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="flex items-start gap-1.5">
+                <Button size="sm" variant="outline" onClick={() => setEditJob(j)}><Pencil size={13} />Edit</Button>
+                {j.applyUrl && (
+                  <a href={ensureAbsoluteUrl(j.applyUrl)} target="_blank" rel="noopener noreferrer">
+                    <Button size="sm" variant="ghost"><ExternalLink size={13} />Preview</Button>
+                  </a>
+                )}
+                <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleteTarget(j)}>Delete</Button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />

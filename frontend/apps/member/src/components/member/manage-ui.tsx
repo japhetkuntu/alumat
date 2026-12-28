@@ -44,7 +44,7 @@ export const errorText = (e: unknown): string | null => (e ? handleApiError(e) :
  */
 export function Panel({ id, title, summary, action, children }: { id: string; title: string; summary?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="sm:rounded-[18px] sm:border sm:border-border sm:bg-background sm:p-5">
+    <section aria-labelledby={id} className="sm:border sm:border-border sm:bg-background sm:p-5">
       <h2 id={id} className="sr-only">{title}</h2>
       {(summary || action) && (
         <div className="flex min-h-10 items-center justify-between gap-3">
@@ -60,9 +60,9 @@ export function Panel({ id, title, summary, action, children }: { id: string; ti
 /** What a section looks like while its code and data arrive: the same shape as the real thing, so nothing jumps. */
 export function SectionSkeleton() {
   return (
-    <div className="sm:rounded-[18px] sm:border sm:border-border sm:bg-background sm:p-5" aria-busy="true" aria-label="Loading">
+    <div className="sm:border sm:border-border sm:bg-background sm:p-5" aria-busy="true" aria-label="Loading">
       <div className="h-5 w-32 animate-pulse rounded bg-muted" />
-      <div className="mt-4 space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-[12px] bg-muted/60" />)}</div>
+      <div className="mt-4 space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse bg-muted/60" />)}</div>
     </div>
   );
 }
@@ -86,7 +86,7 @@ export const ItemMenu = memo(function ItemMenu({ label, onEdit, onRemove, remove
 
 /** Loading, failed, empty or the list: one place so every section behaves the same. */
 export function ListState({ loading, error, onRetry, empty, emptyText, children }: { loading: boolean; error: boolean; onRetry: () => void; empty: boolean; emptyText: string; children: ReactNode }) {
-  if (loading) return <div className="mt-3 space-y-2" aria-busy="true">{[0, 1].map((i) => <div key={i} className="h-16 animate-pulse rounded-[12px] bg-muted/60" />)}</div>;
+  if (loading) return <div className="mt-3 space-y-2" aria-busy="true">{[0, 1].map((i) => <div key={i} className="h-16 animate-pulse bg-muted/60" />)}</div>;
   if (error) return <LoadError onRetry={onRetry} />;
   if (empty) return <p className="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">{emptyText}</p>;
   return <>{children}</>;
@@ -101,7 +101,7 @@ export function Choice({ value, options, onChange, label }: { value: string; opt
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button key={o} type="button" role="radio" aria-checked={value === o} onClick={() => onChange(o)}
-          className={cn("min-h-10 rounded-full px-4 text-[13px] font-medium ring-1 transition", value === o ? "bg-primary text-primary-foreground ring-primary" : "text-muted-foreground ring-border hover:bg-muted hover:text-foreground")}>{o}</button>
+          className={cn("min-h-10 px-4 text-[13px] font-medium ring-1 transition", value === o ? "bg-primary text-primary-foreground ring-primary" : "text-muted-foreground ring-border hover:bg-muted hover:text-foreground")}>{o}</button>
       ))}
     </div>
   );
@@ -161,7 +161,7 @@ export function SectionNav<T extends string>({ tabs, value, onChange, onIntent }
       <div ref={row} role="tablist" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
           <button key={t.id} {...props(t)} title={t.hint}
-            className={cn("min-h-10 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition", value === t.id ? "bg-foreground text-background" : "text-muted-foreground ring-1 ring-border hover:bg-muted hover:text-foreground")}>
+            className={cn("min-h-10 shrink-0 px-4 text-[13.5px] font-medium transition", value === t.id ? "bg-foreground text-background" : "text-muted-foreground ring-1 ring-border hover:bg-muted hover:text-foreground")}>
             {t.label}<CountPill tab={t} selected={value === t.id} />
           </button>
         ))}
@@ -169,7 +169,7 @@ export function SectionNav<T extends string>({ tabs, value, onChange, onIntent }
       <nav aria-label="Sections" role="tablist" aria-orientation="vertical" className="sticky top-6 hidden flex-col gap-0.5 lg:flex">
         {tabs.map((t) => (
           <button key={t.id} {...props(t)} title={t.hint}
-            className={cn("flex items-center justify-between gap-3 rounded-[12px] px-3.5 py-2.5 text-left text-[14px] font-medium transition", value === t.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+            className={cn("flex items-center justify-between gap-3 px-3.5 py-2.5 text-left text-[14px] font-medium transition", value === t.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
             <span>{t.label}</span><CountPill tab={t} selected={value === t.id} />
           </button>
         ))}

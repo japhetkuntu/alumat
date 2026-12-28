@@ -50,12 +50,12 @@ function ResetPasswordForm() {
   if (!token || !email) {
     return (
       <div className="w-full max-w-[460px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <p className="text-[13px] font-bold tracking-[0.08em] uppercase" style={{ color: "var(--muted-foreground)" }}>Account recovery</p>
+        <p className="text-[13px] font-bold" style={{ color: "var(--muted-foreground)" }}>Account recovery</p>
         <h1 className="mt-2 leading-[1.15]" style={{ fontSize: "34px", fontWeight: 700, color: "var(--foreground)" }}>Invalid reset link</h1>
         <p className="mt-3 text-[15px]" style={{ color: "var(--muted-foreground)", lineHeight: 1.55 }}>
           This password reset link is missing or incomplete. Request a new one to continue.
         </p>
-        <Link href="/forgot-password" className="mt-6 inline-block text-[13.5px] font-bold hover:underline" style={{ color: "#1e3a8a" }}>
+        <Link href="/forgot-password" className="mt-6 inline-block text-[13.5px] font-bold hover:underline" style={{ color: "var(--primary)" }}>
           Request a new link
         </Link>
       </div>
@@ -65,7 +65,7 @@ function ResetPasswordForm() {
   if (done) {
     return (
       <div className="w-full max-w-[460px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <p className="text-[13px] font-bold tracking-[0.08em] uppercase" style={{ color: "var(--muted-foreground)" }}>Account recovery</p>
+        <p className="text-[13px] font-bold" style={{ color: "var(--muted-foreground)" }}>Account recovery</p>
         <h1 className="mt-2" style={{ fontSize: "34px", fontWeight: 700, color: "var(--foreground)" }}>Password reset</h1>
         <p className="mt-3 text-[15px]" style={{ color: "var(--muted-foreground)", lineHeight: 1.55 }}>Taking you to sign in…</p>
       </div>
@@ -74,7 +74,7 @@ function ResetPasswordForm() {
 
   return (
     <div className="w-full max-w-[460px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <p className="text-[13px] font-bold tracking-[0.08em] uppercase" style={{ color: "var(--muted-foreground)" }}>Account recovery</p>
+      <p className="text-[13px] font-bold" style={{ color: "var(--muted-foreground)" }}>Account recovery</p>
       <h1 className="mt-2 leading-[1.15]" style={{ fontSize: "34px", fontWeight: 700, color: "var(--foreground)" }}>Set a new password</h1>
       <p className="mt-3 text-[15px]" style={{ color: "var(--muted-foreground)", lineHeight: 1.55 }}>
         Resetting the password for <b>{email}</b>.
@@ -114,7 +114,7 @@ function ResetPasswordForm() {
         </Button>
       </form>
 
-      <Link href="/login" className="mt-6 block text-center text-[13.5px] font-bold hover:underline" style={{ color: "#1e3a8a" }}>
+      <Link href="/login" className="mt-6 block text-center text-[13.5px] font-bold hover:underline" style={{ color: "var(--primary)" }}>
         &larr; Return to sign in
       </Link>
     </div>

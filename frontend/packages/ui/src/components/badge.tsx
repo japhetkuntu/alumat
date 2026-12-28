@@ -3,12 +3,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center whitespace-nowrap border px-2 py-1 text-[11px] font-bold uppercase tracking-[.08em] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center whitespace-nowrap border px-2 py-1 text-[12px] font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {
-        /** Plain tag/label badges use the tenant's secondary/supporting brand color, not primary — primary is reserved for core-identity and primary-action contexts. */
-        default: "border-accent/40 text-accent hover:bg-accent/5",
+        /** Plain tags are neutral. Brand colour is reserved for actions and `accent`. */
+        default: "border-border text-foreground hover:bg-muted/40",
         /** Same secondary brand color, filled — for featured content, highlighted tags, selected states. Not "secondary" (that name is taken by the neutral surface variant below, for historical/shadcn-convention reasons). */
         accent: "border-accent/40 bg-accent-50 text-accent-800",
         secondary: "border-border text-secondary-foreground hover:bg-secondary/40",
@@ -20,8 +20,8 @@ const badgeVariants = cva(
         neutral: "border-border text-muted-foreground hover:bg-muted/40",
       },
       size: {
-        sm: "px-2 py-0 text-[11px] h-[22px]",
-        default: "px-2 py-1 text-[11px] h-[24px]",
+        sm: "px-2 py-0 text-[12px] h-[22px]",
+        default: "px-2 py-1 text-[12px] h-[24px]",
       },
     },
     defaultVariants: {

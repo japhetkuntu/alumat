@@ -244,12 +244,12 @@ export default function MyBusinessListingPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="rounded-lg border border-border/40 bg-background p-3">
-              <p className="text-[12px] font-bold uppercase tracking-wide text-muted-foreground/60 mb-1.5">Currently live</p>
+              <p className="text-[12px] font-bold text-muted-foreground/60 mb-1.5">Currently live</p>
               <p className="text-[13px] font-semibold">{listing.businessName}</p>
               <p className="text-[12px] text-muted-foreground line-clamp-2 mt-0.5">{listing.description}</p>
             </div>
             <div className="rounded-lg border border-warning/30 bg-warning/5 p-3">
-              <p className="text-[12px] font-bold uppercase tracking-wide text-warning/80 mb-1.5">Proposed</p>
+              <p className="text-[12px] font-bold text-warning/80 mb-1.5">Proposed</p>
               <p className="text-[13px] font-semibold">{listing.pendingChanges.businessName ?? listing.businessName}</p>
               <p className="text-[12px] text-muted-foreground line-clamp-2 mt-0.5">{listing.pendingChanges.description ?? listing.description}</p>
             </div>

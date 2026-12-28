@@ -11,7 +11,7 @@ import { Button } from "@alumni/ui";
 import { NotifyMeButton } from "@/components/member/notify-me-button";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { MapPin, Clock, Briefcase, ArrowRight, X, Search } from "@alumni/ui";
+import { MapPin, X, Search } from "@alumni/ui";
 import Link from "next/link";
 import { Pagination } from "@alumni/ui";
 import { Input } from "@alumni/ui";
@@ -124,94 +124,40 @@ export default function MemberJobsPage() {
           action={hasFilters ? <Button variant="outline" size="sm" className="font-semibold" onClick={clearFilters}>Clear filters</Button> : <NotifyMeButton />}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ul className="divide-y divide-border border-y border-border">
           {jobs.map((j) => {
             const isExpired = j.deadline && new Date(j.deadline) < new Date();
             const daysLeft  = j.deadline ? Math.ceil((new Date(j.deadline).getTime() - Date.now()) / 86_400_000) : null;
             const closingSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 8;
             return (
-              <Link
-                key={j.id}
-                href={`/jobs/${j.id}`}
-                className="group block rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md overflow-hidden"
-                style={{ borderColor: "var(--border)", background: "var(--background)" }}
-              >
-                <div className="p-5 flex flex-col gap-4 h-full">
-
-                  {/* Top row: icon + type badge */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-200"
-                      style={{ background: "var(--card)", border: "1px solid var(--border-emphasis, var(--border))" }}
-                    >
-                      <Briefcase size={17} style={{ color: "var(--primary)" }} />
-                    </div>
-                    <Badge className="shrink-0">{j.type}</Badge>
-                  </div>
-
-                  {/* Title + company */}
-                  <div className="flex-1 min-w-0">
-                    <SourceBadge communityId={j.communityId} communityName={j.communityName} yearGroups={j.yearGroups} className="mb-2" />
-                    <h3
-                      className="text-[15px] font-semibold leading-snug line-clamp-2 mb-1 transition-colors duration-200 group-hover:text-primary"
-                      style={{ color: "var(--foreground)" }}
-                    >
-                      {j.title}
-                    </h3>
-                    <p className="text-[13.5px] font-medium" style={{ color: "var(--muted-foreground)" }}>
-                      {j.company}
-                    </p>
-                  </div>
-
-                  {/* Meta */}
-                  <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                    <span className="flex items-center gap-1.5 text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-                      <MapPin size={12} /> {j.location}
-                    </span>
+              <li key={j.id}>
+                <Link href={`/jobs/${j.id}`} className="group block py-4 transition-colors hover:bg-muted/40 sm:-mx-4 sm:px-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                    <h3 className="text-[16px] font-semibold leading-snug group-hover:text-primary" style={{ marginBottom: 0 }}>{j.title}</h3>
                     {j.deadline && (
                       isExpired ? (
-                        <Badge variant="destructive" size="sm" className="gap-1"><Clock size={11} /> Closed</Badge>
+                        <Badge variant="destructive" size="sm">Closed</Badge>
                       ) : closingSoon ? (
-                        <Badge variant="warning" size="sm" className="gap-1">
-                          <Clock size={11} /> Closes in {daysLeft} day{daysLeft === 1 ? "" : "s"}
+                        <Badge variant="warning" size="sm">
+                          {daysLeft === 0 ? "Closes today" : `Closes in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}
                         </Badge>
                       ) : (
-                        <span className="flex items-center gap-1.5 text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>
-                          <Clock size={12} /> Apply by {formatDate(j.deadline)}
-                        </span>
+                        <span className="text-[13px] text-muted-foreground">Apply by {formatDate(j.deadline)}</span>
                       )
                     )}
                   </div>
-
-                  {/* Description preview */}
+                  <p className="mt-1 text-[14px] text-muted-foreground">
+                    <span className="font-medium text-foreground">{j.company}</span> · {j.location} · {j.type}
+                  </p>
                   {j.description && (
-                    <p className="text-[12.5px] line-clamp-2 leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-                      {richTextToPlain(j.description)}
-                    </p>
+                    <p className="mt-1.5 line-clamp-2 max-w-[75ch] text-[14px] leading-relaxed text-muted-foreground">{richTextToPlain(j.description)}</p>
                   )}
-
-                  {/* CTA */}
-                  <div
-                    className="flex items-center justify-between pt-3 border-t"
-                    style={{ borderColor: "var(--border)" }}
-                  >
-                    <span className="text-[13px] font-semibold transition-colors duration-200 group-hover:text-primary"
-                      style={{ color: "var(--muted-foreground)" }}>
-                      View details
-                    </span>
-                    <div
-                      className="w-7 h-7 rounded-full flex items-center justify-center transition-colors duration-200 group-hover:bg-primary"
-                      style={{ background: "var(--secondary)" }}
-                    >
-                      <ArrowRight size={13} className="transition-colors duration-200 group-hover:text-white"
-                        style={{ color: "var(--muted-foreground)" }} />
-                    </div>
-                  </div>
-                </div>
-              </Link>
+                  <SourceBadge communityId={j.communityId} communityName={j.communityName} yearGroups={j.yearGroups} className="mt-2" />
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />

@@ -231,7 +231,7 @@ export function PhotoAlbumGallery({ photos, hasMore = false, isLoadingMore = fal
             className="relative aspect-square overflow-hidden group border border-border/40 bg-muted/20"
             onClick={() => setLightboxIndex(i)}
           >
-            <GalleryImage src={photo.url} alt={photo.caption ?? ""} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+            <GalleryImage src={photo.url} alt={photo.caption ?? ""} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors duration-200 flex items-center justify-center">
               <ZoomIn size={18} className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 drop-shadow-lg" />
             </div>

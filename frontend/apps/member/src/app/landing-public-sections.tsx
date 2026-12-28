@@ -24,7 +24,7 @@ export function GroupsSection({ items }: { items: PublicCommunityItem[] }) {
   return (
     <section id="groups" className="border-b" style={{ background: "var(--background)", borderColor: "var(--border)" }}>
       <div className="section__inner--wide section">
-        <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-3" style={{ color: "var(--primary)" }}>Groups</p>
+        <p className="text-[14px] font-semibold mb-3" style={{ color: "var(--primary)" }}>Groups</p>
         <h2 className="font-[family-name:var(--font-display)] mb-3" style={{ color: "var(--foreground)", fontSize: "1.6rem" }}>Find your people</h2>
         <p className="mb-8 max-w-[60ch] text-[16px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
           Chapters, committees and interest groups you can ask to join. Sign in to request a place; the group&apos;s leaders approve it.
@@ -40,7 +40,7 @@ export function GroupsSection({ items }: { items: PublicCommunityItem[] }) {
                 </div>
               )}
               <div className="flex flex-1 flex-col p-5">
-                {g.kind && <p className="mb-1 text-[13px] font-bold uppercase tracking-[0.1em]" style={{ color: "var(--primary)" }}>{g.kind}</p>}
+                {g.kind && <p className="mb-1 text-[13px] font-bold" style={{ color: "var(--primary)" }}>{g.kind}</p>}
                 <h3 className="text-[19px] font-semibold leading-snug group-hover:text-primary" style={{ color: "var(--foreground)" }}>{g.name}</h3>
                 {g.description && <p className="mt-2 line-clamp-3 text-[16px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>{g.description}</p>}
                 <div className="mt-auto flex items-center justify-between pt-4 text-[15px]">
@@ -64,7 +64,7 @@ export function LeadershipSection({ profile }: { profile?: PublicProfileData | n
   return (
     <section id="leadership" className="border-b" style={{ background: "var(--muted)", borderColor: "var(--border)" }}>
       <div className="section__inner--wide section">
-        <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-3" style={{ color: "var(--primary)" }}>Leadership</p>
+        <p className="text-[14px] font-semibold mb-3" style={{ color: "var(--primary)" }}>Leadership</p>
         <h2 className="font-[family-name:var(--font-display)] mb-8" style={{ color: "var(--foreground)", fontSize: "1.6rem" }}>
           {leaders.length > 0 ? "Who runs this community" : "Get in touch"}
         </h2>
@@ -111,7 +111,7 @@ export function PrivacySection() {
       <div className="section__inner--wide section">
         <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
           <div>
-            <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-3" style={{ color: "var(--primary)" }}>Your information</p>
+            <p className="text-[14px] font-semibold mb-3" style={{ color: "var(--primary)" }}>Your information</p>
             <h2 className="font-[family-name:var(--font-display)]" style={{ color: "var(--foreground)", fontSize: "1.6rem" }}>Who can see what you share</h2>
           </div>
           <DataPromise />

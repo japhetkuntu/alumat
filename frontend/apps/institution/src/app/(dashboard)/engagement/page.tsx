@@ -210,7 +210,7 @@ function RecommendationsCard({ items, loading, staff, busy, onResolve, onAssign 
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold leading-snug">
-                  {r.priority === "High" && <span className="mr-2 text-[11.5px] font-bold uppercase tracking-wide text-destructive">Important</span>}
+                  {r.priority === "High" && <span className="mr-2 text-[11.5px] font-bold text-destructive">Important</span>}
                   {r.title}
                 </p>
                 <p className="mt-1 text-[13.5px] text-muted-foreground leading-relaxed">{r.explanation}</p>

@@ -90,7 +90,7 @@ export function GuestEntityPreview({ type, id, path }: { type: GuestEntityType; 
         ) : (
           <article>
             {preview.imageUrl && <ZoomableImage src={preview.imageUrl} alt="" wrapperClassName="mb-6 aspect-[16/8] w-full bg-muted" className="h-full w-full object-cover" />}
-            {preview.subtitle && <p className="text-[12px] font-semibold uppercase tracking-wider text-primary">{preview.subtitle}</p>}
+            {preview.subtitle && <p className="text-[12px] font-semibold text-primary">{preview.subtitle}</p>}
             <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-balance sm:text-[34px]">{preview.title}</h1>
 
             {!preview.restricted && (preview.date || preview.place) && (
@@ -109,7 +109,7 @@ export function GuestEntityPreview({ type, id, path }: { type: GuestEntityType; 
             {!preview.restricted && preview.isPublic && preview.facts && preview.facts.length > 0 && (
               <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-[15px]">
                 {preview.facts.map((f) => (
-                  <div key={f.label}><dt className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">{f.label}</dt><dd>{f.value}</dd></div>
+                  <div key={f.label}><dt className="text-[12px] font-semibold text-muted-foreground">{f.label}</dt><dd>{f.value}</dd></div>
                 ))}
               </dl>
             )}

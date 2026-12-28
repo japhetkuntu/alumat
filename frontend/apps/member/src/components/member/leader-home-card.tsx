@@ -18,7 +18,7 @@ export function LeaderHomeCard() {
   const waiting = groups.reduce((n, g) => n + g.pendingCount, 0);
   const shown = groups.slice(0, 3);
   return (
-    <section aria-labelledby="leader-home" className="rounded-[18px] border border-border bg-background p-4 sm:p-5">
+    <section aria-labelledby="leader-home" className="border border-border bg-background p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><ShieldCheck size={18} /></span>
         <div className="min-w-0 flex-1">
@@ -34,7 +34,7 @@ export function LeaderHomeCard() {
                 <span className="block truncate text-[14px] font-semibold leading-tight">{g.name}</span>
                 <span className="block truncate text-[12.5px] text-muted-foreground">{g.roleNames.join(" · ")}</span>
               </span>
-              {g.pendingCount > 0 && <span className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-[12px] font-semibold text-primary-foreground">{g.pendingCount}</span>}
+              {g.pendingCount > 0 && <span className="shrink-0 bg-primary px-2.5 py-0.5 text-[12px] font-semibold text-primary-foreground">{g.pendingCount}</span>}
               <ChevronRight size={14} className="shrink-0 text-muted-foreground" />
             </Link>
           </li>

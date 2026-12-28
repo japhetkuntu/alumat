@@ -246,16 +246,16 @@ const FEATURES: { icon: LucideIcon; label: string; title: string; desc: string; 
   { icon: Briefcase,    label: "Careers",       title: "Jobs inside the network",       desc: "Discover opportunities shared by your institution and fellow members as they become available.", featureKey: "Jobs" },
   { icon: Users,        label: "Directory",     title: "Find people in your community", desc: "Search by name, group, location, or role, from local chapters to a global network.", featureKey: "Directory" },
   { icon: CreditCard,   label: "Contributions", title: "Fund what matters",             desc: "Easy payments for community projects, membership dues, campaigns, and member support.", featureKey: "Contributions" },
-  { icon: Globe,        label: "Events",        title: "Bring people together",          desc: "RSVP for gatherings, services, chapter meetings, celebrations, and community events.", featureKey: "Events" },
+  { icon: Globe,        label: "Events",        title: "See what is coming up",          desc: "RSVP for gatherings, services, chapter meetings, celebrations, and community events.", featureKey: "Events" },
   // Explicitly accent (not left to the grid's primary/accent alternation
   // below) — one of the three "big", more-visible cards should always carry
   // the secondary color, or an institution's secondary color ends up
   // confined to small cards where it's easy to miss entirely.
-  { icon: Heart,        label: "Mentorship",    title: "Give back. Get ahead.",         desc: "Connect with experienced members who can help you move forward, one conversation at a time.", featureKey: "Mentorship" },
-  { icon: ShoppingBag,  label: "Store",         title: "Shop community merchandise",    desc: "Buy branded gear, support community initiatives, and manage orders in one place.", featureKey: "Store" },
+  { icon: Heart,        label: "Mentorship",    title: "Find a mentor, or be one",         desc: "Ask an experienced member for guidance, or offer yours.", featureKey: "Mentorship" },
+  { icon: ShoppingBag,  label: "Store",         title: "Shop community merchandise",    desc: "Buy branded items and follow your orders.", featureKey: "Store" },
   { icon: FileText,     label: "Services",      title: "Request and pay for services online", desc: "Transcripts, verification letters, certificate reissues, and anything else the institution offers: submit your request, pay online, and track it right from your account.", featureKey: "Services" },
-  { icon: Images,       label: "Photo Albums",  title: "Relive it, one album at a time", desc: "Browse photos from gatherings, celebrations, milestones, and moments shared by your community.", featureKey: "PhotoAlbums" },
-  { icon: Trophy,       label: "Spotlight",     title: "Celebrate the wins",           desc: "Recognize members, leaders, supporters, and changemakers making a difference.", featureKey: "Spotlights" },
+  { icon: Images,       label: "Photo Albums",  title: "Photos from past events", desc: "Browse albums your community has published.", featureKey: "PhotoAlbums" },
+  { icon: Trophy,       label: "Spotlight",     title: "Member achievements",           desc: "Read about what members have done, and suggest someone.", featureKey: "Spotlights" },
   { icon: Building2,    label: "Businesses",    title: "Support member businesses",    desc: "Browse businesses run by people in your community, or list your own and get discovered.", featureKey: "BusinessDirectory" },
   { icon: Bell,         label: "Notifications", title: "Hear about what you care about", desc: "Jobs, fundraisers, event invites: you choose what reaches you.", featureKey: undefined },
 ];
@@ -286,7 +286,7 @@ const USE_CASES = [
     icon: CreditCard,
     eyebrow: "Giving",
     scenario: "A shared goal for your community",
-    desc: "From community projects to member support, campaigns bring people together to contribute from wherever they are.",
+    desc: "From community projects to member support, members can give from wherever they are.",
   },
   {
     icon: Heart,
@@ -402,22 +402,16 @@ interface UseCaseItem {
   desc: string;
 }
 
-function UseCaseCard({ item, flip, index }: { item: UseCaseItem; flip?: boolean; index: number }) {
+function UseCaseCard({ item, flip }: { item: UseCaseItem; flip?: boolean }) {
   const { ref, visible } = useFadeUp();
   if (!item.image) {
-    // Text-only stories zig-zag: every other row sits on the right, with its number and text right-aligned, so the
-    // column doesn't read as one long left-hand list.
     return (
       <div ref={ref}
         className={cn("py-8 border-t transition-all duration-700", visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5")}
         style={{ borderColor: "var(--border)" }}>
-        <div className={cn("flex gap-6 sm:gap-10 items-baseline max-w-[720px]", flip ? "ml-auto flex-row-reverse text-right" : "mr-auto")}>
-          <p className="font-[family-name:var(--font-display)] shrink-0 w-14 sm:w-20 leading-none tabular-nums select-none" aria-hidden="true"
-            style={{ fontSize: "clamp(2.2rem,4vw,3.2rem)", fontWeight: 700, color: "var(--primary)", opacity: 0.35 }}>
-            {String(index + 1).padStart(2, "0")}
-          </p>
-          <div className={cn("min-w-0", flip && "flex flex-col items-end")}>
-            <p className="text-[14px] font-bold tracking-[0.12em] uppercase mb-2" style={{ color: "var(--primary)" }}>{item.eyebrow}</p>
+        <div className="max-w-[720px]">
+          <div className="min-w-0">
+            <p className="text-[14px] font-bold mb-2" style={{ color: "var(--primary)" }}>{item.eyebrow}</p>
             <h3 className="font-[family-name:var(--font-display)] leading-snug mb-2" style={{ fontSize: "clamp(1.25rem,2.1vw,1.65rem)", color: "var(--foreground)" }}>{item.scenario}</h3>
             <p className="max-w-[60ch]" style={{ fontSize: "1.125rem", color: "var(--muted-foreground)", lineHeight: 1.8 }}>{item.desc}</p>
           </div>
@@ -430,7 +424,7 @@ function UseCaseCard({ item, flip, index }: { item: UseCaseItem; flip?: boolean;
       className={cn("grid gap-6 sm:gap-12 items-center sm:grid-cols-2 transition-all duration-700", visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5")}>
       <FitImage src={item.image} alt={item.eyebrow} className={cn("rounded-lg", flip && "sm:order-2")} style={{ aspectRatio: "4/3", background: "var(--muted)" }} />
       <div>
-        <p className="text-[14px] font-bold tracking-[0.12em] uppercase mb-3" style={{ color: "var(--primary)" }}>{item.eyebrow}</p>
+        <p className="text-[14px] font-bold mb-3" style={{ color: "var(--primary)" }}>{item.eyebrow}</p>
         <h3 className="font-[family-name:var(--font-display)] leading-snug mb-3" style={{ fontSize: "clamp(1.3rem,2.2vw,1.75rem)", color: "var(--foreground)" }}>{item.scenario}</h3>
         <p className="max-w-[46ch]" style={{ fontSize: "1.125rem", color: "var(--muted-foreground)", lineHeight: 1.8 }}>{item.desc}</p>
       </div>
@@ -511,10 +505,10 @@ function NewsCard({ item, big }: { item: PublicNewsItem; big?: boolean }) {
     <Link href={`/news/${item.id}`} className="group block">
       <article>
         {item.imageUrl && (
-          <FitImage src={item.imageUrl} alt="" className="rounded-lg mb-3.5" imgClassName="transition-transform duration-500 group-hover:scale-105"
+          <FitImage src={item.imageUrl} alt="" className="rounded-lg mb-3.5"
             style={{ aspectRatio: big ? "16/9" : "4/3", background: "var(--muted)" }} />
         )}
-        <p className="text-[14px] font-bold tracking-[0.1em] uppercase mb-1.5" style={{ color: "var(--primary)" }}>{item.category || "News"}</p>
+        <p className="text-[14px] font-bold mb-1.5" style={{ color: "var(--primary)" }}>{item.category || "News"}</p>
         <h3 className={cn("font-semibold leading-snug mb-2 transition-colors group-hover:text-primary", big ? "text-[22px]" : "text-[18px]")}
           style={{ color: "var(--foreground)" }}>
           {item.title}
@@ -533,7 +527,7 @@ function NewsRow({ item }: { item: PublicNewsItem }) {
   return (
     <Link href={`/news/${item.id}`} className="group flex items-baseline justify-between gap-6 py-4 border-t" style={{ borderColor: "var(--border)" }}>
       <div className="min-w-0">
-        <p className="text-[14px] font-bold tracking-[0.1em] uppercase mb-1" style={{ color: "var(--primary)" }}>{item.category || "News"}</p>
+        <p className="text-[14px] font-bold mb-1" style={{ color: "var(--primary)" }}>{item.category || "News"}</p>
         <h3 className="text-[18px] font-semibold leading-snug transition-colors group-hover:text-primary" style={{ color: "var(--foreground)" }}>{item.title}</h3>
       </div>
       <p className="shrink-0 text-[15px] font-medium" style={{ color: "var(--muted-foreground)" }}>{formatNewsDate(item.publishedAt)}</p>
@@ -679,9 +673,6 @@ function NewsEventsSpotlight({ newsEnabled, spotlightEnabled }: { newsEnabled: b
   return (
     <Section id="news" className="border-b" style={{ background: "var(--background)", borderColor: "var(--border)" }}>
       <div className="section__inner--wide section">
-        <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-6" style={{ color: "var(--brand-accent-dark, var(--brand-accent, var(--primary)))" }}>
-          From the community
-        </p>
         <div className={cn("grid gap-12", showNews && showSpotlight && "lg:grid-cols-[1.6fr_1fr]")}>
 
           {/* News feed */}
@@ -722,14 +713,14 @@ function NewsEventsSpotlight({ newsEnabled, spotlightEnabled }: { newsEnabled: b
               <Link href="/spotlights" className="card overflow-hidden group block">
                 <div className="relative w-full" style={{ aspectRatio: "16/10", background: "var(--muted)" }}>
                   {spotlight.imageUrl ? (
-                    <FitImage src={spotlight.imageUrl} alt={spotlight.memberName} className="absolute inset-0" imgClassName="transition-transform duration-500 group-hover:scale-105" />
+                    <FitImage src={spotlight.imageUrl} alt={spotlight.memberName} className="absolute inset-0" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center"
-                      style={{ background: "linear-gradient(135deg, color-mix(in oklch, var(--primary) 14%, var(--muted)) 0%, color-mix(in oklch, var(--brand-accent, var(--primary)) 10%, var(--muted)) 100%)" }}>
+                      style={{ background: "var(--muted)" }}>
                       <Trophy size={28} style={{ color: "var(--primary)", opacity: 0.4 }} />
                     </div>
                   )}
-                  <div className="absolute top-3 left-3 rounded-full px-2.5 py-1 text-[14px] font-bold uppercase tracking-wide flex items-center gap-1"
+                  <div className="absolute top-3 left-3 px-2.5 py-1 text-[14px] font-bold flex items-center gap-1"
                     style={{ background: "var(--primary)", color: "white" }}>
                     <Trophy size={10} /> Spotlight
                   </div>
@@ -762,9 +753,6 @@ function UpcomingEventsSection() {
       <div className="section__inner--wide section">
         <div className="flex items-end justify-between mb-8">
           <div>
-            <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-2" style={{ color: "var(--brand-accent-dark, var(--brand-accent, var(--primary)))" }}>
-              Don&apos;t miss out
-            </p>
             <h2 className="font-[family-name:var(--font-display)]" style={{ color: "var(--foreground)", fontSize: "1.6rem" }}>Upcoming events</h2>
           </div>
           {events.length > 0 && (
@@ -798,9 +786,6 @@ function BusinessDirectorySection() {
       <div className="section__inner--wide section">
         <div className="flex items-end justify-between mb-8">
           <div>
-            <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-2" style={{ color: "var(--brand-accent-dark, var(--brand-accent, var(--primary)))" }}>
-              Out in the world
-            </p>
             <h2 className="font-[family-name:var(--font-display)]" style={{ color: "var(--foreground)", fontSize: "1.6rem" }}>Community business directory</h2>
           </div>
           {businesses.length > 0 && (
@@ -907,8 +892,8 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
       {/* ════════════════════════════════════════════════════════════════
           NAVBAR
       ════════════════════════════════════════════════════════════════ */}
-      <header className="sticky top-0 z-50 border-b backdrop-blur-xl"
-        style={{ background: "color-mix(in oklch, var(--background) 86%, transparent)", borderColor: "var(--border)" }}>
+      <header className="sticky top-0 z-50 border-b"
+        style={{ background: "var(--background)", borderColor: "var(--border)" }}>
         <div className="section__inner--wide flex items-center justify-between h-16 gap-4">
 
           <Link href="/" className="flex items-center gap-3 shrink-0">
@@ -970,18 +955,18 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
             <div className="absolute inset-0" style={{ background: "linear-gradient(0deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.42) 50%, rgba(0,0,0,0.3) 100%)" }} />
           </>
         ) : (
-          <div className="absolute inset-0 il-brand-backdrop" style={{ background: "var(--brand-primary-dark, var(--primary))" }}><div className="il-brand-ring" /><div className="il-brand-ring il-brand-ring-inner" /></div>
+          <div className="absolute inset-0 il-brand-backdrop" style={{ background: "var(--brand-primary-dark, var(--primary))" }}></div>
         )}
 
         <div className="absolute inset-0 flex items-center justify-center px-6">
           <div className="il-hero-copy text-center max-w-[900px]">
             {!content?.heroImageUrls?.length && content?.logoUrl && <img src={content.logoUrl} alt="" className="il-hero-crest" />}
-            <p className="text-[14px] font-semibold tracking-[0.2em] uppercase mb-5" style={{ color: "rgba(255,255,255,0.75)" }}>
+            <p className="text-[14px] font-semibold mb-5" style={{ color: "rgba(255,255,255,0.75)" }}>
               {content?.displayName || "Community Portal"}
             </p>
             <h1 className="font-[family-name:var(--font-display)] mb-8"
               style={{ fontSize: "clamp(2.2rem,5.6vw,4.4rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.025em", color: "white" }}>
-              {content?.heroHeadline || content?.tagline || "Every member, one community, wherever they are."}
+              {content?.heroHeadline || content?.tagline || "Welcome to our community"}
             </h1>
             <Link href={joinHref}>
               <Button size="lg" className="h-12 px-9 text-[18px] font-semibold gap-2 tracking-wide" style={{ background: "white", color: "var(--primary)" }}>
@@ -1008,7 +993,7 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
           per-section when the institution has nothing published yet.
       ════════════════════════════════════════════════════════════════ */}
       {failedQueries.length > 0 && <div className="section__inner--wide py-5"><div role="status" className="il-load-notice"><div><p className="font-semibold text-base">Some community updates couldn’t load.</p><p className="text-base text-muted-foreground mt-1">Please try again. Any available updates are still shown below.</p></div><Button variant="outline" disabled={failedQueries.some(query => query.isFetching)} onClick={() => failedQueries.forEach(query => void query.refetch())}>Try again</Button></div></div>}
-      {isNewCommunity && <Section id="welcome"><div className="section__inner--wide section il-welcome"><div><p className="il-eyebrow">A place to belong</p><h2>Welcome to your community’s home.</h2><p className="text-muted-foreground mt-4 leading-relaxed">Connect with your institution and take part as your community grows. Start with your profile and explore the benefits available to your members. Your institution can share more as the community grows.</p></div><div className="il-welcome-steps"><Link href="/register"><span>01</span><div><h3>Join your community</h3><p>Send your details to get started.</p></div><ArrowRight size={17} /></Link><Link href="/profile"><span>02</span><div><h3>Make yourself known</h3><p>Add your interests and a short introduction.</p></div><ArrowRight size={17} /></Link><Link href="#how-it-works"><span>03</span><div><h3>Find your next step</h3><p>See how membership works.</p></div><ArrowRight size={17} /></Link></div></div></Section>}
+      {isNewCommunity && <Section id="welcome"><div className="section__inner--wide section il-welcome"><div><p className="il-eyebrow">New community</p><h2>Welcome to your community’s home.</h2><p className="text-muted-foreground mt-4 leading-relaxed">Connect with your institution and take part as your community grows. Start with your profile and explore the benefits available to your members. Your institution can share more as the community grows.</p></div><div className="il-welcome-steps"><Link href="/register"><span>01</span><div><h3>Join your community</h3><p>Send your details to get started.</p></div><ArrowRight size={17} /></Link><Link href="/profile"><span>02</span><div><h3>Make yourself known</h3><p>Add your interests and a short introduction.</p></div><ArrowRight size={17} /></Link><Link href="#how-it-works"><span>03</span><div><h3>Find your next step</h3><p>See how membership works.</p></div><ArrowRight size={17} /></Link></div></div></Section>}
       <NewsEventsSpotlight newsEnabled={enabled("News")} spotlightEnabled={enabled("Spotlights")} />
 
       {/* ════════════════════════════════════════════════════════════════
@@ -1038,11 +1023,8 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
         <div className="section__inner--wide">
           <div className="flex flex-col lg:flex-row lg:items-center gap-10 lg:gap-0 py-14">
             <div className="lg:w-[280px] lg:pr-10 shrink-0">
-              <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-3" style={{ color: "color-mix(in oklch, white 55%, transparent)" }}>
-                Right now
-              </p>
               <h2 className="font-[family-name:var(--font-display)]" style={{ color: "white", fontSize: "clamp(1.5rem,2.4vw,2rem)", lineHeight: 1.15 }}>
-                The community in numbers.
+                Our community today
               </h2>
             </div>
             <div ref={statsRef} className="flex-1 grid grid-cols-2 gap-y-2 sm:gap-y-0 rounded-xl sm:rounded-none divide-x divide-y sm:divide-y-0 md:grid-cols-4" style={{ borderColor: "color-mix(in oklch, white 15%, transparent)" }}>
@@ -1061,14 +1043,11 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
       <Section id="features" className="border-b" style={{ background: "var(--muted)", borderColor: "var(--border)" }}>
         <div className="section__inner--wide section">
           <div className="mb-12 max-w-[56ch]">
-            <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-3" style={{ color: "var(--primary)" }}>
-              What&apos;s inside
-            </p>
             <h2 className="font-[family-name:var(--font-display)] mb-4" style={{ color: "var(--foreground)" }}>
-              One portal for every community need.
+              What you can do here
             </h2>
             <p style={{ color: "var(--muted-foreground)", fontSize: "1.125rem", lineHeight: 1.75 }}>
-              From jobs and mentorship to fundraisers, events, and community connections.
+              Members use the portal for these.
             </p>
           </div>
           <div className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -1076,7 +1055,7 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
               .filter((feature) => !feature.featureKey || !content?.disabledFeatures?.includes(feature.featureKey))
               .map((feature) => (
                 <div key={feature.title} className="py-6 border-t" style={{ borderColor: "var(--border)" }}>
-                  <p className="text-[14px] font-bold tracking-[0.12em] uppercase mb-2" style={{ color: "var(--primary)" }}>{feature.label}</p>
+                  <p className="text-[14px] font-bold mb-2" style={{ color: "var(--primary)" }}>{feature.label}</p>
                   <h3 className="text-[20px] font-semibold leading-snug mb-1.5" style={{ color: "var(--foreground)" }}>{feature.title}</h3>
                   <p className="text-[18px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>{feature.desc}</p>
                 </div>
@@ -1091,20 +1070,17 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
       <Section id="stories" className="border-b" style={{ background: "var(--background)", borderColor: "var(--border)" }}>
         <div className="section__inner--wide section">
           <div className="mb-12 max-w-[50ch]">
-            <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-3" style={{ color: "var(--primary)" }}>
-              Why they join
-            </p>
             <h2 className="font-[family-name:var(--font-display)] mb-4" style={{ color: "var(--foreground)" }}>
-              Ways to make the most of your community.
+              What members use it for
             </h2>
             <p style={{ color: "var(--muted-foreground)", lineHeight: 1.75 }}>
-              Explore what membership can make possible, at your own pace.
+              Three common reasons people join.
             </p>
           </div>
 
           <div className={stories.every((x) => !x.image) ? "border-b" : "space-y-14 sm:space-y-20"} style={{ borderColor: "var(--border)" }}>
             {stories.map((item, i) => (
-              <UseCaseCard key={item.scenario} item={item} flip={i % 2 === 1} index={i} />
+              <UseCaseCard key={item.scenario} item={item} flip={i % 2 === 1} />
             ))}
           </div>
 
@@ -1121,12 +1097,9 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
       ════════════════════════════════════════════════════════════════ */}
       <Section id="how-it-works" style={{ background: "var(--secondary)" }}>
         <div className="section__inner--wide section">
-          <div className="text-center mb-12">
-            <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-3" style={{ color: "var(--primary)" }}>
-              Getting started
-            </p>
-            <h2 className="font-[family-name:var(--font-display)] max-w-[28ch] mx-auto" style={{ color: "var(--foreground)" }}>
-              Three steps. That&apos;s all it takes.
+          <div className="mb-12">
+            <h2 className="font-[family-name:var(--font-display)]" style={{ color: "var(--foreground)" }}>
+              How to join
             </h2>
           </div>
           <div className="max-w-5xl mx-auto grid gap-10 sm:gap-8 sm:grid-cols-3 sm:divide-x" style={{ borderColor: "var(--border)" }}>
@@ -1144,23 +1117,16 @@ export default function LandingPage({ initialContent }: { initialContent?: Landi
       {/* Closing call to action — one, at the end, once the page has said what this community is. */}
       <Section style={{ background: "var(--primary)" }}>
         <div className="relative overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full pointer-events-none"
-            style={{ background: "radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%)" }} />
-          <div className="absolute -bottom-32 -right-16 w-[420px] h-[420px] rounded-full pointer-events-none"
-            style={{ background: "radial-gradient(circle, rgba(255,255,255,0.06), transparent 70%)" }} />
 
           <div className="section__inner--wide relative py-20 sm:py-24">
             <div className="grid gap-10 lg:grid-cols-[1.2fr_auto] items-end">
               <div>
-                <p className="text-[14px] font-semibold tracking-[0.12em] uppercase mb-4" style={{ color: "rgba(255,255,255,0.65)" }}>
-                  Ready when you are
-                </p>
                 <h2 className="font-[family-name:var(--font-display)] mb-5 max-w-[16ch]"
                   style={{ fontSize: "clamp(2rem,4.2vw,3.4rem)", lineHeight: 1.06, color: "white" }}>
-                  Your journey shaped you. Now shape what comes next.
+                  {isMember ? "You are already a member" : `Join ${content?.displayName || "your community"}`}
                 </h2>
                 <p className="max-w-[46ch]" style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "rgba(255,255,255,0.8)" }}>
-                  Join a growing community using the portal to connect, contribute, and grow with trusted peers.
+                  {isMember ? "Open the portal to see events, dues and news." : "Create an account with your details. You will see its status as soon as you submit it."}
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row lg:flex-col items-stretch gap-3 shrink-0">

@@ -276,7 +276,7 @@ export default function MemberForumPage() {
             const replies = t.replyCount ?? 0;
             return (
               <Link key={t.id} href={`/forum/${t.id}`} className="block group">
-                <div className="card p-4 sm:p-5 transition-all duration-150 hover:-translate-y-0.5">
+                <div className="card p-4 sm:p-5 transition-colors hover:border-primary/40 duration-150">
                   <div className="flex items-start gap-3.5">
                     <UserAvatar name={t.authorName ?? "Member"} src={t.authorProfilePictureUrl} size="default" className="mt-0.5 shrink-0" />
                     <div className="min-w-0 flex-1 space-y-1.5">

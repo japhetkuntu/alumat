@@ -84,7 +84,7 @@ export function PlatformSidebar({ onClose }: { onClose?: () => void }) {
       <div className="px-4 pt-5 pb-4 border-b border-sidebar-border flex items-center justify-between">
         <div className="flex flex-col gap-1.5 min-w-0">
           <img src="/alumunion-logo-white.svg" alt="AlumUnion" width={1490} height={405} className="h-9 w-auto object-contain object-left" />
-          <span className="font-semibold text-[12px] tracking-[0.14em] uppercase" style={{ color: "rgba(255,255,255,0.65)" }}>Platform Portal</span>
+          <span className="font-semibold text-[12px]" style={{ color: "rgba(255,255,255,0.65)" }}>Platform Portal</span>
         </div>
         {onClose && (
           <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-sidebar-foreground hover:bg-white/10 hover:text-white" onClick={onClose} aria-label="Close sidebar">
@@ -124,7 +124,7 @@ export function PlatformSidebar({ onClose }: { onClose?: () => void }) {
           </Avatar>
           <div className="overflow-hidden flex-1">
             <p className="text-[12px] font-bold truncate leading-tight text-white">{user?.name ?? "Platform staff"}</p>
-            <p className="text-[12px] text-blue-300 font-bold uppercase tracking-wider">{user?.role ?? "SuperAdmin"}</p>
+            <p className="text-[12px] text-blue-300 font-bold">{user?.role ?? "SuperAdmin"}</p>
           </div>
         </div>
       </div>
@@ -180,15 +180,15 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
 
       {mobileOpen && (
         <div className="fixed inset-0 z-[9999] flex lg:hidden">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 shadow-2xl">
+          <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+          <div className="relative z-10">
             <PlatformSidebar onClose={() => setMobileOpen(false)} />
           </div>
         </div>
       )}
 
       <div className="flex-1 flex flex-col min-w-0 bg-background relative">
-        <div className="hidden lg:flex items-center justify-between px-6 h-14 border-b border-border bg-background/80 backdrop-blur-xl sticky top-0 z-40">
+        <div className="hidden lg:flex items-center justify-between px-6 h-14 border-b border-border bg-background sticky top-0 z-40">
           <p className="text-[14px] font-semibold text-foreground tracking-tight truncate">{pageTitle}</p>
           <div className="flex items-center gap-4 shrink-0">
             <NotificationPanel />
@@ -196,7 +196,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="lg:hidden sticky top-0 z-10 flex items-center justify-between px-4 h-14 border-b border-border bg-background/80 backdrop-blur-xl">
+        <div className="lg:hidden sticky top-0 z-10 flex items-center justify-between px-4 h-14 border-b border-border bg-background">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-lg hover:bg-muted" onClick={() => setMobileOpen(true)} aria-label="Open menu">
               <Menu size={20} />

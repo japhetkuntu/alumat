@@ -91,7 +91,7 @@ function NotificationRow({
       <TypeIcon type={notif.type} size={roomy ? 16 : 14} boxPx={roomy ? 38 : 30} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: meta.color, opacity: 0.85 }}>
+          <span className="text-[12px] font-semibold" style={{ color: meta.color, opacity: 0.85 }}>
             {meta.label}
           </span>
           {!notif.isRead && <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-accent" />}
@@ -196,7 +196,7 @@ export function NotificationPanel() {
 
       {phone && (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent ref={swipe.ref} className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden rounded-t-[24px] p-0 pt-4 sm:rounded-[20px]">
+          <DialogContent ref={swipe.ref} className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 pt-4">
             <div className="flex touch-none items-end justify-between gap-3 px-5 pb-3 pr-16" {...swipe.bind}>
               <div className="min-w-0">
                 <DialogTitle className="font-[family-name:var(--font-display)] text-[20px] font-semibold tracking-tight">Notifications</DialogTitle>
@@ -206,7 +206,7 @@ export function NotificationPanel() {
             {unreadCount > 0 && (
               <div className="px-5 pb-3">
                 <button type="button" onClick={() => markAll.mutate()} disabled={markAll.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3.5 py-1.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 bg-accent/10 px-3.5 py-1.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/15 disabled:opacity-50">
                   {markAll.isPending ? <Loader2 size={12} className="animate-spin" /> : <CheckCheck size={12} />} Mark all as read
                 </button>
               </div>
@@ -231,7 +231,7 @@ export function NotificationPanel() {
                 <>
                   {[["Today", todays], ["Earlier", earlier]].map(([label, group]) => (group as NotificationItem[]).length > 0 && (
                     <section key={label as string}>
-                      {(todays.length > 0 && earlier.length > 0) && <h3 className="bg-muted/40 px-5 py-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">{label as string}</h3>}
+                      {(todays.length > 0 && earlier.length > 0) && <h3 className="bg-muted/40 px-5 py-1.5 text-[11.5px] font-semibold text-muted-foreground">{label as string}</h3>}
                       <div className="divide-y divide-border/30">
                         {(group as NotificationItem[]).map((n) => (
                           <NotificationRow key={n.id} notif={n} roomy onMarkRead={(id) => markRead.mutate(id)} onNavigate={() => setOpen(false)} />
@@ -260,12 +260,12 @@ export function NotificationPanel() {
         <>
           {/* Mobile backdrop */}
           <div
-            className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm sm:hidden"
+            className="fixed inset-0 z-40 bg-black/20 sm:hidden"
             style={GPU_LAYER_STYLE}
             onClick={() => setOpen(false)}
           />
           <div
-            className="fixed inset-x-3 top-[4.5rem] z-50 rounded-2xl border border-border/50 bg-background shadow-2xl shadow-black/10 dark:shadow-black/40 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
+            className="fixed inset-x-3 top-[4.5rem] z-50 rounded-2xl border border-border/50 bg-background shadow-[0_8px_24px_rgba(0,0,0,0.12)] overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
             style={GPU_LAYER_STYLE}
           >
           {/* Header */}

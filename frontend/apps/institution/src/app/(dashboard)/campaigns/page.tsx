@@ -203,14 +203,14 @@ function CampaignForm({ id, init, onSave, isSuperAdmin }: { id: string; init: Fo
           {manualPaymentsEnabled && form.allowManualPayments && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 border border-border rounded-lg space-y-2">
-                  <h4 className="text-sm font-black uppercase tracking-wider">Bank Account</h4>
+                  <h4 className="text-sm font-bold">Bank Account</h4>
                   <div className="space-y-1.5"><Label>Account number</Label><Input value={form.bankAccountNumber} onChange={(e) => f("bankAccountNumber", e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Account name</Label><Input value={form.bankAccountName} onChange={(e) => f("bankAccountName", e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Bank name</Label><Input value={form.bankName} onChange={(e) => f("bankName", e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Branch</Label><Input value={form.bankBranch} onChange={(e) => f("bankBranch", e.target.value)} /></div>
                 </div>
                 <div className="p-4 border border-border rounded-lg space-y-2">
-                  <h4 className="text-sm font-black uppercase tracking-wider">Mobile Money</h4>
+                  <h4 className="text-sm font-bold">Mobile Money</h4>
                   <div className="space-y-1.5"><Label>Mobile money number</Label><Input type="tel" value={form.mobileMoneyNumber} onChange={(e) => f("mobileMoneyNumber", e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Account name</Label><Input value={form.mobileMoneyName} onChange={(e) => f("mobileMoneyName", e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Provider</Label><Input placeholder="MTN, Telecel or AT" value={form.mobileMoneyProvider} onChange={(e) => f("mobileMoneyProvider", e.target.value)} /></div>

@@ -103,7 +103,7 @@ export function ImageUpload({ file, existingUrl, onChange, onClearExisting, labe
                 </div>
               </div>
               {file && (
-                <div className="absolute bottom-0 left-0 right-0 bg-black/50 backdrop-blur-sm text-white text-xs px-3 py-1.5 flex items-center justify-between">
+                <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs px-3 py-1.5 flex items-center justify-between">
                   <span className="truncate">{file.name}</span>
                   <span className="text-white/70 shrink-0 ml-2">{formatFileSize(file.size)}</span>
                 </div>

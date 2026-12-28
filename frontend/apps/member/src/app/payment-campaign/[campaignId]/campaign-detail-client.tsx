@@ -409,7 +409,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
             {campaign.bannerImageUrl && (
               <ZoomableImage src={campaign.bannerImageUrl} alt="" wrapperClassName="mb-6 aspect-[16/7] bg-muted" className="h-full w-full object-cover" />
             )}
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[12px] font-semibold text-muted-foreground">
               {isDues ? `Membership dues${campaign.membershipYear ? ` · ${campaign.membershipYear}` : ""}` : isClosed ? "Closed fundraiser" : remaining != null && remaining < 0 ? `Fundraiser · deadline was ${formatDate(campaign.deadline)}` : `Fundraiser · closes ${formatDate(campaign.deadline)}`}
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{campaign.title}</h1>

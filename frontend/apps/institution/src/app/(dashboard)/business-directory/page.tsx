@@ -110,7 +110,7 @@ function PendingEditDiff({ listing }: { listing: BusinessListing }) {
   if (changedKeys.length === 0) return null;
   return (
     <div className="space-y-2 rounded-md border border-warning/30 bg-warning/5 p-3">
-      <p className="text-[12px] font-bold text-warning uppercase tracking-wide flex items-center gap-1.5">
+      <p className="text-[12px] font-bold text-warning flex items-center gap-1.5">
         <AlertCircle size={12} />Pending edit: proposed changes
       </p>
       <div className="space-y-1.5">

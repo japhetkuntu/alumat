@@ -92,13 +92,17 @@ class _BadgeWatcherState extends ConsumerState<BadgeWatcher> {
   }
 }
 
-/// The moment itself: the medal turns over into view with light coming off it.
+/// The community's own colour, taken deep enough for white text whatever the colour is.
+Color _backdrop(BuildContext context) =>
+    Color.lerp(Theme.of(context).colorScheme.primary, Colors.black, 0.62)!;
+
+/// The moment itself: the medal turns over into view.
 Future<void> showBadgeUnlock(BuildContext context, EarnedBadge badge, {int more = 0}) {
   HapticFeedback.heavyImpact().ignore();
   return showGeneralDialog<void>(
     context: context,
     // Nearly solid: the home screen's white cards showed through 90% and crossed the text.
-    barrierColor: const Color(0xF70B1220),
+    barrierColor: _backdrop(context).withValues(alpha: 0.97),
     barrierDismissible: true,
     barrierLabel: 'Close',
     transitionDuration: const Duration(milliseconds: 280),
@@ -159,19 +163,11 @@ class _UnlockState extends ConsumerState<_Unlock> with SingleTickerProviderState
                     builder: (context, child) {
                       final turn = _at(0, 0.22, Curves.easeOutBack);
                       return SizedBox(
-                        height: 260,
+                        height: 220,
                         child: Stack(
                           alignment: Alignment.center,
                           clipBehavior: Clip.none,
                           children: [
-                            CustomPaint(
-                              size: const Size.square(340),
-                              painter: _Rays(
-                                kind.colors.$1,
-                                turn: _c.value * 0.9,
-                                strength: _at(0.08, 0.3, Curves.easeOut),
-                              ),
-                            ),
                             Transform(
                               alignment: Alignment.center,
                               transform: Matrix4.identity()
@@ -252,40 +248,6 @@ class _UnlockState extends ConsumerState<_Unlock> with SingleTickerProviderState
   }
 }
 
-class _Rays extends CustomPainter {
-  const _Rays(this.color, {required this.turn, required this.strength});
-
-  final Color color;
-  final double turn;
-  final double strength;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final paint = Paint()
-      ..shader = ui.Gradient.radial(c, r, [
-        color.withValues(alpha: 0.34 * strength),
-        color.withValues(alpha: 0),
-      ]);
-    const rays = 14;
-    for (var i = 0; i < rays; i++) {
-      final a = turn + i / rays * 2 * math.pi;
-      canvas.drawPath(
-        Path()
-          ..moveTo(c.dx, c.dy)
-          ..lineTo(c.dx + math.cos(a - 0.09) * r, c.dy + math.sin(a - 0.09) * r)
-          ..lineTo(c.dx + math.cos(a + 0.09) * r, c.dy + math.sin(a + 0.09) * r)
-          ..close(),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Rays old) => old.turn != turn || old.strength != strength;
-}
-
 /// A badge as a picture to post: the medal, its name, whose it is and where.
 class BadgePicture extends ConsumerWidget {
   const BadgePicture(this.kind, {super.key});
@@ -300,13 +262,7 @@ class BadgePicture extends ConsumerWidget {
     return Container(
       width: 320,
       padding: const EdgeInsets.fromLTRB(Gap.xl, 40, Gap.xl, Gap.xl),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [const Color(0xFF172033), Color.lerp(kind.colors.$2, Colors.black, 0.55)!],
-        ),
-      ),
+      color: _backdrop(context),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

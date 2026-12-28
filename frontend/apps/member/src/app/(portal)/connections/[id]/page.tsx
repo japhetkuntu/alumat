@@ -16,6 +16,7 @@ import {
   resumeIntroduction, unblockMember, withdrawIntroduction, type IntroCondition, type IntroDetail, type IntroMessage, type IntroPerson,
 } from "@/lib/member-api";
 import { useCohortPhrase, useNavTheme } from "@/components/member/member-layout";
+import { refreshAfterBlockChange } from "@/components/member/member-safety-actions";
 import { IntroduceButton } from "@/components/member/introduce-button";
 import { mergeLatest, mergeNewMessages, prependOlder, pollWhenOffline, useStreamConnected } from "@/lib/introduction-stream";
 import { handleApiError } from "@/lib/api-client";
@@ -33,8 +34,8 @@ function Linked({ text }: { text: string }) {
 /** One row of the conversation menu: an icon tile, what it does in a few words, and what that means in one plain line. */
 function MenuAction({ icon, title, text, onSelect, destructive }: { icon: React.ReactNode; title: string; text: string; onSelect: () => void; destructive?: boolean }) {
   return (
-    <DropdownMenuItem destructive={destructive} onSelect={onSelect} className="items-start gap-3 rounded-[12px] px-2.5 py-2.5">
-      <span className={cn("mt-px flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] [&>svg]:!h-4 [&>svg]:!w-4", destructive ? "bg-destructive/10 [&>svg]:!text-destructive" : "bg-muted [&>svg]:!text-foreground/70")}>{icon}</span>
+    <DropdownMenuItem destructive={destructive} onSelect={onSelect} className="items-start gap-3 px-2.5 py-2.5">
+      <span className={cn("mt-px flex h-9 w-9 shrink-0 items-center justify-center [&>svg]:!h-4 [&>svg]:!w-4", destructive ? "bg-destructive/10 [&>svg]:!text-destructive" : "bg-muted [&>svg]:!text-foreground/70")}>{icon}</span>
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold leading-tight">{title}</span>
         <span className="mt-1 block text-[12.5px] font-normal leading-snug text-muted-foreground">{text}</span>
@@ -49,7 +50,7 @@ function ClosedNotice({ condition, endedByMe, other, firstName, onResume, resumi
   onResume: () => void; resuming: boolean; onUnblock: () => void; unblocking: boolean;
 }) {
   const tile = (icon: React.ReactNode, tone: "calm" | "warn" = "calm") => (
-    <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] [&>svg]:!h-[18px] [&>svg]:!w-[18px]", tone === "warn" ? "bg-destructive/10 [&>svg]:!text-destructive" : "bg-muted [&>svg]:!text-foreground/70")}>{icon}</span>
+    <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center [&>svg]:!h-[18px] [&>svg]:!w-[18px]", tone === "warn" ? "bg-destructive/10 [&>svg]:!text-destructive" : "bg-muted [&>svg]:!text-foreground/70")}>{icon}</span>
   );
   let body: React.ReactNode;
   if (condition === "ended" && endedByMe) body = (
@@ -71,7 +72,7 @@ function ClosedNotice({ condition, endedByMe, other, firstName, onResume, resumi
   );
   return (
     <div className="px-3 pb-3 pt-2 sm:px-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-      <div className="flex flex-wrap items-center gap-3 rounded-[16px] border p-3.5 animate-in fade-in slide-in-from-bottom-1 duration-300" style={{ borderColor: "var(--border)", background: "color-mix(in oklch, var(--muted) 45%, transparent)" }}>{body}</div>
+      <div className="flex flex-wrap items-center gap-3 border p-3.5 animate-in fade-in slide-in-from-bottom-1 duration-300" style={{ borderColor: "var(--border)", background: "color-mix(in oklch, var(--muted) 45%, transparent)" }}>{body}</div>
     </div>
   );
 }
@@ -174,7 +175,7 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
   const block = useMutation({
     mutationFn: () => blockMember(data!.item.other.id),
     // Stays in the conversation: it is now read-only, with an Unblock button right there.
-    onSuccess: () => { setConfirm(null); refresh(); toast.success("Blocked. You can unblock any time from this conversation."); },
+    onSuccess: () => { setConfirm(null); refresh(); refreshAfterBlockChange(qc); toast.success("Blocked. You can unblock any time from this conversation."); },
     onError: (e) => toast.error(handleApiError(e)),
   });
   const resume = useMutation({
@@ -184,7 +185,7 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
   });
   const unblock = useMutation({
     mutationFn: () => unblockMember(data!.item.other.id),
-    onSuccess: () => { refresh(); toast.success("Unblocked. You can message each other again."); },
+    onSuccess: () => { refresh(); refreshAfterBlockChange(qc); toast.success("Unblocked. You can message each other again."); },
     onError: (e) => toast.error(handleApiError(e)),
   });
 
@@ -288,7 +289,7 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
     seenCount.current = count;
   }, [count, atBottom, lastMine, toBottom]);
 
-  if (isLoading) return <div className="flex-1 p-6"><div className="h-full min-h-48 animate-pulse rounded-[16px] bg-muted" /></div>;
+  if (isLoading) return <div className="flex-1 p-6"><div className="h-full min-h-48 animate-pulse bg-muted" /></div>;
   if (isError || !data) return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="text-[15px] font-semibold">This conversation isn&apos;t available.</p>
@@ -310,8 +311,8 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center gap-2.5 border-b bg-background/90 px-2 py-2.5 backdrop-blur sm:px-4" style={{ borderColor: "var(--border)", paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}>
-        <Link href="/connections" aria-label="Back to connections" className="rounded-[12px] p-2.5 hover:bg-muted lg:hidden"><ArrowLeft size={18} /></Link>
+      <header className="flex items-center gap-2.5 border-b bg-background px-2 py-2.5 sm:px-4" style={{ borderColor: "var(--border)", paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}>
+        <Link href="/connections" aria-label="Back to connections" className="p-2.5 hover:bg-muted lg:hidden"><ArrowLeft size={18} /></Link>
         <UserAvatar src={other.photoUrl} name={other.name} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold leading-tight">{other.name}</p>
@@ -324,7 +325,7 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
               <MoreHorizontal size={18} />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="w-[min(92vw,340px)] rounded-[16px] p-1.5">
+          <DropdownMenuContent align="end" sideOffset={6} className="w-[min(92vw,340px)] p-1.5">
             <div className="flex items-center gap-3 px-2.5 pb-2.5 pt-2">
               <UserAvatar src={other.photoUrl} name={other.name} size="default" />
               <div className="min-w-0">
@@ -347,17 +348,17 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
 
       {pendingForMe && (
         <div className="flex flex-1 items-center justify-center overflow-y-auto p-5">
-          <section className="w-full max-w-md space-y-5 rounded-[24px] border bg-background p-6 text-center shadow-sm animate-in fade-in zoom-in-95 duration-300" style={{ borderColor: "var(--border)" }}>
+          <section className="w-full max-w-md space-y-5 border bg-background p-6 text-center shadow-sm animate-in fade-in zoom-in-95 duration-300" style={{ borderColor: "var(--border)" }}>
             <UserAvatar src={other.photoUrl} name={other.name} size="xl" className="mx-auto" />
             <div>
               <p className="text-[16px] font-semibold">{item.reopensIntroductionId ? `${other.name} would like to pick your conversation back up` : `${other.name} would like to be introduced to you`}</p>
               {other.headline && <p className="text-[13px] text-muted-foreground">{other.headline}</p>}
             </div>
-            <blockquote className="whitespace-pre-wrap rounded-[16px] bg-muted/60 px-4 py-3.5 text-left text-[14.5px] leading-relaxed">
-              <span className="mb-1 block text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">Their note</span>“{item.reason}”
+            <blockquote className="whitespace-pre-wrap bg-muted/60 px-4 py-3.5 text-left text-[14.5px] leading-relaxed">
+              <span className="mb-1 block text-[11.5px] font-semibold text-muted-foreground">Their note</span>“{item.reason}”
             </blockquote>
             <div className="flex flex-col gap-1.5">
-              <Button className="h-12 w-full rounded-full text-[15px] font-semibold" isLoading={answer.isPending} loadingText="Accepting…" onClick={() => answer.mutate(true)}>{item.reopensIntroductionId ? "Accept and reopen" : "Accept and chat"}</Button>
+              <Button className="h-12 w-full text-[15px] font-semibold" isLoading={answer.isPending} loadingText="Accepting…" onClick={() => answer.mutate(true)}>{item.reopensIntroductionId ? "Accept and reopen" : "Accept and chat"}</Button>
               <button type="button" disabled={answer.isPending} onClick={() => answer.mutate(false)} className="w-full rounded-full py-2.5 text-[14px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50">Not now</button>
             </div>
             <p className="text-[12px] text-muted-foreground">{item.reopensIntroductionId ? "Accepting reopens your earlier chat with all its messages. They won't be told if you decline." : "Nothing is shared until you accept. They won't be told if you decline."}</p>
@@ -367,13 +368,13 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
 
       {pendingMine && (
         <div className="flex flex-1 items-center justify-center p-5">
-          <section className="w-full max-w-md space-y-3 rounded-[16px] border p-6 text-center" style={{ borderColor: "var(--border)" }}>
+          <section className="w-full max-w-md space-y-3 border p-6 text-center" style={{ borderColor: "var(--border)" }}>
             <UserAvatar src={other.photoUrl} name={other.name} size="xl" className="mx-auto" />
             <div>
               <p className="text-[16px] font-semibold">Waiting for {firstName} to reply</p>
               <p className="mt-0.5 text-[12.5px] text-muted-foreground">Sent {Date.now() - new Date(item.createdAt).getTime() < 45_000 ? "just now" : `${formatDistanceToNowStrict(new Date(item.createdAt))} ago`}</p>
             </div>
-            <blockquote className="whitespace-pre-wrap rounded-[12px] bg-muted/60 p-4 text-left text-[14px] leading-relaxed text-muted-foreground">Your note: “{item.reason}”</blockquote>
+            <blockquote className="whitespace-pre-wrap bg-muted/60 p-4 text-left text-[14px] leading-relaxed text-muted-foreground">Your note: “{item.reason}”</blockquote>
             <p className="text-[12.5px] text-muted-foreground">You&apos;ll be able to chat as soon as they accept, and we&apos;ll let you know.</p>
             <button type="button" className="text-[13px] font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setConfirm("withdraw")}>Withdraw request</button>
           </section>
@@ -393,7 +394,7 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
               )}
               <div className="mx-auto mb-5 max-w-sm space-y-2 text-center">
                 <p className="flex items-center justify-center gap-1.5 text-[12px] text-muted-foreground"><Lock size={12} className="shrink-0" /> Private between you two. Messages are encrypted when sent and when stored. Administrators can&apos;t read this unless someone reports it. Never send money or passwords.</p>
-                {item.reason && !(messages.length === 0 && canSend) && <p className="rounded-[12px] bg-muted/60 px-3.5 py-2.5 text-[13px] italic leading-relaxed text-muted-foreground">{item.mine ? "Your note" : `${firstName}'s note`}: “{item.reason}”</p>}
+                {item.reason && !(messages.length === 0 && canSend) && <p className="bg-muted/60 px-3.5 py-2.5 text-[13px] italic leading-relaxed text-muted-foreground">{item.mine ? "Your note" : `${firstName}'s note`}: “{item.reason}”</p>}
               </div>
 
               {messages.length === 0 && canSend && (
@@ -406,11 +407,11 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
                     <p className="text-[17px] font-semibold leading-tight">You&apos;re connected with {other.name}</p>
                     {other.headline && <p className="mt-0.5 text-[13px] text-muted-foreground">{other.headline}</p>}
                   </div>
-                  {item.reason && <blockquote className="max-w-sm rounded-[12px] bg-muted/60 px-4 py-3 text-[13.5px] italic leading-relaxed text-muted-foreground">{item.mine ? "Your note" : `${firstName}'s note`}: “{item.reason}”</blockquote>}
+                  {item.reason && <blockquote className="max-w-sm bg-muted/60 px-4 py-3 text-[13.5px] italic leading-relaxed text-muted-foreground">{item.mine ? "Your note" : `${firstName}'s note`}: “{item.reason}”</blockquote>}
                   <p className="text-[14px] font-medium">Say hello to start the conversation</p>
                   <div className="flex flex-wrap justify-center gap-2">
                     {starters.map((s) => (
-                      <button key={s} type="button" onClick={() => { setText(s); box.current?.focus(); }} className="rounded-full border px-3.5 py-1.5 text-[13px] hover:bg-muted" style={{ borderColor: "var(--border)" }}>{s}</button>
+                      <button key={s} type="button" onClick={() => { setText(s); box.current?.focus(); }} className="border px-3.5 py-1.5 text-[13px] hover:bg-muted" style={{ borderColor: "var(--border)" }}>{s}</button>
                     ))}
                   </div>
                 </div>

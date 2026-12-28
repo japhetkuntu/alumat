@@ -9,10 +9,10 @@ import { NotifyMeButton } from "@/components/member/notify-me-button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Download, Link2, FileText, ExternalLink, ArrowRight, X } from "@alumni/ui";
+import { Download, Link2, FileText, ExternalLink, X } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
 import { Button } from "@alumni/ui";
-import { Card, CardContent } from "@alumni/ui";
+
 import { SearchModal } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { FormSelect } from "@alumni/ui";
@@ -24,15 +24,6 @@ import { SourceFilterChips } from "@/components/member/source-filter-chips";
 import { FitImage } from "@alumni/ui";
 
 const categories = ["All", "Career", "Professional", "Scholarship", "Technical", "General", "Other"];
-
-const categoryColor: Record<string, string> = {
-  Career: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  Professional: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-  Scholarship: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  Technical: "bg-success/10 text-success dark:text-success",
-  General: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
-  Other: "bg-muted text-muted-foreground",
-};
 
 export default function MemberResourcesPage() {
   const searchParams = useSearchParams();
@@ -83,7 +74,7 @@ export default function MemberResourcesPage() {
   };
 
   return (
-    <div className="p-2 lg:px-6 lg:py-5 w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 lg:space-y-10 selection:bg-primary/20">
+    <div className="p-4 sm:p-6 lg:p-8 w-full max-w-[1400px] mx-auto space-y-6 sm:space-y-8 selection:bg-primary/20">
       <PageHeader
         title="Resources"
         description="Guides, articles and tools to help your career."
@@ -110,7 +101,7 @@ export default function MemberResourcesPage() {
                       <p className="text-sm font-semibold truncate">{r.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{r.category} · {r.type}</p>
                     </div>
-                    <span className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground">{formatDate(r.createdAt)}</span>
+                    <span className="text-[12px] font-bold text-muted-foreground">{formatDate(r.createdAt)}</span>
                   </div>
                 ))}
                 {resources.length > 5 && (
@@ -139,11 +130,11 @@ export default function MemberResourcesPage() {
           {showDates || addedAfter || addedBefore ? (
             <>
               <div className="min-w-0 space-y-1">
-                <label className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Added after</label>
+                <label className="text-[12px] font-semibold text-muted-foreground">Added after</label>
                 <Input type="date" value={addedAfter} onChange={(e) => { setAddedAfter(e.target.value); setPage(1); }} />
               </div>
               <div className="min-w-0 space-y-1">
-                <label className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wider">Added before</label>
+                <label className="text-[12px] font-semibold text-muted-foreground">Added before</label>
                 <Input type="date" value={addedBefore} onChange={(e) => { setAddedBefore(e.target.value); setPage(1); }} />
               </div>
             </>
@@ -175,7 +166,7 @@ export default function MemberResourcesPage() {
           {(search || categoryFilter || typeFilter || addedAfter || addedBefore) && (
             <button
               onClick={() => { setSearch(""); setCategoryFilter(""); setTypeFilter(""); setAddedAfter(""); setAddedBefore(""); setPage(1); }}
-              className="ml-2 flex items-center gap-1 px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide border border-destructive/40 text-destructive hover:bg-destructive/10 transition-all"
+              className="ml-2 flex items-center gap-1 px-3 py-1.5 text-[12px] font-semibold border border-destructive/40 text-destructive hover:bg-destructive/10 transition-all"
             >
               <X size={11} /> Clear filters
             </button>
@@ -191,87 +182,41 @@ export default function MemberResourcesPage() {
           <EmptyState scene="resources" title="A shared library for members" description="Your institution collects guides, templates, articles and useful links here. Open a link or download a file straight from the list. Nothing has been added yet." action={<NotifyMeButton />} />
         )
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ul className="divide-y divide-border border-y border-border">
           {resources.map((r) => {
             const isFile = r.type === "File";
             const href = r.externalUrl ?? r.fileUrl;
-            const colorCls = categoryColor[r.category] ?? "bg-muted text-muted-foreground";
-
             return (
-              <Card
-                key={r.id}
-                className="group flex flex-col overflow-hidden hover:-translate-y-0.5 transition-all duration-300"
-              >
-                {/* Visual top section */}
-                <div className="relative h-40 overflow-hidden flex-shrink-0">
+              <li key={r.id} className="group flex items-start gap-4 py-4 sm:items-center">
+                <Link href={`/resources/${r.id}`} className="flex min-w-0 flex-1 items-start gap-4 sm:items-center">
                   {r.bannerImageUrl ? (
-                    <FitImage src={r.bannerImageUrl} alt={r.title} className="w-full h-full" imgClassName="transition-transform duration-1000 group-hover:scale-110" />
+                    <FitImage src={r.bannerImageUrl} alt="" className="h-14 w-20 shrink-0 sm:h-16 sm:w-24" />
                   ) : (
-                    <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-muted/50 to-muted/20`}>
-                      <div className="w-16 h-16 rounded-2xl bg-background/60 backdrop-blur-sm border border-border/50 flex items-center justify-center shadow-lg">
-                        {isFile
-                          ? <FileText size={28} className="text-primary/50" />
-                          : <Link2 size={28} className="text-primary/50" />}
-                      </div>
-                    </div>
+                    <span className="flex h-14 w-20 shrink-0 items-center justify-center bg-muted text-muted-foreground sm:h-16 sm:w-24">
+                      {isFile ? <FileText size={20} /> : <Link2 size={20} />}
+                    </span>
                   )}
-                  <div className="absolute top-3 left-3 flex gap-1.5">
-                    {/* An opaque base under the tint, so the label reads on any picture. */}
-                    <span className="bg-background">
-                      <span className={`block px-2 py-0.5 text-[12px] font-black uppercase tracking-widest ${colorCls}`}>
-                        {r.category}
-                      </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold leading-snug group-hover:text-primary">{r.title}</span>
+                    {r.description && <span className="mt-0.5 line-clamp-2 text-[13.5px] text-muted-foreground sm:line-clamp-1">{richTextToPlain(r.description)}</span>}
+                    <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                      {r.type} · {r.category} · Added {formatDate(r.createdAt)} · Opened {r.downloadCount ?? 0} {r.downloadCount === 1 ? "time" : "times"}
                     </span>
-                    <span className="px-2 py-0.5 text-[12px] font-black uppercase tracking-widest bg-foreground text-background">
-                      {r.type}
-                    </span>
-                  </div>
-                </div>
-
-                <CardContent className="flex-1 flex flex-col p-5 space-y-4">
-                  <div className="flex-1 space-y-1">
-                    <SourceBadge communityId={r.communityId} communityName={r.communityName} className="mb-1.5" />
-                    <h3 className="font-[family-name:var(--font-display)] text-[15px] font-semibold leading-snug group-hover:text-primary transition-colors line-clamp-2">{r.title}</h3>
-                    {r.description && (
-                      <p className="text-[12px] text-muted-foreground line-clamp-2">{richTextToPlain(r.description)}</p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between text-[12px] text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Download size={11} />
-                      Opened {r.downloadCount ?? 0} {r.downloadCount === 1 ? "time" : "times"}
-                    </span>
-                    <span>Added {formatDate(r.createdAt)}</span>
-                  </div>
-
-                  {href ? (
-                    <div className="flex items-center gap-2">
-                      <Link href={`/resources/${r.id}`} className="flex-1">
-                        <Button size="sm" variant="outline" className="w-full h-10 font-bold gap-1 hover:bg-muted/60 transition-all">
-                          <ArrowRight size={13} />View Details
-                        </Button>
-                      </Link>
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-10 w-10"
-                        title={isFile ? "Download" : "Open link"}
-                        onClick={() => handleResourceDownload(r.id, href)}
-                      >
-                        {isFile ? <Download size={14} /> : <ExternalLink size={14} />}
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button size="sm" variant="outline" className="w-full h-10 font-bold" disabled>
-                      Unavailable
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
+                    <SourceBadge communityId={r.communityId} communityName={r.communityName} className="mt-1.5" />
+                  </span>
+                </Link>
+                {href ? (
+                  <Button size="sm" variant="outline" className="h-10 shrink-0" aria-label={`${isFile ? "Download" : "Open"} ${r.title}`} onClick={() => handleResourceDownload(r.id, href)}>
+                    {isFile ? <Download size={14} /> : <ExternalLink size={14} />}
+                    <span className="hidden sm:inline">{isFile ? "Download" : "Open"}</span>
+                  </Button>
+                ) : (
+                  <span className="shrink-0 text-[13px] text-muted-foreground">Unavailable</span>
+                )}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       <div className="pt-4">

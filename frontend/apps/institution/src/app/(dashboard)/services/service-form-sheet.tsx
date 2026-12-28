@@ -195,7 +195,7 @@ export function ServiceFormSheet({ open, editing, saving, error, onClose, onSubm
   function submit() {
     if (!form.name.trim()) { toast.error("Name is required"); return; }
     const price = Number(form.price || 0);
-    if (Number.isNaN(price) || price <= 0) { toast.error("Enter a price greater than zero — services can't be free"); return; }
+    if (Number.isNaN(price) || price <= 0) { toast.error("Enter a price greater than zero. Services can't be free"); return; }
     if (form.fields.some((fl) => !fl.label.trim())) { toast.error("Every field needs a label"); return; }
     if (form.stages.length === 0) { toast.error("Add at least one stage"); return; }
 

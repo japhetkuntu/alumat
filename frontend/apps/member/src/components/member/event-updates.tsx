@@ -18,9 +18,9 @@ function UpdateCard({ update, isNew }: { update: EventUpdate; isNew: boolean }) 
     <article className={cn("border bg-card", isNew ? "border-primary/50" : "border-border")}>
       <header className="space-y-1.5 border-b border-border p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="info" className="text-[11.5px] font-semibold uppercase tracking-wide">{update.category}</Badge>
+          <Badge variant="info" className="text-[11.5px] font-semibold">{update.category}</Badge>
           {update.isPinned && <Badge variant="secondary" className="gap-1 text-[11.5px]"><Pin size={10} />Pinned</Badge>}
-          {isNew && <Badge variant="success" className="text-[11.5px] font-bold uppercase tracking-wide">New</Badge>}
+          {isNew && <Badge variant="success" className="text-[11.5px] font-bold">New</Badge>}
         </div>
         <h3 className="text-[17px] font-semibold leading-snug text-foreground">{update.title}</h3>
         <p className="text-[12.5px] text-muted-foreground">{formatDateTime(update.createdAt)}{update.updatedAt ? " · edited" : ""}</p>

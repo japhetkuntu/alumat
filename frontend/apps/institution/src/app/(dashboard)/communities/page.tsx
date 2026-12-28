@@ -70,7 +70,7 @@ function GrowthCard() {
             </dl>
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Where they came from</p>
+                <p className="text-[12px] font-semibold text-muted-foreground">Where they came from</p>
                 <ul className="mt-2 divide-y divide-border/60">
                   {data.bySource.map((s) => (
                     <li key={s.source} className="flex justify-between py-1.5 text-[13.5px]"><span>{SOURCE_LABEL[s.source] ?? s.source}</span><span className="tabular-nums font-semibold">{s.count}</span></li>
@@ -78,7 +78,7 @@ function GrowthCard() {
                 </ul>
               </div>
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">By group</p>
+                <p className="text-[12px] font-semibold text-muted-foreground">By group</p>
                 <ul className="mt-2 divide-y divide-border/60">
                   {data.byCommunity.slice(0, 5).map((c) => (
                     <li key={c.communityId} className="flex justify-between gap-3 py-1.5 text-[13.5px]"><span className="truncate">{c.name}</span><span className="tabular-nums font-semibold">{c.joined}</span></li>
@@ -580,7 +580,7 @@ export default function CommunitiesPage() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="font-medium truncate">{c.name}{c.kind && <span className="ml-2 align-middle rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{c.kind}</span>}</p>
+                        <p className="font-medium truncate">{c.name}{c.kind && <span className="ml-2 align-middle bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{c.kind}</span>}</p>
                         {c.description && <ReadMore lines={2} className="text-[12px] text-muted-foreground">{richTextToPlain(c.description)}</ReadMore>}
                         <p className="mt-0.5 text-[12px] text-muted-foreground">Created {formatDate(c.createdAt)}</p>
                         {(c.joinedViaInvites ?? 0) > 0 && (

@@ -23,7 +23,7 @@ export function MemberEventCard({ event: e, hasRsvp, isPast, canRsvp, isFull, is
   return (
               <div
                 className={cn(
-                  "rounded-2xl border overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
+                  "rounded-2xl border overflow-hidden flex flex-col transition-colors hover:border-primary/40 duration-200",
                   (e.status === "Cancelled" || isPast) && "opacity-60",
                 )}
                 style={{ borderColor: "var(--border)", background: "var(--background)" }}
@@ -34,18 +34,18 @@ export function MemberEventCard({ event: e, hasRsvp, isPast, canRsvp, isFull, is
                     <img
                       src={e.bannerImageUrl}
                       alt={e.title}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="absolute inset-0 w-full h-full object-cover"
                     />
                   </DetailLink>
                 )}
                 {/* One row across the card: what it is on the left, when and how much on the right, so no side is left empty. */}
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant={statusVariant[e.status]} className="text-[12px] font-semibold uppercase tracking-wide">
+                    <Badge variant={statusVariant[e.status]} className="text-[12px] font-semibold">
                       {e.status}
                     </Badge>
                     {isPast && e.status !== "Completed" && e.status !== "Cancelled" && (
-                      <Badge variant="secondary" className="text-[12px] font-semibold uppercase tracking-wide">
+                      <Badge variant="secondary" className="text-[12px] font-semibold">
                         Past
                       </Badge>
                     )}

@@ -52,8 +52,8 @@ export function ProductTour() {
         </nav>
         <div className="mk-tour-body p-4 sm:p-7 min-w-0" aria-live="polite">
           {view === "dashboard" ? <>
-            <h3 className="text-xl font-semibold">Everything that matters, when you arrive.</h3>
-            <p className="text-sm text-muted-foreground mt-2 mb-5">A simple member home brings the next useful actions together.</p>
+            <h3 className="text-xl font-semibold">Good evening, Ama</h3>
+            <p className="text-sm text-muted-foreground mt-2 mb-5">Your membership is active until December.</p>
             <div className="grid gap-3 lg:grid-cols-3">
               {([
                 { to: "events", photo: "1519167758481-83f550bb49b3", title: "Career evening", detail: "20 March · 24 people going", cta: "View event" },

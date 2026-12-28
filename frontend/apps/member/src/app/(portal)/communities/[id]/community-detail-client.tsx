@@ -268,25 +268,25 @@ export default function CommunityDetailPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5 mb-3">
               {isLeader && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold bg-white/15 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-bold bg-black/55">
                   <Crown size={12} /> You lead this group
                 </span>
               )}
               {community.myStatus === "Pending" && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold bg-white/15 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-bold bg-black/55">
                   <Clock size={12} /> Request pending
                 </span>
               )}
               {isLeader && joinRequests.length > 0 && (
                 <button
                   onClick={() => setRequestsOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold bg-white/15 backdrop-blur-sm hover:bg-white/25 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-[12px] font-bold bg-black/55 hover:bg-black/70 transition-colors"
                 >
                   <Bell size={12} /> {joinRequests.length} join {joinRequests.length === 1 ? "request" : "requests"}
                 </button>
               )}
             </div>
-            {community.kind && <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-white/70">{community.kind}</p>}
+            {community.kind && <p className="mb-1.5 text-[12px] font-semibold text-white/70">{community.kind}</p>}
             <h1
               className="font-[family-name:var(--font-display)] font-bold leading-tight"
               style={{ fontSize: "clamp(1.75rem, 3.5vw, 2.75rem)", color: "var(--primary-foreground)" }}
@@ -399,7 +399,7 @@ export default function CommunityDetailPage() {
                   const openEnded = c.targetAmount <= 0;   // no target: nothing to measure progress against
                   return (
                     <Link key={c.id} href={`/contributions/${c.id}`} className="block group">
-                      <div className="card p-4 transition-all hover:-translate-y-0.5 hover:shadow-sm h-full">
+                      <div className="card p-4 transition-colors hover:border-primary/40 h-full">
                         <div className="flex items-start justify-between gap-3">
                           <p className="text-[14px] font-semibold group-hover:text-primary transition-colors">{c.title}</p>
                           <Badge variant="info" className="shrink-0 text-[12px]">{c.status}</Badge>
@@ -484,7 +484,7 @@ export default function CommunityDetailPage() {
               <div className="space-y-2">
                 {threads.map((t) => (
                   <Link key={t.id} href={`/forum/${t.id}`} className="block group">
-                    <div className="card p-4 transition-all hover:-translate-y-0.5 hover:shadow-sm">
+                    <div className="card p-4 transition-colors hover:border-primary/40">
                       <p className="text-[14px] font-semibold group-hover:text-primary transition-colors">{t.title}</p>
                       <div className="flex items-center gap-4 mt-2">
                         {safeDate(t.createdAt) && <span className="flex items-center gap-1 text-[12px] text-muted-foreground"><Clock size={11} /> {safeDate(t.createdAt)}</span>}
@@ -508,7 +508,7 @@ export default function CommunityDetailPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {resources.map((r) => (
                   <Link key={r.id} href={`/resources/${r.id}`} className="block group">
-                    <div className="card p-4 flex items-start justify-between gap-3 transition-all hover:-translate-y-0.5 hover:shadow-sm h-full">
+                    <div className="card p-4 flex items-start justify-between gap-3 transition-colors hover:border-primary/40 h-full">
                       <div className="min-w-0">
                         <p className="text-[14px] font-semibold group-hover:text-primary transition-colors truncate">{r.title}</p>
                         <p className="text-[12px] text-muted-foreground mt-1">{r.category}{r.type ? ` · ${r.type}` : ""}</p>

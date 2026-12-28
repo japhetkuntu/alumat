@@ -288,7 +288,7 @@ export default function MemberDetailPage() {
               {posts.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {posts.map((p) => (
-                    <span key={p.id} className="rounded-full bg-secondary px-2.5 py-1 text-[12px] font-medium">
+                    <span key={p.id} className="bg-secondary px-2.5 py-1 text-[12px] font-medium">
                       {p.title}{p.scopeType !== "Institution" && <span className="font-normal text-muted-foreground"> · {p.scopeName}</span>}
                     </span>
                   ))}
@@ -378,7 +378,7 @@ export default function MemberDetailPage() {
             </div>
             {!duesRequired && (
               <p className="text-[12px] text-muted-foreground">
-                This institution&apos;s active-member policy doesn&apos;t require dues — approved members are active regardless of payment.
+                This institution&apos;s active-member policy doesn&apos;t require dues. Approved members are active regardless of payment.
               </p>
             )}
             {duesRequired && member.membershipYearsPaid != null && member.membershipYearsPaid > 0 && (
@@ -523,7 +523,7 @@ export default function MemberDetailPage() {
                 className="rounded"
               />
               <span className="text-sm font-medium">{c.membershipYear}</span>
-              <span className="text-xs text-muted-foreground">— {c.title}</span>
+              <span className="text-xs text-muted-foreground">{c.title}</span>
             </label>
           ))}
         </div>

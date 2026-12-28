@@ -72,7 +72,7 @@ function NotifRow({
         {/* Label row */}
         <div className="flex items-center justify-between gap-2 mb-0.5">
           <div className="flex items-center gap-1.5">
-            <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)", opacity: 0.6 }}>
+            <span className="text-[12px] font-semibold" style={{ color: "var(--muted-foreground)", opacity: 0.6 }}>
               {meta.label}
             </span>
             {!notif.isRead && (

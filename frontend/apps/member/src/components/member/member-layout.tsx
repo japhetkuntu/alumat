@@ -341,7 +341,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
         {visibleGroups.map((group, gi) => (
           <div key={group.section ?? `_root-${gi}`}>
             {group.section && (
-              <p className="px-3 mb-1 text-[12px] font-bold uppercase tracking-[0.08em] text-muted-foreground/60">
+              <p className="px-3 mb-1 text-[12px] font-bold text-muted-foreground/60">
                 {group.section}
               </p>
             )}
@@ -468,6 +468,7 @@ const flatNavItems = navGroups.flatMap((g) => g.items);
 const UNLISTED_PAGE_TITLES: Record<string, string> = {
   notifications: "Notifications",
   settings: "Settings",
+  "member-card": "Member card",
   "membership-certificate": "Membership certificate",
 };
 
@@ -574,8 +575,8 @@ export function MemberLayout({ children }: { children: ReactNode }) {
       {/* Mobile sidebar overlay (Drawer) */}
       {mobileOpen && (
         <div className="fixed inset-0 z-[9999] flex lg:hidden">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300" style={GPU_LAYER_STYLE} onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 animate-in slide-in-from-left duration-500 shadow-2xl">
+          <div className="fixed inset-0 bg-black/40 animate-in fade-in duration-300" style={GPU_LAYER_STYLE} onClick={() => setMobileOpen(false)} />
+          <div className="relative z-10 animate-in slide-in-from-left duration-500">
             <Sidebar onClose={() => setMobileOpen(false)} />
           </div>
         </div>
@@ -583,11 +584,10 @@ export function MemberLayout({ children }: { children: ReactNode }) {
 
       <div className="flex-1 flex flex-col min-w-0 bg-background relative">
         {/* Subtle top glow */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent" />
         
         {/* Desktop header */}
         <div
-          className="hidden lg:flex items-center justify-between px-6 h-14 border-b border-border/40 bg-background/80 backdrop-blur-xl sticky top-0 z-40"
+          className="hidden lg:flex items-center justify-between px-6 h-14 border-b border-border/40 bg-background sticky top-0 z-40"
           style={GPU_LAYER_STYLE}
         >
           <p className="font-[family-name:var(--font-display)] text-[14.5px] font-semibold tracking-tight truncate">{pageTitle}</p>
@@ -611,7 +611,7 @@ export function MemberLayout({ children }: { children: ReactNode }) {
             fixed + backdrop-blur layer can fail to redraw after a sibling blur
             layer (a modal overlay, the notification panel) unmounts. */}
         <div
-          className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 sm:px-6 h-[calc(3.5rem_+_env(safe-area-inset-top))] sm:h-[calc(4rem_+_env(safe-area-inset-top))] border-b border-border/40 bg-background/80 backdrop-blur-xl"
+          className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 sm:px-6 h-[calc(3.5rem_+_env(safe-area-inset-top))] sm:h-[calc(4rem_+_env(safe-area-inset-top))] border-b border-border/40 bg-background"
           style={{ paddingTop: 'env(safe-area-inset-top)', ...GPU_LAYER_STYLE }}
         >
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -623,9 +623,9 @@ export function MemberLayout({ children }: { children: ReactNode }) {
               <Menu size={19} />
             </button>
             {brandMark ? (
-              <img src={brandMark} alt={brandName} className="h-8 w-8 shrink-0 rounded-[10px] object-cover ring-1 ring-black/5" />
+              <img src={brandMark} alt={brandName} className="h-8 w-8 shrink-0 object-cover ring-1 ring-black/5" />
             ) : (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]" style={{ background: "var(--primary)" }}>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center" style={{ background: "var(--primary)" }}>
                 <span className="text-[12px] font-bold text-white">{getInitials(brandName)}</span>
               </div>
             )}

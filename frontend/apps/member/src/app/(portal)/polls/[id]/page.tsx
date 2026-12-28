@@ -61,7 +61,7 @@ function PositionStep({ pos, answer, onAnswer }: { pos: MemberPollPosition; answ
         <div className="card flex gap-4 p-4 sm:p-5">
           <Face a={a} size={84} />
           <div className="min-w-0 space-y-1.5">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">The only aspirant</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">The only aspirant</p>
             <p className="font-[family-name:var(--font-display)] text-[18px] font-semibold leading-snug">{a.name}</p>
             {a.details && <ReadMore lines={3} className="text-[13.5px] leading-relaxed text-muted-foreground">{a.details}</ReadMore>}
           </div>
@@ -196,7 +196,7 @@ function Ballot({ poll, userId, onDone }: { poll: MemberPollDetail; userId: stri
               return (
                 <li key={p.id} className="flex items-center gap-3 p-4">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{p.title}</p>
+                    <p className="text-[12px] font-semibold text-muted-foreground">{p.title}</p>
                     <div className="mt-1 flex items-center gap-2.5">{d.face && <Face a={d.face} size={32} />}<p className={cn("text-[15px] font-semibold", !answers[p.id] && "text-destructive")}>{d.text}</p></div>
                   </div>
                   <button type="button" onClick={() => setStep(i + 1)} className="shrink-0 text-[13px] font-semibold text-primary underline underline-offset-4">Change</button>

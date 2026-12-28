@@ -176,7 +176,7 @@ export default function PollOverviewPage() {
             <div>
               <h3 className="text-[15px] font-semibold">{pos.title}</h3>
               {pos.description && <p className="text-[13px] text-muted-foreground">{pos.description}</p>}
-              <p className="mt-1 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{pos.isYesNo ? "Yes / No / Abstain" : `Choose one of ${pos.aspirants.length}`}</p>
+              <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{pos.isYesNo ? "Yes / No / Abstain" : `Choose one of ${pos.aspirants.length}`}</p>
             </div>
             <ul className="grid gap-3 sm:grid-cols-2">
               {pos.aspirants.map((a) => (
@@ -201,7 +201,7 @@ export default function PollOverviewPage() {
 function Fact({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div>
-      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-[11.5px] font-semibold text-muted-foreground">{label}</p>
       <p className="mt-1 text-[14.5px] font-semibold leading-snug">{value}</p>
       {sub && <p className="mt-0.5 text-[12.5px] text-muted-foreground">{sub}</p>}
     </div>

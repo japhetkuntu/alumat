@@ -1,12 +1,5 @@
-import { Building2, UsersRound, GraduationCap } from "@alumni/ui";
+import { UsersRound, GraduationCap } from "@alumni/ui";
 import { useCohortPhrase } from "@/components/member/member-layout";
-
-/** Deterministic hue from a string so each community reads as a consistent color across the app, without needing a color field on the Community entity. */
-function hueFor(seed: string): number {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  return hash % 360;
-}
 
 /** "2020", "2020 & 2021", "2019, 2020 & 3 more" — never lets a long batch list blow out a one-line badge. */
 function yearGroupsLabel(years: number[], phrase: { of: (y: number) => string; pluralOf: (ys: string) => string }): string {
@@ -31,14 +24,9 @@ export function SourceBadge({ communityId, communityName, yearGroups, className 
 }) {
   const phrase = useCohortPhrase();
   if (communityId && communityName) {
-    const hue = hueFor(communityId);
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-semibold ${className ?? ""}`}
-        style={{
-          background: `hsl(${hue} 70% 95%)`,
-          color: `hsl(${hue} 55% 32%)`,
-        }}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-semibold bg-secondary text-secondary-foreground ${className ?? ""}`}
       >
         <UsersRound size={10} />
         {communityName}
@@ -49,7 +37,7 @@ export function SourceBadge({ communityId, communityName, yearGroups, className 
   if (yearGroups && yearGroups.length > 0) {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-semibold bg-accent/10 text-accent ${className ?? ""}`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-semibold bg-secondary text-secondary-foreground ${className ?? ""}`}
       >
         <GraduationCap size={10} />
         {yearGroupsLabel(yearGroups, phrase)}
@@ -57,13 +45,6 @@ export function SourceBadge({ communityId, communityName, yearGroups, className 
     );
   }
 
-  return (
-    <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-semibold ${className ?? ""}`}
-      style={{ background: "var(--muted)", color: "var(--muted-foreground)" }}
-    >
-      <Building2 size={10} />
-      Everyone
-    </span>
-  );
+  // Open to everyone is the normal case, so it needs no label.
+  return null;
 }

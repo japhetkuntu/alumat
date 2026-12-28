@@ -260,7 +260,7 @@ export function PollEditor({ poll }: { poll?: PollDetail }) {
 
       <FormError message={error} />
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:left-[var(--sidebar-width,0px)]">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 py-3 sm:left-[var(--sidebar-width,0px)]">
         <div className="mx-auto flex max-w-[900px] items-center justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => router.push(poll ? `/polls/${poll.id}` : "/polls")}>Cancel</Button>
           <Button type="submit" isLoading={save.isPending} disabled={uploading > 0}>{uploading > 0 ? "Uploading photos…" : poll ? "Save changes" : "Save as draft"}</Button>

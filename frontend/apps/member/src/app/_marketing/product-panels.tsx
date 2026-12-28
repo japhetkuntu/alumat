@@ -17,7 +17,6 @@ const strong = { color: "var(--foreground)" } as const;
 const card = {
   background: "var(--card)",
   border: "1px solid color-mix(in srgb, var(--border) 70%, transparent)",
-  boxShadow: "0 1px 2px rgba(15,23,42,.04), 0 18px 38px -22px rgba(15,35,90,.32)",
 } as const;
 const button = { background: "var(--primary)", color: "var(--primary-foreground)" } as const;
 const field = { background: "var(--muted)", ...muted } as const;
@@ -31,12 +30,12 @@ function Photo({ id, className, w, h }: { id: string; className?: string; w?: nu
 function Frame({ className, children, toast }: { className?: string; children: React.ReactNode; toast?: string }) {
   return (
     <div aria-hidden="true" className={cn("min-w-0 text-left", className)}>
-      <div className="min-w-0 overflow-hidden rounded-[22px] p-4" style={card}>
+      <div className="min-w-0 overflow-hidden p-4" style={card}>
         {children}
       </div>
       {toast && (
-        <div className="relative ml-auto mr-1 mt-3 flex w-fit max-w-[92%] min-w-0 items-center gap-2.5 rounded-full py-2 pl-2 pr-4" style={card}>
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ background: "#e4f5ea", color: "#1d7a41" }}><CheckCircle2 size={17} /></span>
+        <div className="mt-3 flex min-w-0 items-center gap-2">
+          <CheckCircle2 size={15} className="shrink-0" style={{ color: "#1d7a41" }} />
           <p className="min-w-0 text-[12px] font-semibold leading-snug" style={strong}>{toast}</p>
         </div>
       )}
@@ -58,7 +57,7 @@ function Avatar({ initials }: { initials: string }) {
 function Tag({ children, solid }: { children: React.ReactNode; solid?: boolean }) {
   return (
     <span
-      className="inline-block shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold leading-none"
+      className="inline-block shrink-0 whitespace-nowrap px-2.5 py-1 text-[12px] font-semibold leading-none"
       style={solid ? button : { background: "color-mix(in srgb, var(--primary) 10%, var(--card))", color: "var(--primary)" }}
     >
       {children}
@@ -89,7 +88,7 @@ const rule = { borderTop: "1px solid color-mix(in srgb, var(--border) 65%, trans
 export function DirectoryIllustration({ className }: PanelProps) {
   return (
     <Frame className={className} toast="12 new members joined this week">
-      <div className="mb-2 rounded-full px-4 py-2.5 text-[12.5px]" style={field}>Search by name, chapter or city</div>
+      <div className="mb-2 px-4 py-2.5 text-[12.5px]" style={field}>Search by name, chapter or city</div>
       {[
         ["EO", "Esi Owusu", "Accra · joined 2019"],
         ["KB", "Kofi Boateng", "Kumasi · joined 2021"],
@@ -118,8 +117,8 @@ export function EventsIllustration({ className }: PanelProps) {
       <p className="mt-3 text-[12.5px]" style={muted}>Community Hall · 6:00 pm</p>
       <p className="text-[12.5px]" style={muted}>128 going · 72 spots left</p>
       <div className="mt-4 flex gap-2">
-        <span className="flex-1 rounded-full py-2.5 text-center text-[12.5px] font-semibold" style={button}>RSVP</span>
-        <span className="rounded-full px-5 py-2.5 text-[12.5px] font-semibold" style={field}>Details</span>
+        <span className="flex-1 py-2.5 text-center text-[12.5px] font-semibold" style={button}>RSVP</span>
+        <span className="px-5 py-2.5 text-[12.5px] font-semibold" style={field}>Details</span>
       </div>
     </Frame>
   );
@@ -139,7 +138,7 @@ export function AlbumsIllustration({ className }: PanelProps) {
 
 export function NotificationsIllustration({ className }: PanelProps) {
   return (
-    <Frame className={className} toast="Sent to 1,204 members in seconds">
+    <Frame className={className} toast="Sent to 1,204 members">
       {[
         ["New job", "Project Analyst at Northwind", true],
         ["Event reminder", "Annual dinner is this Saturday", true],
@@ -178,7 +177,7 @@ export function MentorshipIllustration({ className }: PanelProps) {
         <Line sub="Product management">Kwame Asante</Line>
       </div>
       <p className="mt-3 text-[12.5px]" style={muted}>2 of 3 mentee spots open</p>
-      <span className="mt-3 block rounded-full py-2.5 text-center text-[12.5px] font-semibold" style={button}>Request mentorship</span>
+      <span className="mt-3 block py-2.5 text-center text-[12.5px] font-semibold" style={button}>Request mentorship</span>
     </Frame>
   );
 }
@@ -219,14 +218,14 @@ export function FundraisingIllustration({ className }: PanelProps) {
     <Frame className={className} toast="GH₵100 received from Kofi B.">
       <Photo id="1503387762-592deb58ef4e" className="mb-3 h-28 rounded-2xl" />
       <Line sub="Help us repair and reopen the hall" right={<Tag>62%</Tag>}>Community Hall Renovation</Line>
-      <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full" style={{ background: "var(--muted)" }}>
-        <div className="h-full rounded-full" style={{ width: "62%", background: "var(--primary)" }} />
+      <div className="mt-3 h-2.5 w-full overflow-hidden " style={{ background: "var(--muted)" }}>
+        <div className="h-full " style={{ width: "62%", background: "var(--primary)" }} />
       </div>
       <div className="mt-2 flex justify-between text-[12.5px]" style={muted}>
         <span>GH₵12,400 raised of GH₵20,000</span>
         <span>84 contributors</span>
       </div>
-      <span className="mt-4 block rounded-full py-2.5 text-center text-[12.5px] font-semibold" style={button}>Pay GH₵100</span>
+      <span className="mt-4 block py-2.5 text-center text-[12.5px] font-semibold" style={button}>Pay GH₵100</span>
     </Frame>
   );
 }
@@ -340,7 +339,7 @@ export function CapIllustration({ className }: PanelProps) {
       <div className="mt-4 flex items-baseline justify-between">
         <span className="text-[26px] font-bold leading-none" style={strong}>1,024 <span className="text-[13px] font-semibold" style={muted}>of 1,024</span></span>
       </div>
-      <div className="mt-2 h-2.5 w-full rounded-full" style={{ background: "var(--destructive)" }} />
+      <div className="mt-2 h-2.5 w-full " style={{ background: "var(--destructive)" }} />
       <p className="mt-3 text-[12px] font-semibold" style={{ color: "var(--destructive)" }}>Group is full. New members can't join.</p>
     </Frame>
   );
@@ -349,7 +348,7 @@ export function CapIllustration({ className }: PanelProps) {
 export function NoDirectoryIllustration({ className }: PanelProps) {
   return (
     <Frame className={className}>
-      <div className="mb-3 rounded-full px-4 py-2.5 text-[12.5px]" style={{ background: "var(--muted)", ...strong }}>Ama from Takoradi</div>
+      <div className="mb-3 px-4 py-2.5 text-[12.5px]" style={{ background: "var(--muted)", ...strong }}>Ama from Takoradi</div>
       <p className="mb-2 text-[12.5px]" style={muted}>3 messages found</p>
       {[
         ["Kofi", "Anyone know Ama's number? 14:02"],

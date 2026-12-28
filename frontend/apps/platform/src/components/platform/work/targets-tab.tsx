@@ -73,13 +73,13 @@ export function TargetsTab() {
         <div className="space-y-8">
           {running.length > 0 && (
             <section>
-              <p className="text-[12px] font-semibold tracking-wide uppercase text-muted-foreground mb-3">Running</p>
+              <p className="text-[12px] font-semibold text-muted-foreground mb-3">Running</p>
               <div className="grid gap-4 md:grid-cols-2">{running.map((t) => <TargetCard key={t.id} t={t} />)}</div>
             </section>
           )}
           {ended.length > 0 && (
             <section>
-              <p className="text-[12px] font-semibold tracking-wide uppercase text-muted-foreground mb-3">Ended</p>
+              <p className="text-[12px] font-semibold text-muted-foreground mb-3">Ended</p>
               <div className="grid gap-4 md:grid-cols-2">{ended.map((t) => <TargetCard key={t.id} t={t} />)}</div>
             </section>
           )}

@@ -261,7 +261,7 @@ function ConnectByInstitution({ rows, showAll, onToggle }: {
   const shown = showAll ? rows : rows.slice(0, CONNECT_PREVIEW);
   return (
     <div>
-      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">By institution · last 30 days</p>
+      <p className="mb-2 text-[12px] font-semibold text-muted-foreground">By institution · last 30 days</p>
       <ul className="divide-y divide-border border-t border-border">
         {shown.map((r) => (
           <li key={r.institutionId} className="py-3">

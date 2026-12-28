@@ -201,7 +201,7 @@ export default function CampaignDetailPage() {
         >
           <ArrowLeft size={15} /> Back
         </button>
-        <Badge variant={isActive ? "success" : "secondary"} className="text-[12px] font-bold uppercase tracking-wide">
+        <Badge variant={isActive ? "success" : "secondary"} className="text-[12px] font-bold">
           {campaign.status}
         </Badge>
       </div>
@@ -216,7 +216,7 @@ export default function CampaignDetailPage() {
           {/* Title + meta */}
           <div>
             {isMembership && (
-              <p className="text-[12px] font-bold tracking-[0.12em] uppercase mb-2" style={{ color: "var(--primary)" }}>
+              <p className="text-[12px] font-bold mb-2" style={{ color: "var(--primary)" }}>
                 Membership dues
               </p>
             )}
@@ -414,7 +414,7 @@ export default function CampaignDetailPage() {
                 style={{ background: "var(--secondary)", borderColor: "var(--border)", border: "1px solid var(--border)" }}
               >
                 {!memberChooses && <div className="p-4">
-                  <p className="text-[12px] font-semibold uppercase tracking-wide mb-1" style={{ color: "var(--muted-foreground)" }}>
+                  <p className="text-[12px] font-semibold mb-1" style={{ color: "var(--muted-foreground)" }}>
                     {isMembership ? "Your amount" : "Suggested"}
                   </p>
                   <p
@@ -429,7 +429,7 @@ export default function CampaignDetailPage() {
                   )}
                 </div>}
                 <div className="p-4">
-                  <p className="text-[12px] font-semibold uppercase tracking-wide mb-1" style={{ color: "var(--muted-foreground)" }}>
+                  <p className="text-[12px] font-semibold mb-1" style={{ color: "var(--muted-foreground)" }}>
                     {fundraiserDateLabel(campaign.deadline, isMembership)}
                   </p>
                   <p className="text-[15px] font-semibold" style={{ color: "var(--foreground)" }}>
@@ -512,7 +512,7 @@ export default function CampaignDetailPage() {
               {/* Amount input — non-membership only */}
               {!isMembership && showGiveForm && (
                 <div className="space-y-3">
-                  <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>
+                  <p className="text-[12px] font-bold" style={{ color: "var(--muted-foreground)" }}>
                     Choose an amount (GHS)
                   </p>
                   {/* Preset buttons — only when there is a set amount to multiply */}
@@ -674,7 +674,7 @@ export default function CampaignDetailPage() {
 
                   {campaign.bankAccount && (
                     <div className="space-y-1 pt-2 border-t" style={{ borderColor: "var(--border)" }}>
-                      <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>Bank transfer</p>
+                      <p className="text-[12px] font-bold" style={{ color: "var(--muted-foreground)" }}>Bank transfer</p>
                       {[
                         ["Account name",   campaign.bankAccount.accountName],
                         ["Account number", campaign.bankAccount.accountNumber],
@@ -691,7 +691,7 @@ export default function CampaignDetailPage() {
 
                   {campaign.mobileMoneyAccount && (
                     <div className="space-y-1 pt-2 border-t" style={{ borderColor: "var(--border)" }}>
-                      <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>Mobile money</p>
+                      <p className="text-[12px] font-bold" style={{ color: "var(--muted-foreground)" }}>Mobile money</p>
                       {[
                         ["Provider", campaign.mobileMoneyAccount.provider],
                         ["Name",     campaign.mobileMoneyAccount.name],

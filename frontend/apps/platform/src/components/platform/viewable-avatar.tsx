@@ -21,7 +21,7 @@ function PhotoViewer({ src, name, caption, onClose }: { src: string; name: strin
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`${name}'s picture`} onClick={onClose}
-      className="fixed inset-0 z-[10050] flex flex-col items-center justify-center gap-5 bg-black/75 px-4 py-6 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[10050] flex flex-col items-center justify-center gap-5 bg-black/75 px-4 py-6 animate-in fade-in duration-200"
       style={{ paddingTop: "max(1.5rem, env(safe-area-inset-top))", paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
       <button type="button" onClick={onClose} aria-label="Close"
         className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/12 text-white outline-none ring-1 ring-white/20 transition hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white"
@@ -30,7 +30,7 @@ function PhotoViewer({ src, name, caption, onClose }: { src: string; name: strin
       </button>
 
       <figure className="flex max-h-full min-h-0 flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
-        <div className={cn("relative min-h-0 rounded-[22px] bg-white/5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/15 animate-in zoom-in-95 duration-300",
+        <div className={cn("relative min-h-0 bg-white/5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/15 animate-in zoom-in-95 duration-300",
           actual ? "max-h-[72vh] max-w-[94vw] overflow-auto overscroll-contain" : "overflow-hidden")}>
           {!loaded && <div className="absolute inset-0 animate-pulse bg-white/10" aria-hidden />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,7 +43,7 @@ function PhotoViewer({ src, name, caption, onClose }: { src: string; name: strin
           <span className="text-[17px] font-semibold tracking-tight text-white">{name}</span>
           {caption && <span className="text-[13px] text-white/65">{caption}</span>}
           <button type="button" onClick={() => setActual((v) => !v)}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-white/80 outline-none ring-1 ring-white/20 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white">
+            className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[12.5px] font-medium text-white/80 outline-none ring-1 ring-white/20 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white">
             <Expand size={12} /> {actual ? "Fit to screen" : "View original size"}
           </button>
         </figcaption>

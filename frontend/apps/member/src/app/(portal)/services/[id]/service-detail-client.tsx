@@ -128,7 +128,7 @@ export default function ServiceDetailPage() {
 
           {service.fields.length > 0 && (
             <div className="space-y-3">
-              <p className="text-[12.5px] font-semibold uppercase tracking-wide text-muted-foreground">What you'll need</p>
+              <p className="text-[12.5px] font-semibold text-muted-foreground">What you'll need</p>
               <ul className="space-y-2">
                 {service.fields.map((field) => (
                   <li key={field.key} className="flex items-start gap-2.5 text-[14px]">
@@ -145,7 +145,7 @@ export default function ServiceDetailPage() {
 
           {service.stages.length > 0 && (
             <div className="space-y-3">
-              <p className="text-[12.5px] font-semibold uppercase tracking-wide text-muted-foreground">What happens after you submit</p>
+              <p className="text-[12.5px] font-semibold text-muted-foreground">What happens after you submit</p>
               <ol className="relative border-l border-border/60 ml-1.5 space-y-5 pl-6">
                 {service.stages.map((stage, i) => (
                   <li key={stage} className="relative">
@@ -165,7 +165,7 @@ export default function ServiceDetailPage() {
             </div>
             <div className="flex items-start gap-2.5 text-[12.5px] text-muted-foreground">
               <Info size={15} className="shrink-0 mt-0.5" />
-              <p>{institutionName} handles this request directly — reviewing, processing, and fulfilling it themselves. Reach out to them for any questions about status or timing.</p>
+              <p>{institutionName} handles this request directly: they review, process and fulfil it themselves. Reach out to them for any questions about status or timing.</p>
             </div>
           </div>
         </div>
@@ -180,7 +180,7 @@ export default function ServiceDetailPage() {
             </div>
 
             {service.fields.length === 0 ? (
-              <p className="text-[13px] text-muted-foreground">No additional information needed — just submit your request.</p>
+              <p className="text-[13px] text-muted-foreground">No extra information is needed. Submit your request when you are ready.</p>
             ) : (
               <div className="space-y-4">
                 {service.fields.map((field) => (

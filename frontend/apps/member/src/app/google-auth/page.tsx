@@ -216,7 +216,7 @@ function GoogleAuthBridgeBody() {
         callback: (resp) => { void handleCredential(resp.credential); },
       });
       window.google.accounts.id.renderButton(buttonRef.current, {
-        type: "standard", theme: "filled_black", size: "large", shape: "pill", width: 320, logo_alignment: "left",
+        type: "standard", theme: "filled_black", size: "large", shape: "rectangular", width: 320, logo_alignment: "left",
       });
       setStatus("ready");
     };
@@ -236,15 +236,10 @@ function GoogleAuthBridgeBody() {
         className="hidden md:flex md:w-[42%] lg:w-[46%] relative flex-col justify-center overflow-y-auto px-10 lg:px-14 py-10"
         style={{ background: panelColor }}
       >
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.12]"
-          style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)", backgroundSize: "26px 26px" }}
-        />
-
         <div className="relative space-y-7 w-full">
           <div className="flex items-center gap-3 w-fit">
             <img src={brandLogo} alt={brandName} className="h-9 w-9 rounded-lg object-cover" />
-            <span className="text-[15px] font-semibold tracking-wide uppercase" style={{ color: "rgba(255,255,255,0.75)" }}>
+            <span className="text-[15px] font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>
               {brandName}
             </span>
           </div>
@@ -297,7 +292,7 @@ function GoogleAuthBridgeBody() {
           )}
 
           <div className="space-y-2.5 mb-9">
-            <div className="text-sm font-semibold tracking-widest uppercase" style={{ color: accentColor }}>
+            <div className="text-sm font-semibold" style={{ color: accentColor }}>
               {PORTAL_LABEL[portal] ?? "portal"}
             </div>
             <h1 className="font-[family-name:var(--font-display)] text-[28px] sm:text-[32px] font-semibold text-foreground leading-tight">

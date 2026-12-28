@@ -96,7 +96,7 @@ export function ColorPicker({ label, value, onChange, presets, placeholder = "#2
           onKeyDown={(e) => e.key === "Enter" && commit(draft)}
           placeholder={isSet ? placeholder : "Not set"}
           error={invalid}
-          className="w-[140px] font-mono uppercase tracking-wide"
+          className="w-[140px] font-mono"
           maxLength={7}
         />
       </div>

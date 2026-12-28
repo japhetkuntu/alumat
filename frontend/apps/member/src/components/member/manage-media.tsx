@@ -63,5 +63,5 @@ export function VideoField({ media, id, label = "YouTube links", single }: { med
 export function Thumb({ src, alt }: { src?: string | null; alt: string }) {
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" decoding="async" className="size-14 shrink-0 rounded-[12px] border border-border bg-muted object-cover" />;
+  return <img src={src} alt={alt} loading="lazy" decoding="async" className="size-14 shrink-0 border border-border bg-muted object-cover" />;
 }

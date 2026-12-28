@@ -21,7 +21,7 @@ const messages = {
   },
 };
 
-/** Where the QR code on a member's card in the app leads. The code travels in the fragment, so it stays out of server logs. */
+/** Where the QR code on a member's card leads. The code travels in the fragment, so it stays out of server logs. */
 export default function VerifyMemberPage() {
   const [check, setCheck] = useState<Check>({ state: "Checking" });
 

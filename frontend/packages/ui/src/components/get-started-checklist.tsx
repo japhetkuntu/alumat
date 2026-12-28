@@ -143,7 +143,7 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
         const isNext = item.id === nextId;
         return (
           <li key={item.id}
-            className={cn("flex gap-3.5 rounded-[16px] border px-3.5 py-3.5 transition-colors",
+            className={cn("flex gap-3.5 border px-3.5 py-3.5 transition-colors",
               item.done ? "border-transparent bg-muted/40" : isNext ? "border-primary/25 bg-primary/[0.05]" : "border-border/70 bg-background")}>
             <span aria-hidden
               className={cn("mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-bold",
@@ -159,7 +159,7 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
               )}
               {!item.done && (
                 isNext ? (
-                  <Button className="mt-3 h-10 w-full rounded-full text-[13.5px] font-semibold sm:w-auto sm:px-5"
+                  <Button className="mt-3 h-10 w-full text-[13.5px] font-semibold sm:w-auto sm:px-5"
                     onClick={() => { setOpen(false); item.onAction(); }}>
                     {item.actionLabel}
                   </Button>
@@ -250,7 +250,7 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
       {open && !phone && (
         <div
           id="get-started-panel"
-          className="max-h-[min(34rem,calc(100dvh-11rem))] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-[20px] border border-border bg-card p-4 shadow-xl animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
+          className="max-h-[min(34rem,calc(100dvh-11rem))] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto border border-border bg-card p-4 shadow-xl animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
         >
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
@@ -273,7 +273,7 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
       {/* Phones: a bottom sheet, like the rest of the app's sheets. */}
       {phone && (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent ref={swipe.ref} id="get-started-panel" className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden rounded-t-[24px] p-0 pt-4 sm:rounded-[20px]">
+          <DialogContent ref={swipe.ref} id="get-started-panel" className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 pt-4">
             <div className="shrink-0 touch-none px-5 pb-4 pr-16" {...swipe.bind}>
               <DialogTitle className="font-[family-name:var(--font-display)] text-[20px] font-semibold tracking-tight">{title}</DialogTitle>
               <DialogDescription className="mt-0.5 text-[13px]">
@@ -283,7 +283,7 @@ export function GetStartedChecklist({ title = "Get started", items, storageKey, 
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">{steps}</div>
             <div className="shrink-0 space-y-2 border-t border-border/60 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 text-center">
-              <Button variant="outline" className="h-11 w-full rounded-full text-[14px] font-semibold text-foreground" onClick={() => setOpen(false)}>Close</Button>
+              <Button variant="outline" className="h-11 w-full text-[14px] font-semibold text-foreground" onClick={() => setOpen(false)}>Close</Button>
               {hideLink}
             </div>
           </DialogContent>

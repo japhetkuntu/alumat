@@ -56,7 +56,7 @@ export function UserMenu({ name, email, role, avatarUrl, links, onLogout, showNa
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-semibold text-foreground">{name}</span>
             {email && <span className="block truncate text-[12.5px] text-muted-foreground">{email}</span>}
-            {role && <span className="mt-0.5 block text-[12px] font-medium uppercase tracking-wider text-muted-foreground">{role}</span>}
+            {role && <span className="mt-0.5 block text-[12px] font-medium text-muted-foreground">{role}</span>}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

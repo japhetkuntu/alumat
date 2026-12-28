@@ -139,7 +139,7 @@ function ActivateMembershipContent() {
           {/* Membership dues panel */}
           <section className="rounded-none bg-primary text-primary-foreground p-7 sm:p-10 flex flex-col">
             {campaign.bannerImageUrl && (
-              <div className="relative -mx-7 sm:-mx-10 -mt-7 sm:-mt-10 mb-6 h-36 sm:h-44 overflow-hidden rounded-t-[22px]">
+              <div className="relative -mx-7 sm:-mx-10 -mt-7 sm:-mt-10 mb-6 h-36 sm:h-44 overflow-hidden">
                 <ZoomableImage
                   src={campaign.bannerImageUrl}
                   alt={campaign.title}

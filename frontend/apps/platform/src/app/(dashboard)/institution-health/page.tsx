@@ -31,7 +31,7 @@ export default function InstitutionHealthPage() {
       <div>
         <h1 className="text-[20px] sm:text-[25px] font-bold m-0">Institution health</h1>
         <p className="text-muted-foreground text-[13px] mt-1.5 max-w-[64ch]">
-          Which institutions are thriving and which would welcome a call. Readings come from each institution&apos;s own daily community health score. You see counts and scores only, never members or payments.
+          Which institutions are doing well and which need a call. Readings come from each institution&apos;s own daily community health score. You see counts and scores only, never members or payments.
         </p>
       </div>
 

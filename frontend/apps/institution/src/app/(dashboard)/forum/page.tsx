@@ -195,7 +195,7 @@ export default function AdminForumPage() {
                           {t.categoryName || "Uncategorized"} • {formatDate(t.createdAt)}
                         </p>
                       </div>
-                      {t.isPinned && <Badge variant="secondary" className="text-[12px] uppercase font-bold">Pinned</Badge>}
+                      {t.isPinned && <Badge variant="secondary" className="text-[12px] font-bold">Pinned</Badge>}
                     </div>
                   ))}
                   {threads.length > 5 && (
@@ -221,7 +221,7 @@ export default function AdminForumPage() {
                   key={f}
                   aria-pressed={threadFilter === f}
                   onClick={() => { setThreadFilter(f); setThreadPage(1); }}
-                  className={`px-4 py-2.5 sm:py-1.5 text-[12px] font-black uppercase tracking-widest transition-all ${
+                  className={`px-4 py-2.5 sm:py-1.5 text-[12px] font-bold transition-all ${
                     threadFilter === f ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" : "bg-muted/50 text-muted-foreground hover:bg-muted"
                   }`}
                 >
@@ -242,7 +242,7 @@ export default function AdminForumPage() {
           ) : threads.map((t, i) => (
             <Card
               key={t.id}
-              className="group hover:shadow-md hover:border-primary/20 transition-all duration-200 animate-in fade-in slide-in-from-bottom-4 duration-500"
+              className="group hover:border-primary/20 transition-all duration-200 animate-in fade-in slide-in-from-bottom-4 duration-500"
               style={{ animationDelay: `${i * 40}ms` }}
             >
               <CardContent className="p-4 sm:p-5">
@@ -255,17 +255,17 @@ export default function AdminForumPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
                           {t.categoryName && (
-                            <span className="px-2 py-0.5 bg-accent/10 text-accent text-[12px] font-black uppercase tracking-wider">
+                            <span className="px-2 py-0.5 bg-accent/10 text-accent text-[12px] font-bold">
                               {t.categoryName}
                             </span>
                           )}
                           {t.isPinned && (
-                            <span className="flex items-center gap-1 px-2 py-0.5 bg-orange-500/10 text-orange-600 text-[12px] font-black">
+                            <span className="flex items-center gap-1 px-2 py-0.5 bg-orange-500/10 text-orange-600 text-[12px] font-bold">
                               <Pin size={9} />Pinned
                             </span>
                           )}
                           {t.isClosed && (
-                            <span className="flex items-center gap-1 px-2 py-0.5 bg-muted text-muted-foreground text-[12px] font-black">
+                            <span className="flex items-center gap-1 px-2 py-0.5 bg-muted text-muted-foreground text-[12px] font-bold">
                               <Lock size={9} />Closed
                             </span>
                           )}

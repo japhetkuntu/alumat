@@ -190,7 +190,7 @@ function PaymentStatusModal({
           )}
         </DialogHeader>
         {status === "success" && newBadge && (
-          <p className="mx-auto -mt-1 rounded-full bg-secondary px-3.5 py-1.5 text-[13px] font-semibold">🏅 You earned a badge: {newBadge}</p>
+          <p className="mx-auto -mt-1 bg-secondary px-3.5 py-1.5 text-[13px] font-semibold">You earned a badge: {newBadge}</p>
         )}
         {status === "success" && (
           <p className="mx-auto max-w-[290px] text-center text-[13px] text-muted-foreground">
@@ -306,7 +306,7 @@ function CampaignCard({
           <div className="min-w-0 flex-1">
             <SourceBadge communityId={c.communityId} communityName={c.communityName} yearGroups={c.yearGroups} className="mb-1.5" />
             {isMembership && (
-              <p className="text-[12px] font-bold tracking-[0.1em] uppercase mb-1.5" style={{ color: "var(--primary)" }}>
+              <p className="text-[12px] font-bold mb-1.5" style={{ color: "var(--primary)" }}>
                 Membership dues
               </p>
             )}
@@ -353,7 +353,7 @@ function CampaignCard({
         <div className="rounded-xl overflow-hidden" style={{ background: "var(--secondary)" }}>
           <div className="flex items-start justify-between gap-3 py-3 px-4">
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--muted-foreground)" }}>
+              <p className="text-[12px] font-semibold mb-0.5" style={{ color: "var(--muted-foreground)" }}>
                 {isMembership ? "Your amount" : memberChooses ? "Amount" : "Suggested"}
               </p>
               <p className="text-[17px] font-bold tabular-nums" title={hasAmount ? formatCurrency(payAmount) : undefined} style={{ color: isBumped ? "var(--primary)" : "var(--foreground)" }}>
@@ -366,7 +366,7 @@ function CampaignCard({
               </p>
             </div>
             <div className="text-right shrink-0">
-              <p className="text-[12px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--muted-foreground)" }}>
+              <p className="text-[12px] font-semibold mb-0.5" style={{ color: "var(--muted-foreground)" }}>
                 {fundraiserDateLabel(c.deadline, isMembership)}
               </p>
               <p className="text-[14px] font-semibold whitespace-nowrap" style={{ color: "var(--foreground)" }}>
@@ -803,7 +803,7 @@ export default function MemberContributionsPage() {
           </div>
           {totalPaid > 0 && (
             <div className="text-right">
-              <p className="text-[12px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--muted-foreground)" }}>
+              <p className="text-[12px] font-semibold mb-0.5" style={{ color: "var(--muted-foreground)" }}>
                 Total confirmed
               </p>
               <p
@@ -828,7 +828,7 @@ export default function MemberContributionsPage() {
                   {["Fundraiser / Dues", "Amount", "Method", "Status", "Date"].map((h) => (
                     <th
                       key={h}
-                      className="text-left px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.08em]"
+                      className="text-left px-5 py-3.5 text-[12px] font-bold"
                       style={{ color: "var(--muted-foreground)" }}
                     >
                       {h}

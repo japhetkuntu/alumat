@@ -42,7 +42,6 @@ class BadgeKind {
 const _gold = (Color(0xFFFFD873), Color(0xFFD99A16));
 const _coral = (Color(0xFFFF9E85), Color(0xFFD9533B));
 const _sky = (Color(0xFF8CC8FF), Color(0xFF2563C9));
-const _violet = (Color(0xFFC3A6FF), Color(0xFF6D3FD1));
 const _bronze = (Color(0xFFE9B48C), Color(0xFFA9622F));
 const _silver = (Color(0xFFD9E0EA), Color(0xFF7B8797));
 
@@ -84,7 +83,7 @@ const badgeKinds = [
     type: 'Causes3',
     title: 'Champion of causes',
     icon: Icons.diversity_1_rounded,
-    colors: _violet,
+    colors: _silver,
     earned: 'You have backed three different causes.',
     how: 'Support three different fundraisers.',
     feature: Feature.contributions,
@@ -106,7 +105,7 @@ const badgeKinds = [
     type: 'SuperReferrer',
     title: 'Super connector',
     icon: Icons.hub_rounded,
-    colors: _violet,
+    colors: _silver,
     earned: 'Five or more people joined because of you.',
     how: 'Bring in five people with your link.',
     feature: Feature.referrals,
@@ -139,7 +138,7 @@ const badgeKinds = [
     type: 'EventAttendee3',
     title: 'Regular at events',
     icon: Icons.celebration_rounded,
-    colors: _gold,
+    colors: _silver,
     earned: "You've signed up for three or more events.",
     how: "Say you're going to three events.",
     feature: Feature.events,
@@ -150,7 +149,7 @@ const badgeKinds = [
     type: 'EventAttendee10',
     title: 'Life of the party',
     icon: Icons.nightlife_rounded,
-    colors: _violet,
+    colors: _gold,
     earned: 'You have signed up for ten events.',
     how: "Say you're going to ten events.",
     feature: Feature.events,
@@ -228,7 +227,7 @@ const badgeKinds = [
     type: 'Mentor',
     title: 'Mentor',
     icon: Icons.school_rounded,
-    colors: _violet,
+    colors: _silver,
     earned: 'You took on a mentee.',
     how: 'Accept your first mentee.',
     feature: Feature.mentorship,

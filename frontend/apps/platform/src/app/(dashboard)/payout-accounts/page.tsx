@@ -123,7 +123,7 @@ export default function PayoutAccountsPage() {
       <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Kind of account">
         {KINDS.map((k) => (
           <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} onClick={() => { setKind(k.value); setPage(1); }}
-            className={cn("min-h-10 rounded-full px-4 text-[13px] font-medium ring-1 transition",
+            className={cn("min-h-10 px-4 text-[13px] font-medium ring-1 transition",
               kind === k.value ? "bg-foreground text-background ring-foreground" : "text-muted-foreground ring-border hover:bg-muted/60 hover:text-foreground")}>
             {k.label}
           </button>
@@ -139,7 +139,7 @@ export default function PayoutAccountsPage() {
                 state === t.value ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {t.label}
               {t.count !== undefined && (
-                <span className={cn("rounded-full px-2 py-0.5 text-[11.5px] tabular-nums",
+                <span className={cn("px-2 py-0.5 text-[11.5px] tabular-nums",
                   t.value === "Pending" && t.count > 0 ? "bg-amber-500/15 text-amber-700 dark:text-amber-400" : "bg-muted text-muted-foreground")}>{t.count}</span>
               )}
             </button>

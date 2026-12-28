@@ -109,7 +109,7 @@ export default function ReferralsPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1000px] mx-auto space-y-6 sm:space-y-8">
       <PageHeader
         title="Refer & earn"
-        description="Everyone you bring in earns you points — the leaderboard shows who's brought in the most."
+        description="You earn points for everyone you bring in. The leaderboard shows who has brought in the most."
       />
 
       {/* Stats + points */}
@@ -212,7 +212,7 @@ export default function ReferralsPage() {
           <EmptyState
             scene="leaderboard"
             title="No referrals yet"
-            description="Be the first — share your link above and you'll top this list."
+            description="Share your link above to be the first on this list."
           />
         ) : (
           <div className="divide-y divide-border">

@@ -85,7 +85,7 @@ function ItemRow({ item }: { item: CalendarItem }) {
       style={{ borderColor: "var(--border)" }}
     >
       <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex flex-col items-center justify-center shrink-0" style={{ background: "var(--muted)" }}>
-        <p className="text-[12px] sm:text-[12px] font-bold uppercase leading-none" style={{ color: "var(--muted-foreground)" }}>
+        <p className="text-[12px] sm:text-[12px] font-bold leading-none" style={{ color: "var(--muted-foreground)" }}>
           {format(date, "MMM")}
         </p>
         <p className="text-[14px] sm:text-[16px] font-bold leading-none mt-1" style={{ color: "var(--foreground)" }}>
@@ -149,10 +149,10 @@ export default function CalendarPage() {
       <PageHeader
         title="Calendar"
         description={features.enabled("Events") && features.enabled("Contributions")
-          ? "Every event and payment deadline in one place, so nothing catches you by surprise."
-          : features.enabled("Events") ? "Every upcoming event in one place, so nothing catches you by surprise."
-          : features.enabled("Contributions") ? "Every payment deadline in one place, so nothing catches you by surprise."
-          : "What's coming up, in one place."}
+          ? "Upcoming events and payment deadlines."
+          : features.enabled("Events") ? "Upcoming events, by date."
+          : features.enabled("Contributions") ? "Upcoming payment deadlines."
+          : "What's coming up."}
       />
 
       {membershipStatus && !membershipStatus.isCurrentYearPaid && (
@@ -197,7 +197,7 @@ export default function CalendarPage() {
       ) : items.length === 0 ? (
         <EmptyState
           scene="calendar"
-          title="Everything coming up, in one place"
+          title="Nothing coming up yet"
           description={`${emptySources || "Activities"} from your institution appear on this calendar, so you can see what is coming and what needs your action. Nothing is scheduled yet.`}
         />
       ) : tab === "all" ? (

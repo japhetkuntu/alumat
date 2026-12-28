@@ -73,25 +73,18 @@ function MembershipCard({
       style={{
         // Flat solid fill, no gradient — a hard blend between two brand
         // colors risks the same muddy, low-contrast look for an
-        // unpredictable color pair. Secondary shows up instead as a solid
-        // accent-colored ring below, never mixed into the background.
+        // unpredictable color pair.
         background: isActive
           ? "var(--brand-primary-dark, var(--primary))"
           : "#1f2937",
         color: "white",
       }}
     >
-      {/* Subtle texture rings — the outer one picks up the institution's
-          accent color as a solid stroke when they have one, so secondary
-          shows up as a clean flat outline rather than blended into the fill. */}
-      <div className="absolute -right-10 -top-10 w-36 h-36 sm:-right-16 sm:-top-16 sm:w-64 sm:h-64 rounded-full border-2" style={{ borderColor: "var(--brand-accent, rgba(255,255,255,0.1))" }} />
-      <div className="absolute -right-5 -top-5 w-24 h-24 sm:-right-8 sm:-top-8 sm:w-40 sm:h-40 rounded-full border border-white/10" />
-
       <div className="relative flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-6">
 
         {/* Left — identity */}
         <div className="space-y-0.5 sm:space-y-1">
-          <p className="text-white/60 text-[12px] sm:text-[12px] font-semibold tracking-[0.1em] uppercase">
+          <p className="text-white/60 text-[12px] sm:text-[12px] font-semibold">
             Member card
           </p>
           <p className="text-[18px] sm:text-[26px] font-bold leading-tight">
@@ -126,6 +119,11 @@ function MembershipCard({
               <p className="text-white/60 text-[12px] sm:text-[12px]">
                 Valid until {formatDate(expiry)}
               </p>
+            )}
+            {profile?.status === "Active" && (
+              <Link href="/member-card" className="-my-3 flex items-center gap-1.5 whitespace-nowrap py-3 text-[13px] font-semibold text-white hover:underline sm:my-0 sm:py-1">
+                <CreditCard size={12} aria-hidden /> Show card
+              </Link>
             )}
             {/* Certificate link — only when active */}
             {isActive && (
@@ -452,7 +450,7 @@ function PeopleFeed({
             <>
               {fresh.map((item) => <FeedRow key={`${item.kind}-${item.entityId}-${item.personId}`} item={item} isNew showCohort={showCohort} />)}
               {fresh.length > 0 && earlier.length > 0 && (
-                <p className="px-2.5 sm:px-3 pt-4 pb-1 text-[12px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Earlier</p>
+                <p className="px-2.5 sm:px-3 pt-4 pb-1 text-[12px] font-bold text-muted-foreground">Earlier</p>
               )}
               {earlier.map((item) => <FeedRow key={`${item.kind}-${item.entityId}-${item.personId}`} item={item} isNew={false} showCohort={showCohort} />)}
             </>
@@ -695,34 +693,12 @@ export default function MemberDashboardPage() {
         <ArrearsBanner membershipStatus={membershipStatus.data} />
       )}
 
-      {/* ── Only what is waiting on the member: a vote, people asking to connect, first steps not yet done ── */}
-      <BadgeCelebration />
-      <MemberSetupChecklist variant="row" className="lg:hidden" />
-      <LeaderHomeCard />
-      <ConnectNudge />
-      <OpenPolls />
-      {hasNoActivity && (
-        <div className="border border-border bg-card p-6 sm:p-8" style={{ borderRadius: 20 }}>
-          <p className="text-xs text-primary font-semibold uppercase tracking-wide">Make yourself at home</p>
-          <h2 className="text-2xl font-semibold mt-3">Your community starts with its people.</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed mt-3 max-w-xl">
-            {hasActivityFeatures
-              ? "Introduce yourself while your institution prepares its next activities. Published events and campaigns will appear here when they are ready."
-              : "Complete your profile so other members can find and recognise you."}
-          </p>
-          <div className="flex flex-wrap gap-3 mt-5">
-            <Link href="/profile" className="text-sm font-semibold text-primary underline underline-offset-4">Complete your profile</Link>
-            {directoryEnabled && <Link href="/directory" className="text-sm font-semibold text-primary underline underline-offset-4">Explore the member directory</Link>}
-          </div>
-        </div>
-      )}
-
       {/* ── Unpaid current-year membership campaigns ── */}
       {unpaidCurrentMembershipCampaigns.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-[15px] font-bold" style={{ color: "var(--foreground)" }}>
+              <h2 className="text-[15px] font-bold" style={{ color: "var(--foreground)", marginBottom: 2 }}>
                 Dues to pay
               </h2>
               <p className="text-[13px]" style={{ color: "var(--muted-foreground)" }}>
@@ -751,11 +727,32 @@ export default function MemberDashboardPage() {
         </section>
       )}
 
+      {/* ── Only what is waiting on the member: a vote, people asking to connect, first steps not yet done ── */}
+      <BadgeCelebration />
+      <MemberSetupChecklist variant="row" className="lg:hidden" />
+      <LeaderHomeCard />
+      <ConnectNudge />
+      <OpenPolls />
+      {hasNoActivity && (
+        <div className="border border-border bg-card p-6 sm:p-8">
+          <h2 className="text-xl font-semibold" style={{ marginBottom: 0 }}>Nothing is scheduled yet</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed mt-3 max-w-xl">
+            {hasActivityFeatures
+              ? "Events and fundraisers appear here once your institution publishes them. Until then, complete your profile so members can recognise you."
+              : "Complete your profile so other members can find and recognise you."}
+          </p>
+          <div className="flex flex-wrap gap-3 mt-5">
+            <Link href="/profile" className="text-sm font-semibold text-primary underline underline-offset-4">Complete your profile</Link>
+            {directoryEnabled && <Link href="/directory" className="text-sm font-semibold text-primary underline underline-offset-4">Open the member directory</Link>}
+          </div>
+        </div>
+      )}
+
       {/* ── Future (early renewal) campaigns ── */}
       {futureMembershipCampaigns.length > 0 && (
         <section className="space-y-3">
           <div>
-            <h2 className="text-[15px] font-bold" style={{ color: "var(--foreground)" }}>
+            <h2 className="text-[15px] font-bold" style={{ color: "var(--foreground)", marginBottom: 2 }}>
               Early renewal
             </h2>
             <p className="text-[13px]" style={{ color: "var(--muted-foreground)" }}>

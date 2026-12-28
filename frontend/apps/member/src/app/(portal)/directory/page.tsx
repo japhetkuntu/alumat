@@ -3,6 +3,7 @@
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { MeetYourLeaders, useLeaderTitles } from "@/components/member/leaders";
 import { IntroduceButton } from "@/components/member/introduce-button";
+import { MemberSafetyActions } from "@/components/member/member-safety-actions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -156,7 +157,7 @@ export default function MemberDirectoryPage() {
             type="button"
             aria-pressed={yearFilter === myYear}
             onClick={() => setYearFilter(yearFilter === myYear ? "" : myYear)}
-            className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${yearFilter === myYear ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+            className={`border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${yearFilter === myYear ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
           >
             My class, {myYear}
           </button>
@@ -244,7 +245,7 @@ export default function MemberDirectoryPage() {
               {/* Header */}
               <div className="flex items-center justify-between">
                 <p
-                  className="text-[12px] font-semibold tracking-[0.1em] uppercase"
+                  className="text-[12px] font-semibold"
                   style={{ color: "var(--muted-foreground)" }}
                 >
                   {isCommunity ? "Member profile" : "Member profile"}
@@ -347,6 +348,8 @@ export default function MemberDirectoryPage() {
 
               <IntroduceButton memberId={selected.id} firstName={selected.firstName}
                 person={{ name: `${selected.firstName} ${selected.lastName}`.trim(), photoUrl: selected.profilePictureUrl, subtitle: [selected.jobTitle, selected.company].filter(Boolean).join(" at ") || (selected.graduationYear > 0 ? `Class of ${selected.graduationYear}` : null) }} />
+
+              <MemberSafetyActions memberId={selected.id} name={`${selected.firstName} ${selected.lastName}`.trim()} onBlocked={() => setSelected(null)} />
             </div>
           </div>
         </div>
