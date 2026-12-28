@@ -18,15 +18,6 @@ import { ResourcePreview, resourcePreviewKind, webSafeUrl, richTextToPlain } fro
 import { ZoomableImage } from "@alumni/ui";
 import { toast } from "sonner";
 
-const categoryColor: Record<string, string> = {
-  Career: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  Professional: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-  Scholarship: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  Technical: "bg-success/10 text-success dark:text-success",
-  General: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
-  Other: "bg-muted text-muted-foreground",
-};
-
 export default function AdminResourceDetailPage() {
   const { id } = useParams<{ id: string }>();
 
@@ -79,7 +70,6 @@ export default function AdminResourceDetailPage() {
     );
   }
 
-  const colorCls = categoryColor[resource.category] ?? "bg-muted text-muted-foreground";
   const shareUrl = buildMemberPortalShareUrl(`/resources/${id}`, institution?.memberPortalUrl);
 
   return (
@@ -105,7 +95,7 @@ export default function AdminResourceDetailPage() {
             onSuccess={(result) => {
               toast.success(result === "shared" ? "Share sheet opened" : "Member portal link copied");
               if (!institution?.memberPortalUrl) {
-                toast.warning("Member portal URL is not configured — this shared the current admin URL instead, which members can't open. Set it up in institution settings.");
+                toast.warning("Members can't open this link: it points to the admin portal because no member portal address is set. Add one in Settings.");
               }
             }}
             onError={(message) => {
@@ -129,12 +119,12 @@ export default function AdminResourceDetailPage() {
       <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div>
           <div className="flex items-center gap-2 flex-wrap mb-2">
-            <span className={`px-3 py-1 text-[12px] font-black uppercase tracking-widest ${colorCls}`}>
+            <span className="bg-secondary px-3 py-1 text-[12px] font-semibold text-secondary-foreground">
               {resource.category}
             </span>
-            <Badge variant="secondary" className="text-[12px] font-black uppercase tracking-widest">{resource.type}</Badge>
+            <Badge variant="secondary" className="text-[12px] font-bold">{resource.type}</Badge>
           </div>
-          <h1 className="text-3xl font-black tracking-tight leading-tight">{resource.title}</h1>
+          <h1 className="text-3xl font-bold tracking-tight leading-tight">{resource.title}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             Added {formatDate(resource.createdAt)} · {resource.downloadCount ?? 0} downloads
           </p>
@@ -158,7 +148,7 @@ export default function AdminResourceDetailPage() {
         <CardContent className="p-6 lg:p-8 space-y-6">
           {/* Icon + Type */}
           <div className="flex items-center gap-4">
-            <div className={`h-14 w-14 rounded-2xl flex items-center justify-center ${colorCls}`}>
+            <div className="h-14 w-14 flex items-center justify-center bg-muted text-muted-foreground">
               {isFile
                 ? <FileText size={26} />
                 : <Link2 size={26} />}
@@ -172,14 +162,14 @@ export default function AdminResourceDetailPage() {
           {/* Description */}
           {resource.description && (
             <div>
-              <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/50 mb-2">Description</p>
+              <p className="text-[12px] font-bold text-muted-foreground/50 mb-2">Description</p>
               <RichText className="text-sm text-foreground/90" content={resource.description} />
             </div>
           )}
 
           {href && (
             <div className="space-y-2">
-              <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/50">Preview</p>
+              <p className="text-[12px] font-bold text-muted-foreground/50">Preview</p>
               {previewable ? (
                 <ResourcePreview url={webSafeUrl(href)} title={resource.title} />
               ) : (
@@ -201,11 +191,11 @@ export default function AdminResourceDetailPage() {
           {/* Stats */}
           <div className="grid grid-cols-2 gap-4 py-4 border-y border-border/40">
             <div>
-              <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">Downloads</p>
-              <p className="text-xl font-black">{resource.downloadCount ?? 0}</p>
+              <p className="text-[12px] font-bold text-muted-foreground/50 mb-1">Downloads</p>
+              <p className="text-xl font-bold">{resource.downloadCount ?? 0}</p>
             </div>
             <div>
-              <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/50 mb-1">Date Added</p>
+              <p className="text-[12px] font-bold text-muted-foreground/50 mb-1">Date Added</p>
               <p className="text-sm font-bold">{formatDate(resource.createdAt)}</p>
             </div>
           </div>
@@ -228,7 +218,7 @@ export default function AdminResourceDetailPage() {
       {related.length > 0 && (
         <Card className="border-border/40">
           <CardContent className="p-6 space-y-4">
-            <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/50">Related Resources</p>
+            <p className="text-[12px] font-bold text-muted-foreground/50">Related Resources</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {related.map((item) => (
                 <Link key={item.id} href={`/resources/${item.id}`}>

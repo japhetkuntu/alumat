@@ -151,23 +151,22 @@ export default function PlatformDashboardPage() {
             {attentionLoading && <><ListRowSkeleton /><ListRowSkeleton /><ListRowSkeleton /></>}
             {!attentionLoading && attentionList.length === 0 && stalled.length === 0 && <p className="px-5 py-6 text-[13px] text-muted-foreground">Nothing needs attention right now.</p>}
             {!attentionLoading && stalled.slice(0, 5).map((item) => (
-              <Link key={item.institutionId} href="/activation" className="flex items-center justify-between px-5 py-3.5 border-b border-border last:border-0 hover:bg-muted/40">
+              <Link key={item.institutionId} href="/activation" className="flex items-start justify-between gap-4 px-5 py-3.5 border-b border-border last:border-0 hover:bg-muted/40">
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold truncate">{item.name}</p>
-                  <p className="text-[12px] text-muted-foreground truncate">
+                  <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
                     Live {item.daysLive} days · {item.metCount}/5 activation steps · stuck on {item.criteria.find((c) => !c.met)?.label.toLowerCase()}
                   </p>
                 </div>
-                <Badge variant={item.isOverdue ? "destructive" : "warning"}>{item.isOverdue ? "Overdue" : "Stalled"}</Badge>
+                <Badge className="shrink-0" variant={item.isOverdue ? "destructive" : "warning"}>{item.isOverdue ? "Overdue" : "Stalled"}</Badge>
               </Link>
             ))}
             {!attentionLoading && attentionList.map((inst) => (
-              <div key={inst.id} className="flex items-center justify-between px-5 py-3.5 border-b border-border last:border-0">
+              <div key={inst.id} className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-border last:border-0">
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold truncate">{inst.name}</p>
-                  <p className="text-[12px] text-muted-foreground truncate">Suspended</p>
                 </div>
-                <Badge variant="destructive">Suspended</Badge>
+                <Badge className="shrink-0" variant="destructive">Suspended</Badge>
               </div>
             ))}
           </CardContent>
@@ -190,7 +189,7 @@ export default function PlatformDashboardPage() {
             />
           )}
           {!institutionsLoading && recentSignups.map((inst) => (
-            <div key={inst.id} className="flex items-center justify-between px-5 py-3.5 border-b border-border last:border-0">
+            <div key={inst.id} className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-border last:border-0">
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold truncate">{inst.name}</p>
                 <p className="text-[12px] text-muted-foreground font-mono truncate">{inst.memberPortalUrl.replace(/^https?:\/\//, "")}</p>

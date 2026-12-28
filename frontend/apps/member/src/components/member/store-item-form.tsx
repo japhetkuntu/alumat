@@ -92,7 +92,7 @@ export function StoreItemForm({
     <div className="space-y-4">
       {groups.filter((g) => g.fields.length > 0).map((g) => (
         <div key={g.section} className="space-y-3">
-          {g.title && <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{g.title}</p>}
+          {g.title && <p className="text-[12px] font-semibold text-muted-foreground">{g.title}</p>}
           {g.fields.map((f) => (
             <FieldInput
               key={f.key}

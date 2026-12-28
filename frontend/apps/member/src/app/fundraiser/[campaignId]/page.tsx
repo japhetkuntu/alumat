@@ -71,7 +71,7 @@ export default async function FundraiserPublicPage({ params }: { params: Promise
                 {figures.map((x) => (
                   <div key={x.label} className="text-center sm:text-left">
                     <dd className="text-xl sm:text-2xl font-bold tabular-nums">{x.value}</dd>
-                    <dt className="mt-0.5 text-[12px] uppercase tracking-wider text-muted-foreground">{x.label}</dt>
+                    <dt className="mt-0.5 text-[12px] text-muted-foreground">{x.label}</dt>
                   </div>
                 ))}
               </dl>
@@ -94,7 +94,7 @@ export default async function FundraiserPublicPage({ params }: { params: Promise
         )}
 
         <section className="mt-14" aria-labelledby="with-thanks">
-          <h2 id="with-thanks" className="text-center text-[12px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">With thanks to</h2>
+          <h2 id="with-thanks" className="text-center text-[12px] font-semibold text-muted-foreground">With thanks to</h2>
           {f.contributors.length > 0 ? (
             <ContributorNames names={f.contributors} />
           ) : (
@@ -113,7 +113,7 @@ export default async function FundraiserPublicPage({ params }: { params: Promise
               Give to this fundraiser
             </Link>
             <p className="mt-3 text-[13px] text-muted-foreground">
-              Members get more —{" "}
+              Members get more:{" "}
               <Link href="/register" className="font-semibold text-foreground underline underline-offset-2 decoration-border hover:decoration-foreground">join {org}</Link>
               {" "}or{" "}
               <Link href="/login" className="font-semibold text-foreground underline underline-offset-2 decoration-border hover:decoration-foreground">sign in</Link>

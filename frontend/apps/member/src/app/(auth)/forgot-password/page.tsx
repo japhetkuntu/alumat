@@ -79,7 +79,7 @@ export default function ForgotPasswordPage() {
             </div>
             <Button
               type="submit"
-              className="w-full h-13 text-[15px] font-semibold shadow-sm hover:shadow-md transition-all"
+              className="w-full h-13 text-[15px] font-semibold shadow-sm transition-all"
               style={{ height: "52px" }}
               isLoading={isSubmitting}
               loadingText="Sending..."

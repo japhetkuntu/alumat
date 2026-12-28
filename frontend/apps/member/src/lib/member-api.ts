@@ -411,6 +411,20 @@ export async function getEventTicketStatus(reference: string): Promise<EventTick
   return res.data.data!;
 }
 
+export interface EventAttendee { id: string; name: string; photoUrl?: string | null; graduationYear?: number | null }
+/** Total counts every seat taken. People leaves out the member asking and anyone there is a block with, and is capped by the server. */
+export interface EventAttendees { total: number; people: EventAttendee[] }
+export async function getEventAttendees(eventId: string): Promise<EventAttendees> {
+  const res = await memberClient.get(`/events/${eventId}/attendees`);
+  return res.data.data!;
+}
+
+/** The signed code behind the QR on the member's card. The server makes it good for ten minutes. */
+export async function getMemberCardToken(): Promise<string> {
+  const res = await memberClient.get("/membercard/token");
+  return res.data.data!.token;
+}
+
 export async function getMyRsvps(status: "Confirmed" | "Cancelled" | "All" = "Confirmed"): Promise<EventRegistration[]> {
   const res = await memberClient.get("/events/my-rsvps", { params: { status } });
   return res.data.data!;
@@ -1181,7 +1195,7 @@ export async function deleteMyBusinessListing(id: string): Promise<void> {
 
 // ── Reporting ────────────────────────────────────────────────────────────────
 
-export type ReportableType = "ForumThread" | "MentorProfile" | "Job" | "BusinessListing" | "Spotlight";
+export type ReportableType = "Member" | "ForumThread" | "MentorProfile" | "Job" | "BusinessListing" | "Spotlight";
 export const REPORT_REASONS = ["Scam or fraud", "Harassment or abuse", "False or misleading", "Inappropriate content", "Other"] as const;
 
 export async function reportContent(body: { entityType: ReportableType; entityId: string; entityTitle?: string; reason: string; details?: string }) {
@@ -1351,10 +1365,13 @@ export async function sendIntroMessage(id: string, body: string): Promise<IntroM
   return res.data.data!;
 }
 export const reportIntroduction = (id: string, reason: string, details?: string) => memberClient.post(`/introductions/${id}/report`, { reason, details }).then((r) => r.data);
-export const blockMember = (memberId: string) => memberClient.post("/introductions/blocks", { memberId }).then((r) => r.data);
-export const unblockMember = (memberId: string) => memberClient.delete(`/introductions/blocks/${memberId}`).then((r) => r.data);
+// With introductions on, blocking goes through them so open conversations on both sides refresh at once. That address is closed when
+// the feature is off, and /blocks does the same block without the refresh.
+const blocksPath = (introductionsOn: boolean) => (introductionsOn ? "/introductions/blocks" : "/blocks");
+export const blockMember = (memberId: string, introductionsOn = true) => memberClient.post(blocksPath(introductionsOn), { memberId }).then((r) => r.data);
+export const unblockMember = (memberId: string, introductionsOn = true) => memberClient.delete(`${blocksPath(introductionsOn)}/${memberId}`).then((r) => r.data);
 export async function getBlockedMembers(): Promise<IntroPerson[]> {
-  const res = await memberClient.get("/introductions/blocks");
+  const res = await memberClient.get("/blocks");
   return res.data.data!;
 }
 

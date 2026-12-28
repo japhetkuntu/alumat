@@ -142,7 +142,7 @@ export default function AdminMentorshipPage() {
                         <p className="text-sm font-semibold truncate">{m.memberName ?? "Unknown"}</p>
                         <p className="text-xs text-muted-foreground truncate">{m.area}</p>
                       </div>
-                      <Badge variant={profileStatusVariant[m.status]} className="text-[12px] font-bold uppercase tracking-widest">
+                      <Badge variant={profileStatusVariant[m.status]} className="text-[12px] font-bold">
                         {m.status}
                       </Badge>
                     </div>
@@ -160,7 +160,7 @@ export default function AdminMentorshipPage() {
                   key={s}
                   aria-pressed={mentorStatusFilter === s}
                   onClick={() => { setMentorStatusFilter(s); setMentorPage(1); }}
-                  className={`px-4 py-2.5 sm:py-1.5 text-[12px] font-black uppercase tracking-widest transition-all ${
+                  className={`px-4 py-2.5 sm:py-1.5 text-[12px] font-bold transition-all ${
                     mentorStatusFilter === s ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" : "bg-muted/50 text-muted-foreground hover:bg-muted"
                   }`}
                 >
@@ -181,81 +181,38 @@ export default function AdminMentorshipPage() {
               <EmptyState icon={<UserCheck size={40} />} title="Mentors are members who offer guidance" description="Members apply to become mentors and you approve them here. Approved mentors can then receive requests from other members." className="py-8" />
             )
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {mentors.map((m, i) => {
+            <ul className="divide-y divide-border border-y border-border">
+              {mentors.map((m) => {
                 const name = m.memberName ?? "Unknown Member";
                 return (
-                  <Card
-                    key={m.id}
-                    className="group overflow-hidden border-border/40 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 animate-in fade-in slide-in-from-bottom-6 duration-700"
-                    style={{ animationDelay: `${i * 60}ms` }}
-                  >
-                    <CardContent className="p-5">
-                      <div className="flex items-start gap-4 mb-4">
-                        <Avatar className="h-14 w-14 ring-2 ring-border/40 group-hover:ring-primary/30 transition-all">
-                          <AvatarImage src={m.memberProfilePictureUrl ?? undefined} alt={name} />
-                          <AvatarFallback className="text-base font-bold bg-accent/10 text-accent">
-                            {getInitials(name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-[14px] leading-tight group-hover:text-primary transition-colors">{name}</p>
-                          <p className="text-[12px] text-muted-foreground font-medium mt-0.5">{m.area}</p>
-                          <div className="mt-1.5">
-                            <Badge variant={profileStatusVariant[m.status]} className="text-[12px] font-black uppercase tracking-widest">{m.status}</Badge>
-                          </div>
-                        </div>
+                  <li key={m.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 py-4">
+                    <Avatar className="h-11 w-11 shrink-0">
+                      <AvatarImage src={m.memberProfilePictureUrl ?? undefined} alt={name} />
+                      <AvatarFallback className="text-sm">{getInitials(name)}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1 basis-56">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <p className="text-[15px] font-semibold leading-snug">{name}</p>
+                        <Badge size="sm" variant={profileStatusVariant[m.status]}>{m.status}</Badge>
                       </div>
-
-                      {m.bio && (
-                        <div className="mb-3"><ReadMore lines={2} className="text-[12px] text-muted-foreground leading-relaxed">{m.bio}</ReadMore></div>
-                      )}
-
-                      {m.status === "Approved" && (
-                        <div className="flex items-center gap-1.5 mb-3 text-[12px]">
-                          <UserCheck size={11} className="text-primary" />
-                          <span className="font-bold text-primary">{m.currentMenteeCount}</span>
-                          <span className="text-muted-foreground">/ {m.maxMentees} mentees</span>
-                          <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden ml-1">
-                            <div className="h-full bg-primary rounded-full" style={{ width: `${m.maxMentees > 0 ? (m.currentMenteeCount / m.maxMentees) * 100 : 0}%` }} />
-                          </div>
-                        </div>
-                      )}
-
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">
+                        {m.area}{m.status === "Approved" ? ` · ${m.currentMenteeCount} of ${m.maxMentees} mentees` : ""}
+                      </p>
+                      {m.bio && <div className="mt-1 max-w-[70ch]"><ReadMore lines={2} className="text-[13px] text-muted-foreground">{m.bio}</ReadMore></div>}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
                       {m.status === "Pending" && isSuperAdmin && (
-                        <div className="flex gap-2 pt-2 border-t border-border/40">
-                          <Button size="sm" variant="outline" className="h-8 w-8 p-0 shrink-0" title="View details" onClick={() => setViewMentor(m)}>
-                            <Eye size={13} />
-                          </Button>
-                          <Button size="sm" className="flex-1 h-8 text-[12px] font-bold" disabled={approveMut.isPending} onClick={() => setApproveTarget(m.id)}>
-                            <CheckCircle size={13} />Approve
-                          </Button>
-                          <Button size="sm" variant="outline" className="flex-1 h-8 text-[12px] font-bold text-destructive border-destructive hover:bg-destructive/10" disabled={rejectMut.isPending} onClick={() => setRejectTarget(m.id)}>
-                            <XCircle size={13} />Decline
-                          </Button>
-                        </div>
+                        <>
+                          <Button size="sm" disabled={approveMut.isPending} onClick={() => setApproveTarget(m.id)}><CheckCircle size={13} />Approve</Button>
+                          <Button size="sm" variant="outline" disabled={rejectMut.isPending} onClick={() => setRejectTarget(m.id)}><XCircle size={13} />Decline</Button>
+                        </>
                       )}
-
-                      {m.status === "Pending" && !isSuperAdmin && (
-                        <div className="pt-2 border-t border-border/40">
-                          <Button size="sm" variant="outline" className="h-8 text-[12px] font-bold" onClick={() => setViewMentor(m)}>
-                            <Eye size={13} />View details
-                          </Button>
-                        </div>
-                      )}
-
-                      {m.status !== "Pending" && (
-                        <div className="pt-2 border-t border-border/40">
-                          <Button size="sm" variant="outline" className="h-8 text-[12px] font-bold" onClick={() => setViewMentor(m)}>
-                            <Eye size={13} />View details
-                          </Button>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                      <Button size="sm" variant="ghost" onClick={() => setViewMentor(m)}><Eye size={13} />View details</Button>
+                    </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
           <Pagination page={mentorPage} totalPages={mentorTotalPages} onPageChange={setMentorPage} />
         </div>
@@ -268,7 +225,7 @@ export default function AdminMentorshipPage() {
           ) : requests.length === 0 ? (
             <EmptyState icon={<UserCheck size={40} />} title="Mentorship requests appear here" description="When a member asks a mentor for guidance, the request shows up here so you can see how mentorship is used." className="py-8" />
           ) : requests.map((r) => (
-            <Card key={r.id} className="stagger-item hover:shadow-md transition-shadow">
+            <Card key={r.id} className="stagger-item transition-colors hover:border-primary/40">
               <CardContent className="p-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
                   <p className="font-semibold">
@@ -324,7 +281,7 @@ export default function AdminMentorshipPage() {
                     <DialogTitle>{viewMentor.memberName ?? "Unknown Member"}</DialogTitle>
                     <DialogDescription>{viewMentor.area}</DialogDescription>
                     <div className="mt-1.5">
-                      <Badge variant={profileStatusVariant[viewMentor.status]} className="text-[12px] font-black uppercase tracking-widest">
+                      <Badge variant={profileStatusVariant[viewMentor.status]} className="text-[12px] font-bold">
                         {viewMentor.status}
                       </Badge>
                     </div>
@@ -335,14 +292,14 @@ export default function AdminMentorshipPage() {
               <div className="space-y-4 mt-4">
                 {viewMentor.bio && (
                   <div>
-                    <p className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Bio</p>
+                    <p className="text-[12px] font-bold text-muted-foreground mb-1">Bio</p>
                     <p className="text-[13px] leading-relaxed">{viewMentor.bio}</p>
                   </div>
                 )}
 
                 {viewMentor.yearGroups && viewMentor.yearGroups.length > 0 && (
                   <div>
-                    <p className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">Year groups</p>
+                    <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Year groups</p>
                     <div className="flex flex-wrap gap-1.5">
                       {viewMentor.yearGroups.map((yg) => (
                         <Badge key={yg} variant="secondary" className="text-[12px]">{yg}</Badge>
@@ -352,7 +309,7 @@ export default function AdminMentorshipPage() {
                 )}
 
                 <div>
-                  <p className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">Mentee capacity</p>
+                  <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Mentee capacity</p>
                   <div className="flex items-center gap-1.5 text-[13px]">
                     <UserCheck size={13} className="text-primary" />
                     <span className="font-bold text-primary">{viewMentor.currentMenteeCount}</span>
@@ -365,7 +322,7 @@ export default function AdminMentorshipPage() {
 
                 {(viewMentor.contactLinkedInUrl || viewMentor.contactPhoneNumber) && (
                   <div>
-                    <p className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">Contact</p>
+                    <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Contact</p>
                     <div className="flex flex-wrap gap-2">
                       {viewMentor.contactLinkedInUrl && (
                         <a href={viewMentor.contactLinkedInUrl} target="_blank" rel="noopener noreferrer"
@@ -432,14 +389,14 @@ export default function AdminMentorshipPage() {
               <div className="space-y-4 mt-4">
                 {viewRequest.message && (
                   <div>
-                    <p className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Message</p>
+                    <p className="text-[12px] font-bold text-muted-foreground mb-1">Message</p>
                     <p className="text-[13px] leading-relaxed italic">&quot;{viewRequest.message}&quot;</p>
                   </div>
                 )}
 
                 {viewRequest.status === "Accepted" && (viewRequest.contactLinkedInUrl || viewRequest.contactPhoneNumber) && (
                   <div>
-                    <p className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">Mentor contact</p>
+                    <p className="text-[12px] font-bold text-muted-foreground mb-1.5">Mentor contact</p>
                     <div className="flex flex-wrap gap-2">
                       {viewRequest.contactLinkedInUrl && (
                         <a href={viewRequest.contactLinkedInUrl} target="_blank" rel="noopener noreferrer"

@@ -67,7 +67,7 @@ function GoogleSignInButton() {
     </a>
     <div className="flex items-center gap-3">
       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
-      <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>or sign in with email</span>
+      <span className="text-[12px] font-semibold" style={{ color: "var(--muted-foreground)" }}>or sign in with email</span>
       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
     </div>
     </div>
@@ -83,7 +83,7 @@ type Step =
 function StepHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <p className="text-[12px] font-bold tracking-[0.1em] uppercase" style={{ color: "var(--primary)" }}>{eyebrow}</p>
+      <p className="text-[12px] font-bold" style={{ color: "var(--primary)" }}>{eyebrow}</p>
       <h1
         className="font-[family-name:var(--font-display)] leading-tight"
         style={{ fontSize: "clamp(1.5rem, 3vw, 1.75rem)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.01em" }}
@@ -260,7 +260,7 @@ export default function PlatformLoginPage() {
     <div className="w-full max-w-[420px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="space-y-7">
         <div className="space-y-2">
-          <p className="text-[12px] font-bold tracking-[0.1em] uppercase" style={{ color: "var(--primary)" }}>
+          <p className="text-[12px] font-bold" style={{ color: "var(--primary)" }}>
             Platform Portal
           </p>
           <h1

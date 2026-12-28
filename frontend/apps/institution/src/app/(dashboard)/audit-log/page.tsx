@@ -33,7 +33,7 @@ export default function InstitutionAuditLogPage() {
     <div className="p-4 sm:p-7 max-w-[1500px]">
       <h1 className="text-[24px] font-bold">Audit Log</h1>
       <p className="text-muted-foreground text-[13px] mt-1 mb-6">
-        Every sensitive action taken by your institution&apos;s admins — member approvals/rejections/bans, staff changes, payout submissions, and content deletions.
+        Every sensitive action taken by your institution&apos;s admins: member approvals/rejections/bans, staff changes, payout submissions, and content deletions.
       </p>
 
       <Card>

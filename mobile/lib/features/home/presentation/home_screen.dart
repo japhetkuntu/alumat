@@ -136,17 +136,16 @@ class HomeScreen extends ConsumerWidget {
                             child: PanelList(children: [SkeletonRow(), SkeletonRow()]),
                           )
                         else ...[
-                          Reveal(order: 2, child: QuickActions(settings: settings)),
-                          Reveal(order: 2, child: NeedsYou(settings: settings)),
                           if (settings.has(Feature.contributions))
                             const Reveal(order: 2, child: _DuesToPay()),
+                          Reveal(order: 2, child: QuickActions(settings: settings)),
+                          Reveal(order: 2, child: NeedsYou(settings: settings)),
                           if (settings.has(Feature.events))
                             const Reveal(order: 3, child: _UpcomingEvents()),
                           if (settings.has(Feature.contributions))
                             const Reveal(order: 3, child: _Fundraisers()),
                           if (settings.has(Feature.news))
                             const Reveal(order: 4, child: _LatestNews()),
-                          Reveal(order: 5, child: _Figures(settings: settings)),
                           const Reveal(order: 6, child: _NewPeople()),
                         ],
                       ],
@@ -225,7 +224,7 @@ class _Hero extends ConsumerWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(Gap.page, Gap.lg, Gap.page, Gap.xl),
+                padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, Gap.lg),
                 child: Reveal(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,10 +239,10 @@ class _Hero extends ConsumerWidget {
                         style: theme.textTheme.headlineMedium?.copyWith(color: on),
                       ),
                       if (profile.value case final p?) ...[
-                        const SizedBox(height: Gap.xl),
+                        const SizedBox(height: Gap.md),
                         _Membership(profile: p, settings: settings, settled: settled),
                       ] else if (!profile.hasError) ...[
-                        const SizedBox(height: Gap.xl),
+                        const SizedBox(height: Gap.md),
                         Container(
                           height: 156,
                           decoration: BoxDecoration(
@@ -472,152 +471,42 @@ class _DuesToPay extends ConsumerWidget {
     final pensioner = ref.watch(myProfileProvider).value?.isPensioner ?? false;
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.only(top: Gap.md),
-      child: Column(
-        children: [
-          for (final c in dues)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Gap.md),
-              child: Panel(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(c.title, style: theme.textTheme.bodySmall),
-                          const SizedBox(height: 2),
-                          FitText(
-                            Format.money(c.amountFor(pensioner: pensioner)),
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontFeatures: tabularFigures,
-                            ),
+    return Column(
+      children: [
+        for (final c in dues)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.md),
+            child: Panel(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.title, style: theme.textTheme.bodySmall),
+                        const SizedBox(height: 2),
+                        FitText(
+                          Format.money(c.amountFor(pensioner: pensioner)),
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontFeatures: tabularFigures,
                           ),
-                          const SizedBox(height: 2),
-                          Text(deadlineLabel(c), style: theme.textTheme.bodySmall),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(deadlineLabel(c), style: theme.textTheme.bodySmall),
+                      ],
                     ),
-                    const SizedBox(width: Gap.md),
-                    FilledButton(
-                      onPressed: () => context.push(Routes.campaign(c.id)),
-                      style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
-                      child: const Text('Pay'),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: Gap.md),
+                  FilledButton(
+                    onPressed: () => context.push(Routes.campaign(c.id)),
+                    style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
+                    child: const Text('Pay'),
+                  ),
+                ],
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A few numbers at a glance, each its own tile and each a way into the screen it counts.
-class _Figures extends ConsumerWidget {
-  const _Figures({required this.settings});
-
-  final CommunitySettings settings;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final money = settings.has(Feature.contributions);
-    if (!money) return const SizedBox.shrink();
-
-    final summary = ref.watch(contributionSummaryProvider);
-
-    // Two "GH₵0.00 given" tiles tell a member nothing and read as a telling-off: they appear once
-    // there is something to show. The dues and fundraisers above are the way in until then.
-    final hasGiven = (summary.value?.totalPaid ?? 0) > 0;
-
-    final figures = <_Figure>[
-      if (hasGiven) ...[
-        _Figure(
-          'Given this year',
-          summary.whenData((s) => s.totalPaidThisYear),
-          Format.moneyFit,
-          () => context.go(Routes.give),
-        ),
-        _Figure(
-          'Given in total',
-          summary.whenData((s) => s.totalPaid),
-          Format.moneyFit,
-          () => context.go(Routes.give),
-        ),
+          ),
       ],
-    ];
-
-    if (figures.isEmpty) return const SizedBox.shrink();
-
-    final rows = <List<_Figure>>[
-      for (var i = 0; i < figures.length; i += 2)
-        figures.sublist(i, (i + 2).clamp(0, figures.length)),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Gap.xl),
-      child: Column(
-        children: [
-          for (var r = 0; r < rows.length; r++)
-            Padding(
-              padding: EdgeInsets.only(top: r == 0 ? 0 : Gap.md),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var c = 0; c < rows[r].length; c++) ...[
-                      if (c > 0) const SizedBox(width: Gap.md),
-                      Expanded(child: _FigureCell(figure: rows[r][c])),
-                    ],
-                    if (rows[r].length == 1) const Expanded(child: SizedBox()),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Figure {
-  const _Figure(this.label, this.value, this.format, this.onTap);
-
-  final String label;
-  final AsyncValue<num> value;
-  final String Function(num value) format;
-  final VoidCallback onTap;
-}
-
-class _FigureCell extends StatelessWidget {
-  const _FigureCell({required this.figure});
-
-  final _Figure figure;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final value = figure.value;
-    return Panel(
-      onTap: figure.onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          switch (value) {
-            AsyncValue(:final value?) => CountUp(
-              value,
-              format: figure.format,
-              style: theme.textTheme.headlineSmall?.copyWith(fontFeatures: tabularFigures),
-            ),
-            AsyncValue(hasError: true) => Text('—', style: theme.textTheme.headlineSmall),
-            _ => const SkeletonScope(child: Skeleton(width: 70, height: 28)),
-          },
-          const SizedBox(height: 4),
-          Text(figure.label, style: theme.textTheme.labelSmall),
-        ],
-      ),
     );
   }
 }

@@ -172,13 +172,6 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                                     decoration: BoxDecoration(
                                       color: primary,
                                       borderRadius: BorderRadius.circular(AppTabBar._height / 2),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: primary.withValues(alpha: 0.32),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
                                     ),
                                   ),
                                 ),

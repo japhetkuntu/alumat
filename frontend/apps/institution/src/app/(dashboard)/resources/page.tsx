@@ -7,15 +7,15 @@ import { ZoomableImage } from "@alumni/ui";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Download, Link2, FileText, Pencil, Eye } from "@alumni/ui";
+import { Plus, Link2, FileText, Pencil, Eye } from "@alumni/ui";
 import { Pagination } from "@alumni/ui";
-import { Badge } from "@alumni/ui";
+
 import { Button } from "@alumni/ui";
 import { FormSheet, FormSection } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { FormSelect } from "@alumni/ui";
-import { Card, CardContent, CardHeader, CardTitle } from "@alumni/ui";
+import { CardHeader, CardTitle } from "@alumni/ui";
 import { ConfirmModal } from "@alumni/ui";
 import { SearchModal } from "@alumni/ui";
 import { formatDate } from "@alumni/ui";
@@ -31,15 +31,6 @@ import { EmptyState } from "@alumni/ui";
 import type { Resource } from "@/types";
 
 const cats = ["Career", "Professional", "Scholarship", "Technical", "General", "Other"];
-
-const typeColor: Record<string, string> = {
-  PDF: "bg-red-600 text-white",
-  Video: "bg-blue-600 text-white",
-  Link: "bg-teal-600 text-white",
-  Document: "bg-purple-600 text-white",
-  Image: "bg-orange-600 text-white",
-  File: "bg-slate-700 text-white",
-};
 
 interface FormState {
   title: string;
@@ -221,7 +212,7 @@ export default function AdminResourcesPage() {
                       <p className="text-sm font-semibold truncate">{r.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{r.category} · {r.type}</p>
                     </div>
-                    <span className="text-[12px] font-bold uppercase tracking-widest text-muted-foreground">{formatDate(r.createdAt)}</span>
+                    <span className="text-[12px] font-bold text-muted-foreground">{formatDate(r.createdAt)}</span>
                   </div>
                 ))}
                 {resources.length > 5 && (
@@ -289,37 +280,31 @@ export default function AdminResourcesPage() {
       ) : resources.length === 0 ? (
         <EmptyState icon={<FileText size={40} />} title="A library members can use" description="Add files, guides and useful links. Members can search and download them from their portal." action={<Button size="sm" onClick={() => setShowCreate(true)}><Plus size={14} />Add resource</Button>} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ul className="divide-y divide-border border-y border-border">
           {resources.map((r) => (
-            <Card key={r.id} className="group flex flex-col overflow-hidden border-border/40 hover:border-primary/30 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10">
-              <div className="relative h-40 overflow-hidden">
-                {r.bannerImageUrl ? (
-                  <ZoomableImage src={r.bannerImageUrl} alt={r.title} wrapperClassName="h-full w-full" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-muted/70 to-muted/30 flex items-center justify-center">
-                    {r.type === "File" ? <FileText size={34} className="text-primary/40" /> : <Link2 size={34} className="text-primary/40" />}
-                  </div>
-                )}
-                <div className="pointer-events-none absolute top-3 left-3 flex gap-2">
-                  <span className={`px-2 py-0.5 text-[12px] font-black uppercase tracking-wider ${typeColor[r.type] ?? "bg-primary text-primary-foreground"}`}>{r.type}</span>
-                  <Badge variant="outline" className="bg-background/80 backdrop-blur-sm text-[12px]">{r.category}</Badge>
+            <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3.5">
+              {r.bannerImageUrl ? (
+                <ZoomableImage src={r.bannerImageUrl} alt={r.title} wrapperClassName="block h-14 w-20 shrink-0 overflow-hidden" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-14 w-20 shrink-0 items-center justify-center bg-muted text-muted-foreground">
+                  {r.type === "File" ? <FileText size={20} /> : <Link2 size={20} />}
                 </div>
+              )}
+              <div className="min-w-0 flex-1 basis-56">
+                <h3 className="text-[15px] font-semibold leading-snug" style={{ marginBottom: 0 }}>
+                  <Link href={`/resources/${r.id}`} className="hover:text-primary hover:underline underline-offset-4">{r.title}</Link>
+                </h3>
+                {r.description && <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{richTextToPlain(r.description)}</p>}
+                <p className="mt-0.5 text-[13px] text-muted-foreground">{r.type} · {r.category} · Added {formatDate(r.createdAt)} · {r.downloadCount ?? 0} {r.downloadCount === 1 ? "download" : "downloads"}</p>
               </div>
-              <CardContent className="p-4 flex-1 flex flex-col gap-3">
-                <div className="flex-1">
-                  <h3 className="font-bold text-sm line-clamp-2 group-hover:text-primary transition-colors">{r.title}</h3>
-                  {r.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{richTextToPlain(r.description)}</p>}
-                </div>
-                <p className="text-xs text-muted-foreground">Added {formatDate(r.createdAt)} · <Download size={11} className="inline" /> {r.downloadCount ?? 0}</p>
-                <div className="flex gap-2">
-                  <Link href={`/resources/${r.id}`} className="flex-1"><Button size="sm" variant="outline" className="w-full"><Eye size={12} />View</Button></Link>
-                  <Button size="sm" variant="outline" onClick={() => setEditResource(r)}><Pencil size={12} />Edit</Button>
-                  <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(r)}>Delete</Button>
-                </div>
-              </CardContent>
-            </Card>
+              <div className="flex gap-1.5">
+                <Link href={`/resources/${r.id}`}><Button size="sm" variant="outline"><Eye size={13} />View</Button></Link>
+                <Button size="sm" variant="ghost" onClick={() => setEditResource(r)}><Pencil size={13} />Edit</Button>
+                <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleteTarget(r)}>Delete</Button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />

@@ -95,7 +95,7 @@ function GoogleSignInButton({ portal }: { portal: "member" | "institution" | "pl
     </a>
     <div className="flex items-center gap-3">
       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
-      <span className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">or sign in with email</span>
+      <span className="text-[12px] font-semibold text-muted-foreground">or sign in with email</span>
       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
     </div>
     </div>
@@ -168,7 +168,7 @@ function LoginForm() {
           <h1 className="font-[family-name:var(--font-display)] text-[32px] sm:text-[38px] font-semibold text-foreground leading-tight">
             Welcome back
           </h1>
-          <p className="text-sm text-muted-foreground">Sign in to stay connected with your community.</p>
+          <p className="text-sm text-muted-foreground">Use the email address you registered with.</p>
         </div>
 
         <GoogleSignInButton portal="member" />
@@ -213,7 +213,7 @@ function LoginForm() {
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-baseline justify-between">
               <Label htmlFor="password" className="text-[13px] font-semibold text-foreground/80">
                 Password
               </Label>
@@ -252,7 +252,7 @@ function LoginForm() {
 
           <Button
             type="submit"
-            className="w-full h-13 text-[15px] font-semibold shadow-sm hover:shadow-md transition-all mt-2"
+            className="w-full h-13 text-[15px] font-semibold shadow-sm transition-all mt-2"
             style={{ height: "52px" }}
             isLoading={isSubmitting}
             loadingText="Signing you in..."

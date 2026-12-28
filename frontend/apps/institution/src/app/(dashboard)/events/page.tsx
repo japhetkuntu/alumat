@@ -291,7 +291,7 @@ function PriceOptionsEditor({ rows, onChange, sold }: { rows: PriceRow[]; onChan
         {rows.map((r, i) => (
           <li key={r.key} className={cn("space-y-3 border border-border p-3.5", !r.isActive && "bg-muted/40")}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Price {i + 1}</span>
+              <span className="text-[12px] font-semibold text-muted-foreground">Price {i + 1}</span>
               {r.sold > 0
                 ? <span className="text-[12.5px] text-muted-foreground">{r.sold} bought. Switch it off to stop selling.</span>
                 : <button type="button" onClick={() => onChange(rows.filter((x) => x.key !== r.key))}
@@ -453,7 +453,7 @@ export default function AdminEventsPage() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-[20px] sm:text-[25px] font-bold m-0">Events</h1>
-          <p className="text-muted-foreground text-[13px] mt-1.5">Publish gatherings and track RSVP capacity in one place.</p>
+          <p className="text-muted-foreground text-[13px] mt-1.5">Publish events and track RSVPs and capacity.</p>
         </div>
         <Button onClick={() => setShowCreate(true)}><Plus size={14} />Create event</Button>
       </div>
@@ -536,11 +536,11 @@ export default function AdminEventsPage() {
       ) : isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}</div>
       ) : events.length === 0 ? (
-        <EmptyState icon={<Calendar size={40} />} title="Events give members a reason to show up" description="Post a reunion, dinner or meetup with the date and venue. Members RSVP from their portal and you can see who is coming." action={<Button size="sm" onClick={() => setShowCreate(true)}><Plus size={14} />Create event</Button>} />
+        <EmptyState icon={<Calendar size={40} />} title="Events give members a reason to show up" description="Post a dinner, meeting or meetup with the date and venue. Members RSVP from their portal and you can see who is coming." action={<Button size="sm" onClick={() => setShowCreate(true)}><Plus size={14} />Create event</Button>} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {events.map((e) => (
-            <Card key={e.id} id={`event-${e.id}`} className={cn("stagger-item hover:shadow-md transition-shadow overflow-hidden scroll-mt-24", isPastEvent(e) && "opacity-70", e.id === focusId && "ring-2 ring-primary")}>
+            <Card key={e.id} id={`event-${e.id}`} className={cn("stagger-item transition-colors hover:border-primary/40 overflow-hidden scroll-mt-24", isPastEvent(e) && "opacity-70", e.id === focusId && "ring-2 ring-primary")}>
               {e.bannerImageUrl && (
                 <ZoomableImage src={e.bannerImageUrl} alt={e.title} wrapperClassName="h-36" className="w-full h-full object-cover" />
               )}
@@ -556,13 +556,13 @@ export default function AdminEventsPage() {
                   )}
                   <div className="flex items-center gap-2">
                     {e.yearGroups && e.yearGroups.length > 0 ? (
-                      <Badge variant="secondary" className="text-[12px] font-bold uppercase tracking-widest">
+                      <Badge variant="secondary" className="text-[12px] font-bold">
                         {e.yearGroups.length === 1
                           ? `Cohort ${e.yearGroups[0]}`
                           : `Cohorts ${e.yearGroups.slice(0, 2).join(", ")}${e.yearGroups.length > 2 ? "…" : ""}`}
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="text-[12px] font-bold uppercase tracking-widest">
+                      <Badge variant="outline" className="text-[12px] font-bold">
                         All years
                       </Badge>
                     )}

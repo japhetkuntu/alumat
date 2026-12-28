@@ -147,7 +147,7 @@ export function JobsSection({ group }: { group: ManageGroup }) {
             <li key={j.id} className={`flex items-start gap-3 py-3 ${ROW}`}>
               <Thumb src={j.bannerImageUrl} alt="" />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-semibold leading-snug">{j.title}{j.status === "Closed" && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Closed</span>}</p>
+                <p className="text-[14px] font-semibold leading-snug">{j.title}{j.status === "Closed" && <span className="ml-2 bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Closed</span>}</p>
                 <p className="mt-0.5 text-[12.5px] text-muted-foreground">{j.company} · {j.location} · {j.type}{j.deadline ? ` · closes ${formatDate(j.deadline)}` : ""}</p>
               </div>
               <ItemMenu label={j.title} onEdit={j.canEdit ? () => open(j) : undefined} onRemove={j.canEdit ? () => setClosing(j) : undefined} removeLabel="Close job" />

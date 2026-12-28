@@ -96,7 +96,7 @@ export default function ManageGroupPage({ params }: { params: Promise<{ type: st
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-4 pb-8 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
       {groups.isLoading ? (
-        <div className="h-20 animate-pulse rounded-[18px] bg-muted/60" aria-busy="true" />
+        <div className="h-20 animate-pulse bg-muted/60" aria-busy="true" />
       ) : !group ? (
         <EmptyState scene="gone" title="You can't manage this group" description="Either it doesn't exist, or your role doesn't include access to it." />
       ) : (

@@ -113,7 +113,7 @@ export function FundraisersSection({ group }: { group: ManageGroup }) {
                 <div className="flex items-start gap-3">
                   <Thumb src={c.bannerImageUrl} alt="" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-semibold leading-snug">{c.title}{c.status !== "Active" && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{c.status}</span>}</p>
+                    <p className="text-[14px] font-semibold leading-snug">{c.title}{c.status !== "Active" && <span className="ml-2 bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{c.status}</span>}</p>
                     <p className="mt-0.5 text-[12.5px] text-muted-foreground">{openEnded ? `${formatCurrencyFit(c.collectedAmount)} raised, no goal` : `${formatCurrencyFit(c.collectedAmount)} of ${formatCurrencyFit(c.targetAmount)}`} · {c.paidCount} {c.paidCount === 1 ? "gift" : "gifts"} · {c.status === "Active" ? `closes ${formatDate(c.deadline)}` : `closed ${formatDate(c.deadline)}`}</p>
                   </div>
                   <ItemMenu label={c.title} onEdit={c.canEdit ? () => open(c) : undefined} onRemove={c.canEdit ? () => setClosing(c) : undefined} removeLabel="Close fundraiser" />

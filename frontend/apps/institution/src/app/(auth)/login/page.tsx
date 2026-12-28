@@ -104,7 +104,7 @@ function GoogleSignInButton() {
     </a>
     <div className="flex items-center gap-3">
       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
-      <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>or sign in with email</span>
+      <span className="text-[12px] font-semibold" style={{ color: "var(--muted-foreground)" }}>or sign in with email</span>
       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
     </div>
     </div>
@@ -173,7 +173,7 @@ export default function AdminLoginPage() {
 
       <div className="space-y-3">
         <p
-          className="text-[13px] font-bold tracking-[0.08em] uppercase"
+          className="text-[13px] font-bold"
           style={{ color: "var(--muted-foreground)" }}
         >
           Institution Portal
@@ -276,7 +276,7 @@ export default function AdminLoginPage() {
           <Link
             href="/forgot-password"
             className="font-bold hover:underline"
-            style={{ color: "#1e3a8a" }}
+            style={{ color: "var(--primary)" }}
           >
             Forgot password?
           </Link>

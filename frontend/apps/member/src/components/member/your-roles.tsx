@@ -32,7 +32,7 @@ export function YourRoles() {
   if (roles.length === 0) return null;
 
   return (
-    <section aria-labelledby="your-roles" className="rounded-[18px] border border-border bg-background p-4 sm:p-5">
+    <section aria-labelledby="your-roles" className="border border-border bg-background p-4 sm:p-5">
       <h2 id="your-roles" className="text-[15px] font-semibold">Your {roles.length === 1 ? "role" : "roles"}</h2>
       <ul className="mt-3 divide-y divide-border">
         {roles.map((r) => (

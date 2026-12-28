@@ -115,7 +115,7 @@ export default function MemberAlbumDetailPage() {
         {album.coverImageUrl ? (
           <img src={album.coverImageUrl} alt={album.title} className="w-full max-h-72 object-cover" loading="eager" />
         ) : (
-          <div className="w-full h-44 flex items-center justify-center bg-gradient-to-br from-muted/50 to-muted/20">
+          <div className="w-full h-44 flex items-center justify-center bg-muted">
             <ImageOff size={40} className="text-primary/30" />
           </div>
         )}

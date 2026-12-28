@@ -45,7 +45,7 @@ export function ConnectNudge() {
     return (
       <section aria-labelledby="connect-waiting" className="flex flex-col gap-4 border border-primary/30 bg-primary/[0.05] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-start gap-3.5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><MessageCircle size={18} /></span>
+          <MessageCircle size={20} className="mt-0.5 shrink-0 text-primary" />
           <div>
             <h2 id="connect-waiting" className="text-[16px] font-semibold leading-snug">
               {waiting === 1 ? "Someone wants to connect with you" : `${waiting} people want to connect with you`}
@@ -53,7 +53,7 @@ export function ConnectNudge() {
             <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">They&apos;re waiting for your answer. If you accept, you can chat privately.</p>
           </div>
         </div>
-        <Link href="/connections?tab=requests" className="shrink-0"><Button className="w-full rounded-full px-6 font-semibold sm:w-auto">See who</Button></Link>
+        <Link href="/connections?tab=requests" className="shrink-0"><Button className="w-full px-6 font-semibold sm:w-auto">See who</Button></Link>
       </section>
     );
   }
@@ -65,11 +65,11 @@ export function ConnectNudge() {
       <button type="button" aria-label="Dismiss" onClick={() => { setHidden(true); try { localStorage.setItem(key(user!.id), "1"); window.dispatchEvent(new Event("storage")); } catch { /* ignore */ } }}
         className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><X size={14} /></button>
       <div className="flex items-start gap-3.5 pr-8">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><MessageCircle size={18} /></span>
+        <MessageCircle size={20} className="mt-0.5 shrink-0 text-muted-foreground" />
         <div className="min-w-0">
-          <h2 id="connect-intro" className="text-[16px] font-semibold leading-snug">You can message other members</h2>
+          <h2 id="connect-intro" className="text-[16px] font-semibold leading-snug" style={{ marginBottom: 0 }}>You can message other members</h2>
           <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">Find someone in the directory and ask for an introduction with a short note. If they accept, you chat privately.</p>
-          <Link href="/directory" className="mt-3 inline-block"><Button variant="outline" size="sm" className="rounded-full px-5 font-semibold text-foreground">Find someone</Button></Link>
+          <Link href="/directory" className="mt-3 inline-block"><Button variant="outline" size="sm" className="px-5 font-semibold text-foreground">Find someone</Button></Link>
         </div>
       </div>
     </section>

@@ -795,7 +795,7 @@ export default function BrandingSettingsPage() {
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label className="text-[13px] font-semibold">Support email</Label>
                   <Input type="email" value={brandingForm.supportEmail} onChange={(e) => setBrandingForm((f) => ({ ...f!, supportEmail: e.target.value }))} placeholder="support@yourinstitution.edu" />
-                  <p className="text-[12px] text-muted-foreground">Where members are told to reach you for help — shown on support/contact links in both portals.</p>
+                  <p className="text-[12px] text-muted-foreground">Where members are told to reach you for help. Shown on support/contact links in both portals.</p>
                 </div>
               </div>
 
@@ -804,7 +804,7 @@ export default function BrandingSettingsPage() {
                   label="Primary color"
                   value={brandingForm.primaryColorHex}
                   onChange={(hex) => setBrandingForm((f) => ({ ...f!, primaryColorHex: hex }))}
-                  helperText="Buttons, links, and highlights across both portals and outbound email — see the live preview to the right."
+                  helperText="Buttons, links, and highlights across both portals and outbound email. See the live preview to the right."
                 />
                 <ColorPicker
                   label="Secondary color"
@@ -831,7 +831,7 @@ export default function BrandingSettingsPage() {
                   file={iconFile}
                   onFileChange={setIconFile}
                   accept="image/*"
-                  helperText="A square mark for tight spaces — browser tab icon and compact nav — where a full logo won't fit."
+                  helperText="A square mark for tight spaces, such as the browser tab icon and compact navigation, where a full logo won't fit."
                 />
               </div>
 
@@ -878,7 +878,7 @@ export default function BrandingSettingsPage() {
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label className="text-[13px] font-semibold">Sign-in subtext</Label>
-                    <Textarea rows={2} value={brandingForm.memberAuthSubtext} onChange={(e) => setBrandingForm((f) => ({ ...f!, memberAuthSubtext: e.target.value }))} placeholder="Stay connected to your community and make an impact." />
+                    <Textarea rows={2} value={brandingForm.memberAuthSubtext} onChange={(e) => setBrandingForm((f) => ({ ...f!, memberAuthSubtext: e.target.value }))} placeholder="e.g. Sign in to pay your dues and see upcoming events." />
                     <p className="text-[12px] text-muted-foreground">The supporting line right under that headline, same pages.</p>
                   </div>
                 </div>
@@ -1210,7 +1210,7 @@ export default function BrandingSettingsPage() {
                   onChange={(checked) => patchFeatures({ digestEnabled: checked })}
                   label="Re-engagement digest"
                   tip="A periodic email that brings inactive members back."
-                  description="A scheduled roundup — new jobs, an upcoming event, a spotlight, a campaign deadline — emailed straight to members' inboxes."
+                  description="A scheduled email to members with new jobs, upcoming events, spotlights and campaign deadlines."
                 />
                 <Toggle
                   checked={!institution?.disabledFeatures?.includes("RecurringGiving")}
@@ -1330,7 +1330,7 @@ export default function BrandingSettingsPage() {
                     rows={3}
                     value={heroHeadline ?? ""}
                     onChange={(e) => setHeroHeadline(e.target.value)}
-                    placeholder="One community. Every member, in one place."
+                    placeholder="e.g. The home of our members since 1974"
                   />
                 </div>
               </div>
@@ -1391,7 +1391,7 @@ export default function BrandingSettingsPage() {
                 {stories.map((story, i) => (
                   <div key={i} className="space-y-3 pb-5 border-b border-border/40 last:border-0 last:pb-0">
                     <div className="flex items-center justify-between">
-                      <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-wide">Story {i + 1}</p>
+                      <p className="text-[12px] font-bold text-muted-foreground">Story {i + 1}</p>
                       <button type="button" onClick={() => { setStories((s) => s!.filter((_, idx) => idx !== i)); setStoryFiles((f) => f.filter((_, idx) => idx !== i)); }} className="text-destructive hover:opacity-70">
                         <Trash2 size={14} />
                       </button>

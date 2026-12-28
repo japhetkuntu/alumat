@@ -86,7 +86,7 @@ export function EventUpdateBlockView({ block }: { block: EventUpdateBlockData })
             <li key={f.url}>
               <a href={f.url} target="_blank" rel="noopener noreferrer" download={f.name}
                 className="group flex items-center gap-3 px-3.5 py-3 transition-colors hover:bg-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                <span className="flex size-10 shrink-0 items-center justify-center bg-primary/10 text-[11px] font-bold uppercase text-primary">{fileKind(f.name).slice(0, 4)}</span>
+                <span className="flex size-10 shrink-0 items-center justify-center bg-primary/10 text-[11px] font-bold text-primary">{fileKind(f.name).slice(0, 4)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-medium group-hover:text-primary">{f.name}</span>
                   <span className="block text-[12px] text-muted-foreground">{fileKind(f.name)} · {formatFileSize(f.sizeBytes)}</span>

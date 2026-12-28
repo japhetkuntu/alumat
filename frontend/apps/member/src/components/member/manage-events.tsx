@@ -33,7 +33,7 @@ function EventForm({ id, initial, onSave }: { id: string; initial: GroupEvent | 
       onSave({ title: title.trim(), venue: venue.trim(), description: description || undefined, startDate: new Date(start).toISOString(), endDate: end ? new Date(end).toISOString() : null, capacity: capacity ? Number(capacity) : null, googleLocationUrl: mapLink.trim() || undefined, ...media.input() });
     }}>
       <FormSection title="The event">
-        <Field id="ev-title" label="Event title"><Input id="ev-title" autoFocus required maxLength={150} placeholder="e.g. Reunion lunch" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field id="ev-title" label="Event title"><Input id="ev-title" autoFocus required maxLength={150} placeholder="e.g. Members’ lunch" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <RichField id="ev-desc" label="Details" optional placeholder="What the event is, who should come, and what to bring." value={description} onChange={setDescription} />
       </FormSection>
       <FormSection title="When and where" hint="Members see the date, time and venue on the event and in their calendar.">
@@ -81,7 +81,7 @@ export function Events({ group }: { group: ManageGroup }) {
             <li key={e.id} className={`flex items-start gap-3 py-3 ${ROW}`}>
               <Thumb src={e.bannerImageUrl ?? e.imageUrls?.[0]} alt="" />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-semibold leading-snug">{e.title}{e.status === "Cancelled" && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Cancelled</span>}</p>
+                <p className="text-[14px] font-semibold leading-snug">{e.title}{e.status === "Cancelled" && <span className="ml-2 bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Cancelled</span>}</p>
                 <p className="mt-0.5 text-[12.5px] text-muted-foreground">{formatDateTime(e.startDate)} · {e.venue}</p>
                 <p className="mt-0.5 text-[12.5px] text-muted-foreground">{e.rsvpCount} going{e.capacity ? ` of ${e.capacity}` : ""}</p>
               </div>

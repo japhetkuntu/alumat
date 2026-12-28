@@ -57,7 +57,7 @@ export default function Founding20Page() {
               <p className="mx-auto mt-5 max-w-[52ch] text-[16px] leading-relaxed sm:mx-0 sm:mt-7 text-muted-foreground sm:text-[21px]">
                 We&apos;re partnering with 20 institutions and organized communities in Ghana to build stronger, more connected digital communities.
               </p>
-              <a href="#apply" className="mt-7 inline-flex min-h-12 sm:mt-10 w-full items-center justify-center gap-2.5 rounded-full bg-primary px-8 text-[16px] font-semibold text-primary-foreground hover:opacity-90 sm:w-auto">
+              <a href="#apply" className="mt-7 inline-flex min-h-12 sm:mt-10 w-full items-center justify-center gap-2.5 bg-primary px-8 text-[16px] font-semibold text-primary-foreground hover:opacity-90 sm:w-auto">
                 Apply for Founding 20 <ArrowRight size={17} />
               </a>
             </div>
@@ -69,7 +69,7 @@ export default function Founding20Page() {
                   <li
                     key={i}
                     style={{ animationDelay: `${i * 55}ms` }}
-                    className={`f20-cell rounded-[12px] sm:rounded-[16px] flex aspect-square flex-col justify-between p-1.5 text-[11px] tabular-nums sm:p-2.5 sm:text-[13px] ${i < FILLED_PLACES ? "bg-primary text-primary-foreground" : i === FILLED_PLACES ? "f20-next border border-primary text-primary" : "border border-foreground/25 text-muted-foreground"}`}
+                    className={`f20-cell flex aspect-square flex-col justify-between p-1.5 text-[11px] tabular-nums sm:p-2.5 sm:text-[13px] ${i < FILLED_PLACES ? "bg-primary text-primary-foreground" : i === FILLED_PLACES ? "f20-next border border-primary text-primary" : "border border-foreground/25 text-muted-foreground"}`}
                   >
                     <span className="font-semibold leading-tight">{i === FILLED_PLACES ? "You?" : ""}</span>
                     {String(i + 1).padStart(2, "0")}
@@ -110,7 +110,7 @@ export default function Founding20Page() {
             <h2 className={heading}>What your community gets</h2>
             <dl className="-mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
               {WHAT_YOU_GET.map((x) => (
-                <div key={x.title} className="w-[74%] shrink-0 snap-start rounded-[22px] border border-border bg-muted/40 p-5 sm:w-auto sm:p-6">
+                <div key={x.title} className="w-[74%] shrink-0 snap-start border border-border bg-muted/40 p-5 sm:w-auto sm:p-6">
                   <dt className="text-[18px] font-semibold leading-snug sm:text-xl">{x.title}</dt>
                   <dd className="mt-2 text-[15px] leading-relaxed text-muted-foreground sm:text-[17px]">{x.body}</dd>
                 </div>
@@ -127,7 +127,7 @@ export default function Founding20Page() {
                 Founding 20 institutions will also have an opportunity to influence AlumUnion&apos;s institutional roadmap through direct feedback.
               </p>
             </div>
-            <ul className="grid gap-x-8 gap-y-3 rounded-[22px] border border-border bg-background p-5 sm:grid-cols-2 sm:gap-y-4 sm:p-7">
+            <ul className="grid gap-x-8 gap-y-3 border border-border bg-background p-5 sm:grid-cols-2 sm:gap-y-4 sm:p-7">
               {BENEFITS.map((b) => (
                 <li key={b} className="flex items-start gap-3 text-[15.5px] font-medium leading-snug sm:text-[17px]"><Check size={17} aria-hidden className="mt-0.5 shrink-0 text-primary" />{b}</li>
               ))}

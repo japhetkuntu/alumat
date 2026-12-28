@@ -53,8 +53,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = theme?.displayName || theme?.portalName;
   const title = name ? `${name} Member Portal | ${SITE_NAME}` : "Member Portal";
   const description = theme?.tagline
-    ? `${theme.tagline} — the official ${name} community portal. Directory, events, jobs, dues, and mentorship, all in one place.`
-    : `A searchable directory, events, jobs, dues collection, and community updates for members — all in one place, powered by ${SITE_NAME}.`;
+    ? `${theme.tagline}. The official ${name} community portal, with a directory, events, jobs, dues and mentorship.`
+    : `A searchable directory, events, jobs, dues collection, and community updates for members. Powered by ${SITE_NAME}.`;
 
   return {
     title: { absolute: title },

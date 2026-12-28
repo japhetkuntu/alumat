@@ -841,7 +841,7 @@ function RegisterForm() {
                     </a>
                     <div className="flex items-center gap-3">
                       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
-                      <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: "var(--muted-foreground)" }}>or</span>
+                      <span className="text-[12px] font-semibold" style={{ color: "var(--muted-foreground)" }}>or</span>
                       <div className="h-px flex-1" style={{ background: "var(--border)" }} />
                     </div>
                   </>
@@ -918,7 +918,7 @@ function RegisterForm() {
               <div className="space-y-4 animate-in fade-in slide-in-from-right-3 duration-250">
                 {linkIsValid && (
                   <div className="space-y-1 border-l-2 border-primary bg-muted/40 py-2.5 pl-3.5 pr-3">
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Student ID</p>
+                    <p className="text-[12px] font-semibold text-muted-foreground">Student ID</p>
                     <p className="text-[14px] font-semibold">{onboardingLink.data?.studentId}</p>
                   </div>
                 )}
@@ -1177,7 +1177,7 @@ function RegisterForm() {
               {approved ? "You're all set." : "You're almost in."}
             </h1>
             <p className="text-[13.5px]" style={{ color: "var(--muted-foreground)" }}>
-              {approved ? "Your account is ready — you can sign in right away." : "Email verified. Complete the step below to speed up approval."}
+              {approved ? "Your account is ready. You can sign in now." : "Email verified. Complete the step below to speed up approval."}
             </p>
           </div>
 

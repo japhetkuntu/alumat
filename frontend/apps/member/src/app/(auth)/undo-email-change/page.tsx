@@ -50,7 +50,7 @@ function UndoEmailChange() {
   return (
     <div className="w-full max-w-[420px] mx-auto animate-in fade-in slide-in-from-bottom-6 duration-700 space-y-6">
       <div className="space-y-2.5">
-        <div className="text-sm font-semibold tracking-widest text-primary/90 uppercase">Security</div>
+        <div className="text-sm font-semibold text-primary/90">Security</div>
         <h1 className="font-[family-name:var(--font-display)] text-[32px] font-semibold text-foreground leading-tight">Restore your old email?</h1>
         <p className="text-sm text-muted-foreground">
           This puts your previous email address back on your account and signs everyone out. Do this only if you did not change your email yourself.

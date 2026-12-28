@@ -147,7 +147,7 @@ function SpotlightCard({ spotlight, featured }: { spotlight: Spotlight; featured
 
         {/* Title */}
         {!featured && (
-          <p className="flex items-center gap-1.5 text-[12px] font-bold tracking-[0.1em] uppercase mb-1.5" style={{ color: "var(--accent)" }}>
+          <p className="flex items-center gap-1.5 text-[12px] font-bold mb-1.5" style={{ color: "var(--accent)" }}>
             {spotlight.type === "Birthday" && <PartyPopper size={11} />}
             {spotlight.type === "Birthday" ? "Birthday" : "Spotlight"}
           </p>
@@ -262,7 +262,7 @@ function SubmitDrawer({
               id="spot-story"
               value={story}
               onChange={e => setStory(e.target.value)}
-              placeholder="Tell us about your journey, achievements, and what your time here meant to your career…"
+              placeholder="What have you done, and what would you like other members to know about it?"
               rows={6}
               className="text-[14px] resize-none"
             />

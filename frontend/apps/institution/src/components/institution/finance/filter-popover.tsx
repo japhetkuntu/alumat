@@ -103,7 +103,7 @@ export function OptionList({ items, selected, onChange, noun, empty }: {
         {visible.length === 0 && <p className="px-1 py-3 text-[13px] text-muted-foreground">Nothing called “{q.trim()}”.</p>}
         {groups.map((g) => (
           <div key={g}>
-            {g && <p className="px-2 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{g}</p>}
+            {g && <p className="px-2 pb-1 pt-3 text-[11px] font-bold text-muted-foreground">{g}</p>}
             {visible.filter((i) => (i.group ?? "") === g).map((i) => (
               <label key={i.id} className="flex min-h-10 cursor-pointer items-center gap-3 px-2 py-1.5 hover:bg-muted/50 has-[:checked]:bg-primary/5">
                 <input type="checkbox" checked={selected.includes(i.id)} onChange={() => toggle(i.id)} className="size-4 shrink-0 accent-[var(--primary)]" />

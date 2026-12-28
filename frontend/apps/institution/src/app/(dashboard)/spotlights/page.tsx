@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Star, CheckCircle, XCircle, Plus, Search, Loader2, Pencil, Lock, Archive, Sparkles } from "@alumni/ui";import { Pagination } from "@alumni/ui";
+import { Star, CheckCircle, XCircle, Plus, Search, Loader2, Pencil, Lock, Archive } from "@alumni/ui";import { Pagination } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Card, CardContent } from "@alumni/ui";
@@ -209,50 +209,25 @@ export default function AdminSpotlightsPage() {
         <div className="grid gap-5">
           {spotlights.map((s) => {
             const isPending = s.status === "Pending";
-            const gradMap: Record<string, string> = {
-              Pending: "from-amber-500 to-orange-500",
-              Approved: "from-success to-teal-500",
-              Rejected: "from-rose-500 to-red-500",
-              Archived: "from-slate-400 to-slate-500",
-            };
-            const grad = gradMap[s.status] ?? "from-primary to-primary/70";
             return (
-              <Card key={s.id} className="overflow-hidden border-border/40 hover:shadow-md transition-shadow duration-200">
-                <CardContent className="p-0">
-                  {/* Colored top bar + gradient mini-banner */}
-                  <div className={`relative h-20 sm:h-24 bg-gradient-to-br ${grad} px-5 sm:px-6 flex items-end pb-3`}>
-                    <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-white/10 -translate-y-1/2 translate-x-1/4" />
-                    <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-sm px-2.5 py-0.5 self-start mt-3">
-                      <span className="text-[12px] font-black text-white uppercase tracking-widest">{s.status}</span>
-                    </div>
-                    {/* Avatar overlapping */}
-                    <div className="absolute -bottom-5 left-5 sm:left-6 p-0.5 rounded-full bg-background shadow-lg ring-2 ring-background">
-                      <Avatar className="h-12 w-12">
+              <Card key={s.id} className="overflow-hidden border-border/40 transition-colors hover:border-primary/40 duration-200">
+                <CardContent className="p-5 sm:p-6">
+                    <div className="mb-3 flex items-start gap-3.5">
+                      <Avatar className="h-11 w-11 shrink-0">
                         {s.memberProfilePictureUrl && <AvatarImage src={s.memberProfilePictureUrl} />}
-                        <AvatarFallback className={`text-sm font-black text-white bg-gradient-to-br ${grad}`}>
-                          {s.memberName ? getInitials(s.memberName) : "?"}
-                        </AvatarFallback>
+                        <AvatarFallback className="text-sm">{s.memberName ? getInitials(s.memberName) : "?"}</AvatarFallback>
                       </Avatar>
-                    </div>
-                  </div>
-
-                  {/* Body */}
-                  <div className="pt-8 pb-5 px-5 sm:px-6">
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                      <div>
-                        <h3 className="font-black text-base leading-tight">{s.title}</h3>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold text-base leading-tight" style={{ marginBottom: 0 }}>{s.title}</h3>
+                        <p className="text-[13px] text-muted-foreground mt-0.5">
                           {s.memberName ?? "Unknown"}{cohortText(s.memberGraduationYear)} &middot; {formatDate(s.createdAt)}
                         </p>
                       </div>
-                      <div className="flex flex-col items-end gap-1.5 shrink-0">
-                        {s.isFeatured && (
-                          <Badge variant="default" className="text-[12px] font-bold uppercase gap-1">
-                            <Sparkles size={10} />Featured on site
-                          </Badge>
-                        )}
+                      <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                        <Badge variant={s.status === "Pending" ? "warning" : s.status === "Approved" ? "success" : s.status === "Rejected" ? "destructive" : "neutral"}>{s.status}</Badge>
+                        {s.isFeatured && <Badge>Featured on site</Badge>}
                         {s.featuredMonth && (
-                          <Badge variant="secondary" className="text-[12px] font-bold uppercase">
+                          <Badge variant="secondary">
                             {new Date(s.featuredMonth).toLocaleDateString("en-US", { month: "short", year: "numeric" })}
                           </Badge>
                         )}
@@ -270,7 +245,7 @@ export default function AdminSpotlightsPage() {
                       </div>
                     )}
 
-                    <div className="flex gap-2 mt-1">
+                    <div className="flex flex-wrap gap-2 mt-1">
                       {isPending && (
                         <>
                           <Button size="sm" className="h-8 text-xs font-bold" onClick={() => setApproveTarget(s)}>
@@ -296,7 +271,7 @@ export default function AdminSpotlightsPage() {
                             disabled={unfeatureMut.isPending}
                             onClick={() => unfeatureMut.mutate(s.id)}
                           >
-                            <Sparkles size={13} className="mr-1" />Unfeature
+                            <Star size={13} className="mr-1" />Unfeature
                           </Button>
                         ) : (
                           <Button
@@ -304,7 +279,7 @@ export default function AdminSpotlightsPage() {
                             disabled={featureMut.isPending}
                             onClick={() => featureMut.mutate(s.id)}
                           >
-                            <Sparkles size={13} className="mr-1" />Feature on site
+                            <Star size={13} className="mr-1" />Feature on site
                           </Button>
                         )
                       )}
@@ -318,7 +293,6 @@ export default function AdminSpotlightsPage() {
                         </Button>
                       )}
                     </div>
-                  </div>
                 </CardContent>
               </Card>
             );

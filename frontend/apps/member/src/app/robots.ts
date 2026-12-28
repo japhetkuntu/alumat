@@ -41,6 +41,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/leaderboard",
         "/business-directory",
         "/alumni-map",
+        "/member-card",
         "/membership-certificate",
         "/notifications",
         "/profile",

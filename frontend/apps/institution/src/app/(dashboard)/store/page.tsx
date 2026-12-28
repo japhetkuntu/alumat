@@ -371,7 +371,7 @@ function OrderItemRow({ orderId, item, index, paid }: { orderId: string; item: S
         <span className="text-foreground">
           {item.productName}
           {item.variantOptions && Object.keys(item.variantOptions).length > 0 && (
-            <span className="text-muted-foreground"> — {Object.values(item.variantOptions).join(" / ")}</span>
+            <span className="text-muted-foreground"> ({Object.values(item.variantOptions).join(" / ")})</span>
           )}
           {" "}× {item.quantity}
         </span>

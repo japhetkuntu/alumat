@@ -71,7 +71,7 @@ function Row({ item, active, children }: { item: IntroItem; active: boolean; chi
   );
 }
 
-const ListSkeleton = () => <div className="space-y-3 p-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-[12px] bg-muted" />)}</div>;
+const ListSkeleton = () => <div className="space-y-3 p-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse bg-muted" />)}</div>;
 
 export function ConversationList({ activeId }: { activeId?: string }) {
   const params = useSearchParams();
@@ -116,7 +116,7 @@ export function ConversationList({ activeId }: { activeId?: string }) {
 
   const empty = (title: string, text: string) => (
     <div className="flex flex-col items-center gap-3 px-8 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-[16px] bg-muted"><MessageCircle size={24} className="text-muted-foreground" /></span>
+      <span className="flex h-14 w-14 items-center justify-center bg-muted"><MessageCircle size={24} className="text-muted-foreground" /></span>
       <p className="text-[15px] font-semibold">{title}</p>
       <p className="max-w-[26ch] text-[13px] leading-relaxed text-muted-foreground">{text}</p>
       <Link href="/directory"><Button size="sm" variant="outline">Open the directory</Button></Link>
@@ -152,9 +152,9 @@ export function ConversationList({ activeId }: { activeId?: string }) {
         {tab === "chats" && (
           <div>
             {searchable && (
-              <div className="sticky top-0 z-10 border-b bg-background/95 px-3 py-2 backdrop-blur" style={{ borderColor: "var(--border)" }}>
+              <div className="sticky top-0 z-10 border-b bg-background px-3 py-2" style={{ borderColor: "var(--border)" }}>
                 <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search your connections" aria-label="Search your connections"
-                  className="h-9 w-full rounded-full border bg-muted/40 px-4 text-[13.5px] outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background" style={{ borderColor: "var(--border)" }} />
+                  className="h-9 w-full border bg-muted/40 px-4 text-[13.5px] outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background" style={{ borderColor: "var(--border)" }} />
               </div>
             )}
             {chats.isLoading ? <ListSkeleton />
@@ -183,7 +183,7 @@ export function ConversationList({ activeId }: { activeId?: string }) {
                             <div className="min-w-0 flex-1 opacity-80">
                               <div className="flex items-baseline justify-between gap-2">
                                 <p className="truncate text-[14.5px] font-semibold">{c.other.name}</p>
-                                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{CONDITION_LABEL[c.condition ?? "open"]}</span>
+                                <span className="shrink-0 bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{CONDITION_LABEL[c.condition ?? "open"]}</span>
                               </div>
                               <p className="truncate text-[13px] text-muted-foreground">
                                 {c.condition === "ended" && c.endedByMe ? "You ended this. Tap to resume." : c.lastMessagePreview ? `${c.lastMessageMine ? "You: " : ""}${c.lastMessagePreview}` : c.other.headline ?? ""}
@@ -203,8 +203,8 @@ export function ConversationList({ activeId }: { activeId?: string }) {
 
         {tab === "requests" && (
           <div className="pb-6">
-            <h2 className="px-4 pb-1 pt-4 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Waiting for you</h2>
-            {incoming.isLoading ? <div className="p-4"><div className="h-14 animate-pulse rounded-[12px] bg-muted" /></div>
+            <h2 className="px-4 pb-1 pt-4 text-[12px] font-semibold text-muted-foreground">Waiting for you</h2>
+            {incoming.isLoading ? <div className="p-4"><div className="h-14 animate-pulse bg-muted" /></div>
               : incoming.items.length === 0 ? <p className="px-4 py-2 text-[13.5px] text-muted-foreground">Nobody is waiting on you.</p>
               : (
                 <>
@@ -221,8 +221,8 @@ export function ConversationList({ activeId }: { activeId?: string }) {
                 </>
               )}
 
-            <h2 className="px-4 pb-1 pt-6 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">You asked</h2>
-            {sent.isLoading ? <div className="p-4"><div className="h-14 animate-pulse rounded-[12px] bg-muted" /></div>
+            <h2 className="px-4 pb-1 pt-6 text-[12px] font-semibold text-muted-foreground">You asked</h2>
+            {sent.isLoading ? <div className="p-4"><div className="h-14 animate-pulse bg-muted" /></div>
               : sent.items.length === 0 ? <p className="px-4 py-2 text-[13.5px] text-muted-foreground">You haven&apos;t asked anyone yet. Open the <Link href="/directory" className="font-semibold underline underline-offset-4">directory</Link> to find someone.</p>
               : (
                 <>

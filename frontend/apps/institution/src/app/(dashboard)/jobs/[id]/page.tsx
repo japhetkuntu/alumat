@@ -5,11 +5,7 @@ import { RichText } from "@alumni/ui";
 import { RichTextEditor } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import {
-  Briefcase, MapPin, Clock, ExternalLink, ArrowLeft,
-  Building2, Calendar, Globe, Eye, XCircle, Pencil,
-  CheckCircle2, AlertCircle, ChevronRight,
-} from "@alumni/ui";
+import { Briefcase, ExternalLink, ArrowLeft, XCircle, Pencil, CheckCircle2, AlertCircle, ChevronRight } from "@alumni/ui";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Badge } from "@alumni/ui";
@@ -30,13 +26,6 @@ import { EmptyState } from "@alumni/ui";
 import { ShareLinkButton } from "@alumni/ui";
 import { useState } from "react";
 import type { Job } from "@/types";
-
-const typeColors: Record<string, "info" | "secondary" | "warning" | "success"> = {
-  "Full-time": "info",
-  "Part-time": "secondary",
-  Contract: "warning",
-  Internship: "success",
-};
 
 const statusConfig: Record<string, { variant: "success" | "secondary" | "destructive" | "warning" | "info"; label: string; icon: React.ReactNode }> = {
   Active: { variant: "success", label: "Active", icon: <CheckCircle2 size={14} /> },
@@ -197,7 +186,7 @@ export default function AdminJobDetailPage() {
             onSuccess={(result) => {
               toast.success(result === "shared" ? "Share sheet opened" : "Member portal link copied");
               if (!institution?.memberPortalUrl) {
-                toast.warning("Member portal URL is not configured — this shared the current admin URL instead, which members can't open. Set it up in institution settings.");
+                toast.warning("Members can't open this link: it points to the admin portal because no member portal address is set. Add one in Settings.");
               }
             }}
             onError={(message) => {
@@ -207,7 +196,7 @@ export default function AdminJobDetailPage() {
               toast.error(message);
             }}
           />
-          <Badge variant={sc.variant} className="flex items-center gap-1.5 h-7 px-3 font-black uppercase tracking-widest text-[12px]">
+          <Badge variant={sc.variant} className="flex items-center gap-1.5 h-7 px-3 font-bold text-[12px]">
             {sc.icon}
             {sc.label}
           </Badge>
@@ -301,165 +290,74 @@ export default function AdminJobDetailPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          {/* Main */}
-          <div className="lg:col-span-8 space-y-10">
-            {/* Banner */}
-            {job.bannerImageUrl ? (
-              <div className="rounded-[2rem] overflow-hidden shadow-2xl border-4 border-white dark:border-white/5 ring-1 ring-black/5 ring-offset-4 ring-offset-background aspect-video relative group animate-in fade-in zoom-in-95 duration-700">
-                <ZoomableImage
-                  src={job.bannerImageUrl}
-                  alt={job.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000"
-                  wrapperClassName="w-full h-full"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
-              </div>
-            ) : (
-              <div className="rounded-[2rem] bg-gradient-to-br from-primary/10 to-muted/20 aspect-video flex items-center justify-center border-4 border-white dark:border-white/5 ring-1 ring-black/5 animate-in fade-in duration-700">
-                <Briefcase size={64} className="text-primary/20" />
-              </div>
-            )}
-
-            {/* Title & Meta */}
-            <header className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant={typeColors[job.type] ?? "secondary"} className="font-bold uppercase tracking-widest text-[12px] px-3 h-6">
-                  {job.type}
-                </Badge>
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-foreground leading-[1.1]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 lg:gap-12">
+          <div className="min-w-0 space-y-8">
+            <header>
+              <h1 className="text-2xl sm:text-[32px] font-bold leading-tight text-foreground" style={{ marginBottom: 6 }}>
                 {job.title}
               </h1>
-              <div className="flex flex-wrap items-center gap-6 text-sm font-bold text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Building2 size={18} className="text-primary" />
-                  {job.company}
-                </div>
-                <div className="flex items-center gap-2">
-                  <MapPin size={18} className="text-primary" />
-                  {job.location}
-                </div>
-                {job.deadline && (
-                  <div className="flex items-center gap-2">
-                    <Clock size={18} className="text-primary" />
-                    Deadline: {formatDate(job.deadline)}
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
-                  <Calendar size={18} className="text-primary" />
-                  Posted {formatDate(job.createdAt)}
-                </div>
-              </div>
+              <p className="text-[15px] text-muted-foreground">{job.company}, {job.location}</p>
             </header>
 
-            {/* Description */}
-            <section className="space-y-6 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-300">
-              <h2 className="text-2xl font-black tracking-tight border-b border-border/40 pb-4">
-                Job Description
-              </h2>
+            {job.bannerImageUrl && (
+              <ZoomableImage
+                src={job.bannerImageUrl}
+                alt={job.title}
+                className="w-full h-full object-cover"
+                wrapperClassName="block w-full aspect-[21/9] overflow-hidden border border-border"
+              />
+            )}
+
+            <section>
+              <h2 className="text-lg font-semibold" style={{ marginBottom: 12 }}>Job description</h2>
               {job.description ? (
-                <RichText className="text-muted-foreground text-[17px]" content={job.description} />
+                <RichText className="max-w-[68ch] text-[15px] text-foreground/85" content={job.description} />
               ) : (
-                <p className="text-muted-foreground text-lg">No description provided for this job posting.</p>
+                <p className="text-[15px] text-muted-foreground">No description was added to this posting.</p>
               )}
             </section>
           </div>
 
-          {/* Sidebar */}
-          <aside className="lg:col-span-4 animate-in fade-in slide-in-from-right-8 duration-1000 delay-300">
-            <Card className="sticky top-24 overflow-hidden border-border/40 shadow-2xl shadow-primary/5 bg-card/80 backdrop-blur-xl">
-              <div className={`absolute top-0 left-0 right-0 h-2 ${job.status === "Active" ? "bg-success/100" : job.status === "Draft" ? "bg-yellow-500" : "bg-muted-foreground"}`} />
-              <CardContent className="p-8 space-y-8 pt-10">
-                {/* Status */}
-                <div>
-                  <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-3">Status</p>
-                  <div className="flex items-center gap-3 p-4 rounded-2xl bg-muted/20 border border-border/40">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${job.status === "Active" ? "bg-success/100/10 text-success" : job.status === "Draft" ? "bg-yellow-500/10 text-yellow-600" : "bg-muted text-muted-foreground"}`}>
-                      {sc.icon}
-                    </div>
-                    <div>
-                      <p className="text-sm font-black">{sc.label}</p>
-                      <p className="text-[12px] text-muted-foreground font-medium">
-                        {job.status === "Active" ? "Visible to members" : job.status === "Draft" ? "Not yet published" : "No longer accepting applications"}
-                      </p>
-                    </div>
-                  </div>
+          <aside className="space-y-6 lg:border-l lg:border-border lg:pl-8">
+            <dl className="divide-y divide-border border-y border-border text-[14px]">
+              {([
+                ["Status", `${sc.label}. ${job.status === "Active" ? "Visible to members" : job.status === "Draft" ? "Not yet published" : job.status === "Pending" ? "Waiting for review" : "No longer accepting applications"}`],
+                ["Type", job.type],
+                ["Company", job.company],
+                ["Location", job.location],
+                ...(job.deadline ? [["Deadline", formatDate(job.deadline)]] : []),
+                ["Posted", formatDate(job.createdAt)],
+              ] as [string, string][]).map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-muted-foreground">{label}</dt>
+                  <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
                 </div>
+              ))}
+            </dl>
 
-                {/* Apply */}
-                {job.applyUrl && (
-                  <div>
-                    <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-3">Application Link</p>
-                    <a href={ensureAbsoluteUrl(job.applyUrl)} target="_blank" rel="noopener noreferrer">
-                      <Button className="w-full h-14 rounded-2xl font-black text-base shadow-2xl shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.02] active:scale-[0.98]">
-                        <Globe size={20} className="mr-3" />
-                        View Application
-                        <ExternalLink size={14} className="ml-auto opacity-60" />
-                      </Button>
-                    </a>
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="space-y-3 pt-4 border-t border-border/40">
-                  <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-[0.2em]">Actions</p>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start h-11 rounded-xl font-bold"
-                    onClick={startEdit}
-                  >
-                    <Pencil size={16} className="mr-2" />
-                    Edit Posting
+            <div className="flex flex-col gap-2">
+              <Button onClick={startEdit}>
+                <Pencil size={15} />
+                Edit posting
+              </Button>
+              {job.applyUrl && (
+                <a href={ensureAbsoluteUrl(job.applyUrl)} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" className="w-full">
+                    <ExternalLink size={15} />
+                    Open application link
                   </Button>
-                  {job.status === "Active" && (
-                    <Button
-                      variant="outline"
-                      className="w-full justify-start h-11 rounded-xl font-bold border-orange-200 text-orange-600 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-400 dark:hover:bg-orange-950"
-                      onClick={() => setCloseTarget(true)}
-                    >
-                      <XCircle size={16} className="mr-2" />
-                      Close Job
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start h-11 rounded-xl font-bold border-destructive/20 text-destructive hover:bg-destructive hover:text-white transition-all"
-                    onClick={() => setDeleteTarget(true)}
-                  >
-                    <Eye size={16} className="mr-2" />
-                    Delete Posting
-                  </Button>
-                </div>
-
-                {/* Meta */}
-                <div className="space-y-3 pt-4 border-t border-border/40">
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/20 border border-border/40">
-                    <Building2 size={16} className="text-primary/60 shrink-0" />
-                    <div>
-                      <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-widest">Company</p>
-                      <p className="text-sm font-black">{job.company}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/20 border border-border/40">
-                    <MapPin size={16} className="text-primary/60 shrink-0" />
-                    <div>
-                      <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-widest">Location</p>
-                      <p className="text-sm font-black">{job.location}</p>
-                    </div>
-                  </div>
-                  {job.deadline && (
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/20 border border-border/40">
-                      <Clock size={16} className="text-primary/60 shrink-0" />
-                      <div>
-                        <p className="text-[12px] font-bold text-muted-foreground uppercase tracking-widest">Application Deadline</p>
-                        <p className="text-sm font-black">{formatDate(job.deadline)}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                </a>
+              )}
+              {job.status === "Active" && (
+                <Button variant="outline" onClick={() => setCloseTarget(true)}>
+                  <XCircle size={15} />
+                  Close job
+                </Button>
+              )}
+              <Button variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setDeleteTarget(true)}>
+                Delete posting
+              </Button>
+            </div>
           </aside>
         </div>
       )}

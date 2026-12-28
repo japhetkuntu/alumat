@@ -100,7 +100,7 @@ export function ActivityCalendarGrid({
         {WEEKDAY_LABELS.map((d) => (
           <div
             key={d}
-            className="text-center text-[12px] sm:text-[12px] font-bold uppercase tracking-wide py-1"
+            className="text-center text-[12px] sm:text-[12px] font-bold py-1"
             style={{ color: "var(--muted-foreground)" }}
           >
             {d}

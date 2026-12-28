@@ -62,7 +62,7 @@ export function MemberSetupChecklist({ variant = "floating", className }: { vari
       ? [{
           id: "dues",
           title: "Activate your membership",
-          description: "Pay your dues to unlock member-only benefits and your certificate.",
+          description: "Pay your dues to get your certificate and member-only benefits.",
           done: !!profile.data?.isMembershipActive,
           actionLabel: "Pay your dues",
           onAction: () => router.push(`/contributions/${dues.data!.id}`),

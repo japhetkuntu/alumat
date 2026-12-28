@@ -9,12 +9,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   // institutional copy, so branch instead of interpolating blindly.
   const institutionName = theme?.displayName;
   const displayName = institutionName || "your institution";
-  const headline = theme?.authHeadline || (institutionName
-    ? `Run ${institutionName}'s community with a clear view of what matters.`
-    : "Run your community with a clear view of what matters.");
-  const subtext = theme?.authSubtext || (institutionName
-    ? `Approve members, keep the community current, publish opportunities, and steward every contribution from one trusted ${institutionName} workspace.`
-    : "Approve members, keep the community current, publish opportunities, and steward every contribution from one trusted workspace.");
+  const headline = theme?.authHeadline || "Institution portal";
+  const subtext = theme?.authSubtext || "Approve members, record dues and publish news and events.";
   const markImage = theme?.iconUrl || theme?.logoUrl;
 
   return (
@@ -32,18 +28,12 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           background: "var(--brand-primary-dark, var(--primary))",
         }}
       >
-        {/* Dot-grid texture — the same kind of quiet depth a flat brand-color fill can't give */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.12]"
-          style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)", backgroundSize: "26px 26px" }}
-        />
-
         <div className="relative space-y-7 w-full">
           {/* Logo mark — the institution's own icon, or the AlumUnion mark as fallback */}
           <Link href="/" className="flex items-center gap-3 w-fit transition-opacity hover:opacity-80">
             <img src={markImage || "/alumunion-mark.svg"} alt={displayName} className="h-9 w-9 rounded-lg object-cover" />
-            <span className="text-[15px] font-semibold tracking-wide uppercase" style={{ color: "rgba(255,255,255,0.75)" }}>
-              {theme?.displayName || "Institution Portal"}
+            <span className="text-[15px] font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>
+              {theme?.displayName || "AlumUnion"}
             </span>
           </Link>
 
@@ -53,44 +43,21 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <div className="max-w-[92%] xl:max-w-[480px] space-y-5">
             <h1
               className="leading-[1.12]"
-              style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff" }}
+              style={{ fontSize: "clamp(2rem, 3.2vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff" }}
             >
               {headline}
             </h1>
             <p
               className="text-[18px] font-medium leading-relaxed max-w-[440px]"
-              style={{ color: "rgba(255,255,255,0.7)" }}
+              style={{ color: "rgba(255,255,255,0.8)" }}
             >
               {subtext}
             </p>
           </div>
 
-          {/* Feature list */}
-          <ul className="space-y-3">
-            {[
-              "Approve member registrations",
-              "Monitor activity & contributions",
-              "Publish events and announcements",
-            ].map(item => (
-              <li key={item} className="flex items-center gap-3.5">
-                <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-                  style={{ background: "rgba(255,255,255,0.15)" }}
-                >
-                  <svg width="12" height="10" viewBox="0 0 10 8" fill="none">
-                    <path d="M1 4l2.5 2.5L9 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </div>
-                <span className="text-[16px] font-medium" style={{ color: "rgba(255,255,255,0.85)" }}>
-                  {item}
-                </span>
-              </li>
-            ))}
-          </ul>
-
           {/* Footer line */}
           <div className="border-t pt-6" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
-            <p className="text-[13px] font-medium" style={{ color: "rgba(255,255,255,0.5)" }}>
+            <p className="text-[13px] font-medium" style={{ color: "rgba(255,255,255,0.7)" }}>
               {institutionName ? `${institutionName} community workspace` : "Community workspace"} &middot; Staff access only
             </p>
           </div>

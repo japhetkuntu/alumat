@@ -28,8 +28,8 @@ const STATUS_OPTIONS = [
 
 const ENGAGEMENT_OPTIONS: { value: EngagementSegment; label: string; hint: string }[] = [
   { value: "", label: "No engagement filter", hint: "Everyone matching the filters above." },
-  { value: "Dormant", label: "Haven't logged in for 60+ days", hint: "Never logged in, or their last login was over 60 days ago — a re-engagement nudge." },
-  { value: "NoContributionsEver", label: "Never made a contribution", hint: "No successful payment on record, ever — dues, fundraisers or otherwise." },
+  { value: "Dormant", label: "Haven't logged in for 60+ days", hint: "Never logged in, or their last login was over 60 days ago." },
+  { value: "NoContributionsEver", label: "Never made a contribution", hint: "No successful payment on record, for dues, fundraisers or anything else." },
   { value: "NoContributionToActiveFundraiser", label: "Haven't given to the open fundraiser(s)", hint: "There's a live fundraiser and this member hasn't contributed to it yet. Empty if nothing is open right now." },
 ];
 

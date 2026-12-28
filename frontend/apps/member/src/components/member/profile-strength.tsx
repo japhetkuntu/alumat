@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Briefcase, Button, Camera, Check, ChevronRight, FileText, GraduationCap, Linkedin, MapPin, Progress, Smartphone, Sparkles, X, type IconType } from "@alumni/ui";
+import { Briefcase, Button, Camera, Check, ChevronRight, FileText, GraduationCap, Linkedin, MapPin, Progress, Smartphone, Star, X, type IconType } from "@alumni/ui";
 import { useAuth } from "@/hooks/use-auth";
 import { useFeatures } from "@/components/member/member-layout";
 import { memberClient } from "@/lib/api-client";
@@ -93,7 +93,7 @@ export function ProfileStrengthCard() {
   const { firstName, percent, open, done, count, bonus } = strength;
   const [next, ...rest] = open;
   const headline = percent < 40 ? `${firstName}, let your community find you` : percent < 80 ? `${firstName}, your profile is ${percent}% complete` : `Almost done, ${firstName}`;
-  const NextIcon = STEP_ICON[next.id] ?? Sparkles;
+  const NextIcon = STEP_ICON[next.id] ?? Star;
 
   function snooze() {
     setAway(true);
@@ -121,28 +121,28 @@ export function ProfileStrengthCard() {
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><NextIcon size={16} /></span>
           <div className="min-w-0">
-            <p className="text-[11.5px] font-semibold uppercase tracking-wide text-primary">Next up</p>
+            <p className="text-[11.5px] font-semibold text-primary">Next up</p>
             <p className="text-[14.5px] font-semibold leading-snug">{next.action}</p>
             <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{next.why}</p>
           </div>
         </div>
-        <Button className="h-11 w-full shrink-0 rounded-full px-5 font-semibold sm:w-auto" onClick={() => router.push(`/profile#${next.target}`)}>
+        <Button className="h-11 w-full shrink-0 px-5 font-semibold sm:w-auto" onClick={() => router.push(`/profile#${next.target}`)}>
           Start now
-          <span className="ml-2 rounded-full bg-white/20 px-2 py-0.5 text-[12px] font-bold">+{bonus(next)}%</span>
+          <span className="ml-2 bg-white/20 px-2 py-0.5 text-[12px] font-bold">+{bonus(next)}%</span>
         </Button>
       </div>
 
       {rest.length > 0 && (
         <ul className="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Other things to add">
           {rest.map((st) => {
-            const Icon = STEP_ICON[st.id] ?? Sparkles;
+            const Icon = STEP_ICON[st.id] ?? Star;
             return (
               <li key={st.id}>
                 <Link href={`/profile#${st.target}`} title={st.why}
                   className="group flex min-h-[52px] items-center gap-3 border border-border px-3.5 py-2 transition-colors hover:border-primary/50 hover:bg-muted/40">
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary"><Icon size={14} /></span>
                   <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{st.action}</span>
-                  <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[12px] font-semibold tabular-nums">+{bonus(st)}%</span>
+                  <span className="shrink-0 bg-accent/15 px-2 py-0.5 text-[12px] font-semibold tabular-nums">+{bonus(st)}%</span>
                   <ChevronRight size={13} className="shrink-0 text-muted-foreground/60" />
                 </Link>
               </li>
@@ -163,7 +163,7 @@ export function ProfileStrengthCard() {
 }
 
 const STEP_ICON: Record<string, IconType> = {
-  photo: Camera, bio: FileText, work: Briefcase, location: MapPin, skills: Sparkles, phone: Smartphone, linkedin: Linkedin, program: GraduationCap,
+  photo: Camera, bio: FileText, work: Briefcase, location: MapPin, skills: Star, phone: Smartphone, linkedin: Linkedin, program: GraduationCap,
 };
 
 /** The percentage as a ring, so how far along it is can be read at a glance. */

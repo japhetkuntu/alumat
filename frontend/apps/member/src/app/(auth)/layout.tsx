@@ -15,12 +15,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   // plain community phrase, so branch instead of interpolating blindly.
   const institutionName = theme?.displayName;
   const displayName = institutionName || "your community";
-  const headline = theme?.authHeadline || (institutionName
-    ? `Welcome to the ${institutionName} community.`
-    : "Welcome to your community.");
-  const subtext = theme?.authSubtext || (institutionName
-    ? `Stay connected with your community, discover opportunities, and support ${institutionName}, all from one place built for you.`
-    : "Stay connected with your community, discover opportunities, and support one another, all from one place built for you.");
+  const headline = theme?.authHeadline || "Member portal";
+  const subtext = theme?.authSubtext || "Sign in to pay your dues, see upcoming events and find other members.";
   const markImage = theme?.iconUrl || theme?.logoUrl;
 
   return (
@@ -38,18 +34,12 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           background: "var(--brand-primary-dark, var(--primary))",
         }}
       >
-        {/* Dot-grid texture — the same kind of quiet depth a flat brand-color fill can't give */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.12]"
-          style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)", backgroundSize: "26px 26px" }}
-        />
-
         <div className="relative space-y-7 w-full">
           {/* Logo mark — the institution's own icon, or the AlumUnion mark as fallback */}
           <Link href="/" className="flex items-center gap-3 w-fit transition-opacity hover:opacity-80">
             <img src={markImage || "/alumunion-mark.svg"} alt={displayName} className="h-9 w-9 rounded-lg object-cover" />
-            <span className="text-[15px] font-semibold tracking-wide uppercase" style={{ color: "rgba(255,255,255,0.75)" }}>
-              {theme?.displayName || "Member Portal"}
+            <span className="text-[15px] font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>
+              {theme?.displayName || "AlumUnion"}
             </span>
           </Link>
 
@@ -59,34 +49,21 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <div className="max-w-[92%] xl:max-w-[480px] space-y-5">
             <h1
               className="font-[family-name:var(--font-display)] leading-[1.12]"
-              style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff" }}
+              style={{ fontSize: "clamp(2rem, 3.2vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", color: "#fff" }}
             >
               {headline}
             </h1>
             <p
               className="text-[18px] font-medium leading-relaxed max-w-[440px]"
-              style={{ color: "rgba(255,255,255,0.7)" }}
+              style={{ color: "rgba(255,255,255,0.8)" }}
             >
               {subtext}
             </p>
           </div>
 
-          {/* Feature list */}
-          <ul className="max-w-[440px] divide-y divide-white/15 border-t border-white/15">
-            {[
-              "Find and reconnect with your people",
-              "Get first access to jobs and mentorship",
-              "Support the causes and initiatives that matter to you",
-            ].map(item => (
-              <li key={item} className="py-3 text-[16px] font-medium" style={{ color: "rgba(255,255,255,0.85)" }}>
-                {item}
-              </li>
-            ))}
-          </ul>
-
           {/* Footer line */}
           <div className="border-t pt-6" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
-            <p className="text-[13px] font-medium" style={{ color: "rgba(255,255,255,0.5)" }}>
+            <p className="text-[13px] font-medium" style={{ color: "rgba(255,255,255,0.7)" }}>
               {institutionName ? `${institutionName} community` : "Built for every community"}
             </p>
           </div>

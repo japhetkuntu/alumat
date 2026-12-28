@@ -35,7 +35,7 @@ export default function AdminForgotPasswordPage() {
   if (isSubmitSuccessful) {
     return (
       <div className="w-full max-w-[460px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <p className="text-[13px] font-bold tracking-[0.08em] uppercase" style={{ color: "var(--muted-foreground)" }}>
+        <p className="text-[13px] font-bold" style={{ color: "var(--muted-foreground)" }}>
           Account recovery
         </p>
         <h1 className="mt-2" style={{ fontSize: "34px", fontWeight: 700, color: "var(--foreground)" }}>
@@ -44,7 +44,7 @@ export default function AdminForgotPasswordPage() {
         <p className="mt-3 text-[15px]" style={{ color: "var(--muted-foreground)", lineHeight: 1.55 }}>
           If an eligible staff account exists for <b>{submittedEmail}</b>, reset instructions were sent. Links expire after 30 minutes.
         </p>
-        <Link href="/login" className="mt-6 inline-block text-[13.5px] font-bold hover:underline" style={{ color: "#1e3a8a" }}>
+        <Link href="/login" className="mt-6 inline-block text-[13.5px] font-bold hover:underline" style={{ color: "var(--primary)" }}>
           &larr; Return to sign in
         </Link>
       </div>
@@ -53,7 +53,7 @@ export default function AdminForgotPasswordPage() {
 
   return (
     <div className="w-full max-w-[440px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <p className="text-[13px] font-bold tracking-[0.08em] uppercase" style={{ color: "var(--muted-foreground)" }}>
+      <p className="text-[13px] font-bold" style={{ color: "var(--muted-foreground)" }}>
         Account recovery
       </p>
       <h1 className="mt-2 leading-[1.15]" style={{ fontSize: "34px", fontWeight: 700, color: "var(--foreground)" }}>
@@ -93,7 +93,7 @@ export default function AdminForgotPasswordPage() {
         Use at least 8 characters. Reset links expire after 30 minutes and only work for this institution&apos;s staff accounts.
       </div>
 
-      <Link href="/login" className="mt-6 block text-center text-[13.5px] font-bold hover:underline" style={{ color: "#1e3a8a" }}>
+      <Link href="/login" className="mt-6 block text-center text-[13.5px] font-bold hover:underline" style={{ color: "var(--primary)" }}>
         &larr; Return to sign in
       </Link>
     </div>

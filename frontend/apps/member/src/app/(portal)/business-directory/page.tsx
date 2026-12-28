@@ -75,14 +75,13 @@ export default function BusinessDirectoryPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
           {listings.map((biz) => (
             <Link key={biz.id} href={`/business-directory/${biz.id}`}>
-              <Card className="group flex flex-col overflow-hidden hover:-translate-y-1 hover:shadow-lg transition-all duration-300 h-full">
+              <Card className="group flex flex-col overflow-hidden transition-colors hover:border-primary/40 duration-300 h-full">
                 <div className="relative h-32 overflow-hidden flex-shrink-0 bg-muted/30">
                   {biz.bannerUrl ? (
-                    <FitImage src={biz.bannerUrl} alt="" className="w-full h-full" imgClassName="transition-transform duration-700 group-hover:scale-110" />
+                    <FitImage src={biz.bannerUrl} alt="" className="w-full h-full" />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary/10 to-muted/20" />
+                    <div className="w-full h-full bg-muted" />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
                   <div className="absolute -bottom-6 left-4 h-14 w-14 rounded-xl border-2 border-background bg-background shadow-md overflow-hidden flex items-center justify-center">
                     {biz.logoUrl ? (
                       <FitImage src={biz.logoUrl} alt={biz.businessName} className="w-full h-full" />

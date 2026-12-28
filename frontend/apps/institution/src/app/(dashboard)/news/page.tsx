@@ -272,7 +272,7 @@ export default function AdminNewsPage() {
                       <p className="text-sm font-semibold truncate">{p.title}</p>
                       <p className="text-xs text-muted-foreground truncate">{p.category} · {p.status}</p>
                     </div>
-                    {p.isPinned && <Badge variant="secondary" className="text-[12px] uppercase font-bold">Pinned</Badge>}
+                    {p.isPinned && <Badge variant="secondary" className="text-[12px] font-bold">Pinned</Badge>}
                   </div>
                 ))}
                 {posts.length > 5 && (
@@ -369,11 +369,10 @@ export default function AdminNewsPage() {
         <EmptyState icon={<Pin size={40} />} title="News keeps members informed" description="Publish announcements, achievements and updates. Members see them in their portal. Save a draft first if you are not ready to publish." action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />Create article</Button>} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {posts.map((p, i) => (
+          {posts.map((p) => (
             <Card
               key={p.id}
-              className="group overflow-hidden flex flex-col border-border/40 hover:border-primary/30 hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 animate-in fade-in slide-in-from-bottom-6 duration-700"
-              style={{ animationDelay: `${i * 80}ms` }}
+              className="group overflow-hidden flex flex-col transition-colors hover:border-primary/40"
             >
               {/* Cover Image */}
               <div className="relative h-44 overflow-hidden shrink-0">
@@ -385,31 +384,16 @@ export default function AdminNewsPage() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-primary/10 via-primary/5 to-muted/30 flex items-center justify-center">
-                    <span className="text-[72px] font-black text-primary/10 select-none leading-none">
-                      {p.category.charAt(0)}
-                    </span>
-                  </div>
+                  <div className="flex h-full w-full items-center justify-center bg-muted text-[13px] text-muted-foreground">No cover image</div>
                 )}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5">
-                  {p.isPinned && (
-                    <div className="bg-orange-500/90 backdrop-blur-sm rounded-full p-1.5">
-                      <Pin size={9} className="text-white" />
-                    </div>
-                  )}
-                  <span className="bg-white/90 dark:bg-black/60 backdrop-blur-sm text-[12px] font-black uppercase tracking-widest px-2.5 py-1 text-foreground">
-                    {p.category}
-                  </span>
-                </div>
-                <div className="absolute top-3 right-3">
-                  <Badge variant={p.status === "Published" ? "success" : p.status === "Archived" ? "warning" : "secondary"} className="text-[12px] font-black uppercase tracking-widest backdrop-blur-sm">
-                    {p.status}
-                  </Badge>
-                </div>
               </div>
 
               <CardContent className="p-4 flex flex-col flex-1 gap-3">
+                <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+                  <Badge size="sm" variant={p.status === "Published" ? "success" : p.status === "Archived" ? "warning" : "secondary"}>{p.status}</Badge>
+                  <span>{p.category}</span>
+                  {p.isPinned && <span className="flex items-center gap-1"><Pin size={12} />Pinned</span>}
+                </div>
                 <div className="flex-1">
                   <h3 className="font-bold text-[14px] leading-snug line-clamp-2 mb-1.5 group-hover:text-primary transition-colors">
                     {p.title}

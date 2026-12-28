@@ -40,17 +40,12 @@ const AvatarImage = React.forwardRef<HTMLImageElement, React.ImgHTMLAttributes<H
 );
 AvatarImage.displayName = "AvatarImage";
 
+// Quiet tints only: enough to tell neighbours apart in a list without a rainbow of initials.
 const FALLBACK_COLORS = [
-  "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  "bg-sky-500/10 text-sky-600 dark:text-sky-400",
-  "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-  "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-  "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
-  "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
-  "bg-pink-500/10 text-pink-600 dark:text-pink-400",
-  "bg-orange-500/10 text-orange-600 dark:text-orange-400",
-  "bg-lime-500/10 text-lime-600 dark:text-lime-400",
+  "bg-primary/10 text-foreground",
+  "bg-slate-500/15 text-foreground",
+  "bg-stone-500/20 text-foreground",
+  "bg-muted text-foreground",
 ];
 
 function getColorFromName(name?: string) {

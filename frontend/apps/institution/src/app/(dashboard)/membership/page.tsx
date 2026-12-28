@@ -225,14 +225,14 @@ export default function AdminMembershipPage() {
               {manualPaymentsEnabled && form.allowManualPayments && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 border border-border rounded-lg space-y-2">
-                    <h4 className="text-sm font-black uppercase tracking-wider">Bank Account</h4>
+                    <h4 className="text-sm font-bold">Bank Account</h4>
                     <div className="space-y-1.5"><Label>Account number</Label><Input value={form.bankAccountNumber} onChange={(e) => f("bankAccountNumber", e.target.value)} /></div>
                     <div className="space-y-1.5"><Label>Account name</Label><Input value={form.bankAccountName} onChange={(e) => f("bankAccountName", e.target.value)} /></div>
                     <div className="space-y-1.5"><Label>Bank name</Label><Input value={form.bankName} onChange={(e) => f("bankName", e.target.value)} /></div>
                     <div className="space-y-1.5"><Label>Branch</Label><Input value={form.bankBranch} onChange={(e) => f("bankBranch", e.target.value)} /></div>
                   </div>
                   <div className="p-4 border border-border rounded-lg space-y-2">
-                    <h4 className="text-sm font-black uppercase tracking-wider">Mobile Money</h4>
+                    <h4 className="text-sm font-bold">Mobile Money</h4>
                     <div className="space-y-1.5"><Label>Mobile money number</Label><Input type="tel" value={form.mobileMoneyNumber} onChange={(e) => f("mobileMoneyNumber", e.target.value)} /></div>
                     <div className="space-y-1.5"><Label>Account name</Label><Input value={form.mobileMoneyName} onChange={(e) => f("mobileMoneyName", e.target.value)} /></div>
                     <div className="space-y-1.5"><Label>Provider</Label><Input placeholder="MTN, Telecel or AT" value={form.mobileMoneyProvider} onChange={(e) => f("mobileMoneyProvider", e.target.value)} /></div>
@@ -339,7 +339,7 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
         <CardContent className="p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold text-sm">{c.title}</h3>
-            <Badge variant={c.status === "Active" ? "success" : "secondary"} className="text-[12px] font-bold uppercase">{c.status}</Badge>
+            <Badge variant={c.status === "Active" ? "success" : "secondary"} className="text-[12px] font-bold">{c.status}</Badge>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
             <span>Year: {c.membershipYear ?? "?"}</span>
@@ -364,36 +364,20 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
             {c.description && <ReadMore lines={2} className="text-sm text-muted-foreground">{richTextToPlain(c.description)}</ReadMore>}
           </div>
           <div className="flex flex-col items-end gap-1.5 shrink-0">
-            <Badge variant={c.status === "Active" ? "success" : "secondary"} className="font-bold uppercase tracking-widest text-[12px]">{c.status}</Badge>
+            <Badge variant={c.status === "Active" ? "success" : "secondary"} className="font-bold text-[12px]">{c.status}</Badge>
             <Badge variant={isCurrent ? "success" : "info"} className="font-bold text-[12px]">
               {c.membershipYear ?? "?"}
             </Badge>
           </div>
         </div>
 
-        {/* Key Stats */}
-        <div className="grid grid-cols-3 gap-4 py-4 border-y border-border/40">
-          <div className="text-center">
-            <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Paid</p>
-            <p className="text-2xl font-black text-success tabular-nums">{c.paidCount}</p>
-          </div>
-          <div className="text-center">
-            <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Unpaid</p>
-            <p className="text-2xl font-black text-warning tabular-nums">{unpaid}</p>
-          </div>
-          <div className="text-center">
-            <p className="text-[12px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Total</p>
-            <p className="text-2xl font-black tabular-nums">{totalMembers}</p>
-          </div>
-        </div>
-
-        {/* Progress */}
+        {/* Paid against the whole membership, once: the counts and the bar say the same thing. */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold tabular-nums">
-            <span className="text-primary">{paidPct}% of members paid</span>
-            <span className="text-muted-foreground">{c.paidCount}/{totalMembers}</span>
+          <div className="flex items-baseline justify-between gap-3 text-[14px] tabular-nums">
+            <span><span className="text-lg font-semibold">{c.paidCount}</span> of {totalMembers} members paid</span>
+            <span className="text-muted-foreground">{unpaid} unpaid</span>
           </div>
-          <Progress value={paidPct} className="h-2.5" />
+          <Progress value={paidPct} className="h-2" />
         </div>
 
         {/* Meta */}
@@ -412,15 +396,15 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
         </div>
 
         {isCurrent && (
-          <div className="rounded-lg bg-success/10 border border-success/30 p-3 text-xs text-success font-medium">
-            <strong>Active status:</strong> Members must pay these dues to be considered active for {c.membershipYear}.
-          </div>
+          <p className="text-[13px] text-muted-foreground">
+            Members must pay these dues to be considered active for {c.membershipYear}.
+          </p>
         )}
 
         {!isCurrent && (c.membershipYear ?? 0) > new Date().getFullYear() && (
-          <div className="rounded-lg bg-info/10 border border-info/30 p-3 text-xs text-info font-medium">
-            <strong>Optional:</strong> Members can pay early, but skipping this won&apos;t affect their current active status.
-          </div>
+          <p className="text-[13px] text-muted-foreground">
+            Members can pay early, but skipping this won&apos;t affect their current active status.
+          </p>
         )}
 
         {c.status === "Active" && (

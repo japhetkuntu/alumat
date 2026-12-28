@@ -50,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = theme?.portalTitle || theme?.portalName || (status === "not-found" ? SITE_NAME : "Member Portal");
   const description = theme?.tagline
     ? `${theme.tagline} — the official ${theme.displayName ?? "community"} portal.`
-    : "A searchable directory, events, dues, jobs, and community updates for members, in one place.";
+    : "A searchable directory, events, dues, jobs, and community updates for members.";
 
   // Root-level defaults only — every route inherits these unless it sets its
   // own (page.tsx overrides title/description/OG for "/", legal pages set

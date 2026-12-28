@@ -142,7 +142,7 @@ function ActivationCallbackContent() {
             <div className="w-full rounded-2xl border border-success/20 bg-success/5 p-5 space-y-4 text-left">
               {memberNumber && (
                 <div className="text-center">
-                  <p className="text-[11px] text-muted-foreground uppercase tracking-widest mb-1">
+                  <p className="text-[11px] text-muted-foreground mb-1">
                     Your membership number
                   </p>
                   <p className="text-2xl font-extrabold text-primary font-mono tracking-wide">

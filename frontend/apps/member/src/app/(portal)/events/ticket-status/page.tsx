@@ -61,7 +61,7 @@ function TicketStatusContent() {
           </div>
           <Badge
             variant={status === "success" ? "success" : status === "error" ? "destructive" : "warning"}
-            className="text-[12px] font-bold uppercase tracking-wide"
+            className="text-[12px] font-bold"
           >
             {status === "success" ? "RSVP confirmed" : status === "error" ? "Payment failed" : status === "pending" ? "Payment is pending" : "Verifying payment..."}
           </Badge>

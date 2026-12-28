@@ -41,7 +41,7 @@ export function InviteKitCard({
     if (totalMembers > 0) bits.push(`${totalMembers} member${totalMembers === 1 ? "" : "s"} already here`);
     if (activeCampaignCount > 0) bits.push(`${activeCampaignCount} active fundraiser${activeCampaignCount === 1 ? "" : "s"}`);
     if (upcomingEvents > 0) bits.push(`${upcomingEvents} upcoming event${upcomingEvents === 1 ? "" : "s"}`);
-    const stats = bits.length > 0 ? ` ${bits.join(", ")} — ` : " ";
+    const stats = bits.length > 0 ? ` ${bits.join(", ")}. ` : " ";
     setMessage(
       `${brandName} is now on AlumUnion!${stats}Join us: ${link}`.trim()
     );
@@ -75,7 +75,7 @@ export function InviteKitCard({
         <div>
           <p className="text-[14px] font-semibold">Invite members</p>
           <p className="text-[12px] text-muted-foreground mt-0.5">
-            Word of mouth is still how most members find this — here&apos;s a ready-made message with real numbers, for wherever you&apos;d normally mention it.
+            A message with your current numbers, ready to paste into a group chat or email.
           </p>
         </div>
       </div>

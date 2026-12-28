@@ -83,7 +83,7 @@ export function LegalPageShell({
 
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
-      <header className="sticky top-0 z-50 border-b backdrop-blur-xl" style={{ background: "color-mix(in oklch, var(--background) 86%, transparent)", borderColor: "var(--border)" }}>
+      <header className="sticky top-0 z-50 border-b" style={{ background: "color-mix(in oklch, var(--background) 86%, transparent)", borderColor: "var(--border)" }}>
         <div className="max-w-[1040px] mx-auto flex items-center justify-between h-16 px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <img src="/alumunion-logo-horizontal.svg" alt="AlumUnion" width={1490} height={405} className="h-11 w-auto object-contain shrink-0 dark:rounded-sm dark:bg-white dark:px-2" />
@@ -102,7 +102,7 @@ export function LegalPageShell({
 
         {/* Mobile "On this page" — a collapsible quick-nav; the sticky sidebar below is desktop-only */}
         {toc.length > 0 && (
-          <div className="lg:hidden mb-8 rounded-[18px] border" style={{ borderColor: "var(--border)" }}>
+          <div className="lg:hidden mb-8 border" style={{ borderColor: "var(--border)" }}>
             <button
               onClick={() => setMobileNavOpen((v) => !v)}
               className="w-full min-h-12 flex items-center justify-between gap-3 px-4 py-3"
@@ -131,7 +131,7 @@ export function LegalPageShell({
           {/* Desktop sticky sidebar */}
           {toc.length > 0 && (
             <nav aria-label="On this page" className="hidden lg:block sticky top-24 self-start">
-              <p className="text-[12px] font-bold tracking-[0.1em] uppercase mb-3" style={{ color: "var(--muted-foreground)" }}>
+              <p className="text-[12px] font-bold mb-3" style={{ color: "var(--muted-foreground)" }}>
                 On this page
               </p>
               <div className="space-y-0.5" style={{ borderLeft: "2px solid var(--border)" }}>

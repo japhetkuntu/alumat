@@ -110,12 +110,12 @@ export default function PayoutsPage() {
       {forecast.data && forecast.data.payoutsConfigured && (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Card className="border-border/60"><CardContent className="p-[18px]">
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Latest payout</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">Latest payout</p>
             <p className="mt-1.5 text-[26px] font-bold tabular-nums">{formatCurrencyFit(forecast.data.lastPayout.amount)}</p>
             <p className="mt-1 text-[12.5px] text-muted-foreground">{formatDate(forecast.data.lastPayout.date)} · {plural(forecast.data.lastPayout.transactionCount, "payment")}</p>
           </CardContent></Card>
           <Card className="border-border/60"><CardContent className="p-[18px]">
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Next payout</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">Next payout</p>
             <p className="mt-1.5 text-[26px] font-bold tabular-nums">{formatCurrencyFit(forecast.data.nextPayout.amount)}</p>
             <p className="mt-1 text-[12.5px] text-muted-foreground">Expected {formatDate(forecast.data.nextPayout.date)} morning · {plural(forecast.data.nextPayout.transactionCount, "payment")} so far</p>
           </CardContent></Card>

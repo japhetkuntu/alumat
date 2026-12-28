@@ -112,7 +112,7 @@ export default function AdminAlbumsPage() {
         <EmptyState
           icon={<Images size={40} />}
           title="Photo albums keep memories alive"
-          description="Create an album for a reunion or event and upload the photos. Members see it in their portal and can look back on the day together."
+          description="Create an album for an event and upload the photos. Members see it in their portal and can look back on the day together."
           action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />New album</Button>}
         />
       ) : (
@@ -122,7 +122,7 @@ export default function AdminAlbumsPage() {
               <Link href={`/albums/${a.id}`} className="block">
                 {a.coverImageUrl ? (
                   <div className="w-full h-40 overflow-hidden bg-muted/30">
-                    <img src={a.coverImageUrl} alt={a.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                    <img src={a.coverImageUrl} alt={a.title} className="w-full h-full object-cover" loading="lazy" />
                   </div>
                 ) : (
                   <div className="w-full h-40 bg-muted/40 flex items-center justify-center">

@@ -155,7 +155,7 @@ export default function ServicesPage() {
         <div className="space-y-1">
           <h1 className="text-[20px] sm:text-[25px] font-bold m-0">Member Services</h1>
           <p className="text-muted-foreground text-[13px] mt-1.5">
-            Transcripts, attestations, certificate reissues, and more — define what members can request, price it, and track fulfillment.
+            Transcripts, attestations, certificate reissues, and more. Define what members can request, price it, and track fulfillment.
           </p>
         </div>
         {tab === "Service types" && (
@@ -327,7 +327,7 @@ export default function ServicesPage() {
           {selectedRequest && (
             <>
               <DialogHeader>
-                <DialogTitle>{selectedRequest.serviceTypeName} — #{selectedRequest.requestNumber}</DialogTitle>
+                <DialogTitle>{selectedRequest.serviceTypeName} #{selectedRequest.requestNumber}</DialogTitle>
               </DialogHeader>
 
               <div className="space-y-4 py-2">
@@ -347,7 +347,7 @@ export default function ServicesPage() {
                         const field = serviceTypeForRequest?.fields.find((f) => f.key === key);
                         return (
                           <div key={key} className="px-3 py-2 text-[13px]">
-                            <div className="text-[12px] uppercase tracking-wide text-muted-foreground">{field?.label ?? key}</div>
+                            <div className="text-[12px] text-muted-foreground">{field?.label ?? key}</div>
                             <div>{value || "—"}</div>
                           </div>
                         );
@@ -390,7 +390,7 @@ export default function ServicesPage() {
                 <div className="space-y-2.5 pt-2 border-t border-border/60">
                   <Label>Post an update</Label>
                   <p className="text-[12px] text-muted-foreground -mt-1">
-                    Can&apos;t fulfill this request? Add a stage like &quot;Unable to Process&quot; under this service&apos;s Fulfillment stages, then use it here with a note explaining why — the member has already paid, so there&apos;s no reject action.
+                    Can&apos;t fulfill this request? Add a stage like &quot;Unable to Process&quot; under this service&apos;s Fulfillment stages, then use it here with a note explaining why. The member has already paid, so there&apos;s no reject action.
                   </p>
                   <FormSelect
                     value={updateStage}

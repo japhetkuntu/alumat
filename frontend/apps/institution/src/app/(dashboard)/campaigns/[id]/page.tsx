@@ -169,7 +169,7 @@ export default function CampaignDetailPage() {
       ? `Reminder: "${campaign.title}" dues are due by ${formatDate(campaign.deadline)}. Please make your payment if you haven't already.`
       : openEnded
         ? `Reminder: "${campaign.title}" closes on ${formatDate(campaign.deadline)}. Every contribution helps.`
-        : `Reminder: "${campaign.title}" closes on ${formatDate(campaign.deadline)}. We're at ${pct}% of the target — every contribution helps.`,
+        : `Reminder: "${campaign.title}" closes on ${formatDate(campaign.deadline)}. We're at ${pct}% of the target. Every contribution helps.`,
   )}`;
 
   return (
@@ -201,7 +201,7 @@ export default function CampaignDetailPage() {
             onSuccess={(result) => {
               toast.success(result === "shared" ? "Share sheet opened" : "Member portal link copied");
               if (!institution?.memberPortalUrl) {
-                toast.warning("Member portal URL is not configured — this shared the current admin URL instead, which members can't open. Set it up in institution settings.");
+                toast.warning("Members can't open this link: it points to the admin portal because no member portal address is set. Add one in Settings.");
               }
             }}
             onError={(message) => {
@@ -240,7 +240,7 @@ export default function CampaignDetailPage() {
         )}
         <CardContent className="space-y-7 p-5 sm:p-7">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">{campaign.isMembershipCampaign ? "Dues collected" : "Collected"}</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">{campaign.isMembershipCampaign ? "Dues collected" : "Collected"}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
               <span className="whitespace-nowrap font-bold tabular-nums text-success" style={{ fontSize: "clamp(1.625rem, 9vw, 2.25rem)" }} title={formatCurrency(campaign.collectedAmount)}>{formatCurrencyFit(campaign.collectedAmount, "GHS", 16)}</span>
               <span className="text-sm text-muted-foreground tabular-nums">{openEnded ? "No target, keeps collecting" : `of ${formatCurrencyFit(campaign.targetAmount, "GHS", 16)} · ${pct}%`}</span>
@@ -290,7 +290,7 @@ export default function CampaignDetailPage() {
       {/* Lightbox */}
       {lightboxOpen && campaign.bannerImageUrl && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-[10010] h-[100dvh] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[10010] h-[100dvh] bg-black/85 flex items-center justify-center p-4"
           onClick={() => setLightboxOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -307,7 +307,7 @@ export default function CampaignDetailPage() {
           <img
             src={campaign.bannerImageUrl}
             alt={campaign.title}
-            className="max-h-[90vh] max-w-[95vw] object-contain rounded-xl shadow-2xl"
+            className="max-h-[90vh] max-w-[95vw] object-contain rounded-xl"
             onClick={(e) => e.stopPropagation()}
           />
         </div>,
@@ -643,7 +643,7 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
             <FormSection title="Where transfers go" hint="Shown to members who choose to pay by transfer.">
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
                 <div className="space-y-3">
-                  <h4 className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Bank account</h4>
+                  <h4 className="text-[12px] font-semibold text-muted-foreground">Bank account</h4>
                   <div className="space-y-1.5"><Label>Account number</Label><Input value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Account name</Label><Input value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} /></div>
                   <div className="grid grid-cols-2 gap-3">
@@ -652,7 +652,7 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <h4 className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Mobile money</h4>
+                  <h4 className="text-[12px] font-semibold text-muted-foreground">Mobile money</h4>
                   <div className="space-y-1.5"><Label>Number</Label><Input type="tel" value={mobileMoneyNumber} onChange={(e) => setMobileMoneyNumber(e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Account name</Label><Input value={mobileMoneyName} onChange={(e) => setMobileMoneyName(e.target.value)} /></div>
                   <div className="space-y-1.5"><Label>Provider</Label><Input placeholder="MTN, Telecel or AT" value={mobileMoneyProvider} onChange={(e) => setMobileMoneyProvider(e.target.value)} /></div>

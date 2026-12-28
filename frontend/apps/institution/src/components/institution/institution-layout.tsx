@@ -297,7 +297,7 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
             return (
               <div key={i} className="flex items-center gap-2 px-3 pt-6 pb-1.5 first:pt-1">
                 <span className="h-px w-2.5 bg-white/15 shrink-0" />
-                <p className="text-[12px] font-bold text-slate-500 uppercase tracking-[0.14em]">{item.label}</p>
+                <p className="text-[12px] font-bold text-slate-500">{item.label}</p>
               </div>
             );
           }
@@ -417,8 +417,8 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile overlay */}
       {mobileOpen && (
         <div className="fixed inset-0 z-[9999] flex lg:hidden">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setMobileOpen(false)} />
-          <div className="relative z-10 animate-in slide-in-from-left duration-500 shadow-2xl">
+          <div className="fixed inset-0 bg-black/40 animate-in fade-in duration-300" onClick={() => setMobileOpen(false)} />
+          <div className="relative z-10 animate-in slide-in-from-left duration-500">
             <AdminSidebar onClose={() => setMobileOpen(false)} />
           </div>
         </div>
@@ -426,7 +426,7 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 flex flex-col min-w-0 bg-background relative">
         {/* Desktop header — matches the Platform Portal's translucent topbar */}
-        <div className="hidden lg:flex items-center justify-between px-6 h-14 border-b border-border bg-background/80 backdrop-blur-xl sticky top-0 z-40">
+        <div className="hidden lg:flex items-center justify-between px-6 h-14 border-b border-border bg-background sticky top-0 z-40">
           <p className="text-[14px] font-semibold text-foreground tracking-tight truncate">{pageTitle}</p>
           <div className="flex items-center gap-4 shrink-0">
             <GlobalSearch pages={searchPages} hotkey />
@@ -445,7 +445,7 @@ export function InstitutionLayout({ children }: { children: React.ReactNode }) {
             fixed + backdrop-blur layer can fail to redraw after a sibling
             blur layer (the mobile drawer overlay) unmounts. */}
         <div
-          className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 border-b border-border bg-background/80 backdrop-blur-xl"
+          className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 border-b border-border bg-background"
           style={{ paddingTop: 'env(safe-area-inset-top)', ...GPU_LAYER_STYLE }}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">

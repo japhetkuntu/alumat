@@ -19,6 +19,7 @@ import { formatCurrency, formatDate } from "@alumni/ui";
 import { getEventById, rsvpEvent, cancelRsvp, getMyRsvps, buyEventTicket } from "@/lib/member-api";
 import { SourceBadge } from "@/components/member/source-badge";
 import { EventUpdates } from "@/components/member/event-updates";
+import { EventGoing, useEventAttendees } from "@/components/member/event-going";
 import { handleApiError } from "@/lib/api-client";
 import type { AlumniEvent, EventPriceOption, EventRegistration } from "@/types";
 import { eventPriceLabel } from "@/lib/event-price";
@@ -68,6 +69,8 @@ export default function EventDetailPage() {
     queryFn:  () => getMyRsvps(),
   });
 
+  const attendees = useEventAttendees(event);
+
   const options = event?.priceOptions ?? [];
   const chosenOption = options.length === 1 ? options[0] : options.find((o) => o.id === pickedOption) ?? null;
 
@@ -77,6 +80,7 @@ export default function EventDetailPage() {
       qc.invalidateQueries({ queryKey: ["m-rsvps"] });
       qc.invalidateQueries({ queryKey: ["event-updates", id] });
       qc.invalidateQueries({ queryKey: ["event", id] });
+      qc.invalidateQueries({ queryKey: ["event-attendees", id] });
       // rsvpCount is also shown on the events list cards.
       qc.invalidateQueries({ queryKey: ["m-events-list"] });
       // The Calendar page reads its own separate RSVP/events queries.
@@ -104,6 +108,7 @@ export default function EventDetailPage() {
       qc.invalidateQueries({ queryKey: ["m-rsvps"] });
       qc.invalidateQueries({ queryKey: ["event-updates", id] });
       qc.invalidateQueries({ queryKey: ["event", id] });
+      qc.invalidateQueries({ queryKey: ["event-attendees", id] });
       qc.invalidateQueries({ queryKey: ["m-events-list"] });
       qc.invalidateQueries({ queryKey: ["cal-rsvps"] });
       qc.invalidateQueries({ queryKey: ["cal-events"] });
@@ -175,7 +180,7 @@ export default function EventDetailPage() {
           />
           <Badge
             variant={statusVariant[event.status] ?? "secondary"}
-            className="text-[12px] font-semibold uppercase tracking-wide"
+            className="text-[12px] font-semibold"
           >
             {event.status}
           </Badge>
@@ -202,7 +207,8 @@ export default function EventDetailPage() {
               {[
                 { icon: Calendar, text: formatDate(event.startDate)             },
                 { icon: MapPin,   text: event.venue                              },
-                { icon: Users,    text: `${event.rsvpCount} attending`           },
+                // The line below says who, so the bare count is only for when nobody can be named.
+                ...(attendees ? [] : [{ icon: Users, text: `${event.rsvpCount} attending` }]),
               ].map(({ icon: Icon, text }) => (
                 <div key={text} className="flex items-center gap-1.5 text-[13.5px]" style={{ color: "var(--muted-foreground)" }}>
                   <Icon size={14} style={{ color: "var(--primary)" }} />
@@ -210,6 +216,7 @@ export default function EventDetailPage() {
                 </div>
               ))}
             </div>
+            {attendees && <EventGoing attendees={attendees} me={hasRsvp} past={event.status === "Completed"} />}
           </div>
 
           {/* Banner: only when the organiser uploaded one. No photo means no photo. */}
@@ -380,7 +387,7 @@ function RsvpBlock({
       {/* RSVP / price */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--muted-foreground)" }}>
+          <p className="text-[12px] font-semibold mb-0.5" style={{ color: "var(--muted-foreground)" }}>
             Registration
           </p>
           <p

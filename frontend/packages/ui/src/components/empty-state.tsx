@@ -13,16 +13,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
   return (
     <div className={cn("flex flex-col items-center justify-center py-16 px-6 text-center", className)}>
       {icon && (
-        <div
-          className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5 [&>svg]:text-muted-foreground"
-          style={{
-            background: "var(--muted)",
-            border: "1px solid var(--border)",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)",
-          }}
-        >
-          {icon}
-        </div>
+        <div className="mb-4 text-muted-foreground [&>svg]:h-7 [&>svg]:w-7">{icon}</div>
       )}
       <h3 className="font-[family-name:var(--font-display)] text-[16px] font-semibold" style={{ color: "var(--foreground)" }}>
         {title}

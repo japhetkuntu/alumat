@@ -6,6 +6,7 @@ import { compressImage, Award } from "@alumni/ui";
 import Link from "next/link";
 import { DeleteAccountLink } from "@/components/member/delete-account";
 import { ChangeEmailCard } from "@/components/member/change-email";
+import { refreshAfterBlockChange } from "@/components/member/member-safety-actions";
 import { BadgeProgressCard } from "@/components/member/badge-progress-card";
 import { useState, useRef, useEffect } from "react";
 import { InfoTip } from "@alumni/ui";
@@ -667,7 +668,7 @@ export default function MemberProfilePage() {
                     onChange={e => setProfileForm(f => ({ ...f, dateOfBirth: e.target.value }))}
                     className="h-11 text-[14px]"
                   />
-                  <p className="text-[12px] text-muted-foreground">Optional — only the month and day are ever used, to celebrate your birthday with a spotlight.</p>
+                  <p className="text-[12px] text-muted-foreground">Optional. Only the month and day are used, to mark your birthday with a spotlight.</p>
                 </div>
               </div>
 
@@ -809,7 +810,7 @@ export default function MemberProfilePage() {
           </CardContent>
         </Card>
 
-        {featureFlags.enabled("Introductions") && <BlockedMembers />}
+        <BlockedMembers />
 
         {/* ── Community records — cohort-based organizations only ── */}
         {!isCommunity && (
@@ -1236,11 +1237,12 @@ export default function MemberProfilePage() {
 
 /** Members this person has blocked, with a way to undo it. Shown only when there is someone to show. */
 function BlockedMembers() {
+  const introductionsOn = useFeatures().enabled("Introductions");
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["intro-blocked"], queryFn: getBlockedMembers, retry: false });
   const unblock = useMutation({
-    mutationFn: (id: string) => unblockMember(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["intro-blocked"] }); qc.invalidateQueries({ queryKey: ["intros"] }); toast.success("Unblocked."); },
+    mutationFn: (id: string) => unblockMember(id, introductionsOn),
+    onSuccess: () => { refreshAfterBlockChange(qc); toast.success("Unblocked."); },
     onError: (e) => toast.error(handleApiError(e)),
   });
   if (!data || data.length === 0) return null;
@@ -1248,7 +1250,7 @@ function BlockedMembers() {
     <Card className="border-border/40">
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Blocked members</CardTitle>
-        <CardDescription>You can&apos;t message each other or ask each other for introductions. They aren&apos;t told.</CardDescription>
+        <CardDescription>You don&apos;t see each other&apos;s forum posts, and neither of you can message or ask for an introduction. They aren&apos;t told.</CardDescription>
       </CardHeader>
       <CardContent className="divide-y divide-border/40">
         {data.map((p) => (

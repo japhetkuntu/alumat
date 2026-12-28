@@ -11,7 +11,7 @@ import { manageQueries } from "@/components/member/manage-queries";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-[16px] bg-muted/50 p-4">
+    <div className="bg-muted/50 p-4">
       <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
       <p className="mt-1 text-[26px] font-semibold leading-none tabular-nums">{value}</p>
       {hint && <p className="mt-1.5 text-[12px] text-muted-foreground">{hint}</p>}
@@ -72,7 +72,7 @@ function AutoApprove({ group }: { group: ManageGroup }) {
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
   });
   return (
-    <div className="mt-2 rounded-[16px] bg-muted/50 p-3">
+    <div className="mt-2 bg-muted/50 p-3">
       <CheckOption
         id="mg-auto-approve"
         label="Approve requests to join automatically"
@@ -130,14 +130,14 @@ export function Members({ group }: { group: ManageGroup }) {
         {term && shown.length === 0 && <p className="mt-3 text-[13.5px] text-muted-foreground">No one called &ldquo;{find.trim()}&rdquo; in this group.</p>}
         {waiting.length > 0 && (
           <div className="mt-3">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Waiting ({waiting.length})</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">Waiting ({waiting.length})</p>
             <ul className="divide-y divide-border">{waiting.map((m) => <MemberRow key={m.memberId} m={m} busy={busy === m.memberId} onDecide={onDecide} />)}</ul>
             {waiting.some((m) => !m.canDecline) && <p className="pb-1 text-[12.5px] text-muted-foreground">A registration you don&apos;t approve stays with the administrators; only they can decline it.</p>}
           </div>
         )}
         {people.length > 0 && (
           <div className={waiting.length > 0 ? "mt-4" : "mt-3"}>
-            {waiting.length > 0 && <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">In the group ({people.length})</p>}
+            {waiting.length > 0 && <p className="text-[12px] font-semibold text-muted-foreground">In the group ({people.length})</p>}
             <ul className="divide-y divide-border">{people.map((m) => <MemberRow key={m.memberId} m={m} busy={false} onDecide={onDecide} />)}</ul>
             {data.length >= 200 && <p className="pt-2 text-[12.5px] text-muted-foreground">Showing the most recent 200.</p>}
           </div>
@@ -226,7 +226,7 @@ export function Message({ group }: { group: ManageGroup }) {
         <form id="manage-message-review" className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (understood) send.mutate(); }}>
           {/* What they will see, and who: short enough that the warning below is on the first screen of a phone. */}
           <div className="border border-border bg-muted/40 p-4">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{group.name}</p>
+            <p className="text-[12px] font-semibold text-muted-foreground">{group.name}</p>
             <p className="mt-1.5 line-clamp-4 whitespace-pre-wrap break-words text-[14.5px] leading-relaxed"><span className="font-semibold">{who}:</span> {text.trim()}</p>
           </div>
           <div>

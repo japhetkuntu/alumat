@@ -13,7 +13,7 @@ function Field({ label, children }: { label: string; children?: React.ReactNode 
   const empty = children === null || children === undefined || children === "";
   return (
     <div className="min-w-0">
-      <dt className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-[11.5px] font-semibold text-muted-foreground">{label}</dt>
       <dd className="mt-1 break-words text-[14px]">{empty ? <span className="text-muted-foreground">—</span> : children}</dd>
     </div>
   );

@@ -39,7 +39,7 @@ export function LeaderWelcome({ group }: { group: ManageGroup }) {
   const sentence = phrases.length > 1 ? `${phrases.slice(0, -1).join(", ")} and ${phrases[phrases.length - 1]}` : phrases[0];
 
   return (
-    <section aria-labelledby="leader-welcome" className="rounded-[18px] border border-primary/30 bg-primary/5 p-4">
+    <section aria-labelledby="leader-welcome" className="border border-primary/30 bg-primary/5 p-4">
       <h2 id="leader-welcome" className="text-[15px] font-semibold">You look after {group.name}</h2>
       <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">
         As {group.roleNames.join(" and ")}, you can {sentence}. Pick a tab below to start. Your roles are on your profile, where you can also step down from one.

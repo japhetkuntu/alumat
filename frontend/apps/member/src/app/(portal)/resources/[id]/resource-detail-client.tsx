@@ -19,15 +19,6 @@ import { ResourcePreview, resourcePreviewKind, webSafeUrl } from "@alumni/ui";
 import { ZoomableImage } from "@alumni/ui";
 import { toast } from "sonner";
 
-const categoryColor: Record<string, string> = {
-  Career: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  Professional: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-  Scholarship: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  Technical: "bg-success/10 text-success dark:text-success",
-  General: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
-  Other: "bg-muted text-muted-foreground",
-};
-
 export default function MemberResourceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [, setSavedVersion] = useState(0);
@@ -99,7 +90,6 @@ export default function MemberResourceDetailPage() {
   }
 
   const isFile = resource.type === "File";
-  const colorCls = categoryColor[resource.category] ?? "bg-muted text-muted-foreground";
 
   const toggleSave = () => {
     const savedIds = new Set<string>(JSON.parse(localStorage.getItem("memberSavedResources") ?? "[]"));
@@ -141,10 +131,10 @@ export default function MemberResourceDetailPage() {
           />
         </div>
       ) : (
-        <div className={`rounded-2xl h-44 flex items-center justify-center ${colorCls} animate-in fade-in duration-700`}>
+        <div className="h-28 flex items-center justify-center bg-muted text-muted-foreground">
           <div className="flex flex-col items-center gap-3">
             {isFile ? <FileText size={48} className="opacity-60" /> : <Link2 size={48} className="opacity-60" />}
-            <span className="text-[12px] font-semibold uppercase tracking-wide opacity-60">{resource.type}</span>
+            <span className="text-[12px] font-semibold opacity-60">{resource.type}</span>
           </div>
         </div>
       )}
@@ -152,10 +142,10 @@ export default function MemberResourceDetailPage() {
       {/* Title + Meta */}
       <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`px-3 py-1 text-[12px] font-semibold uppercase tracking-wide ${colorCls}`}>
+          <span className="bg-secondary px-3 py-1 text-[12px] font-semibold text-secondary-foreground">
             {resource.category}
           </span>
-          <Badge variant="secondary" className="text-[12px] font-semibold uppercase tracking-wide">{resource.type}</Badge>
+          <Badge variant="secondary" className="text-[12px] font-semibold">{resource.type}</Badge>
         </div>
         <h1
           className="font-[family-name:var(--font-display)] leading-tight"
@@ -190,7 +180,7 @@ export default function MemberResourceDetailPage() {
 
           {href && (
             <div className="space-y-2">
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground/50">Preview</p>
+              <p className="text-[12px] font-semibold text-muted-foreground/50">Preview</p>
               {previewable ? (
                 <ResourcePreview url={webSafeUrl(href)} title={resource.title} />
               ) : (
@@ -211,7 +201,7 @@ export default function MemberResourceDetailPage() {
 
           {resource.description && (
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground/50 mb-3">About</p>
+              <p className="text-[12px] font-semibold text-muted-foreground/50 mb-3">About</p>
               <RichText className="text-[15px] text-foreground/90" content={resource.description} />
             </div>
           )}
@@ -219,11 +209,11 @@ export default function MemberResourceDetailPage() {
           {/* Stats */}
           <div className="grid grid-cols-2 gap-4 py-4 border-y border-border/40">
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground/50 mb-1">Downloads</p>
+              <p className="text-[12px] font-semibold text-muted-foreground/50 mb-1">Downloads</p>
               <p className="text-2xl font-bold">{resource.downloadCount ?? 0}</p>
             </div>
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground/50 mb-1">Published</p>
+              <p className="text-[12px] font-semibold text-muted-foreground/50 mb-1">Published</p>
               <p className="text-sm font-semibold">{formatDate(resource.createdAt)}</p>
             </div>
           </div>
@@ -249,7 +239,7 @@ export default function MemberResourceDetailPage() {
       {related.length > 0 && (
         <Card className="">
           <CardContent className="p-6 space-y-4">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground/50">Related Resources</p>
+            <p className="text-[12px] font-semibold text-muted-foreground/50">Related Resources</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {related.map((item) => (
                 <Link key={item.id} href={`/resources/${item.id}`}>

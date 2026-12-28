@@ -10,7 +10,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   UserCheck, Plus, CheckCircle, XCircle, Clock,
   Inbox, Users, ChevronDown, Linkedin, Phone,
-  Sparkles, GraduationCap, HeartHandshake,
+  Info, GraduationCap, HeartHandshake,
 } from "@alumni/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
@@ -722,7 +722,7 @@ export default function MemberMentorshipPage() {
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <Sparkles size={16} className="mt-0.5 shrink-0" style={{ color: "var(--primary)" }} />
+                  <Info size={16} className="mt-0.5 shrink-0" style={{ color: "var(--primary)" }} />
                   <span className="text-[13px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
                     Set your own capacity. You choose how many mentees to take on at once.
                   </span>

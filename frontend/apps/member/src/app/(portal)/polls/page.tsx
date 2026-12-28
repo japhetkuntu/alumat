@@ -14,7 +14,7 @@ function PollCard({ p }: { p: MemberPollListItem }) {
   const open = p.state === "Open";
   const needsVote = open && !p.hasVoted;
   return (
-    <Link href={`/polls/${p.id}`} className={`card group block p-5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--card-shadow-hover)] ${needsVote ? "border-primary/40" : ""}`}>
+    <Link href={`/polls/${p.id}`} className={`card group block p-5 transition-colors hover:border-primary/40 ${needsVote ? "border-primary/40" : ""}`}>
       <div className="flex flex-wrap items-center gap-2">
         {needsVote && <Badge variant="success">Your vote is needed</Badge>}
         {open && p.hasVoted && <Badge variant="info" className="gap-1"><Check size={10} /> You voted</Badge>}
@@ -59,5 +59,5 @@ export default function MemberPollsPage() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="space-y-3"><h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2><div className="space-y-3">{children}</div></section>;
+  return <section className="space-y-3"><h2 className="text-[13px] font-semibold text-muted-foreground">{title}</h2><div className="space-y-3">{children}</div></section>;
 }

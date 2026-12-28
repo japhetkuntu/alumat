@@ -44,7 +44,7 @@ export function LeaderStack({ posts, onClick }: { posts: LeadershipPost[]; onCli
   if (posts.length === 0) return onClick
     ? (
       <button type="button" onClick={onClick}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-primary/50 px-3 text-[12.5px] font-medium text-primary transition hover:border-primary hover:bg-primary/5">
+        className="inline-flex min-h-9 items-center gap-1.5 border border-dashed border-primary/50 px-3 text-[12.5px] font-medium text-primary transition hover:border-primary hover:bg-primary/5">
         <Plus size={12} />Appoint leader
       </button>
     )
@@ -85,7 +85,7 @@ export function RoleFields({ idPrefix, name, onName, privileges, onPrivileges, a
       <fieldset className="space-y-2">
         <legend className="mb-1 text-[13px] font-semibold">What can they do?</legend>
         <p className="text-[12.5px] leading-relaxed text-muted-foreground">Only inside the group they are appointed to. Leave all unticked for a title that is shown but gives no access.</p>
-        {catalogue.isLoading ? <div className="h-24 animate-pulse rounded-[12px] bg-muted" /> : (
+        {catalogue.isLoading ? <div className="h-24 animate-pulse bg-muted" /> : (
           <div className="space-y-2">
             {(catalogue.data ?? []).map((p) => (
               <CheckOption key={p.key} id={`${idPrefix}-${p.key}`} label={p.label} hint={p.description} checked={privileges.includes(p.key)}
@@ -124,7 +124,7 @@ function RolePicker({ roles, selected, making, onSelect, onMake, name, onName, p
               const on = !making && selected === r.id;
               return (
                 <button key={r.id} type="button" role="radio" aria-checked={on} onClick={() => onSelect(r.id)}
-                  className={cn("flex w-full items-start gap-3 rounded-[14px] p-3 text-left ring-1 transition", on ? "bg-primary/5 ring-primary/60" : "ring-border hover:bg-muted/50")}>
+                  className={cn("flex w-full items-start gap-3 p-3 text-left ring-1 transition", on ? "bg-primary/5 ring-primary/60" : "ring-border hover:bg-muted/50")}>
                   <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full ring-1", on ? "bg-primary ring-primary" : "ring-border")}>{on && <span className="size-1.5 rounded-full bg-primary-foreground" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-semibold leading-tight">{r.name}</span>
@@ -134,7 +134,7 @@ function RolePicker({ roles, selected, making, onSelect, onMake, name, onName, p
               );
             })}
             <button type="button" role="radio" aria-checked={making} onClick={onMake}
-              className={cn("flex w-full items-center gap-3 rounded-[14px] p-3 text-left text-[14px] font-medium ring-1 transition", making ? "bg-primary/5 ring-primary/60" : "text-muted-foreground ring-border hover:bg-muted/50 hover:text-foreground")}>
+              className={cn("flex w-full items-center gap-3 p-3 text-left text-[14px] font-medium ring-1 transition", making ? "bg-primary/5 ring-primary/60" : "text-muted-foreground ring-border hover:bg-muted/50 hover:text-foreground")}>
               <span className="grid size-4 shrink-0 place-items-center text-[16px] leading-none">+</span> A new role
             </button>
           </div>
@@ -177,7 +177,7 @@ export function AppointWhere({ open, onClose, onChoose, title = "Appoint a leade
         <div role="radiogroup" aria-label="Where" className="grid grid-cols-2 gap-2">
           {([["Batch", cohort], ["Community", "Group"]] as const).map(([t, label]) => (
             <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => { setType(t); setId(""); }}
-              className={cn("min-h-11 rounded-[12px] px-3 text-[14px] font-medium ring-1 transition", type === t ? "bg-primary/5 text-foreground ring-primary/60" : "text-muted-foreground ring-border hover:bg-muted/50")}>{label}</button>
+              className={cn("min-h-11 px-3 text-[14px] font-medium ring-1 transition", type === t ? "bg-primary/5 text-foreground ring-primary/60" : "text-muted-foreground ring-border hover:bg-muted/50")}>{label}</button>
           ))}
         </div>
         <div className="space-y-2">

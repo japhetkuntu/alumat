@@ -13,7 +13,7 @@ export function DetailSection({ title, hint, children }: { title: string; hint?:
   return (
     <section className="space-y-2">
       <div>
-        <h4 className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">{title}</h4>
+        <h4 className="text-[12px] font-bold text-muted-foreground">{title}</h4>
         {hint && <p className="text-[12px] text-muted-foreground">{hint}</p>}
       </div>
       {children}

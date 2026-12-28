@@ -209,7 +209,7 @@ function ItemsEditor({ block, onAdd, onRemove }: { block: EventUpdateDraftBlock;
               <img src={i.previewUrl ?? i.url} alt={i.name} className="h-full w-full object-cover" />
               <button type="button" onClick={() => onRemove(i.key)} aria-label={`Remove ${i.name}`}
                 className="absolute right-1 top-1 flex size-7 items-center justify-center bg-black/70 text-white opacity-100 transition-opacity hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"><X size={13} /></button>
-              {i.file && <span className="absolute bottom-0 left-0 bg-primary px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-primary-foreground">New</span>}
+              {i.file && <span className="absolute bottom-0 left-0 bg-primary px-1.5 py-0.5 text-[10.5px] font-semibold text-primary-foreground">New</span>}
             </li>
           ))}
         </ul>
@@ -217,7 +217,7 @@ function ItemsEditor({ block, onAdd, onRemove }: { block: EventUpdateDraftBlock;
         <ul className="divide-y divide-border border border-border">
           {block.items.map((i) => (
             <li key={i.key} className="flex items-center gap-3 px-3 py-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center bg-primary/10 text-[10.5px] font-bold uppercase text-primary">{fileKind(i.name).slice(0, 4)}</span>
+              <span className="flex size-9 shrink-0 items-center justify-center bg-primary/10 text-[10.5px] font-bold text-primary">{fileKind(i.name).slice(0, 4)}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-medium">{i.name}</span>
                 <span className="block text-[12px] text-muted-foreground">{formatFileSize(i.sizeBytes)}{i.file ? " · new" : ""}</span>

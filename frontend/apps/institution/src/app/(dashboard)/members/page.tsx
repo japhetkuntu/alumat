@@ -272,7 +272,7 @@ export default function AdminMembersPage() {
       setCsvParsed(null);
       toast.success(
         result.imported > 0
-          ? `${result.imported} member(s) added — each was emailed a link to set their password.`
+          ? `${result.imported} member(s) added. Each was emailed a link to set their password.`
           : "No new members were added."
       );
       if (result.skipped > 0) toast(`${result.skipped} row(s) skipped (already registered or out of scope).`);
@@ -299,7 +299,7 @@ export default function AdminMembersPage() {
         invalidate();
         setShowAddMember(false);
         setAddMemberForm({ firstName: "", lastName: "", email: "", phone: "", studentId: "", graduationYear: "" });
-        toast.success("Member added — they've been emailed a link to set their password.");
+        toast.success("Member added. They've been emailed a link to set their password.");
       } else {
         toast.error(result.errors[0] ?? "Could not add member");
       }
@@ -513,7 +513,7 @@ export default function AdminMembersPage() {
                     </span>
                   </TableCell>
                   <TableCell className={`text-sm text-muted-foreground whitespace-nowrap ${densityCellClass}`}>{formatDate(m.createdAt)}</TableCell>
-                  <TableCell className={`text-right sticky right-0 z-10 bg-card/95 backdrop-blur-sm shadow-[-1px_0_0_0_var(--border)] ${densityCellClass}`}>
+                  <TableCell className={`text-right sticky right-0 z-10 bg-card shadow-[-1px_0_0_0_var(--border)] ${densityCellClass}`}>
                     <div className="flex items-center justify-end gap-1.5">
                       <Link href={`/members/${m.id}`}>
                         <Button size="icon" variant="ghost" className={`h-8 w-8 rounded-md ${actionFocusClass}`} title="View details">
@@ -693,14 +693,14 @@ export default function AdminMembersPage() {
           <DialogHeader>
             <DialogTitle>Bulk-upload members</DialogTitle>
             <DialogDescription>
-              Upload a CSV of your roster. Anyone new gets an account created automatically and an email with a link to set their password and get into the member portal — no manual passwords to hand out.
+              Upload a CSV of your roster. Anyone new gets an account created automatically and an email with a link to set their password and get into the member portal, so there are no passwords to hand out.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3.5 py-3">
               <div>
                 <p className="text-[13px] font-semibold">Not sure how to format your file?</p>
-                <p className="text-[12px] text-muted-foreground mt-0.5">Start from our template — it opens fine in Excel, Numbers, or Google Sheets. Fill it in and save as CSV.</p>
+                <p className="text-[12px] text-muted-foreground mt-0.5">Start from our template. It opens in Excel, Numbers or Google Sheets. Fill it in and save as CSV.</p>
               </div>
               <Button type="button" variant="outline" size="sm" onClick={() => downloadCsvTemplate(isCommunity, questions)} className="shrink-0">
                 <Download size={13} />

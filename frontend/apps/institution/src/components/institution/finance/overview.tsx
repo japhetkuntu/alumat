@@ -76,7 +76,7 @@ export function FinanceOverview() {
       ) : (
         <>
           <section aria-label="Balance" className="border border-border-emphasis bg-card p-5 sm:p-7">
-            <p className="text-[12.5px] font-semibold uppercase tracking-[.08em] text-muted-foreground">Balance today</p>
+            <p className="text-[12.5px] font-semibold text-muted-foreground">Balance today</p>
             <p className="mt-2 text-[clamp(1.9rem,6vw,2.9rem)] font-bold leading-none tabular-nums">{money(data.balance)}</p>
             <p className="mt-3 text-[13px] text-muted-foreground">
               {data.openingDate ? `From an opening balance of ${money(data.openingBalance)} on ${formatDay(data.openingDate)}, plus ` : "Made up of "}
