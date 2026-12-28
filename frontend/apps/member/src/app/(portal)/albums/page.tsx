@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { useState } from "react";
 import { richTextToPlain } from "@alumni/ui";
@@ -39,7 +40,7 @@ export default function MemberAlbumsPage() {
       ) : albums.length === 0 ? (
         <EmptyState scene="albums" title="Photo albums from your community" description="Albums collect pictures from reunions, events and meetups so members can look back on them together. When your institution shares one, it shows up here." action={<NotifyMeButton />} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100 ${CARD_GRID}`}>
           {albums.map((album) => (
             <Link key={album.id} href={`/albums/${album.id}`}>
               <Card className="group flex flex-col overflow-hidden transition-colors hover:border-primary/40 duration-300 h-full">
@@ -70,7 +71,7 @@ export default function MemberAlbumsPage() {
                   {album.description && (
                     <p className="text-[12px] text-muted-foreground line-clamp-2">{richTextToPlain(album.description)}</p>
                   )}
-                  <p className="text-[12px] text-muted-foreground/70 pt-1">Added {formatDate(album.createdAt)}</p>
+                  <p className="text-[12px] text-muted-foreground/70 mt-auto pt-1">Added {formatDate(album.createdAt)}</p>
                 </CardContent>
               </Card>
             </Link>

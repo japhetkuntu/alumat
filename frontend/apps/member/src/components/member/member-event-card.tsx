@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { eventPriceLabel } from "@/lib/event-price";
 import type { CSSProperties, ReactNode } from "react";
-import { MapPin, Users, Clock, CheckCircle2, Loader2, ArrowRight, Badge, Button, formatDate, formatCurrency, cn } from "@alumni/ui";
+import { Calendar, MapPin, Users, Clock, CheckCircle2, Loader2, ArrowRight, Badge, Button, formatDate, formatCurrency, cn } from "@alumni/ui";
 import { SourceBadge } from "@/components/member/source-badge";
 import type { AlumniEvent, EventStatus } from "@/types";
 
@@ -23,21 +23,23 @@ export function MemberEventCard({ event: e, hasRsvp, isPast, canRsvp, isFull, is
   return (
               <div
                 className={cn(
-                  "rounded-2xl border overflow-hidden flex flex-col transition-colors hover:border-primary/40 duration-200",
+                  "h-full rounded-2xl border overflow-hidden flex flex-col transition-colors hover:border-primary/40 duration-200",
                   (e.status === "Cancelled" || isPast) && "opacity-60",
                 )}
                 style={{ borderColor: "var(--border)", background: "var(--background)" }}
               >
                 {/* A photo is only a photo: text laid over a picture goes faint whenever the picture is bright or busy, so the status, date and price always sit in their own row. */}
-                {e.bannerImageUrl && (
-                  <DetailLink href={detailHref} className="block relative shrink-0 overflow-hidden" style={{ height: 180 }}>
+                <DetailLink href={detailHref} className="relative flex shrink-0 items-center justify-center overflow-hidden" style={{ height: 180, background: "color-mix(in oklch, var(--primary) 8%, var(--muted))" }}>
+                  {e.bannerImageUrl ? (
                     <img
                       src={e.bannerImageUrl}
                       alt={e.title}
                       className="absolute inset-0 w-full h-full object-cover"
                     />
-                  </DetailLink>
-                )}
+                  ) : (
+                    <Calendar size={36} aria-hidden style={{ color: "var(--primary)", opacity: 0.6 }} />
+                  )}
+                </DetailLink>
                 {/* One row across the card: what it is on the left, when and how much on the right, so no side is left empty. */}
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4">
                   <div className="flex flex-wrap items-center gap-1.5">

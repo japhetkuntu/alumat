@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { useCohortPhrase } from "@/components/member/member-layout";
 import { ReportButton } from "@/components/member/report-button";
@@ -53,13 +54,13 @@ function SpotlightCard({ spotlight, featured }: { spotlight: Spotlight; featured
   return (
     <div
       className={cn(
-        "card overflow-hidden transition-all duration-150",
+        "card flex h-full flex-col overflow-hidden transition-all duration-150",
         featured && "ring-2 ring-accent/20 border-accent/40",
       )}
     >
-      {/* Banner image — only if provided */}
-      {spotlight.imageUrl && (
-        <div className="relative w-full overflow-hidden" style={{ height: 160 }}>
+      {/* The picture area is always there, so a story without a photo is laid out like the rest */}
+        <div className="relative flex w-full shrink-0 items-center justify-center overflow-hidden" style={{ height: 160, background: "color-mix(in oklch, var(--primary) 8%, var(--muted))" }}>
+          {spotlight.imageUrl ? (<>
           {/* These are member-submitted headshots/portraits, rarely shaped like this
               wide banner — object-cover (any crop position) always sacrifices part of
               the photo, and for a person's photo that reliably means part of their
@@ -74,6 +75,9 @@ function SpotlightCard({ spotlight, featured }: { spotlight: Spotlight; featured
             className="w-full h-full object-contain"
             wrapperClassName="absolute inset-0"
           />
+          </>) : (
+            <Star size={36} style={{ color: "var(--primary)", opacity: 0.6 }} />
+          )}
           {featured && (
             <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-semibold"
               style={{ background: "#111827", color: "white" }}>
@@ -81,9 +85,8 @@ function SpotlightCard({ spotlight, featured }: { spotlight: Spotlight; featured
             </div>
           )}
         </div>
-      )}
 
-      <div className="p-5">
+      <div className="flex flex-1 flex-col p-5">
         {/* Avatar + name row */}
         <div className="flex items-start gap-3 mb-4">
           {spotlight.type === "Birthday" && spotlight.coCelebrants && spotlight.coCelebrants.length > 0 ? (
@@ -153,8 +156,8 @@ function SpotlightCard({ spotlight, featured }: { spotlight: Spotlight; featured
           </p>
         )}
         <h3
-          className="font-[family-name:var(--font-display)] leading-snug mb-3"
-          style={{ fontSize: featured ? "1.1rem" : "1rem", fontWeight: 700, color: "var(--foreground)" }}
+          className="font-[family-name:var(--font-display)] leading-snug mb-3 line-clamp-2"
+          style={{ fontSize: "1rem", fontWeight: 700, color: "var(--foreground)" }}
         >
           {spotlight.title}
         </h3>
@@ -169,6 +172,8 @@ function SpotlightCard({ spotlight, featured }: { spotlight: Spotlight; featured
         {long && (
           <button
             onClick={() => setExpanded(v => !v)}
+            aria-expanded={expanded}
+            data-card-more
             className="mt-2 flex items-center gap-1 text-[12.5px] font-semibold transition-opacity hover:opacity-70"
             style={{ color: "var(--primary)" }}
           >
@@ -177,7 +182,7 @@ function SpotlightCard({ spotlight, featured }: { spotlight: Spotlight; featured
           </button>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
           <p className="text-[12px]" style={{ color: "var(--muted-foreground)", opacity: 0.5 }}>
             {formatDate(spotlight.createdAt)}
           </p>
@@ -380,11 +385,9 @@ export default function SpotlightsPage() {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 ${CARD_GRID}`}>
               {spotlights.map((s, i) => (
-                <div key={s.id} className={i === 0 ? "md:col-span-2" : undefined}>
-                  <SpotlightCard spotlight={s} featured={i === 0} />
-                </div>
+                <SpotlightCard key={s.id} spotlight={s} featured={i === 0} />
               ))}
             </div>
           )}

@@ -117,7 +117,7 @@ function CompareAtAGlance() {
     </div>
     <div className="wa-glance grid gap-4 text-left md:grid-cols-2" data-home={home}>
       <div className="p-6 sm:p-8" style={{ background: "var(--muted)", border: "1px solid var(--border)" }}>
-        <p className="mb-4 text-[14px] font-bold" style={{ color: "var(--muted-foreground)" }}>WhatsApp group</p><h2 className="wa-role-title">Keep the conversation.</h2>
+        <p className="mb-4 text-[14px] font-bold uppercase tracking-[0.1em]" style={{ color: "var(--muted-foreground)" }}>WhatsApp group</p><h2 className="wa-role-title">Keep the conversation.</h2>
         <ul className="space-y-3.5">
           {COMPARE_ROWS.map((r) => (
             <li key={r.whatsapp} className="flex items-start gap-2.5 text-[18px]" style={{ color: "var(--muted-foreground)" }}>
@@ -128,7 +128,7 @@ function CompareAtAGlance() {
         </ul>
       </div>
       <div className="p-6 sm:p-8" style={{ background: "var(--card)", border: "1px solid var(--primary)" }}>
-        <p className="mb-4 text-[14px] font-bold" style={{ color: "var(--primary)" }}>AlumUnion</p><h2 className="wa-role-title">Give it a home.</h2>
+        <p className="mb-4 text-[14px] font-bold uppercase tracking-[0.1em]" style={{ color: "var(--primary)" }}>AlumUnion</p><h2 className="wa-role-title">Give it a home.</h2>
         <ul className="space-y-3.5">
           {COMPARE_ROWS.map((r) => (
             <li key={r.alumunion} className="flex items-start gap-2.5 text-[18px] font-medium" style={{ color: "var(--foreground)" }}>
@@ -151,9 +151,9 @@ export default function WhyNotWhatsAppPage() {
       <ScrollProgressBar />
 
       {/* ── Header — shrinks slightly once the page has scrolled, matching the homepage ── */}
-      <header className="sticky top-0 z-50 border-b transition-shadow duration-300"
+      <header className="sticky top-0 z-50 border-b backdrop-blur-xl transition-shadow duration-300"
         style={{
-          background: "var(--background)",
+          background: "color-mix(in oklch, var(--background) 86%, transparent)",
           borderColor: "var(--border)",
           boxShadow: scrolled ? "0 4px 20px rgba(0,0,0,0.05)" : "none",
         }}>
@@ -233,7 +233,7 @@ export default function WhyNotWhatsAppPage() {
             <table className="w-full text-left border-collapse min-w-[560px]">
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                  <th scope="col" className="p-4 text-[14px] font-bold">What matters</th>
+                  <th scope="col" className="p-4 text-[14px] font-bold uppercase tracking-wide">What matters</th>
                   <th className="p-4 text-[18px] font-bold" style={{ color: "var(--muted-foreground)" }}>WhatsApp group</th>
                   <th className="p-4 text-[18px] font-bold" style={{ color: "var(--primary)" }}>AlumUnion</th>
                 </tr>
@@ -304,6 +304,8 @@ export default function WhyNotWhatsAppPage() {
       {/* ── Final CTA ── */}
       <Section className="wa-final" style={{ background: "var(--brand-primary-dark, var(--primary))" }}>
         <div className="relative overflow-hidden">
+          <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full pointer-events-none"
+            style={{ background: "radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%)" }} />
           <div className="section__inner--wide relative py-20 sm:py-24 text-center">
             <h2 className="font-[family-name:var(--font-display)] mb-6 max-w-[22ch]"
               style={{ fontSize: "clamp(1.9rem,3.8vw,2.75rem)", lineHeight: 1.15, color: "white", margin: "0 auto 1.5rem" }}>

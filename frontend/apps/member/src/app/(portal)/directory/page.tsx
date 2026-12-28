@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { MeetYourLeaders, useLeaderTitles } from "@/components/member/leaders";
 import { IntroduceButton } from "@/components/member/introduce-button";
@@ -200,7 +201,7 @@ export default function MemberDirectoryPage() {
           <p className="text-[12.5px] font-medium text-muted-foreground" aria-live="polite">
             {total.toLocaleString()} {total === 1 ? "member" : "members"}{hasFilters ? " match" : ""}
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 ${CARD_GRID}`}>
             {members.map(m => (
               <DirectoryMemberCard key={m.id} member={m} titles={leaderTitles.get(m.id)} selected={selected?.id === m.id} isCommunity={isCommunity} canConnect={introductionsOn && m.id !== me?.id}
                 onSelect={() => setSelected(selected?.id === m.id ? null : m)} />

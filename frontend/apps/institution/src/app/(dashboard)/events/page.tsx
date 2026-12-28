@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { ReadMore } from "@alumni/ui";
 import { shareMessages } from "@alumni/ui";
 import { richTextToPlain } from "@alumni/ui";
@@ -538,13 +539,15 @@ export default function AdminEventsPage() {
       ) : events.length === 0 ? (
         <EmptyState icon={<Calendar size={40} />} title="Events give members a reason to show up" description="Post a dinner, meeting or meetup with the date and venue. Members RSVP from their portal and you can see who is coming." action={<Button size="sm" onClick={() => setShowCreate(true)}><Plus size={14} />Create event</Button>} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${CARD_GRID}`}>
           {events.map((e) => (
-            <Card key={e.id} id={`event-${e.id}`} className={cn("stagger-item transition-colors hover:border-primary/40 overflow-hidden scroll-mt-24", isPastEvent(e) && "opacity-70", e.id === focusId && "ring-2 ring-primary")}>
-              {e.bannerImageUrl && (
-                <ZoomableImage src={e.bannerImageUrl} alt={e.title} wrapperClassName="h-36" className="w-full h-full object-cover" />
+            <Card key={e.id} id={`event-${e.id}`} className={cn("stagger-item flex h-full flex-col transition-colors hover:border-primary/40 overflow-hidden scroll-mt-24", isPastEvent(e) && "opacity-70", e.id === focusId && "ring-2 ring-primary")}>
+              {e.bannerImageUrl ? (
+                <ZoomableImage src={e.bannerImageUrl} alt={e.title} wrapperClassName="h-36 shrink-0" className="w-full h-full object-cover" />
+              ) : (
+                <div className="flex h-36 shrink-0 items-center justify-center bg-muted/40"><Calendar size={28} className="text-muted-foreground" /></div>
               )}
-              <CardContent className="p-5">
+              <CardContent className="flex flex-1 flex-col p-5">
                 <div className="flex flex-wrap items-start justify-between mb-3 gap-2">
                   <div className="flex items-center gap-1.5">
                     <Badge variant={statusVariant[e.status]}>{e.status}</Badge>
@@ -568,18 +571,18 @@ export default function AdminEventsPage() {
                     )}
                   </div>
                 </div>
-                <h3 className="font-semibold mb-2">{e.title}</h3>
+                <h3 className="font-semibold mb-2 line-clamp-2">{e.title}</h3>
                 {e.description && <div className="mb-3"><ReadMore lines={2} className="text-sm text-muted-foreground">{richTextToPlain(e.description)}</ReadMore></div>}
                 <div className="space-y-1.5 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1.5"><Calendar size={11} />{formatDate(e.startDate)}</div>
                   <div className="flex items-center gap-1.5">
-                    <MapPin size={11} />
+                    <MapPin size={11} className="shrink-0" />
                     {e.googleLocationUrl ? (
-                      <a href={e.googleLocationUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                      <a href={e.googleLocationUrl} target="_blank" rel="noopener noreferrer" className="line-clamp-1 text-blue-600 hover:underline">
                         {e.venue}
                       </a>
                     ) : (
-                      <span>{e.venue}</span>
+                      <span className="line-clamp-1">{e.venue}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -591,7 +594,7 @@ export default function AdminEventsPage() {
                     </div>
                   )}
                 </div>
-                <div className="mt-4 space-y-2">
+                <div className="mt-auto space-y-2 pt-4">
                   <div className="flex gap-2">
                     <Link href={`/events/${e.id}/rsvps`} className="flex-1">
                       <Button size="sm" variant="outline" className="w-full"><Users size={12} />View RSVPs</Button>

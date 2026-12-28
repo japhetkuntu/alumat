@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { LoadError } from "@alumni/ui";
 import { useFilterCounts, withCount } from "@alumni/ui";
 import { ZoomableImage } from "@alumni/ui";
@@ -368,7 +369,7 @@ export default function AdminNewsPage() {
       ) : posts.length === 0 ? (
         <EmptyState icon={<Pin size={40} />} title="News keeps members informed" description="Publish announcements, achievements and updates. Members see them in their portal. Save a draft first if you are not ready to publish." action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />Create article</Button>} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 ${CARD_GRID}`}>
           {posts.map((p) => (
             <Card
               key={p.id}

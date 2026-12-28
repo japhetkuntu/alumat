@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { shareMessages } from "@alumni/ui";
 import { useFilterCounts, withCount } from "@alumni/ui";
 import { RichTextEditor } from "@alumni/ui";
@@ -412,7 +413,7 @@ export default function AdminCampaignsPage() {
       ) : campaigns.length === 0 ? (
         <EmptyState icon={<Plus size={40} />} title="Fundraisers collect money from members" description="A fundraiser has a deadline, an amount per member and, if you want one, a target. Members pay online and you follow progress here. Membership dues are set up the same way." action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />Create fundraiser</Button>} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 ${CARD_GRID}`}>
           {campaigns.map((c) => {
             const targetMembers = c.isMembershipCampaign ? Math.max(1, Math.round(c.targetAmount / c.amountPerMember)) : null;
             const pct = c.isMembershipCampaign

@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { ReadMore } from "@alumni/ui";
 import { useFilterCounts, withCount } from "@alumni/ui";
 import { DetailSection, FactList, QuestionView, StageList, VariantTable } from "@/components/institution/config-details";
@@ -722,7 +723,7 @@ export default function AdminStorePage() {
           ) : products.length === 0 ? (
             <EmptyState icon={<Package size={40} />} title="The store sells to your members" description="Add merchandise or other items with prices and options. Members buy online and you follow each order through to delivery." action={<Button onClick={() => setShowCreate(true)}><Plus size={14} />Add product</Button>} />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 ${CARD_GRID}`}>
               {products.map((p) => (
                 <Card key={p.id} className="flex flex-col overflow-hidden">
                   {p.imageUrls && p.imageUrls.length > 0 ? (
@@ -777,7 +778,7 @@ export default function AdminStorePage() {
                     <div className="flex items-center gap-2 pt-2 mt-auto border-t border-border/40">
                       <Button
                         size="sm" variant="ghost" className="h-9 gap-1 px-2 text-[12px] font-bold"
-                        aria-expanded={openProducts.has(p.id)} aria-controls={`product-${p.id}`} onClick={() => toggleProduct(p.id)}
+                        data-card-more aria-expanded={openProducts.has(p.id)} aria-controls={`product-${p.id}`} onClick={() => toggleProduct(p.id)}
                       >
                         {openProducts.has(p.id) ? "Hide" : "Details"}
                         <ChevronDown size={13} className={cn("transition-transform", openProducts.has(p.id) && "rotate-180")} />

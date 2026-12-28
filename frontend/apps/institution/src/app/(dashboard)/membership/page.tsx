@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { ReadMore } from "@alumni/ui";
 import { shareMessages } from "@alumni/ui";
 import { richTextToPlain } from "@alumni/ui";
@@ -271,7 +272,7 @@ export default function AdminMembershipPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className={`grid grid-cols-1 lg:grid-cols-2 gap-6 ${CARD_GRID}`}>
             {currentYearCampaigns.map((c) => (
               <MembershipCampaignCard key={c.id} campaign={c} totalMembers={totalMembers} isCurrent isSuperAdmin={isSuperAdmin} />
             ))}
@@ -304,7 +305,7 @@ export default function AdminMembershipPage() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className={`grid grid-cols-1 lg:grid-cols-2 gap-6 ${CARD_GRID}`}>
               {futureYearCampaigns.map((c) => (
                 <MembershipCampaignCard key={c.id} campaign={c} totalMembers={totalMembers} isCurrent={false} isSuperAdmin={isSuperAdmin} />
               ))}
@@ -317,7 +318,7 @@ export default function AdminMembershipPage() {
       {pastYearCampaigns.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-[19px] font-bold m-0 text-muted-foreground">Past periods</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className={`grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 ${CARD_GRID}`}>
             {pastYearCampaigns.map((c) => (
               <MembershipCampaignCard key={c.id} campaign={c} totalMembers={totalMembers} isCurrent={false} compact />
             ))}
@@ -335,10 +336,10 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
 
   if (compact) {
     return (
-      <Card className="border-border/40 hover:border-primary/20 transition-all">
-        <CardContent className="p-4 space-y-2">
+      <Card className="flex h-full flex-col border-border/40 hover:border-primary/20 transition-all">
+        <CardContent className="flex flex-1 flex-col p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold text-sm">{c.title}</h3>
+            <h3 className="font-bold text-sm line-clamp-2">{c.title}</h3>
             <Badge variant={c.status === "Active" ? "success" : "secondary"} className="text-[12px] font-bold">{c.status}</Badge>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
@@ -346,7 +347,7 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
             <span>{c.paidCount}/{totalMembers} paid ({paidPct}%)</span>
           </div>
           <Progress value={paidPct} className="h-1.5" />
-          <Link href={`/campaigns/${c.id}`}>
+          <Link href={`/campaigns/${c.id}`} className="mt-auto">
             <Button size="sm" variant="ghost" className="w-full text-xs font-bold h-8">View <ChevronRight size={12} /></Button>
           </Link>
         </CardContent>
@@ -355,12 +356,12 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
   }
 
   return (
-    <Card>
-      <CardContent className="p-[18px] space-y-4">
+    <Card className="flex h-full flex-col">
+      <CardContent className="flex flex-1 flex-col p-[18px] space-y-4">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <h3 className="font-bold text-lg leading-tight">{c.title}</h3>
+            <h3 className="font-bold text-lg leading-tight line-clamp-2">{c.title}</h3>
             {c.description && <ReadMore lines={2} className="text-sm text-muted-foreground">{richTextToPlain(c.description)}</ReadMore>}
           </div>
           <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -414,7 +415,7 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
         )}
 
         {/* Actions */}
-        <div className="flex gap-2">
+        <div className="mt-auto flex gap-2">
           <Link href={`/campaigns/${c.id}`} className="flex-1">
             <Button size="sm" variant="outline" className="w-full font-bold">
               <Pencil size={13} />Manage

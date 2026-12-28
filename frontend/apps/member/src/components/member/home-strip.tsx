@@ -27,7 +27,7 @@ export function HomeStrip({ title, href, cards, icon }: { title: string; href: s
         <h2 id={id} className="text-[16px] font-bold text-foreground">{title}</h2>
         <Link href={href} className="py-2 text-[13.5px] font-semibold text-primary">See all</Link>
       </div>
-      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:auto-rows-fr sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
         {cards.map((c) => (
           <li key={c.id} className={`shrink-0 snap-start sm:w-auto sm:[&:nth-child(n+5)]:hidden lg:[&:nth-child(n+4)]:hidden ${cards.length === 1 ? "w-full" : "w-[80%]"}`}>
             <Link href={c.href} className="group flex h-full flex-col border border-border bg-card transition-colors hover:border-primary/40">
@@ -38,7 +38,7 @@ export function HomeStrip({ title, href, cards, icon }: { title: string; href: s
               <div className="flex flex-1 flex-col gap-1.5 p-3.5">
                 <p className="line-clamp-2 text-[15px] font-semibold leading-snug group-hover:text-primary">{c.title}</p>
                 {c.progress !== undefined && <Progress value={c.progress} className="h-1.5" />}
-                <p className="text-[12.5px] text-muted-foreground">{c.meta}</p>
+                <p className="mt-auto line-clamp-2 text-[12.5px] text-muted-foreground">{c.meta}</p>
               </div>
             </Link>
           </li>

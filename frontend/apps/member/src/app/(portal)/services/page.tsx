@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import Link from "next/link";
 import { richTextToPlain } from "@alumni/ui";
@@ -67,7 +68,7 @@ export default function ServicesPage() {
       ) : services.length === 0 ? (
         <EmptyState scene="services" title="Request official documents online" description="Your institution can offer services such as transcripts or attestation letters. You fill in a form, pay any fee, and follow the request until it is done. No services are set up yet." action={<NotifyMeButton />} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 ${CARD_GRID}`}>
           {services.map((s) => {
             const { icon: Icon, tint } = cardStyleFor(s.name);
             return (
@@ -86,7 +87,7 @@ export default function ServicesPage() {
                       </Badge>
                     </div>
                     <div className="flex-1 space-y-1.5">
-                      <h3 className="font-semibold text-[16px] leading-snug">{s.name}</h3>
+                      <h3 className="font-semibold text-[16px] leading-snug line-clamp-2">{s.name}</h3>
                       {s.description && <p className="text-[13px] text-muted-foreground leading-relaxed line-clamp-3">{richTextToPlain(s.description)}</p>}
                     </div>
                     <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent">

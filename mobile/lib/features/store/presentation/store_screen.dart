@@ -2,6 +2,7 @@ import 'package:alumunion_app/app/routes.dart';
 import 'package:alumunion_app/core/format/format.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
 import 'package:alumunion_app/core/widgets/fit_text.dart';
+import 'package:alumunion_app/core/widgets/lines_text.dart';
 import 'package:alumunion_app/core/widgets/load_more.dart';
 import 'package:alumunion_app/core/widgets/loading_state.dart';
 import 'package:alumunion_app/core/widgets/states.dart';
@@ -51,7 +52,7 @@ class StoreScreen extends ConsumerWidget {
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, Gap.sm, Gap.page, 0),
-                // Rows rather than a grid: each row is as tall as its longest name, not the longest in the shop.
+                // Rows rather than a grid, so the height follows the member's text size. Every card holds the same lines.
                 sliver: SliverList.builder(
                   itemCount: (value.items.length / _columns(context)).ceil(),
                   itemBuilder: (context, row) {
@@ -149,12 +150,7 @@ class ProductCard extends StatelessWidget {
           children: [
             AspectRatio(aspectRatio: 1, child: ProductImage(url: p.coverImage)),
             const SizedBox(height: Gap.sm),
-            Text(
-              p.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall,
-            ),
+            LinesText(p.name, lines: 2, style: theme.textTheme.titleSmall),
             const SizedBox(height: 2),
             FitText(
               '${p.pricesVary ? 'From ' : ''}${Format.money(p.fromPrice)}',
@@ -163,21 +159,20 @@ class ProductCard extends StatelessWidget {
                 fontFeatures: tabularFigures,
               ),
             ),
-            if (p.priceLabel != null && p.priceLabel!.isNotEmpty)
-              Text(
-                p.priceLabel!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall,
-              ),
-            if (p.soldOut)
-              Text(
-                'Sold out',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.destructive,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+            // Always one line, so every product in the shop takes the same space.
+            LinesText(
+              [
+                if (p.soldOut) 'Sold out',
+                if ((p.priceLabel ?? '').isNotEmpty) p.priceLabel!,
+              ].join(' · '),
+              lines: 1,
+              style: p.soldOut
+                  ? theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.destructive,
+                      fontWeight: FontWeight.w600,
+                    )
+                  : theme.textTheme.bodySmall,
+            ),
           ],
         ),
       ),

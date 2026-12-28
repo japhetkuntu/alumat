@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { useState } from "react";
 import { LoadError } from "@alumni/ui";
@@ -72,7 +73,7 @@ export default function BusinessDirectoryPage() {
           <EmptyState scene="businesses" steps={["Add what you sell or offer, and how to reach you", "Your institution checks the listing", "Members find you here and get in touch"]} title="Support businesses run by members" description="Members list what they sell or offer, so others can buy from them, hire them or send customers their way. Add yours and let the community find you." action={<Link href="/business-directory/mine"><Button size="sm" className="font-semibold gap-1.5"><Store size={14} />List your business</Button></Link>} />
         )
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 ${CARD_GRID}`}>
           {listings.map((biz) => (
             <Link key={biz.id} href={`/business-directory/${biz.id}`}>
               <Card className="group flex flex-col overflow-hidden transition-colors hover:border-primary/40 duration-300 h-full">

@@ -74,6 +74,8 @@ void main() {
     void Function(FakeMemberServer) setUp,
   ) async {
     final server = await openGive(tester, setUp: setUp);
+    await tester.ensureVisible(find.text('Science Lab Fund'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Science Lab Fund'));
     await tester.pumpAndSettle();
     return server;
@@ -252,6 +254,8 @@ void main() {
   ) async {
     final server = await openGive(tester);
 
+    await tester.ensureVisible(find.text('Science Lab Fund'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Science Lab Fund'));
     await tester.pumpAndSettle();
     expect(find.text('Pay GH₵50.00'), findsOneWidget);
@@ -277,6 +281,8 @@ void main() {
         ..paymentStatus = 'Pending'
         ..checkoutUrl = 'https://checkout.paystack.com/test';
 
+      await tester.ensureVisible(find.text('Science Lab Fund'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Science Lab Fund'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pay GH₵50.00'));
@@ -344,6 +350,8 @@ void main() {
     tester,
   ) async {
     await openGive(tester);
+    await tester.ensureVisible(find.text('Science Lab Fund'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Science Lab Fund'));
     await tester.pumpAndSettle();
 

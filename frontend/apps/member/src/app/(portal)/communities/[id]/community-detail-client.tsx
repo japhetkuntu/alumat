@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import { EmptyState } from "@/components/member/states";
 import { MeetYourLeaders } from "@/components/member/leaders";
 import { useState } from "react";
@@ -393,15 +394,15 @@ export default function CommunityDetailPage() {
             ) : campaigns.length === 0 ? (
               <SectionEmpty icon={HandCoins}>No fundraisers here right now.</SectionEmpty>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${CARD_GRID}`}>
                 {campaigns.map((c) => {
                   const pct = c.targetAmount > 0 ? Math.min(100, Math.round((c.collectedAmount / c.targetAmount) * 100)) : 0;
                   const openEnded = c.targetAmount <= 0;   // no target: nothing to measure progress against
                   return (
                     <Link key={c.id} href={`/contributions/${c.id}`} className="block group">
-                      <div className="card p-4 transition-colors hover:border-primary/40 h-full">
+                      <div className="card flex flex-col p-4 transition-colors hover:border-primary/40 h-full">
                         <div className="flex items-start justify-between gap-3">
-                          <p className="text-[14px] font-semibold group-hover:text-primary transition-colors">{c.title}</p>
+                          <p className="text-[14px] font-semibold line-clamp-2 group-hover:text-primary transition-colors">{c.title}</p>
                           <Badge variant="info" className="shrink-0 text-[12px]">{c.status}</Badge>
                         </div>
                         {!openEnded && (
@@ -409,7 +410,7 @@ export default function CommunityDetailPage() {
                             <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--primary)" }} />
                           </div>
                         )}
-                        <p className="text-[12px] text-muted-foreground mt-1.5">
+                        <p className="text-[12px] text-muted-foreground mt-auto pt-1.5">
                           {openEnded ? `${formatCurrency(c.collectedAmount)} raised so far` : `${formatCurrency(c.collectedAmount)} raised of ${formatCurrency(c.targetAmount)} · ${pct}%`}
                         </p>
                       </div>
@@ -428,11 +429,11 @@ export default function CommunityDetailPage() {
             ) : events.length === 0 ? (
               <SectionEmpty icon={Calendar}>No events scheduled here right now.</SectionEmpty>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${CARD_GRID}`}>
                 {events.map((e) => {
                   const hasRsvp = rsvpSet.has(e.id);
                   return (
-                    <div key={e.id} className="card p-4 flex flex-col">
+                    <div key={e.id} className="card h-full p-4 flex flex-col">
                       <div className="flex items-start justify-between gap-3">
                         <Link href={`/events/${e.id}`} className="min-w-0">
                           <p className="text-[14px] font-semibold hover:text-primary transition-colors truncate">{e.title}</p>
@@ -441,7 +442,7 @@ export default function CommunityDetailPage() {
                       </div>
                       <div className="flex flex-col gap-1.5 mt-2.5">
                         {safeDate(e.startDate) && <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><Clock size={11} /> {safeDate(e.startDate)}</span>}
-                        <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><MapPin size={11} /> {e.venue}</span>
+                        <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><MapPin size={11} className="shrink-0" /> <span className="truncate">{e.venue}</span></span>
                       </div>
                       <div className="mt-auto pt-3">
                         {(e.status === "Upcoming" || e.status === "Ongoing") && !hasRsvp && e.registrationClosed && (
@@ -505,7 +506,7 @@ export default function CommunityDetailPage() {
             ) : resources.length === 0 ? (
               <SectionEmpty icon={FileText}>No resources shared here yet.</SectionEmpty>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${CARD_GRID}`}>
                 {resources.map((r) => (
                   <Link key={r.id} href={`/resources/${r.id}`} className="block group">
                     <div className="card p-4 flex items-start justify-between gap-3 transition-colors hover:border-primary/40 h-full">

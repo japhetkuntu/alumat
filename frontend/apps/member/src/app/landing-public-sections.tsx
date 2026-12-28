@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD_GRID } from "@alumni/ui";
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone, Users } from "@alumni/ui";
 import { FitImage } from "@alumni/ui";
@@ -29,7 +30,7 @@ export function GroupsSection({ items }: { items: PublicCommunityItem[] }) {
         <p className="mb-8 max-w-[60ch] text-[16px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
           Chapters, committees and interest groups you can ask to join. Sign in to request a place; the group&apos;s leaders approve it.
         </p>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={`grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${CARD_GRID}`}>
           {items.map((g) => (
             <Link key={g.id} href={`/communities/${g.id}`} className="group flex flex-col border transition-colors hover:border-[var(--primary)]" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
               {g.coverImageUrl ? (
@@ -41,7 +42,7 @@ export function GroupsSection({ items }: { items: PublicCommunityItem[] }) {
               )}
               <div className="flex flex-1 flex-col p-5">
                 {g.kind && <p className="mb-1 text-[13px] font-bold" style={{ color: "var(--primary)" }}>{g.kind}</p>}
-                <h3 className="text-[19px] font-semibold leading-snug group-hover:text-primary" style={{ color: "var(--foreground)" }}>{g.name}</h3>
+                <h3 className="text-[19px] font-semibold leading-snug line-clamp-2 group-hover:text-primary" style={{ color: "var(--foreground)" }}>{g.name}</h3>
                 {g.description && <p className="mt-2 line-clamp-3 text-[16px] leading-relaxed" style={{ color: "var(--muted-foreground)" }}>{g.description}</p>}
                 <div className="mt-auto flex items-center justify-between pt-4 text-[15px]">
                   <span style={{ color: "var(--muted-foreground)" }}>{g.memberCount > 0 ? `${g.memberCount.toLocaleString()} ${g.memberCount === 1 ? "member" : "members"}` : "Open to new members"}</span>
