@@ -42,16 +42,23 @@ class PaidYear {
 @riverpod
 Future<List<PaidYear>> paidYears(Ref ref) async {
   final give = ref.watch(giveRepositoryProvider);
-  final (campaigns, payments) = await (
+  final (campaigns, payments, summary) = await (
     give.campaigns(pageSize: 100),
     give.contributions(pageSize: 500),
+    ref.watch(contributionSummaryProvider.future),
   ).wait;
+  final settled = summary.paidCampaignIds.toSet();
+  final lifetime = payments.items
+      .where((p) => p.isSuccessful && p.duesPlan == 'Lifetime')
+      .firstOrNull;
   final byCampaign = {for (final p in payments.items.where((p) => p.isSuccessful)) p.campaignId: p};
   final years = <int, PaidYear>{};
   for (final c in campaigns) {
     final year = c.membershipYear;
-    final paid = byCampaign[c.id];
-    if (!c.isMembershipCampaign || year == null || paid == null) continue;
+    // Some months paid don't earn the year's certificate unless the member is up to date; a lifetime payment earns every year's.
+    if (!c.isMembershipCampaign || year == null || !settled.contains(c.id)) continue;
+    final paid = byCampaign[c.id] ?? (year <= DateTime.now().year ? lifetime : null);
+    if (paid == null) continue;
     years.putIfAbsent(year, () => PaidYear(year: year, amount: paid.amount, paidOn: paid.date));
   }
   return years.values.toList()..sort((a, b) => b.year.compareTo(a.year));

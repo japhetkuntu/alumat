@@ -38,6 +38,7 @@ import {
 import type { Community, HomeFeed, HomeFeedItem, HomeFeedKind } from "@/lib/member-api";
 import type { Campaign } from "@/types";
 import type { MemberProfileResponse, MembershipStatusResponse } from "@/lib/member-api";
+import { otherDuesPrices } from "@/lib/dues";
 import { fundraiserDateLabel } from "@/lib/fundraiser-date";
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -64,7 +65,8 @@ function MembershipCard({
   const expiryDaysLeft = (() => {
     if (!isActive || !expiry) return null;
     const days = Math.ceil((new Date(expiry).getTime() - now) / 86_400_000);
-    return days > 0 && days <= 30 ? days : null;
+    // Monthly dues are always within a month of running out, so the nudge waits for the last week.
+    return days > 0 && days <= (membershipStatus?.isMonthly && new Date(expiry).getMonth() !== 11 ? 7 : 30) ? days : null;
   })();
 
   return (
@@ -115,6 +117,9 @@ function MembershipCard({
               : <><Clock size={12} /> Inactive</>}
           </div>
           <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+            {membershipStatus?.isLifetime && (
+              <p className="text-white/60 text-[12px]">Paid for life</p>
+            )}
             {isActive && expiry && (
               <p className="text-white/60 text-[12px] sm:text-[12px]">
                 Valid until {formatDate(expiry)}
@@ -151,6 +156,7 @@ function MembershipCard({
                   <span className="text-white/60 text-[12px] font-normal ml-1.5">pensioner rate</span>
                 ) : null}
               </p>
+              <p className="text-white/80 text-[12.5px]">{otherDuesPrices(membershipCampaign, isPensioner)}</p>
               <p className="text-white/60 text-[12px] sm:text-[12px]">
                 {fundraiserDateLabel(membershipCampaign.deadline, true)} {formatDate(membershipCampaign.deadline)}
               </p>
@@ -173,8 +179,8 @@ function MembershipCard({
           <p className="text-white/80 text-[13px] sm:text-[14px]">
             Expires in <span className="font-bold text-white">{expiryDaysLeft} day{expiryDaysLeft !== 1 ? "s" : ""}</span>. Renew now to stay active.
           </p>
-          {membershipCampaign && (
-            <Link href={`/contributions/${membershipCampaign.id}`}>
+          {(membershipCampaign || membershipStatus?.isMonthly) && (
+            <Link href={membershipCampaign ? `/contributions/${membershipCampaign.id}` : "/contributions"}>
               <Button className="bg-white font-bold hover:bg-white/90" style={{ color: "var(--primary)", height: 36 }}>
                 Renew
               </Button>
@@ -188,7 +194,7 @@ function MembershipCard({
         <div className="relative mt-4 pt-4 sm:mt-5 sm:pt-5 border-t border-white/20">
           <p className="text-white/70 text-[13px] sm:text-[14px] flex items-center gap-2">
             <CheckCircle2 size={15} className="text-white/60" />
-            You&apos;re all set for this year.
+            {membershipStatus?.isLifetime ? "Your dues are paid for life." : membershipStatus?.isMonthly && expiry ? `You're paid up until ${formatDate(expiry)}.` : "You're all set for this year."}
           </p>
         </div>
       )}

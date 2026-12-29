@@ -25,13 +25,15 @@ import { formatCurrency, formatCurrencyFit, formatDate, cn } from "@alumni/ui";
 import {
   getCampaignById, getMyProfile,
   initiatePaystackPayment, renewMembership, getMyContributions,
-  getCampaignUpdates, getWallOfSupport,
+  getCampaignUpdates, getWallOfSupport, getDuesOptions,
 } from "@/lib/member-api";
 import { SourceBadge } from "@/components/member/source-badge";
 import { handleApiError } from "@/lib/api-client";
 import type { Campaign } from "@/types";
 import { PaymentRedirectOverlay } from "@/components/member/payment-redirect-overlay";
 import { useDisabledFeatures } from "@/components/member/member-layout";
+import { DuesPlanPicker, duesStandingText, useDuesChoice } from "@/components/member/dues-plan-picker";
+import { duesPlansOffered, hasDuesChoice } from "@/lib/dues";
 import { fundraiserDateLabel } from "@/lib/fundraiser-date";
 
 export default function CampaignDetailPage() {
@@ -74,6 +76,13 @@ export default function CampaignDetailPage() {
     queryFn:  getMyProfile,
   });
 
+  const { data: duesOptions, isError: duesOptionsFailed, refetch: refetchDuesOptions } = useQuery({
+    queryKey: ["m-dues-options", id],
+    queryFn:  () => getDuesOptions(id),
+    enabled:  !!campaign?.isMembershipCampaign,
+  });
+  const dues = useDuesChoice(duesOptions);
+
   const { data: updates = [], isLoading: updatesLoading } = useQuery({
     queryKey: ["campaign-updates", id],
     queryFn:  () => getCampaignUpdates(id),
@@ -90,7 +99,7 @@ export default function CampaignDetailPage() {
       // institution's own subdomain, not the backend's shared fallback host.
       const callbackUrl = `${window.location.origin}/contributions/callback`;
       return campaign?.isMembershipCampaign
-        ? renewMembership(id, 1, "online", callbackUrl)
+        ? renewMembership(id, callbackUrl, dues.choice)
         : initiatePaystackPayment({ campaignId: id, amount: payAmount, callbackUrl, showOnWallOfSupport: showOnWall, setupRecurringGiving: makeMonthly && (campaign?.givingAccess ?? "Anyone") === "Anyone" });
     },
     onSuccess: (data: { authorizationUrl?: string }) => {
@@ -101,6 +110,7 @@ export default function CampaignDetailPage() {
         toast.success("Payment initiated.");
         qc.invalidateQueries({ queryKey: ["campaign", id] });
         qc.invalidateQueries({ queryKey: ["m-contributions"] });
+        qc.invalidateQueries({ queryKey: ["m-dues-options", id] });
         qc.invalidateQueries({ queryKey: ["m-contributions-all"] });
         qc.invalidateQueries({ queryKey: ["m-contributions-recent"] });
         qc.invalidateQueries({ queryKey: ["m-campaigns"] });
@@ -151,7 +161,11 @@ export default function CampaignDetailPage() {
   /* ── Derived values ── */
   const hasPaid        = myContributions?.results.some(c => c.status === "Successful" || c.status === "Pending");
   const isMembership   = !!campaign.isMembershipCampaign;
-  const membershipPaid = isMembership && hasPaid;
+  // An offline payment the institution hasn't confirmed yet: wait for it rather than invite a second one.
+  const duesPending    = isMembership && !!myContributions?.results.some(c => c.status === "Pending");
+  const membershipPaid = isMembership && !!duesOptions?.isPaidInFull;
+  const duesStanding   = duesOptions ? duesStandingText(duesOptions) : null;
+  const duesToPay      = !!duesOptions && !duesPending && duesPlansOffered(duesOptions).length > 0;
   const isPensioner    = profile?.employmentStatus === "Pensioner";
   const memberAmount   = isPensioner && campaign.pensionerAmountPerMember != null
     ? campaign.pensionerAmountPerMember : campaign.amountPerMember;
@@ -170,12 +184,12 @@ export default function CampaignDetailPage() {
   const suggested      = payingPledge ? openPledge.outstanding
     : !isMembership && campaign.amountPerMember > 0 ? campaign.amountPerMember : 0;
   const memberChooses  = !isMembership && campaign.amountPerMember <= 0;
-  const displayAmount  = isMembership ? String(memberAmount) : (amount || (suggested > 0 ? String(suggested) : ""));
+  const displayAmount  = isMembership ? String(dues.amount) : (amount || (suggested > 0 ? String(suggested) : ""));
   const numericAmount  = Number(displayAmount);
   const isValidAmount  = numericAmount > 0;
   const isActive       = campaign.status === "Active";
   const showGiveForm   = isActive && (access === "Anyone" || payingPledge);
-  const canPay         = showGiveForm && isValidAmount && !membershipPaid;
+  const canPay         = showGiveForm && isValidAmount && (!isMembership || duesToPay);
   const monthlyAllowed = access === "Anyone";
 
   const publicLink = typeof window !== "undefined"
@@ -415,7 +429,7 @@ export default function CampaignDetailPage() {
               >
                 {!memberChooses && <div className="p-4">
                   <p className="text-[12px] font-semibold mb-1" style={{ color: "var(--muted-foreground)" }}>
-                    {isMembership ? "Your amount" : "Suggested"}
+                    {!isMembership ? "Suggested" : hasDuesChoice(campaign) ? "Full year" : "Your amount"}
                   </p>
                   <p
                     className="font-[family-name:var(--font-display)] font-bold tabular-nums"
@@ -440,20 +454,31 @@ export default function CampaignDetailPage() {
               </div>
 
               {/* Membership paid state */}
-              {membershipPaid && (
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-success/10 border border-success/20">
-                  <CheckCircle2 size={18} className="text-success shrink-0" />
+              {duesStanding && (
+                <div className={cn("flex items-center gap-3 p-4 rounded-xl border", duesStanding.good ? "bg-success/10 border-success/20" : "bg-warning/10 border-warning/20")}>
+                  {duesStanding.good ? <CheckCircle2 size={18} className="text-success shrink-0" /> : <AlertCircle size={18} className="text-warning shrink-0" />}
                   <div>
-                    <p className="text-[14px] font-semibold text-success">Membership paid, thank you!</p>
-                    <p className="text-[12px]" style={{ color: "var(--muted-foreground)" }}>
-                      This is a one-time payment per membership year.
-                    </p>
+                    <p className={cn("text-[14px] font-semibold", duesStanding.good && "text-success")}>{duesStanding.title}</p>
+                    {duesStanding.note && <p className="text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>{duesStanding.note}</p>}
                   </div>
                 </div>
               )}
 
+              {duesPending && (
+                <p className="text-[13.5px] text-pretty" style={{ color: "var(--muted-foreground)" }}>
+                  Your payment is waiting to be confirmed. You can pay again once it is.
+                </p>
+              )}
+
+              {isMembership && duesOptionsFailed && (
+                <div className="flex items-center justify-between gap-3 text-[13.5px]" style={{ color: "var(--muted-foreground)" }}>
+                  <span>We couldn&apos;t load your dues.</span>
+                  <Button size="sm" variant="outline" onClick={() => refetchDuesOptions()}>Try again</Button>
+                </div>
+              )}
+
               {/* Certificate link */}
-              {membershipPaid && (
+              {duesOptions?.isPaidUp && (duesOptions.isLifetime || !!duesOptions.paidThrough) && (
                 <Link href="/membership-certificate">
                   <Button variant="outline" className="w-full gap-2 font-semibold text-[13.5px] border-warning/50 text-warning hover:bg-warning/10"
                     style={{ height: 42 }}>
@@ -608,8 +633,12 @@ export default function CampaignDetailPage() {
                 </label>
               )}
 
+              {isMembership && showGiveForm && duesToPay && (
+                <DuesPlanPicker options={duesOptions} choice={dues.choice} onChange={dues.setChoice} />
+              )}
+
               {/* Pay button */}
-              {showGiveForm && (
+              {showGiveForm && (!isMembership || duesToPay) && (
                 <Button
                   className="w-full font-bold text-[15px] gap-2"
                   style={{ height: 48 }}
@@ -618,12 +647,10 @@ export default function CampaignDetailPage() {
                 >
                   {payMut.isPending ? (
                     <><Loader2 size={16} className="animate-spin" /> Processing…</>
-                  ) : membershipPaid ? (
-                    <><CheckCircle2 size={16} /> Already paid</>
                   ) : (
                     <><CreditCard size={16} />
                       {isMembership
-                        ? `Pay ${formatCurrency(memberAmount)}`
+                        ? `Pay ${formatCurrency(numericAmount)}`
                         : !isValidAmount
                         ? "Enter an amount"
                         : payingPledge
@@ -717,14 +744,14 @@ export default function CampaignDetailPage() {
           </div>
         </aside>
 
-        {showGiveForm && !membershipPaid && !payPanelReached && (
+        {showGiveForm && !membershipPaid && (!isMembership || duesToPay) && !payPanelReached && (
           <div className="fixed inset-x-0 z-30 px-3 lg:hidden" style={{ bottom: "calc(4rem + var(--nav-pad))" }}>
             <Button
               className="h-12 w-full gap-2 text-[15px] font-bold shadow-md"
               onClick={() => payPanel?.scrollIntoView({ behavior: "smooth", block: "start" })}
             >
               <CreditCard size={16} />
-              {isMembership ? `Pay ${formatCurrency(memberAmount)}` : payingPledge ? "Pay your pledge" : "Give"}
+              {isMembership ? (hasDuesChoice(campaign) ? "Pay your dues" : `Pay ${formatCurrency(numericAmount)}`) : payingPledge ? "Pay your pledge" : "Give"}
             </Button>
           </div>
         )}
@@ -734,7 +761,7 @@ export default function CampaignDetailPage() {
       <PaymentRedirectOverlay
         visible={redirecting}
         campaignTitle={campaign.title}
-        amount={isMembership ? memberAmount : numericAmount}
+        amount={numericAmount}
       />
     </div>
   );

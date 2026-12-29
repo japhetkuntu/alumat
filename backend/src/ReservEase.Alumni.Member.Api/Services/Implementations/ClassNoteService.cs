@@ -56,9 +56,8 @@ public class ClassNoteService(
             && c.MembershipYear.Value <= currentYear);
         if (requiredCampaigns.Any())
         {
-            var requiredIds = requiredCampaigns.Select(c => c.Id).ToHashSet();
             var confirmed = await contributionRepo.GetAllAsync(c => c.MemberId == memberId && c.Status == "Successful");
-            return confirmed.Count(c => requiredIds.Contains(c.CampaignId)) >= requiredIds.Count;
+            return DuesStanding.For(requiredCampaigns.ToList(), confirmed, DateTime.UtcNow).AllSettled;
         }
         var member = await memberRepo.GetByIdAsync(memberId);
         return member?.IsMembershipActive ?? false;

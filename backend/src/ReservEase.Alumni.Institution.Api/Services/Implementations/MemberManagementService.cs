@@ -373,6 +373,7 @@ public class MemberManagementService(
             if (!(await IsMemberInScopeAsync(admin, member)))
                 return ApiResponseExtensions.ToNotFoundApiResponse<MemberDetailItem>("Member not found");
 
+            var isLifetime = await contributionRepo.GetOneAsync(c => c.MemberId == memberId && c.Status == "Successful" && c.DuesPlan == DuesPlans.Lifetime) is not null;
             var detail = new MemberDetailItem(
                 member.Id, member.FirstName, member.LastName, member.Email, member.Phone,
                 member.GraduationYear, member.DepartmentId, member.Program, member.Status,
@@ -381,7 +382,7 @@ public class MemberManagementService(
                 member.StudentId, member.CreatedAt, member.LastLoginAt,
                 member.MemberNumber, member.IsEmailVerified, member.RejectionCount, member.BanReason,
                 member.IsMembershipActive, member.MembershipExpiry, member.MembershipYearsPaid, member.LastMembershipPaidAt,
-                member.CustomFields);
+                member.CustomFields, isLifetime);
             return detail.ToOkApiResponse();
         }
         catch (Exception e)
@@ -804,10 +805,9 @@ public class MemberManagementService(
                     c.IsMembershipCampaign && c.MembershipYear == year);
                 if (campaign is null) continue;
 
-                // Check if already paid
-                var existingContribution = await contributionRepo.GetOneAsync(c =>
-                    c.CampaignId == campaign.Id && c.MemberId == memberId && c.Status == "Successful");
-                if (existingContribution is not null) continue;
+                // Skip a year that is already covered; one part-paid by month is topped up to the full year.
+                var payments = (await contributionRepo.GetAllAsync(c => c.MemberId == memberId && c.Status == "Successful")).Select(DuesPayment.From).ToList();
+                if (DuesCoverage.Quote(campaign, payments, member.CreatedAt, pensioner: false, DateTime.UtcNow).YearAmount is not { } yearAmount) continue;
 
                 var contribution = new Contribution
                 {
@@ -821,7 +821,8 @@ public class MemberManagementService(
                         ProfilePictureUrl = member.ProfilePictureUrl,
                         MemberNumber = member.MemberNumber,
                     },
-                    Amount = campaign.AmountPerMember,
+                    Amount = yearAmount,
+                    DuesPlan = DuesPlans.Yearly,
                     PaymentMethod = "Admin-activated",
                     Status = "Successful",
                     ConfirmedAt = DateTime.UtcNow,
@@ -841,15 +842,12 @@ public class MemberManagementService(
                 && c.MembershipYear.Value >= MembershipPeriods.RequiredFromYear(member.GraduationYear, member.CreatedAt)
                 && c.MembershipYear.Value <= currentYear);
 
-            var allPaid = true;
-            foreach (var campaign in requiredCampaigns)
-            {
-                var paid = await contributionRepo.GetOneAsync(c =>
-                    c.CampaignId == campaign.Id && c.MemberId == memberId && c.Status == "Successful");
-                if (paid is null) { allPaid = false; break; }
-            }
+            var standing = DuesStanding.For(requiredCampaigns.ToList(),
+                await contributionRepo.GetAllAsync(c => c.MemberId == memberId && c.Status == "Successful"), DateTime.UtcNow);
+            var allPaid = standing.AllSettled;
 
             member.IsMembershipActive = allPaid;
+            member.MembershipExpiry = standing.PaidThrough;
             member.LastMembershipPaidAt = DateTime.UtcNow;
             member.UpdatedAt = DateTime.UtcNow;
             member.UpdatedBy = admin.Id;

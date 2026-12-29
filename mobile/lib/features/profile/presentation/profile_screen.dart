@@ -137,7 +137,10 @@ class _ProfileView extends ConsumerWidget {
             ),
           ),
         ],
-        if (profile.isMembershipActive && profile.membershipExpiry != null) ...[
+        if (ref.watch(membershipStatusProvider).value?.isLifetime ?? false) ...[
+          const SizedBox(height: Gap.sm),
+          Text('Dues paid for life', style: theme.textTheme.bodySmall),
+        ] else if (profile.isMembershipActive && profile.membershipExpiry != null) ...[
           const SizedBox(height: Gap.sm),
           Text(
             'Paid up until ${Format.date(profile.membershipExpiry!)}',

@@ -855,6 +855,13 @@ export interface CreateCampaignBody {
   targetAmount: number;
   amountPerMember: number;
   pensionerAmountPerMember?: number;
+  /** Dues only: the price of one month and of a lifetime. Left out, that way of paying isn't offered. */
+  monthlyAmount?: number;
+  pensionerMonthlyAmount?: number;
+  /** Dues only: the first month (1 to 12) owed when paying monthly. */
+  monthlyFromMonth?: number;
+  lifetimeAmount?: number;
+  pensionerLifetimeAmount?: number;
   deadline: string;
   yearGroups?: number[];
   bannerImage?: File;
@@ -893,6 +900,13 @@ export interface UpdateCampaignBody {
   targetAmount?: number;
   amountPerMember?: number;
   pensionerAmountPerMember?: number;
+  /** Dues only: the price of one month and of a lifetime. Left out, that way of paying isn't offered. */
+  monthlyAmount?: number;
+  pensionerMonthlyAmount?: number;
+  /** Dues only: the first month (1 to 12) owed when paying monthly. */
+  monthlyFromMonth?: number;
+  lifetimeAmount?: number;
+  pensionerLifetimeAmount?: number;
   yearGroups?: number[];
   bannerImage?: File;
   youtubeVideoUrl?: string;
@@ -1006,7 +1020,12 @@ export interface RecordManualContributionBody {
   notes?: string;
   paidAt?: string;
   confirmed?: boolean;
+  duesPlan?: DuesPlan;
+  /** For monthly dues: how many months, starting from the oldest unpaid one. */
+  duesMonthCount?: number;
 }
+
+export type DuesPlan = "Monthly" | "Yearly" | "Lifetime";
 
 export async function recordManualContribution(body: RecordManualContributionBody) {
   const res = await institutionClient.post<ApiResponse<Contribution>>("/contributions/manual", body);

@@ -109,6 +109,10 @@ export interface MembershipStatusResponse {
   arrearsYears: number[];
   /** "DuesRequired" (default) or "ApprovedOnly" — the institution's active-member policy. */
   activePolicy: "DuesRequired" | "ApprovedOnly";
+  /** Dues are paid for good. */
+  isLifetime?: boolean;
+  /** This year's dues can be paid by month. */
+  isMonthly?: boolean;
 }
 
 export async function getMyProfile(): Promise<MemberProfileResponse> {
@@ -274,8 +278,35 @@ export async function getMyCurrentYearUnpaidMembershipCampaigns(): Promise<Campa
   return res.data.data ?? [];
 }
 
-export async function renewMembership(campaignId: string, years = 1, paymentMethod: "online" | "manual" = "online", callbackUrl?: string) {
-  const res = await memberClient.post("/contributions/membership/renew", { campaignId, years, paymentMethod, callbackUrl });
+export type DuesPlan = "Monthly" | "Yearly" | "Lifetime";
+
+/** Where the member stands on one year of dues and every way they can still pay it, at their own rate. */
+export interface DuesOptions {
+  campaignId: string;
+  year?: number;
+  isLifetime: boolean;
+  /** Nothing is owed right now. */
+  isPaidUp: boolean;
+  /** The whole year is covered. */
+  isPaidInFull: boolean;
+  paidThrough?: string;
+  /** Months (1 to 12) still to pay, oldest first. */
+  unpaidMonths: number[];
+  monthsDueNow: number;
+  /** Prices are absent when that way of paying isn't on offer. */
+  monthlyAmount?: number;
+  yearAmount?: number;
+  lifetimeAmount?: number;
+  isPensionerRate: boolean;
+}
+
+export async function getDuesOptions(campaignId: string): Promise<DuesOptions> {
+  const res = await memberClient.get(`/contributions/membership/options/${campaignId}`);
+  return res.data.data!;
+}
+
+export async function renewMembership(campaignId: string, callbackUrl: string, choice: { plan: DuesPlan; months: number } = { plan: "Yearly", months: 1 }) {
+  const res = await memberClient.post("/contributions/membership/renew", { campaignId, years: 1, paymentMethod: "online", callbackUrl, ...choice });
   return res.data.data;
 }
 
@@ -295,7 +326,7 @@ export async function getMyContributionSummary(): Promise<MyContributionSummary>
 }
 
 export interface InitiatePaystackBody { campaignId: string; amount: number; callbackUrl?: string; showOnWallOfSupport?: boolean; setupRecurringGiving?: boolean; }
-export interface InitiatePaystackGuestBody { campaignId: string; amount: number; email: string; callbackUrl?: string; sharedByMemberId?: string; showOnWallOfSupport?: boolean; }
+export interface InitiatePaystackGuestBody { campaignId: string; amount: number; email: string; callbackUrl?: string; sharedByMemberId?: string; showOnWallOfSupport?: boolean; duesPlan?: DuesPlan; duesMonths?: number; }
 
 export async function initiatePaystackPayment(body: InitiatePaystackBody) {
   const res = await memberClient.post("/contributions/paystack/initiate", body);

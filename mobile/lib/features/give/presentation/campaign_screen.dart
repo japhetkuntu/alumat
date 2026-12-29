@@ -15,6 +15,7 @@ import 'package:alumunion_app/features/give/presentation/amount_keypad.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_extras.dart';
 import 'package:alumunion_app/features/give/presentation/campaign_tile.dart';
 import 'package:alumunion_app/features/give/presentation/checkout.dart';
+import 'package:alumunion_app/features/give/presentation/dues_plans.dart';
 import 'package:alumunion_app/features/give/presentation/give_providers.dart';
 import 'package:alumunion_app/features/home/domain/home_models.dart';
 import 'package:alumunion_app/features/home/presentation/home_providers.dart';
@@ -74,6 +75,7 @@ class _CampaignView extends ConsumerStatefulWidget {
 
 class _CampaignViewState extends ConsumerState<_CampaignView> {
   double? _chosen;
+  DuesChoice? _dues;
   bool _busy = false;
 
   Campaign get c => widget.campaign;
@@ -99,24 +101,43 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
   double _suggested(bool pensioner) =>
       _openPledge?.outstanding ?? c.amountFor(pensioner: pensioner);
 
-  /// What the Pay button pays: dues are fixed; a fundraiser takes the chosen or typed amount, else the suggestion.
+  DuesOptions? get _duesOptions =>
+      c.isMembershipCampaign ? ref.watch(duesOptionsProvider(c.id)).value : null;
+
+  /// What the member picked, or what suits them best until they do. A pick that a payment has since used up no longer counts.
+  DuesChoice? _duesChoice(DuesOptions options) {
+    final picked = _dues;
+    if (picked == null || !options.plans.contains(picked.plan)) return options.startingChoice;
+    final most = options.unpaidMonths.isEmpty ? 1 : options.unpaidMonths.length;
+    return DuesChoice(picked.plan, picked.months.clamp(1, most));
+  }
+
+  /// What the Pay button pays: dues go by the plan picked; a fundraiser takes the chosen or typed amount, else the suggestion.
   double _payAmount(bool pensioner) {
-    if (c.isMembershipCampaign) return _suggested(pensioner);
+    if (c.isMembershipCampaign) {
+      final options = _duesOptions;
+      final choice = options == null ? null : _duesChoice(options);
+      return choice == null ? 0 : options!.amountFor(choice);
+    }
     return _chosen ?? _suggested(pensioner);
   }
 
   Future<void> _pay(double amount) async {
     setState(() => _busy = true);
+    final options = c.isMembershipCampaign ? ref.read(duesOptionsProvider(c.id)).value : null;
+    final dues = options == null ? null : _duesChoice(options);
+    // "You're one of 41 who have paid" is only true of a member's first payment, and not of one for life.
+    final firstPayment = options == null || options.paidThrough == null;
     final repo = ref.read(giveRepositoryProvider);
     final outcome = await runCheckout(
       context,
       ref,
       returnPath: 'contributions/callback',
-      start: (callbackUrl) => repo.startPayment(c, amount, callbackUrl),
+      start: (callbackUrl) => repo.startPayment(c, amount, callbackUrl, dues: dues),
       status: repo.paymentStatus,
-      title: c.title,
+      title: dues == null || !c.hasDuesChoice ? c.title : '${c.title}, ${options!.covers(dues)}',
       amount: amount,
-      campaign: c,
+      campaign: firstPayment && dues?.plan != DuesPlan.lifetime ? c : null,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -130,8 +151,13 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
     final pensioner = ref.watch(myProfileProvider).value?.isPensioner ?? false;
     final latest = ref.watch(latestPaymentByCampaignProvider)[c.id];
     final paidIds = ref.watch(contributionSummaryProvider).value?.paidCampaignIds ?? const [];
+    final options = _duesOptions;
+    final duesChoice = options == null ? null : _duesChoice(options);
+    final duesFailed = c.isMembershipCampaign && ref.watch(duesOptionsProvider(c.id)).hasError;
     final duesPaid =
-        c.isMembershipCampaign && (paidIds.contains(c.id) || (latest?.isSuccessful ?? false));
+        c.isMembershipCampaign &&
+        duesChoice == null &&
+        (options?.isPaidInFull ?? paidIds.contains(c.id));
     final suggested = _suggested(pensioner);
     final memberChooses = !c.isMembershipCampaign && suggested <= 0;
     final amount = _payAmount(pensioner);
@@ -215,6 +241,41 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
                 ),
                 const SizedBox(height: 2),
                 Text(deadlineLabel(c), style: theme.textTheme.bodySmall),
+                if (duesFailed && options == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Gap.xl),
+                    child: ErrorState(
+                      error: ref.watch(duesOptionsProvider(c.id)).error!,
+                      title: "Your dues couldn't load",
+                      onRetry: () => ref.invalidate(duesOptionsProvider(c.id)),
+                    ),
+                  ),
+                if (options?.standing case final standing? when !duesPaid) ...[
+                  const SizedBox(height: Gap.xl),
+                  Row(
+                    children: [
+                      Icon(
+                        options!.isPaidUp ? Icons.check_circle : Icons.schedule_rounded,
+                        color: options.isPaidUp ? AppColors.success : AppColors.warning,
+                      ),
+                      const SizedBox(width: Gap.sm),
+                      Expanded(child: Text(standing, style: theme.textTheme.titleSmall)),
+                    ],
+                  ),
+                ],
+                if (options != null && canGive && c.hasDuesChoice && options.plans.isNotEmpty) ...[
+                  const SizedBox(height: Gap.xl),
+                  Text(
+                    options.isPaidInFull ? 'Pay once and for all' : 'How would you like to pay?',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: Gap.md),
+                  DuesPlans(
+                    options: options,
+                    choice: duesChoice,
+                    onChanged: (v) => setState(() => _dues = v),
+                  ),
+                ],
                 if (!c.isMembershipCampaign && canGive) ...[
                   const SizedBox(height: Gap.xl),
                   Text(
@@ -282,8 +343,9 @@ class _CampaignViewState extends ConsumerState<_CampaignView> {
       bottomNavigationBar: _PayBar(
         campaign: c,
         amount: amount,
-        pensioner: pensioner,
+        pensionerRate: options?.isPensionerRate ?? false,
         duesPaid: duesPaid,
+        paidForLife: options?.isLifetime ?? false,
         closedNote: closedNote,
         pending: latest?.isPending ?? false,
         busy: _busy,
@@ -334,8 +396,9 @@ class _PayBar extends StatelessWidget {
   const _PayBar({
     required this.campaign,
     required this.amount,
-    required this.pensioner,
+    required this.pensionerRate,
     required this.duesPaid,
+    required this.paidForLife,
     required this.closedNote,
     required this.pending,
     required this.busy,
@@ -344,8 +407,9 @@ class _PayBar extends StatelessWidget {
 
   final Campaign campaign;
   final double amount;
-  final bool pensioner;
+  final bool pensionerRate;
   final bool duesPaid;
+  final bool paidForLife;
 
   /// Why there is nothing to pay here, when there isn't.
   final String? closedNote;
@@ -362,7 +426,12 @@ class _PayBar extends StatelessWidget {
         children: [
           const Icon(Icons.check_circle, color: AppColors.success),
           const SizedBox(width: Gap.sm),
-          Text('Your dues are paid', style: theme.textTheme.titleSmall),
+          Expanded(
+            child: Text(
+              paidForLife ? 'Your dues are paid for life' : 'Your dues are paid',
+              style: theme.textTheme.titleSmall,
+            ),
+          ),
         ],
       );
     } else if (closedNote != null) {
@@ -392,11 +461,15 @@ class _PayBar extends StatelessWidget {
                     dimension: 20,
                     child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                   )
-                : Text(amount > 0 ? 'Pay ${Format.money(amount)}' : 'Enter an amount'),
+                : Text(
+                    amount > 0
+                        ? 'Pay ${Format.money(amount)}'
+                        : campaign.isMembershipCampaign
+                        ? 'Pay'
+                        : 'Enter an amount',
+                  ),
           ),
-          if (campaign.isMembershipCampaign &&
-              pensioner &&
-              campaign.pensionerAmountPerMember != null)
+          if (pensionerRate)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(

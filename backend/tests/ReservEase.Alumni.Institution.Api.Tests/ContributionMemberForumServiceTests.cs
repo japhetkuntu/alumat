@@ -850,7 +850,7 @@ public class ContributionMemberForumServiceTests
         var logger = new NullLogger<MemberContributionService>();
 
         mockCampaignRepo.Setup(r => r.GetByIdAsync("membership-campaign", It.IsAny<bool>())).ReturnsAsync(new Campaign { Id = "membership-campaign", Title = "Membership", AmountPerMember = 100, IsMembershipCampaign = true, AllowManualPayments = true });
-        mockContributionRepo.Setup(r => r.GetOneAsync(It.IsAny<Expression<Func<Contribution, bool>>>(), It.IsAny<bool>())).ReturnsAsync(new Contribution { Id = "c1", MemberId = "m1", CampaignId = "membership-campaign", Status = "Successful" });
+        mockContributionRepo.Setup(r => r.GetAllAsync(It.IsAny<Expression<Func<Contribution, bool>>>(), It.IsAny<bool>())).ReturnsAsync([new Contribution { Id = "c1", MemberId = "m1", CampaignId = "membership-campaign", Status = "Successful" }]);
 
         var service = new MemberContributionService(mockContributionRepo.Object, mockCampaignRepo.Object, mockMemberRepo.Object, mockPaymentTransactionRepo.Object, mockInstitutionRepo.Object, Mock.Of<IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Batch>>(), Mock.Of<IAlumniPgRepository<RecurringContribution>>(), Mock.Of<IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.PlatformSettings>>(), mockCurrentTenant.Object, mockPaystackService.Object, new PaystackConfig(), mockRedis.Object, Mock.Of<ITemporalClientProvider>(t => t.IsAvailable == false), config.Object, logger);
 

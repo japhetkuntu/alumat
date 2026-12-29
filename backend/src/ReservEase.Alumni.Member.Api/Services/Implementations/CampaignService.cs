@@ -87,20 +87,7 @@ public class CampaignService(
 
             var dtos = result.Results.Select(c => c.ToDto()).ToList();
 
-            // Populate TotalEligibleMembers for membership campaigns (only members whose graduation year <= campaign's membership year).
-            // Cached per distinct year within this call, instead of one query per campaign row.
-            var eligibleCountsByYear = new Dictionary<int, int>();
-            foreach (var dto in dtos.Where(d => d.IsMembershipCampaign && d.MembershipYear.HasValue))
-            {
-                var year = dto.MembershipYear!.Value;
-                if (!eligibleCountsByYear.TryGetValue(year, out var count))
-                {
-                    count = await memberRepo.CountAsync(m => m.Status == "Active" && m.GraduationYear <= year);
-                    eligibleCountsByYear[year] = count;
-                }
-                dto.TotalEligibleMembers = count;
-                dto.TargetAmount = MembershipTarget.For(dto.AmountPerMember, count);
-            }
+            await DuesReader.FillDuesFiguresAsync(result.Results.ToList(), dtos, memberRepo, contributionRepo, DateTime.UtcNow);
 
             await EnrichCommunityNamesAsync(dtos);
 
@@ -143,12 +130,7 @@ public class CampaignService(
 
             var dto = campaign.ToDto();
 
-            if (dto.IsMembershipCampaign && dto.MembershipYear.HasValue)
-            {
-                var year = dto.MembershipYear.Value;
-                dto.TotalEligibleMembers = await memberRepo.CountAsync(m => m.Status == "Active" && m.GraduationYear <= year);
-                dto.TargetAmount = MembershipTarget.For(dto.AmountPerMember, dto.TotalEligibleMembers.Value);
-            }
+            await DuesReader.FillDuesFiguresAsync([campaign], [dto], memberRepo, contributionRepo, DateTime.UtcNow);
 
             return dto.ToOkApiResponse();
         }

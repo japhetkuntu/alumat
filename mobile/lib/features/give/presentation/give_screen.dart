@@ -192,6 +192,7 @@ class _PaymentRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(p.campaignTitle ?? 'Payment', style: theme.textTheme.titleSmall),
+                if (p.duesPeriod != null) Text(p.duesPeriod!, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 2),
                 Text('${Format.date(p.date)} · ${p.methodLabel}', style: theme.textTheme.bodySmall),
               ],

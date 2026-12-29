@@ -63,4 +63,9 @@ public class Contribution : BaseEntity, ITenantScoped
 
     /// <summary>Set when this charge was collected automatically by a recurring gift, not a one-off payment — see RecurringContribution.</summary>
     public string? RecurringContributionId { get; set; }
+
+    /// <summary>For dues: how they were paid, one of DuesPlans. Null on fundraiser gifts, and on dues paid before plans existed (the whole year).</summary>
+    public string? DuesPlan { get; set; }
+    /// <summary>For dues paid monthly: the months of the dues year (1 to 12) this payment covers.</summary>
+    public List<int>? DuesMonths { get; set; }
 }

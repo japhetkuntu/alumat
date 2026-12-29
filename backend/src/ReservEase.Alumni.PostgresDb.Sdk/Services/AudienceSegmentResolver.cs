@@ -88,7 +88,7 @@ public class AudienceSegmentResolver(
             members = members.Where(m => m.CustomFields is not null && m.CustomFields.Values.Any(v => v.ToLower().Contains(answer))).ToList();
 
         if (!string.IsNullOrEmpty(criteria.DuesStatus) && members.Count > 0)
-            members = await ApplyDuesAsync(members, criteria.DuesStatus!, at.Year, institutionId);
+            members = await ApplyDuesAsync(members, criteria.DuesStatus!, at, institutionId);
 
         return members;
     }
@@ -165,19 +165,17 @@ public class AudienceSegmentResolver(
     }
 
     /// <summary>
-    /// "Paid" / "Unpaid" is judged against this year's membership dues. When the community has not set dues for this year
+    /// "Paid" / "Unpaid" is judged against this year's membership dues: up to the current month when they are paid monthly. When the community has not set dues for this year
     /// there is nothing to be unpaid against, so Unpaid describes no one and Paid describes no one rather than everyone.
     /// </summary>
-    private async Task<List<Member>> ApplyDuesAsync(List<Member> members, string status, int year, string? institutionId)
+    private async Task<List<Member>> ApplyDuesAsync(List<Member> members, string status, DateTime at, string? institutionId)
     {
         var explicitTenant = !string.IsNullOrEmpty(institutionId);
-        var campaignIds = (await campaignRepo.GetAllAsync(c => (!explicitTenant || c.InstitutionId == institutionId) && c.IsMembershipCampaign && c.MembershipYear == year, explicitTenant))
-            .Select(c => c.Id).ToList();
-        if (campaignIds.Count == 0) return [];
+        var year = at.Year;
+        var dues = (await campaignRepo.GetAllAsync(c => (!explicitTenant || c.InstitutionId == institutionId) && c.IsMembershipCampaign && c.MembershipYear == year, explicitTenant)).ToList();
+        if (dues.Count == 0) return [];
 
-        var paid = (await contributionRepo.GetQueryable(c => (!explicitTenant || c.InstitutionId == institutionId) && c.Status == "Successful" && campaignIds.Contains(c.CampaignId), explicitTenant)
-                .Select(c => c.MemberId).Distinct().ToListAsync())
-            .ToHashSet();
+        var paid = await DuesReader.PaidUpMemberIdsAsync(contributionRepo, dues, at, institutionId);
 
         return status == SegmentDuesStatuses.Paid
             ? members.Where(m => paid.Contains(m.Id)).ToList()

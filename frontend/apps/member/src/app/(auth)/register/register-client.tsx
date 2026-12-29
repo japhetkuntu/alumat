@@ -24,6 +24,7 @@ import { FormSelect, SearchableSelect } from "@alumni/ui";
 import { PhoneInput } from "@alumni/ui";
 import { Badge } from "@alumni/ui";
 import { memberClient, publicMemberClient, handleApiError, applyServerFieldErrors } from "@/lib/api-client";
+import { hasDuesChoice } from "@/lib/dues";
 import { getDepartments, getBatches, getCurrentMembershipCampaign, type Department, type Batch } from "@/lib/member-api";
 import type { Campaign } from "@/types";
 import { cn } from "@alumni/ui";
@@ -194,7 +195,7 @@ function MembershipCampaignCard({ campaign, email }: { campaign: Campaign; email
             <p className="text-[20px] font-bold" style={{ color: "var(--primary)" }}>
               {formatCurrency(campaign.amountPerMember)}
             </p>
-            <p className="text-[12px]" style={{ color: "var(--muted-foreground)" }}>per member</p>
+            <p className="text-[12px]" style={{ color: "var(--muted-foreground)" }}>{hasDuesChoice(campaign) ? "for the year" : "per member"}</p>
           </div>
         </div>
 
@@ -225,7 +226,7 @@ function MembershipCampaignCard({ campaign, email }: { campaign: Campaign; email
           style={{ background: "var(--primary)" }}
         >
           <CreditCard size={14} />
-          Activate: {formatCurrency(campaign.amountPerMember)}
+          {hasDuesChoice(campaign) ? "Choose how to pay" : `Activate: ${formatCurrency(campaign.amountPerMember)}`}
         </Link>
 
         <p className="text-center text-[12px]" style={{ color: "var(--muted-foreground)" }}>

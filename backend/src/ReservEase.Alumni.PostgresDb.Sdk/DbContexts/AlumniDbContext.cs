@@ -473,6 +473,11 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
         modelBuilder.Entity<Contribution>()
             .HasIndex(c => new { c.InstitutionId, c.CreatedAt });
 
+        modelBuilder.Entity<Contribution>().Property(c => c.DuesMonths).HasColumnType("integer[]");
+        // Lifetime dues settle every year, so every question about who has paid also asks for these; they are few.
+        modelBuilder.Entity<Contribution>()
+            .HasIndex(c => new { c.InstitutionId, c.DuesPlan }).HasFilter("\"DuesPlan\" = 'Lifetime'");
+
         // RecurringContribution: scheduler scans by Status+NextChargeDate; member's own list by MemberId
         modelBuilder.Entity<RecurringContribution>()
             .HasIndex(r => r.MemberId);

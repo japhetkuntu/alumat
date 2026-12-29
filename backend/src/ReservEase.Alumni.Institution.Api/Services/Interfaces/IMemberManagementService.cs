@@ -49,4 +49,6 @@ public record MemberDetailItem(
     string? MemberNumber, bool IsEmailVerified, int RejectionCount, string? BanReason,
     bool IsMembershipActive, DateTime? MembershipExpiry, int MembershipYearsPaid, DateTime? LastMembershipPaidAt,
     // Answers to the community's own registration questions, keyed by question id.
-    Dictionary<string, string>? CustomFields = null);
+    Dictionary<string, string>? CustomFields = null,
+    // Paid dues once, for life: there is no expiry to show.
+    bool IsLifetimeMember = false);

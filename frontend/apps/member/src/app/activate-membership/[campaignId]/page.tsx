@@ -21,6 +21,8 @@ import { Button } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { getCampaignById, initiatePaystackPaymentGuest } from "@/lib/member-api";
+import { DuesPlanPicker, useDuesChoice } from "@/components/member/dues-plan-picker";
+import { hasDuesChoice, newMemberDuesOptions, otherDuesPrices } from "@/lib/dues";
 import { handleApiError } from "@/lib/api-client";
 import { formatCurrency, formatDate } from "@alumni/ui";
 import { ZoomableImage } from "@alumni/ui";
@@ -51,12 +53,17 @@ function ActivateMembershipContent() {
     enabled: Boolean(campaignId),
   });
 
+  const duesOptions = campaign ? newMemberDuesOptions(campaign, new Date(now)) : undefined;
+  const dues = useDuesChoice(duesOptions);
+
   const payMutation = useMutation({
     mutationFn: () => {
       const callbackUrl = `${callbackOrigin}/activate-membership/callback`;
       return initiatePaystackPaymentGuest({
         campaignId,
-        amount: campaign?.amountPerMember ?? 0,
+        amount: dues.amount,
+        duesPlan: dues.choice.plan,
+        duesMonths: dues.choice.months,
         email,
         callbackUrl,
       });
@@ -166,7 +173,7 @@ function ActivateMembershipContent() {
                 <strong className="block text-lg sm:text-xl font-bold">
                   {formatCurrency(campaign.amountPerMember)}
                 </strong>
-                <span className="text-xs text-primary-foreground/70">Amount per member</span>
+                <span className="text-xs text-primary-foreground/70">{hasDuesChoice(campaign) ? `Full year, ${otherDuesPrices(campaign, false)}` : "Amount per member"}</span>
               </div>
               <div className="flex items-center gap-1">
                 <Calendar size={13} className="opacity-70" />
@@ -246,17 +253,19 @@ function ActivateMembershipContent() {
               </p>
             </div>
 
+            {duesOptions && <DuesPlanPicker options={duesOptions} choice={dues.choice} onChange={dues.setChoice} />}
+
             {/* Amount — readonly */}
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">Amount to pay (GHS)</Label>
               <Input
                 type="text"
-                value={formatCurrency(campaign.amountPerMember)}
+                value={formatCurrency(dues.amount)}
                 readOnly
                 className="h-12 bg-muted/40 text-foreground font-semibold cursor-not-allowed"
               />
               <p className="text-[11px] text-muted-foreground">
-                Fixed membership activation fee for {campaign.membershipYear ?? "this year"}.
+                Set by your institution for {campaign.membershipYear ?? "this year"}.
               </p>
             </div>
 
@@ -273,7 +282,7 @@ function ActivateMembershipContent() {
               ) : (
                 <>
                   <CreditCard size={18} />
-                  Pay {formatCurrency(campaign.amountPerMember)} online
+                  Pay {formatCurrency(dues.amount)} online
                 </>
               )}
             </Button>

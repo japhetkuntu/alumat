@@ -16,6 +16,8 @@ public interface IContributionService
     Task<IApiResponse<ContributionStatusResponse>> GetContributionStatusAsync(string reference, AuthData? member);
     Task<IApiResponse<ActivationStatusResponse>> GetActivationStatusAsync(string reference);
     Task<IApiResponse<MembershipStatusResponse>> GetMembershipStatusAsync(AuthData member);
+    /// <summary>What the member still owes on one year of dues, and the ways they can pay it.</summary>
+    Task<IApiResponse<DuesOptionsResponse>> GetDuesOptionsAsync(string campaignId, AuthData member);
     Task<IApiResponse<List<CampaignDto>>> GetCurrentYearUnpaidMembershipCampaignsAsync(AuthData member);
     Task<IApiResponse<ContributionDto>> UploadProofAsync(UploadContributionProofRequest request, AuthData member);
 

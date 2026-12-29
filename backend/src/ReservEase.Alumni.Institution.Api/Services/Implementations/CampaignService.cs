@@ -36,6 +36,35 @@ public class CampaignService(
     ILogger<CampaignService> logger,
     IRedisService<PublicContentCacheConfig>? publicCache = null) : ICampaignService
 {
+    /// <summary>
+    /// Why these ways of paying dues can't be saved, or null when they can. A month has to cost less than the year, and a lifetime at
+    /// least as much, or nobody would ever choose the other.
+    /// </summary>
+    private static string? DuesPricesRefusal(Campaign dues)
+    {
+        if (!dues.IsMembershipCampaign) return null;
+        if (dues.MonthlyAmount is <= 0 || dues.PensionerMonthlyAmount is <= 0) return "The monthly amount must be greater than zero.";
+        if (dues.LifetimeAmount is <= 0 || dues.PensionerLifetimeAmount is <= 0) return "The lifetime amount must be greater than zero.";
+        if (dues.MonthlyFromMonth is < 1 or > 12) return "Choose the month that monthly dues start from.";
+        var pensionerYear = dues.PensionerAmountPerMember ?? dues.AmountPerMember;
+        if (dues.MonthlyAmount >= dues.AmountPerMember || (dues.PensionerMonthlyAmount ?? dues.MonthlyAmount) >= pensionerYear)
+            return "One month must cost less than the full year.";
+        if (dues.LifetimeAmount < dues.AmountPerMember || (dues.PensionerLifetimeAmount ?? dues.LifetimeAmount) < pensionerYear)
+            return "Lifetime membership can't cost less than one full year.";
+        return null;
+    }
+
+    /// <summary>A pensioner amount means nothing without the amount it stands in for, so it goes when that does.</summary>
+    private static void SetDuesPrices(Campaign campaign, decimal? monthly, decimal? pensionerMonthly, int? fromMonth, decimal? lifetime, decimal? pensionerLifetime)
+    {
+        var dues = campaign.IsMembershipCampaign;
+        campaign.MonthlyAmount = dues ? monthly : null;
+        campaign.PensionerMonthlyAmount = dues && monthly.HasValue ? pensionerMonthly : null;
+        campaign.MonthlyFromMonth = dues && monthly.HasValue ? fromMonth : null;
+        campaign.LifetimeAmount = dues ? lifetime : null;
+        campaign.PensionerLifetimeAmount = dues && lifetime.HasValue ? pensionerLifetime : null;
+    }
+
     /// <summary>The public website only changes what it lists by an institution SuperAdmin's hand, never a scoped admin's.</summary>
     private static bool CanChangeWebsite(AuthData admin) => admin.Role == StaffRoles.SuperAdmin;
 
@@ -102,20 +131,7 @@ public class CampaignService(
             var dtos = result.Results.Select(c => c.ToDto()).ToList();
             await MarkDeletableAsync(dtos);
 
-            // Populate TotalEligibleMembers for membership campaigns (only members whose graduation year <= campaign's membership year).
-            // Cached per distinct year within this call — repeat annual membership campaigns commonly share one — instead of one query per campaign row.
-            var eligibleCountsByYear = new Dictionary<int, int>();
-            foreach (var dto in dtos.Where(d => d.IsMembershipCampaign && d.MembershipYear.HasValue))
-            {
-                var year = dto.MembershipYear!.Value;
-                if (!eligibleCountsByYear.TryGetValue(year, out var count))
-                {
-                    count = await memberRepo.CountAsync(m => m.Status == "Active" && m.GraduationYear <= year);
-                    eligibleCountsByYear[year] = count;
-                }
-                dto.TotalEligibleMembers = count;
-                dto.TargetAmount = MembershipTarget.For(dto.AmountPerMember, count);
-            }
+            await DuesReader.FillDuesFiguresAsync(result.Results.ToList(), dtos, memberRepo, contributionRepo, DateTime.UtcNow);
 
             var dtoResult = new PgPagedResult<CampaignDto>
             {
@@ -156,12 +172,7 @@ public class CampaignService(
             var dto = campaign.ToDto();
             await MarkDeletableAsync([dto]);
 
-            if (dto.IsMembershipCampaign && dto.MembershipYear.HasValue)
-            {
-                var year = dto.MembershipYear.Value;
-                dto.TotalEligibleMembers = await memberRepo.CountAsync(m => m.Status == "Active" && m.GraduationYear <= year);
-                dto.TargetAmount = MembershipTarget.For(dto.AmountPerMember, dto.TotalEligibleMembers.Value);
-            }
+            await DuesReader.FillDuesFiguresAsync([campaign], [dto], memberRepo, contributionRepo, DateTime.UtcNow);
 
             return dto.ToOkApiResponse();
         }
@@ -225,6 +236,9 @@ public class CampaignService(
                 MembershipYear = request.MembershipYear,
                 CreatedBy = admin.Id,
             };
+            SetDuesPrices(campaign, request.MonthlyAmount, request.PensionerMonthlyAmount, request.MonthlyFromMonth, request.LifetimeAmount, request.PensionerLifetimeAmount);
+            if (DuesPricesRefusal(campaign) is { } pricesRefusal)
+                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>(pricesRefusal);
 
             if (!string.IsNullOrWhiteSpace(request.BankAccountNumber) && !string.IsNullOrWhiteSpace(request.BankAccountName) && !string.IsNullOrWhiteSpace(request.BankName))
             {
@@ -296,7 +310,8 @@ public class CampaignService(
             if (request.IsMembershipCampaign && !request.MembershipYear.HasValue)
                 return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>("Membership campaigns must set a valid membership year.");
 
-            var before = (campaign.Title, campaign.TargetAmount, campaign.AmountPerMember, campaign.PensionerAmountPerMember, campaign.Deadline, Status: campaign.Status.ToString());
+            var before = (campaign.Title, campaign.TargetAmount, campaign.AmountPerMember, campaign.PensionerAmountPerMember, campaign.Deadline, Status: campaign.Status.ToString(),
+                campaign.MonthlyAmount, campaign.PensionerMonthlyAmount, campaign.MonthlyFromMonth, campaign.LifetimeAmount, campaign.PensionerLifetimeAmount);
             var updatedCommunityId = admin.ResolveCommunityForCreation(request.CommunityId);
             var updatedYearGroups = admin.ResolveYearGroupsForCreation(request.YearGroups);
             ScopeAuthorizationExtensions.NormalizeAudience(ref updatedYearGroups, ref updatedCommunityId);
@@ -337,6 +352,9 @@ public class CampaignService(
                         : "The suggested amount cannot be negative. Leave it blank to let members enter their own.");
                 campaign.AmountPerMember = request.AmountPerMember.Value;
             }
+            SetDuesPrices(campaign, request.MonthlyAmount, request.PensionerMonthlyAmount, request.MonthlyFromMonth, request.LifetimeAmount, request.PensionerLifetimeAmount);
+            if (DuesPricesRefusal(campaign) is { } pricesRefusal)
+                return ApiResponseExtensions.ToBadRequestApiResponse<CampaignDto>(pricesRefusal);
 
             campaign.YearGroups = updatedYearGroups;
             campaign.YoutubeVideoUrl = request.YoutubeVideoUrl;
@@ -411,6 +429,11 @@ public class CampaignService(
             if (before.TargetAmount != campaign.TargetAmount) changes.Add($"target {TargetText(before.TargetAmount)} to {TargetText(campaign.TargetAmount)}");
             if (before.AmountPerMember != campaign.AmountPerMember) changes.Add($"amount per member {before.AmountPerMember:N2} to {campaign.AmountPerMember:N2}");
             if (before.PensionerAmountPerMember != campaign.PensionerAmountPerMember) changes.Add($"pensioner amount {before.PensionerAmountPerMember:N2} to {campaign.PensionerAmountPerMember:N2}");
+            if (before.MonthlyAmount != campaign.MonthlyAmount) changes.Add($"monthly amount {PriceText(before.MonthlyAmount)} to {PriceText(campaign.MonthlyAmount)}");
+            if (before.PensionerMonthlyAmount != campaign.PensionerMonthlyAmount) changes.Add($"pensioner monthly amount {PriceText(before.PensionerMonthlyAmount)} to {PriceText(campaign.PensionerMonthlyAmount)}");
+            if (before.MonthlyFromMonth != campaign.MonthlyFromMonth) changes.Add($"monthly dues start from {DuesCoverage.MonthName(before.MonthlyFromMonth ?? 1)} to {DuesCoverage.MonthName(campaign.MonthlyFromMonth ?? 1)}");
+            if (before.LifetimeAmount != campaign.LifetimeAmount) changes.Add($"lifetime amount {PriceText(before.LifetimeAmount)} to {PriceText(campaign.LifetimeAmount)}");
+            if (before.PensionerLifetimeAmount != campaign.PensionerLifetimeAmount) changes.Add($"pensioner lifetime amount {PriceText(before.PensionerLifetimeAmount)} to {PriceText(campaign.PensionerLifetimeAmount)}");
             if (before.Deadline.Date != campaign.Deadline.Date) changes.Add($"deadline {before.Deadline:yyyy-MM-dd} to {campaign.Deadline:yyyy-MM-dd}");
             if (before.Status != campaign.Status.ToString()) changes.Add($"status {before.Status} to {campaign.Status}");
             if (before.Title != campaign.Title) changes.Add($"title \"{before.Title}\" to \"{campaign.Title}\"");
@@ -427,6 +450,8 @@ public class CampaignService(
             return ApiResponseExtensions.ToServerErrorApiResponse<CampaignDto>("Failed to update campaign");
         }
     }
+
+    private static string PriceText(decimal? amount) => amount is { } a ? a.ToString("N2") : "none";
 
     public async Task<IApiResponse<object>> DeleteCampaignAsync(string campaignId, AuthData admin)
     {
@@ -821,8 +846,32 @@ public class ContributionService(
     ITemporalClientProvider temporalProvider,
     ICurrentTenantService currentTenant,
     IInstitutionAuditLogService auditLog,
-    ILogger<ContributionService> logger) : IContributionService
+    ILogger<ContributionService> logger,
+    IAlumniPgRepository<ReservEase.Alumni.PostgresDb.Sdk.Entities.Institution>? institutionRepo = null) : IContributionService
 {
+    private async Task<List<DuesPayment>> DuesPaymentsAsync(string memberId) =>
+        (await contributionRepo.GetAllAsync(c => c.MemberId == memberId && c.Status == "Successful")).Select(DuesPayment.From).ToList();
+
+    /// <summary>Adds a confirmed payment to its campaign's totals. Someone paying dues by month is counted once, on their first payment.</summary>
+    private async Task AddToTotalsAsync(Campaign campaign, Contribution contribution)
+    {
+        campaign.CollectedAmount += contribution.Amount;
+        var firstPayment = !campaign.IsMembershipCampaign || await contributionRepo.CountAsync(c =>
+            c.CampaignId == campaign.Id && c.MemberId == contribution.MemberId && c.Status == "Successful") <= 1;
+        if (firstPayment) campaign.PaidCount += 1;
+        await campaignRepo.UpdateAsync(campaign);
+    }
+
+    /// <summary>Dues recorded or changed by hand move the member's standing just as an online payment does.</summary>
+    private async Task RefreshDuesStandingAsync(Campaign? campaign, string memberId, bool paidNow)
+    {
+        if (campaign is not { IsMembershipCampaign: true } || await memberRepo.GetByIdAsync(memberId) is not { } member) return;
+        var policy = institutionRepo is not null && currentTenant.InstitutionId is { } id ? (await institutionRepo.GetByIdAsync(id))?.MemberActivePolicy : null;
+        await DuesReader.RefreshMemberAsync(member, policy, campaignRepo, contributionRepo, DateTime.UtcNow);
+        if (paidNow) member.LastMembershipPaidAt = DateTime.UtcNow;
+        await memberRepo.UpdateAsync(member);
+    }
+
     public async Task<IApiResponse<PgPagedResult<ContributionDto>>> GetContributionsAsync(ContributionInstitutionStaffFilter filter, AuthData admin)
     {
         try
@@ -976,6 +1025,23 @@ public class ContributionService(
             if (campaign is null)
                 return ApiResponseExtensions.ToNotFoundApiResponse<ContributionDto>("Campaign not found");
 
+            string? duesPlan = null;
+            List<int>? duesMonths = null;
+            if (campaign.IsMembershipCampaign)
+            {
+                duesPlan = DuesPlans.Parse(request.DuesPlan);
+                if (duesPlan is null)
+                    return ApiResponseExtensions.ToBadRequestApiResponse<ContributionDto>("Choose what the dues payment is for: Monthly, Yearly or Lifetime.");
+                if (duesPlan == DuesPlans.Monthly && campaign.MonthlyAmount is null)
+                    return ApiResponseExtensions.ToBadRequestApiResponse<ContributionDto>("These dues can't be paid monthly. Add a monthly amount to them first.");
+                var allocated = DuesCoverage.Allocate(campaign, await DuesPaymentsAsync(memberId), member?.CreatedAt ?? campaign.CreatedAt, duesPlan, request.DuesMonthCount);
+                if (allocated is null)
+                    return ApiResponseExtensions.ToBadRequestApiResponse<ContributionDto>(duesPlan == DuesPlans.Monthly
+                        ? "This member doesn't have that many unpaid months left on these dues."
+                        : "This member has already paid these dues.");
+                duesMonths = duesPlan == DuesPlans.Monthly ? allocated : null;
+            }
+
             var contribution = new Contribution
             {
                 CampaignId = request.CampaignId,
@@ -989,22 +1055,23 @@ public class ContributionService(
                 Status = request.Confirmed ? "Successful" : "Pending",
                 ConfirmedAt = request.Confirmed ? (request.PaidAt ?? DateTime.UtcNow) : null,
                 ConfirmedBy = request.Confirmed ? admin.Id : null,
+                DuesPlan = duesPlan,
+                DuesMonths = duesMonths,
                 CreatedBy = admin.Id,
             };
             await contributionRepo.AddAsync(contribution);
 
             if (request.Confirmed)
             {
-                campaign.CollectedAmount += request.Amount;
-                campaign.PaidCount += 1;
-                await campaignRepo.UpdateAsync(campaign);
+                await AddToTotalsAsync(campaign, contribution);
+                await RefreshDuesStandingAsync(campaign, memberId, paidNow: true);
 
                 await temporalProvider.EnqueueNotificationAsync(NotificationRequest.ContributionConfirmed(
                     currentTenant.InstitutionId!, memberSnapshot.Id, memberSnapshot.Email ?? string.Empty, memberSnapshot.FirstName, contribution.Amount, campaign.Title, contribution.Id), logger);
             }
 
             await auditLog.LogAsync(admin, "Manual Payment Recorded",
-                $"{memberSnapshot.FirstName} {memberSnapshot.LastName}: {contribution.Amount:N2} for {campaign.Title} via {contribution.PaymentMethod} ({(request.Confirmed ? "confirmed" : "pending")}), ref {contribution.TransactionRef ?? "none"}");
+                $"{memberSnapshot.FirstName} {memberSnapshot.LastName}: {contribution.Amount:N2} for {campaign.Title}{(DuesCoverage.Describe(duesPlan, duesMonths) is { } period ? $" ({period})" : "")} via {contribution.PaymentMethod} ({(request.Confirmed ? "confirmed" : "pending")}), ref {contribution.TransactionRef ?? "none"}");
 
             logger.LogInformation("Contribution {ContributionId} recorded by admin {AdminId} (confirmed={Confirmed})", contribution.Id, admin.Id, request.Confirmed);
             return contribution.ToDto().ToCreatedApiResponse("Contribution recorded");
@@ -1033,6 +1100,17 @@ public class ContributionService(
             if (contribution.Status == "Successful")
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Already confirmed");
 
+            var campaign = await campaignRepo.GetByIdAsync(contribution.CampaignId);
+            // Months may have been paid another way since this was sent in, so what it covers is worked out afresh.
+            if (campaign is { IsMembershipCampaign: true } && contribution.DuesPlan is { } plan)
+            {
+                var payer = await memberRepo.GetByIdAsync(contribution.MemberId);
+                var allocated = DuesCoverage.Allocate(campaign, await DuesPaymentsAsync(contribution.MemberId), payer?.CreatedAt ?? campaign.CreatedAt, plan, contribution.DuesMonths?.Count);
+                if (allocated is null)
+                    return ApiResponseExtensions.ToBadRequestApiResponse<object>("This member's dues for that period are already paid. Reject this payment if it was sent twice.");
+                contribution.DuesMonths = plan == DuesPlans.Monthly ? allocated : null;
+            }
+
             contribution.Status = "Successful";
             contribution.ConfirmedAt = DateTime.UtcNow;
             contribution.ConfirmedBy = admin.Id;
@@ -1040,12 +1118,10 @@ public class ContributionService(
             await contributionRepo.UpdateAsync(contribution);
 
             // Update campaign
-            var campaign = await campaignRepo.GetByIdAsync(contribution.CampaignId);
             if (campaign is not null)
             {
-                campaign.CollectedAmount += contribution.Amount;
-                campaign.PaidCount += 1;
-                await campaignRepo.UpdateAsync(campaign);
+                await AddToTotalsAsync(campaign, contribution);
+                await RefreshDuesStandingAsync(campaign, contribution.MemberId, paidNow: true);
             }
 
             await auditLog.LogAsync(admin, "Payment Confirmed",
@@ -1085,11 +1161,15 @@ public class ContributionService(
             if (!isSuper && contribution.CreatedBy != admin.Id)
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Contribution not found");
 
+            var wasConfirmed = contribution.Status == "Successful";
             contribution.Status = "Rejected";
             contribution.Notes = string.IsNullOrEmpty(reason) ? contribution.Notes : reason;
             contribution.UpdatedAt = DateTime.UtcNow;
             contribution.UpdatedBy = admin.Id;
             await contributionRepo.UpdateAsync(contribution);
+
+            if (wasConfirmed)
+                await RefreshDuesStandingAsync(await campaignRepo.GetByIdAsync(contribution.CampaignId), contribution.MemberId, paidNow: false);
 
             await auditLog.LogAsync(admin, "Payment Rejected",
                 $"{contribution.Member?.FirstName} {contribution.Member?.LastName}: {contribution.Amount:N2} for {contribution.Campaign?.Title ?? "campaign"}{(string.IsNullOrEmpty(reason) ? string.Empty : $" (reason: {reason})")}");

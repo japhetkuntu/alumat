@@ -278,7 +278,11 @@ export default function CampaignDetailPage() {
           )}
 
           <p className="text-[12.5px] text-muted-foreground">
-            {campaign.pledgeOnly
+            {campaign.isMembershipCampaign
+              ? campaign.monthlyAmount != null || campaign.lifetimeAmount != null
+                ? `Besides the full year, members can pay ${[campaign.monthlyAmount != null && `${formatCurrency(campaign.monthlyAmount)} a month`, campaign.lifetimeAmount != null && `${formatCurrency(campaign.lifetimeAmount)} once for life`].filter(Boolean).join(" or ")}.`
+                : "Members pay for the whole year at once."
+              : campaign.pledgeOnly
               ? "Members pledge first, then pay it off in one go or in parts."
               : "Members can give any amount, and give again over time."}
             {" "}{AFTER_DEADLINE_SUMMARY[campaign.afterDeadline ?? "Everyone"]} Online payments reach your institution in full.
@@ -340,7 +344,7 @@ export default function CampaignDetailPage() {
                     {c.memberName ?? "Unknown"}
                     {c.memberEmail && <p className="text-xs text-muted-foreground">{c.memberEmail}</p>}
                   </TableCell>
-                  <TableCell className="font-semibold tabular-nums">{formatCurrency(c.amount)}</TableCell>
+                  <TableCell className="font-semibold tabular-nums">{formatCurrency(c.amount)}{c.duesPeriod && <p className="text-xs font-normal text-muted-foreground">{c.duesPeriod}</p>}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{paymentMethodLabel(c.paymentMethod)}</TableCell>
                   <TableCell><Badge variant={contribStatusVariant[c.status]}>{c.status}</Badge></TableCell>
                   <TableCell className="text-sm text-muted-foreground">{formatDate(c.createdAt)}</TableCell>
@@ -428,6 +432,7 @@ const AFTER_DEADLINE_SUMMARY: Record<AfterDeadlineRule, string> = {
 };
 import { GivingRulesFields, givingFlags, givingModeOf, type GivingMode } from "@/components/institution/giving-rules-fields";
 import type { UpdateCampaignBody } from "@/lib/institution-api";
+import { DuesPricesFields, duesPricesBody, duesPricesOf } from "@/components/institution/dues-prices-fields";
 
 function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: {
   campaign: Campaign; isSuperAdmin: boolean; saving: boolean;
@@ -440,6 +445,7 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
   const [noTarget, setNoTarget] = useState(!campaign.isMembershipCampaign && campaign.targetAmount <= 0);
   const [amountPerMember, setAmountPerMember] = useState(campaign.amountPerMember > 0 ? String(campaign.amountPerMember) : "");
   const [pensionerAmountPerMember, setPensionerAmountPerMember] = useState(String(campaign.pensionerAmountPerMember ?? ""));
+  const [prices, setPrices] = useState(duesPricesOf(campaign));
   const [deadline, setDeadline] = useState(campaign.deadline.split("T")[0]);
   const [yearGroupsAll, setYearGroupsAll] = useState(!campaign.yearGroups || campaign.yearGroups.length === 0);
   const [yearGroups, setYearGroups] = useState(campaign.yearGroups ?? []);
@@ -466,6 +472,7 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
       // Zero is "no target": the fundraiser just keeps collecting. Membership dues always keep one.
       targetAmount: noTarget && !isMembershipCampaign ? 0 : Number(targetAmount), amountPerMember: Number(amountPerMember) || 0,
       pensionerAmountPerMember: isMembershipCampaign && pensionerAmountPerMember ? Number(pensionerAmountPerMember) : undefined,
+      ...(isMembershipCampaign ? duesPricesBody(prices) : {}),
       yearGroups: isSuperAdmin ? (yearGroupsAll ? undefined : yearGroups) : undefined,
       bannerImage: bannerImage || undefined, youtubeVideoUrl: youtubeVideoUrl || undefined,
       allowManualPayments,
@@ -517,7 +524,7 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
                 </div>
               </FormSection>
 
-              <FormSection title="Amounts and deadline">
+              <FormSection title="Full year">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Employed members (GHS)</Label>
@@ -533,6 +540,10 @@ function CampaignEditForm({ campaign, isSuperAdmin, saving, onSave, onCancel }: 
                   <Input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} required />
                 </div>
                 <p className="text-[12.5px] text-muted-foreground -mt-2">Leave the pensioner amount empty to charge everyone the same.</p>
+              </FormSection>
+
+              <FormSection title="Other ways to pay the dues">
+                <DuesPricesFields idPrefix="edit-dues" value={prices} onChange={setPrices} />
               </FormSection>
 
               <FormSection title="Banner">

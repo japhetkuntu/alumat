@@ -10,7 +10,9 @@ import {
   RichText, ShareLinkButton, YouTubeEmbed, ZoomableImage, cn, formatCurrency, formatDate,
   ArrowRight, Check, CheckCircle2, Loader2, Lock, RefreshCcw, XCircle,
 } from "@alumni/ui";
-import { getCampaignById, getPaystackPaymentStatus, initiatePaystackPayment, initiatePaystackPaymentGuest } from "@/lib/member-api";
+import { getCampaignById, getDuesOptions, getPaystackPaymentStatus, initiatePaystackPayment, initiatePaystackPaymentGuest, renewMembership } from "@/lib/member-api";
+import { DuesPlanPicker, duesStandingText, useDuesChoice } from "@/components/member/dues-plan-picker";
+import { duesPlansOffered, hasDuesChoice, otherDuesPrices } from "@/lib/dues";
 import { useAuth } from "@/hooks/use-auth";
 import { PledgeCard, useOpenPledge } from "@/components/member/pledge-card";
 import { useDisabledFeatures } from "@/components/member/member-layout";
@@ -107,11 +109,19 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
     qc.invalidateQueries({ queryKey: ["pub-campaign", campaignId] });
   }
 
+  const { data: duesOptions } = useQuery({
+    queryKey: ["m-dues-options", campaignId],
+    queryFn: () => getDuesOptions(campaignId),
+    enabled: isMember && !!campaign?.isMembershipCampaign,
+  });
+  const dues = useDuesChoice(duesOptions);
+
   const payMutation = useMutation({
     mutationFn: (c: Campaign) => {
-      const amountToPay = c.isMembershipCampaign ? c.amountPerMember : Number(amount);
+      const amountToPay = c.isMembershipCampaign ? dues.amount : Number(amount);
       // Back to this same page on this institution's own address, so the payer sees the result where they paid.
       const callbackUrl = `${window.location.origin}${pathname}`;
+      if (isMember && c.isMembershipCampaign) return renewMembership(campaignId, callbackUrl, dues.choice);
       if (isMember) {
         return initiatePaystackPayment({
           campaignId, amount: amountToPay, callbackUrl,
@@ -184,6 +194,8 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
   }
 
   const isDues = campaign.isMembershipCampaign;
+  const duesStanding = isDues && duesOptions ? duesStandingText(duesOptions) : null;
+  const nothingToPay = isDues && !!duesOptions && duesPlansOffered(duesOptions).length === 0;
   const isClosed = campaign.status !== "Active";
   const openEnded = !isDues && campaign.targetAmount <= 0;
   const pct = campaign.targetAmount > 0 ? Math.min(Math.round((campaign.collectedAmount / campaign.targetAmount) * 100), 100) : 0;
@@ -194,7 +206,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
   const smallest = pledgersOnly ? 0 : Math.max(0, campaign.amountPerMember);
   const numericAmount = Number(amount);
   const amountTooSmall = !isDues && amount !== "" && numericAmount > 0 && numericAmount < smallest;
-  const canPay = isDues ? isMember : numericAmount > 0 && !amountTooSmall;
+  const canPay = isDues ? isMember && dues.amount > 0 : numericAmount > 0 && !amountTooSmall;
   const presets = isDues || pledgersOnly ? [] : suggestedAmounts(smallest || 50);
   const emailInvalid = email.trim() !== "" && !/^\S+@\S+\.\S+$/.test(email.trim());
 
@@ -280,6 +292,7 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
             <span className="text-[13px] text-muted-foreground">Amount</span>
             <span className="text-2xl font-bold tabular-nums">{formatCurrency(campaign.amountPerMember)}</span>
           </div>
+          {hasDuesChoice(campaign) && <p className="text-[14px] tabular-nums">For the full year, {otherDuesPrices(campaign, false)}.</p>}
           <p className="text-[14px] text-muted-foreground text-pretty">Dues are paid by members, so they are kept on your record. Sign in and you will come straight back here to pay.</p>
           <Link href={signInHref} className={cn(buttonVariants({ size: "lg" }), "w-full")}>Sign in to pay <ArrowRight size={16} /></Link>
           <p className="text-center text-[13px] text-muted-foreground">
@@ -302,10 +315,12 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
             <p className="text-[13px] text-muted-foreground">Paying as <span className="font-semibold text-foreground">{user.firstName} {user.lastName}</span></p>
           )}
 
-          {isDues ? (
+          {duesStanding && <p className="border border-border bg-muted/30 px-4 py-3 text-[14px]"><span className="font-semibold">{duesStanding.title}</span>{duesStanding.note && <span className="block text-[13px] text-muted-foreground">{duesStanding.note}</span>}</p>}
+          {isDues && duesOptions && <DuesPlanPicker options={duesOptions} choice={dues.choice} onChange={dues.setChoice} />}
+          {isDues ? !hasDuesChoice(campaign) && !duesOptions?.isPaidInFull && (
             <div className="flex items-center justify-between gap-3 border border-border bg-muted/30 px-4 py-3">
               <span className="flex items-center gap-2 text-[13px] text-muted-foreground"><Lock size={14} /> Set by {brand?.name ?? "your association"}</span>
-              <span className="text-xl font-bold tabular-nums">{formatCurrency(campaign.amountPerMember)}</span>
+              <span className="text-xl font-bold tabular-nums">{formatCurrency(duesOptions?.yearAmount ?? campaign.amountPerMember)}</span>
             </div>
           ) : (
             <fieldset className="space-y-2.5">
@@ -366,17 +381,17 @@ export default function PublicCampaignContributionPage({ brand }: { brand?: Give
             </div>
           )}
 
-          <Button type="submit" size="lg" className="w-full" disabled={!canPay || emailInvalid || payMutation.isPending}>
+          {!nothingToPay && <Button type="submit" size="lg" className="w-full" disabled={!canPay || emailInvalid || payMutation.isPending}>
             {payMutation.isPending ? (
               <><Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> Opening secure checkout…</>
             ) : (
               <>
-                {isDues ? `Pay ${formatCurrency(campaign.amountPerMember)}` : canPay ? `${pledgersOnly ? "Pay" : "Give"} ${formatCurrency(numericAmount)}${makeMonthly && isMember && access === "Anyone" ? " a month" : ""}` : amountTooSmall ? `Give at least ${formatCurrency(smallest)}` : "Choose an amount"}
+                {isDues ? (dues.amount > 0 ? `Pay ${formatCurrency(dues.amount)}` : "Loading your dues") : canPay ? `${pledgersOnly ? "Pay" : "Give"} ${formatCurrency(numericAmount)}${makeMonthly && isMember && access === "Anyone" ? " a month" : ""}` : amountTooSmall ? `Give at least ${formatCurrency(smallest)}` : "Choose an amount"}
                 <ArrowRight size={16} />
               </>
             )}
-          </Button>
-          <p className="text-center text-[12px] text-muted-foreground">Card or mobile money, through Paystack.</p>
+          </Button>}
+          {!nothingToPay && <p className="text-center text-[12px] text-muted-foreground">Card or mobile money, through Paystack.</p>}
 
           {!user && !authLoading && !isDues && !isClosed && takesPledges && (
             <Link href={pledgeSignInHref} className="block text-center text-[13px] font-semibold text-primary underline-offset-2 hover:underline">

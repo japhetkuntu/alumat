@@ -19,7 +19,7 @@ The system is a university alumni-association management platform ("Old Student 
 - **Admin web app** (Next.js) — back-office for staff: member approval/moderation, campaign & contribution management, membership renewal campaigns, content moderation (jobs/events/news/forum/resources/spotlights/mentorship), reporting/exports, notifications, admin user management, settings.
 - **Backend** (.NET 8 / ASP.NET Core, PostgreSQL, Redis, S3-compatible storage, Paystack, SMTP) split into two REST APIs (Member API, Admin API) sharing one database.
 
-Core business domain: a university alumni association that collects annual membership dues (with pensioner discount), runs fundraising campaigns, and provides community features (events, jobs, forum, mentorship, class notes, directory) to paid/active members, gated by an admin-approval workflow tied to Paystack online payments.
+Core business domain: a university alumni association that collects membership dues (by the year, by the month, or once for life, each with an optional pensioner rate), runs fundraising campaigns, and provides community features (events, jobs, forum, mentorship, class notes, directory) to paid/active members, gated by an admin-approval workflow tied to Paystack online payments.
 
 ---
 
@@ -118,6 +118,7 @@ Desktop: right-aligned notification bell only. Mobile: logo+title left, notifica
 - **Arrears banner** (only if active membership + has arrears): amber card listing unpaid-year badges + "Clear arrears" button.
 - **4 stat tiles**: Active campaigns, Total contributed (all-time confirmed), This year contributed, Upcoming events count.
 - **Dues to pay** section: unpaid current-year membership campaigns as rows (title, pensioner-aware amount, due date, Pay now).
+- **Ways to pay dues**: every year of dues has a full-year price and may also have a monthly and a lifetime price. Months are paid oldest first and are not charged automatically; a member can pay several at once or settle the rest of the year, less what they have already paid. Months never cost more than settling the year. Someone who joins during the year owes months from the one they joined in. One lifetime payment settles every year, past and future.
 - **Early renewal** section: future membership-year campaigns not yet paid (View, not Pay).
 - **Open campaigns card**: non-membership active campaigns with % progress bars.
 - **Upcoming events card**: first 3, icon/title/date+venue/RSVP badge; empty state.

@@ -674,11 +674,20 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                     b.Property<bool>("IsPaystackDisbursed")
                         .HasColumnType("boolean");
 
+                    b.Property<decimal?>("LifetimeAmount")
+                        .HasColumnType("numeric");
+
                     b.Property<int?>("MembershipYear")
                         .HasColumnType("integer");
 
                     b.Property<string>("MobileMoneyAccount")
                         .HasColumnType("jsonb");
+
+                    b.Property<decimal?>("MonthlyAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("MonthlyFromMonth")
+                        .HasColumnType("integer");
 
                     b.Property<int>("PaidCount")
                         .HasColumnType("integer");
@@ -709,6 +718,12 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                         .HasColumnType("jsonb");
 
                     b.Property<decimal?>("PensionerAmountPerMember")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("PensionerLifetimeAmount")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("PensionerMonthlyAmount")
                         .HasColumnType("numeric");
 
                     b.Property<bool>("PledgeOnly")
@@ -1220,6 +1235,12 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<List<int>>("DuesMonths")
+                        .HasColumnType("integer[]");
+
+                    b.Property<string>("DuesPlan")
+                        .HasColumnType("text");
+
                     b.Property<decimal>("GatewayFeeAmount")
                         .HasColumnType("numeric");
 
@@ -1297,6 +1318,9 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                         .HasFilter("\"Status\" = 'Successful'");
 
                     b.HasIndex("InstitutionId", "CreatedAt");
+
+                    b.HasIndex("InstitutionId", "DuesPlan")
+                        .HasFilter("\"DuesPlan\" = 'Lifetime'");
 
                     b.ToTable("Contributions", "alumni");
                 });
@@ -3730,6 +3754,12 @@ namespace ReservEase.Alumni.PostgresDb.Sdk.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("Currency")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("DuesMonthCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DuesPlan")
                         .HasColumnType("text");
 
                     b.Property<string>("FailureMessage")

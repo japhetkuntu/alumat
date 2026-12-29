@@ -6,6 +6,7 @@ using ReservEase.Alumni.Member.Api.Services.Interfaces;
 using MemberEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
 
 namespace ReservEase.Alumni.Member.Api.Services.Implementations;
 
@@ -38,21 +39,19 @@ public class LeaderboardService(
                 .Select(g => new { YearGroup = g.Key, Count = g.Count() })
                 .ToListAsync();
 
-            // Get current-year membership campaign IDs
-            var membershipCampaignIds = await campaignRepo
+            // Get current-year membership campaigns
+            var membershipCampaigns = await campaignRepo
                 .GetQueryable(c => c.IsMembershipCampaign && c.MembershipYear == currentYear)
-                .Select(c => c.Id)
                 .ToListAsync();
 
             // Only the members counted above: someone who has left the community no longer counts for their year,
             // in the rate's top line any more than in its bottom line.
             var counted = memberRepo.GetQueryable(m => m.Status == "Active" && m.GraduationYear > 0);
 
-            // Members who have paid this year's dues, each once however many dues campaigns the year has.
-            var membershipPaid = membershipCampaignIds.Count > 0
-                ? await contributionRepo.GetQueryable(c => c.Status == "Successful" && membershipCampaignIds.Contains(c.CampaignId))
-                    .Join(counted, c => c.MemberId, m => m.Id, (c, m) => new { m.GraduationYear, m.Id })
-                    .Distinct()
+            // Members paid up on this year's dues, each once however many dues campaigns the year has.
+            var paidUp = (await DuesReader.PaidUpMemberIdsAsync(contributionRepo, membershipCampaigns, DateTime.UtcNow)).ToList();
+            var membershipPaid = paidUp.Count > 0
+                ? await counted.Where(m => paidUp.Contains(m.Id))
                     .GroupBy(x => x.GraduationYear)
                     .Select(g => new { YearGroup = g.Key, Count = g.Count() })
                     .ToListAsync()

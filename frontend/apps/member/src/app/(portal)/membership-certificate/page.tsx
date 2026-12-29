@@ -13,7 +13,7 @@ import { CardSkeleton } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import { formatCurrency, formatDate, cn } from "@alumni/ui";
 import {
-  getMyProfile, getMyContributions, getMyCampaigns, getMyMembershipStatus,
+  getMyProfile, getMyContributions, getMyContributionSummary, getMyCampaigns, getMyMembershipStatus,
 } from "@/lib/member-api";
 import { publicMemberClient } from "@/lib/api-client";
 import type { Campaign, Contribution } from "@/types";
@@ -70,20 +70,28 @@ export default function MembershipCertificatePage() {
     queryFn:  () => getMyContributions({ pageSize: 500 }),
   });
 
-  const isLoading = loadingProfile || loadingCampaigns || loadingContribs;
+  const { data: summary, isLoading: loadingSummary, isError: summaryError, refetch: refetchSummary } = useQuery({
+    queryKey: ["m-contribution-summary"],
+    queryFn:  getMyContributionSummary,
+  });
+
+  const isLoading = loadingProfile || loadingCampaigns || loadingContribs || loadingSummary;
 
   const paidMemberships: PaidMembership[] = useMemo(() => {
-    if (!campaignsData?.results || !contributionsData?.results) return [];
+    if (!campaignsData?.results || !contributionsData?.results || !summary) return [];
     const membershipCampaigns = campaignsData.results.filter(c => c.isMembershipCampaign);
     const confirmedContribs   = contributionsData.results.filter(c => c.status === "Successful");
     return membershipCampaigns
       .map(campaign => {
-        const contribution = confirmedContribs.find(c => c.campaignId === campaign.id);
+        // Paying some months doesn't earn the year's certificate unless the member is up to date, and a lifetime payment earns every year's.
+        if (!summary.paidCampaignIds.includes(campaign.id)) return null;
+        const contribution = confirmedContribs.find(c => c.campaignId === campaign.id)
+          ?? ((campaign.membershipYear ?? 0) <= new Date().getFullYear() ? confirmedContribs.find(c => c.duesPlan === "Lifetime") : undefined);
         return contribution ? { campaign, contribution } : null;
       })
       .filter((x): x is PaidMembership => x !== null)
       .sort((a, b) => (b.campaign.membershipYear ?? 0) - (a.campaign.membershipYear ?? 0));
-  }, [campaignsData, contributionsData]);
+  }, [campaignsData, contributionsData, summary]);
 
   const selected = useMemo(
     () => (selectedYear
@@ -144,7 +152,7 @@ export default function MembershipCertificatePage() {
   }
 
   /* ── Couldn't load — never present a failed request as "no certificates" ── */
-  if (profileError || campaignsError || contribsError) {
+  if (profileError || campaignsError || contribsError || summaryError) {
     return (
       <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
         <LoadError
@@ -152,6 +160,7 @@ export default function MembershipCertificatePage() {
             if (profileError) void refetchProfile();
             if (campaignsError) void refetchCampaigns();
             if (contribsError) void refetchContribs();
+            if (summaryError) void refetchSummary();
           }}
         />
       </div>
