@@ -50,6 +50,7 @@ abstract class MembershipStatus with _$MembershipStatus {
     @Default(false) bool hasArrears,
     @Default(<int>[]) List<int> arrearsYears,
     @Default('DuesRequired') String activePolicy,
+    @Default(false) bool isLifetime,
   }) = _MembershipStatus;
 
   factory MembershipStatus.fromJson(Map<String, dynamic> json) => _$MembershipStatusFromJson(json);
@@ -76,6 +77,12 @@ abstract class Campaign with _$Campaign {
     required DateTime deadline,
     @Default(0) double amountPerMember,
     double? pensionerAmountPerMember,
+
+    /// Dues only: the price of one month and of a lifetime. Null when that way of paying isn't offered.
+    double? monthlyAmount,
+    double? pensionerMonthlyAmount,
+    double? lifetimeAmount,
+    double? pensionerLifetimeAmount,
     @Default(0) double targetAmount,
     @Default(0) double collectedAmount,
     @Default('Active') String status,
@@ -104,6 +111,16 @@ abstract class Campaign with _$Campaign {
   /// What this member is asked to pay: pensioners may have their own rate.
   double amountFor({required bool pensioner}) =>
       pensioner && pensionerAmountPerMember != null ? pensionerAmountPerMember! : amountPerMember;
+
+  /// Dues that can be paid some other way than the whole year at once.
+  bool get hasDuesChoice =>
+      isMembershipCampaign && (monthlyAmount != null || lifetimeAmount != null);
+
+  double? monthlyFor({required bool pensioner}) =>
+      pensioner ? pensionerMonthlyAmount ?? monthlyAmount : monthlyAmount;
+
+  double? lifetimeFor({required bool pensioner}) =>
+      pensioner ? pensionerLifetimeAmount ?? lifetimeAmount : lifetimeAmount;
 
   bool get isOpen => status == 'Active';
 

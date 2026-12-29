@@ -64,10 +64,19 @@ class GiveRepository {
     query: {'page': page, 'pageSize': pageSize},
   );
 
-  /// Starts paying [amount] towards [campaign]. Dues go through the renewal endpoint, which sets the amount itself.
+  Future<DuesOptions> duesOptions(String campaignId) => _api.get(
+    'contributions/membership/options/$campaignId',
+    (d) => DuesOptions.fromJson(asMap(d)),
+  );
+
+  /// Starts paying [amount] towards [campaign]. Dues go through the renewal endpoint, which sets the amount itself from [dues].
   /// Paystack sends the member to [callbackUrl] when they finish.
-  Future<CheckoutStart> startPayment(Campaign campaign, double amount, String callbackUrl) =>
-      campaign.isMembershipCampaign
+  Future<CheckoutStart> startPayment(
+    Campaign campaign,
+    double amount,
+    String callbackUrl, {
+    DuesChoice? dues,
+  }) => campaign.isMembershipCampaign
       ? _api.post(
           'contributions/membership/renew',
           (d) => CheckoutStart.fromJson(asMap(d)),
@@ -76,6 +85,8 @@ class GiveRepository {
             'years': 1,
             'paymentMethod': 'online',
             'callbackUrl': callbackUrl,
+            'plan': ?dues?.plan.value,
+            'months': ?dues?.months,
           },
         )
       : _api.post(

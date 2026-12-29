@@ -184,6 +184,44 @@ public class ScheduledJobsActivities(
 
     // ── Membership dues reminders ───────────────────────────────────────────
 
+    /// <summary>
+    /// Monthly dues run out, so once the months a member paid for are over they stop counting as active. Only where dues decide who is
+    /// active, and only for institutions taking this year's dues by month: a year's dues never lapse part-way.
+    /// </summary>
+    private async Task LapseUnpaidMonthsAsync(Institution institution)
+    {
+        if (institution.MemberActivePolicy != MembershipActivityCalculator.DuesRequiredPolicy) return;
+        var now = DateTime.UtcNow;
+        if (await campaignRepo.CountAsync(c => c.InstitutionId == institution.Id && c.IsMembershipCampaign && c.MembershipYear == now.Year && c.MonthlyAmount != null, ignoreQueryFilters: true) == 0)
+            return;
+        var lapsed = (await memberRepo.GetAllAsync(m => m.InstitutionId == institution.Id && m.IsMembershipActive && m.MembershipExpiry != null && m.MembershipExpiry < now,
+            ignoreQueryFilters: true)).ToList();
+        if (lapsed.Count == 0) return;
+
+        // Checked against the payments, not just the stored date: someone may already have paid into the new year.
+        var dues = (await campaignRepo.GetAllAsync(c => c.InstitutionId == institution.Id && c.IsMembershipCampaign && c.MembershipYear != null && c.MembershipYear <= now.Year, ignoreQueryFilters: true)).ToList();
+        var ids = lapsed.Select(m => m.Id).ToList();
+        var paid = (await contributionRepo.GetAllAsync(c => c.InstitutionId == institution.Id && c.Status == "Successful" && ids.Contains(c.MemberId), ignoreQueryFilters: true))
+            .ToLookup(c => c.MemberId, DuesPayment.From);
+        foreach (var member in lapsed)
+        {
+            var from = MembershipPeriods.RequiredFromYear(member.GraduationYear, member.CreatedAt);
+            var standing = DuesStanding.For(dues.Where(c => c.MembershipYear >= from).ToList(), paid[member.Id].ToList(), now);
+            member.IsMembershipActive = standing.AllSettled;
+            if (standing.AllSettled) member.MembershipExpiry = standing.PaidThrough;
+        }
+        currentTenant.SetInstitutionId(institution.Id);
+        await memberRepo.UpdateRangeAsync(lapsed);
+    }
+
+    /// <summary>The reminder for someone behind on monthly dues, naming the months. Null when these dues aren't paid by month.</summary>
+    private static string? MonthlyReminder(Campaign dues, List<DuesPayment> payments, DateTime joinedAt, DateTime now)
+    {
+        if (dues.MonthlyAmount is null) return null;
+        var due = DuesCoverage.UnpaidMonths(dues, payments, joinedAt).Where(m => m <= now.Month).ToList();
+        return due.Count == 0 ? null : $"Your membership dues for {DuesCoverage.Describe(DuesPlans.Monthly, due)} are due. Pay now to stay active.";
+    }
+
     [Activity("ScheduledJobs.SendDueMembershipRemindersForInstitution")]
     public virtual Task<int> SendDueMembershipRemindersForInstitutionAsync(string institutionId) =>
         Wrap(async () =>
@@ -191,6 +229,7 @@ public class ScheduledJobsActivities(
             var institution = await institutionRepo.GetOneAsync(i => i.Id == institutionId, ignoreQueryFilters: true);
             if (institution is null || institution.DisabledFeatures.Contains(InstitutionFeatures.Contributions))
                 return 0;
+            await LapseUnpaidMonthsAsync(institution);
             var automation = institution.Automation.Normalised();
             if (!automation.DuesReminders) return 0;
 
@@ -206,10 +245,11 @@ public class ScheduledJobsActivities(
 
             var campaignIds = membershipCampaigns.Select(c => c.Id).ToHashSet();
             var paidByMember = (await contributionRepo.GetQueryable(
-                    c => c.InstitutionId == institutionId && c.Status == "Successful" && campaignIds.Contains(c.CampaignId), ignoreQueryFilters: true)
-                .Select(c => new { c.MemberId, c.CampaignId }).Distinct().ToListAsync())
+                    c => c.InstitutionId == institutionId && c.Status == "Successful"
+                        && (campaignIds.Contains(c.CampaignId) || c.DuesPlan == DuesPlans.Lifetime), ignoreQueryFilters: true)
+                .Select(c => new { c.MemberId, c.CampaignId, c.Amount, c.DuesPlan, c.DuesMonths }).ToListAsync())
                 .GroupBy(c => c.MemberId)
-                .ToDictionary(g => g.Key, g => g.Select(c => c.CampaignId).ToHashSet());
+                .ToDictionary(g => g.Key, g => g.Select(c => new DuesPayment(c.CampaignId, c.Amount, c.DuesPlan, c.DuesMonths)).ToList());
 
             var prefsByMember = (await prefRepo.GetAllAsync(p => p.InstitutionId == institutionId, ignoreQueryFilters: true)).ToDictionary(p => p.MemberId);
 
@@ -226,8 +266,8 @@ public class ScheduledJobsActivities(
                 var required = membershipCampaigns.Where(c => c.MembershipYear >= MembershipPeriods.RequiredFromYear(member.GraduationYear, member.CreatedAt)).ToList();
                 if (required.Count == 0) continue;
 
-                var paidIds = paidByMember.GetValueOrDefault(member.Id) ?? new HashSet<string>();
-                var unpaid = required.Where(c => !paidIds.Contains(c.Id)).OrderByDescending(c => c.MembershipYear).ToList();
+                var payments = paidByMember.GetValueOrDefault(member.Id) ?? [];
+                var unpaid = required.Where(c => !DuesCoverage.IsSettled(c, payments, now)).OrderByDescending(c => c.MembershipYear).ToList();
                 if (unpaid.Count == 0) continue;
 
                 var pref = prefsByMember.GetValueOrDefault(member.Id);
@@ -239,7 +279,8 @@ public class ScheduledJobsActivities(
                 var latestUnpaid = unpaid[0];
                 var body = unpaid.Count > 1 || latestUnpaid.MembershipYear < currentYear
                     ? $"You have {unpaid.Count} outstanding membership due(s), including {latestUnpaid.MembershipYear}. Pay now to stay in good standing."
-                    : $"Your {currentYear} membership dues are due. Pay now to stay active.";
+                    : MonthlyReminder(latestUnpaid, payments, member.CreatedAt, now)
+                        ?? $"Your {currentYear} membership dues are due. Pay now to stay active.";
                 var actionUrl = string.IsNullOrEmpty(portalUrl) ? string.Empty : $"{portalUrl}/contributions";
 
                 notifications.Add(new Notification

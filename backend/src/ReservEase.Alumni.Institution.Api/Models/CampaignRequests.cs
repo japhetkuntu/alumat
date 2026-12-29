@@ -25,6 +25,14 @@ public class CreateCampaignRequest
     public bool ShowOnWebsite { get; set; } = false;
     public bool IsMembershipCampaign { get; set; } = false;
     public int? MembershipYear { get; set; }
+    /// <summary>Dues only: the price of one month. Set it to let members pay monthly; AmountPerMember stays the full-year price.</summary>
+    public decimal? MonthlyAmount { get; set; }
+    public decimal? PensionerMonthlyAmount { get; set; }
+    /// <summary>Dues only: the first month (1 to 12) owed when paying monthly. January when left out.</summary>
+    public int? MonthlyFromMonth { get; set; }
+    /// <summary>Dues only: one payment that settles dues for life. Set it to offer lifetime membership.</summary>
+    public decimal? LifetimeAmount { get; set; }
+    public decimal? PensionerLifetimeAmount { get; set; }
 
     public string? BankAccountNumber { get; set; }
     public string? BankAccountName { get; set; }
@@ -62,6 +70,14 @@ public class UpdateCampaignRequest
     public bool? ShowOnWebsite { get; set; }
     public bool IsMembershipCampaign { get; set; } = false;
     public int? MembershipYear { get; set; }
+    /// <summary>Dues only: the price of one month. Set it to let members pay monthly; AmountPerMember stays the full-year price.</summary>
+    public decimal? MonthlyAmount { get; set; }
+    public decimal? PensionerMonthlyAmount { get; set; }
+    /// <summary>Dues only: the first month (1 to 12) owed when paying monthly. January when left out.</summary>
+    public int? MonthlyFromMonth { get; set; }
+    /// <summary>Dues only: one payment that settles dues for life. Set it to offer lifetime membership.</summary>
+    public decimal? LifetimeAmount { get; set; }
+    public decimal? PensionerLifetimeAmount { get; set; }
 
     public string? BankAccountNumber { get; set; }
     public string? BankAccountName { get; set; }

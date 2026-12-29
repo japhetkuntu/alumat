@@ -1,3 +1,4 @@
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
 using ReservEase.Alumni.Common.Sdk.Models;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 
@@ -132,6 +133,11 @@ public static class EntityDtoExtensions
         } : null,
         IsMembershipCampaign = c.IsMembershipCampaign,
         MembershipYear = c.MembershipYear,
+        MonthlyAmount = c.MonthlyAmount,
+        PensionerMonthlyAmount = c.PensionerMonthlyAmount,
+        MonthlyFromMonth = c.MonthlyFromMonth,
+        LifetimeAmount = c.LifetimeAmount,
+        PensionerLifetimeAmount = c.PensionerLifetimeAmount,
         YearGroups = c.YearGroups,
         IsPaystackDisbursed = c.IsPaystackDisbursed,
         PaystackDisbursedAt = c.PaystackDisbursedAt,
@@ -377,6 +383,8 @@ public static class EntityDtoExtensions
         IsGuestPayment = c.IsGuestPayment,
         SharedByMemberId = c.SharedByMemberId,
         ShowOnWallOfSupport = c.ShowOnWallOfSupport,
+        DuesPlan = c.DuesPlan,
+        DuesPeriod = DuesCoverage.Describe(c.DuesPlan, c.DuesMonths),
     };
 
     public static RecurringContributionDto ToDto(this RecurringContribution r) => new()

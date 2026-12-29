@@ -101,7 +101,7 @@ public class AnalyticsService(
             {
                 var year = now.Year;
                 var duesCampaigns = await Campaigns().Where(c => c.IsMembershipCampaign && c.MembershipYear == year)
-                    .Select(c => new { c.Id, c.YearGroups }).ToListAsync();
+                    .ToListAsync();
                 if (duesCampaigns.Count > 0)
                 {
                     var duesCampaignIds = duesCampaigns.Select(c => c.Id).ToList();
@@ -117,7 +117,8 @@ public class AnalyticsService(
 
                     var payments = contributionRepo.GetQueryable(c => c.Status == "Successful" && duesCampaignIds.Contains(c.CampaignId));
                     var collected = await payments.SumAsync(c => (decimal?)c.Amount) ?? 0;
-                    var payerIds = payments.Select(c => c.MemberId).Distinct();
+                    // Paid up, not merely paid something: monthly dues lapse, and lifetime members paid through another year's dues.
+                    var payerIds = (await DuesReader.PaidUpMemberIdsAsync(contributionRepo, duesCampaigns, now)).ToList();
                     var paidByYear = await eligibleMembers.Where(m => payerIds.Contains(m.Id)).GroupBy(m => m.GraduationYear)
                         .Select(g => new { YearGroup = g.Key, Count = g.Count() }).ToListAsync();
 

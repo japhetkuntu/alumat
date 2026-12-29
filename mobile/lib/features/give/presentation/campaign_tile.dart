@@ -64,11 +64,24 @@ String campaignProgressText(Campaign c) {
   return '${Format.moneyFit(c.collectedAmount)} raised of ${Format.moneyFit(c.targetAmount)}';
 }
 
+/// "or GH₵10.00 a month, GH₵1,000.00 for life", for dues that can be paid other ways than the year at once.
+String? otherDuesPrices(Campaign c, {required bool pensioner}) {
+  final monthly = c.monthlyFor(pensioner: pensioner);
+  final lifetime = c.lifetimeFor(pensioner: pensioner);
+  final parts = [
+    if (monthly != null) '${Format.moneyFit(monthly)} a month',
+    if (lifetime != null) '${Format.moneyFit(lifetime)} for life',
+  ];
+  return parts.isEmpty ? null : 'or ${parts.join(', ')}';
+}
+
 /// Where the member stands with a campaign, if anywhere.
 Tag? paymentTag(Campaign c, Contribution? latest, {required bool paid}) {
   if (latest?.isPending ?? false) return const Tag('Payment processing', tone: TagTone.warning);
-  if (c.isMembershipCampaign && (paid || (latest?.isSuccessful ?? false))) {
-    return const Tag('Paid', tone: TagTone.success);
+  if (c.isMembershipCampaign) {
+    // A month paid some time ago isn't these dues paid: the server says which are settled.
+    final settled = paid || ((latest?.isSuccessful ?? false) && latest?.duesPlan != 'Monthly');
+    return settled ? const Tag('Paid', tone: TagTone.success) : null;
   }
   if (paid || (latest?.isSuccessful ?? false)) return const Tag('You gave', tone: TagTone.success);
   return null;

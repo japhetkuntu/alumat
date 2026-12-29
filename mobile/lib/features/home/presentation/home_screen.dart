@@ -492,6 +492,8 @@ class _DuesToPay extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
+                        if (otherDuesPrices(c, pensioner: pensioner) case final other?)
+                          Text(other, style: theme.textTheme.bodySmall),
                         Text(deadlineLabel(c), style: theme.textTheme.bodySmall),
                       ],
                     ),

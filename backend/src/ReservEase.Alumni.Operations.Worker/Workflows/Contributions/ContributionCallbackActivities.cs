@@ -97,6 +97,35 @@ public class ContributionCallbackActivities(
     public virtual Task<Contribution?> LoadPriorSuccessfulMembershipContributionAsync(string campaignId, string memberId) =>
         Wrap(() => contributionRepo.GetOneAsync(c => c.CampaignId == campaignId && c.MemberId == memberId && c.Status == "Successful", ignoreQueryFilters: true), "load prior membership contribution", campaignId);
 
+    /// <summary>Works out what a confirmed dues payment covers. Someone who paid the same month twice, say from two open tabs, has the second payment
+    /// go to their next unpaid month instead of being lost.</summary>
+    [Activity("ContributionCallback.AllocateDues")]
+    public virtual Task<DuesAllocation> AllocateDuesAsync(string campaignId, string memberId, string plan, int? monthCount) =>
+        Wrap(async () =>
+        {
+            var campaign = await campaignRepo.GetOneAsync(c => c.Id == campaignId, ignoreQueryFilters: true);
+            var member = await memberRepo.GetOneAsync(m => m.Id == memberId, ignoreQueryFilters: true);
+            if (campaign is null) return new DuesAllocation(false, null);
+            var payments = (await contributionRepo.GetAllAsync(c => c.MemberId == memberId && c.Status == "Successful", ignoreQueryFilters: true))
+                .Select(DuesPayment.From).ToList();
+            return DuesCoverage.Allocate(campaign, payments, member?.CreatedAt ?? campaign.CreatedAt, plan, monthCount) is { } months
+                ? new DuesAllocation(false, months.Count == 0 ? null : months)
+                : new DuesAllocation(true, null);
+        }, "allocate dues payment", memberId);
+
+    /// <summary>Adds a dues payment to the campaign's totals. Someone paying by month is counted once, on their first payment.</summary>
+    [Activity("ContributionCallback.UpdateDuesTotals")]
+    public virtual Task UpdateDuesTotalsAsync(string campaignId, string memberId, decimal amount) =>
+        Wrap(async () =>
+        {
+            var campaign = await campaignRepo.GetOneAsync(c => c.Id == campaignId, ignoreQueryFilters: true);
+            if (campaign is null) return;
+            campaign.CollectedAmount += amount;
+            if (await contributionRepo.CountAsync(c => c.CampaignId == campaignId && c.MemberId == memberId && c.Status == "Successful", ignoreQueryFilters: true) <= 1)
+                campaign.PaidCount += 1;
+            await campaignRepo.UpdateAsync(campaign);
+        }, "update dues totals", campaignId);
+
     [Activity("ContributionCallback.CreateContribution")]
     public virtual Task<Contribution> CreateContributionAsync(Contribution contribution) =>
         Wrap(async () => { await contributionRepo.AddAsync(contribution); return contribution; }, "create contribution", contribution.TransactionRef ?? contribution.Id);
@@ -146,10 +175,15 @@ public class ContributionCallbackActivities(
 
             var institution = await institutionRepo.GetOneAsync(i => i.Id == institutionId, ignoreQueryFilters: true);
 
+            var standing = DuesStanding.For(requiredCampaigns, confirmedContributions, DateTime.UtcNow);
+
             return new MembershipReevalData
             {
                 RequiredCampaignIds = requiredCampaigns.Select(c => c.Id).ToList(),
-                PaidCampaignIds = confirmedContributions.Select(c => c.CampaignId).Distinct().ToList(),
+                PaidCampaignIds = requiredCampaigns.Except(standing.Unsettled).Select(c => c.Id).ToList(),
+                PaidThrough = standing.PaidThrough,
+                IsLifetime = standing.IsLifetime,
+                YearsPaid = standing.YearsPaid,
                 MembershipActivePolicy = institution?.MemberActivePolicy,
             };
         }, "load membership reevaluation data", memberId);

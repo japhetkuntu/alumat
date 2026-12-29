@@ -76,6 +76,10 @@ class FakeMemberServer {
   /// Whether the member has paid this year's dues, which gives them a certificate.
   bool duesPaid = false;
 
+  /// Added to the year's dues, such as a monthly price, and to the ways the member can pay them.
+  Map<String, Object?> duesExtras = {};
+  Map<String, Object?> duesOptions = {};
+
   /// Set when the member deletes their account, with the confirmation they sent.
   String? deletedWith;
 
@@ -1824,7 +1828,11 @@ class FakeMemberServer {
       ),
       ('GET', 'contributions/summary') => (
         200,
-        ok({'totalPaid': 450, 'totalPaidThisYear': 0, 'paidCampaignIds': paidCampaigns.toList()}),
+        ok({
+          'totalPaid': 450,
+          'totalPaidThisYear': 0,
+          'paidCampaignIds': [...paidCampaigns, if (duesPaid) 'c1'],
+        }),
       ),
       ('GET', 'home/feed') => (
         200,
@@ -1943,8 +1951,29 @@ class FakeMemberServer {
         ),
       ),
       ('GET', 'directory/suggestions') => (200, ok(<Object?>[])),
-      ('GET', 'campaigns') => (200, ok(paged([dues, fundraiser]))),
-      ('GET', 'campaigns/c1') => (200, ok(dues)),
+      ('GET', 'campaigns') => (
+        200,
+        ok(
+          paged([
+            {...dues, ...duesExtras},
+            fundraiser,
+          ]),
+        ),
+      ),
+      ('GET', 'campaigns/c1') => (200, ok({...dues, ...duesExtras})),
+      ('GET', 'contributions/membership/options/c1') => (
+        200,
+        ok({
+          'campaignId': 'c1',
+          'year': 2026,
+          'isPaidUp': duesPaid,
+          'isPaidInFull': duesPaid,
+          'unpaidMonths': duesPaid ? <int>[] : [for (var m = 1; m <= 12; m++) m],
+          'monthsDueNow': duesPaid ? 0 : 3,
+          'yearAmount': duesPaid ? null : 150,
+          ...duesOptions,
+        }),
+      ),
       ('GET', 'campaigns/f1') => (200, ok({...fundraiser, ...fundraiserExtras})),
       ('GET', 'campaigns/f1/wall-of-support') => (
         200,

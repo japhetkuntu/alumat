@@ -27,6 +27,7 @@ import { CardSkeleton } from "@alumni/ui";
 import { ImageUpload } from "@alumni/ui";
 import type { Campaign } from "@/types";
 import { MemberShareButton } from "@/components/institution/member-share-button";
+import { DuesPricesFields, duesPricesBody, NO_EXTRA_PRICES } from "@/components/institution/dues-prices-fields";
 import { ShowOnWebsiteToggle } from "@/components/institution/show-on-website-toggle";
 
 export default function AdminMembershipPage() {
@@ -54,6 +55,7 @@ export default function AdminMembershipPage() {
     mobileMoneyName: "",
     mobileMoneyProvider: "",
   });
+  const [prices, setPrices] = useState(NO_EXTRA_PRICES);
   const [bannerImage, setBannerImage] = useState<File | null>(null);
   const f = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((prev) => ({ ...prev, [k]: v }));
 
@@ -93,6 +95,7 @@ export default function AdminMembershipPage() {
         targetAmount,
         amountPerMember: amount,
         pensionerAmountPerMember: pensionerAmount,
+        ...duesPricesBody(prices),
         deadline: form.deadline,
         isMembershipCampaign: true,
         membershipYear: form.membershipYear,
@@ -112,6 +115,7 @@ export default function AdminMembershipPage() {
       setShowCreate(false);
       toast.success("Dues period created");
       setBannerImage(null);
+      setPrices(NO_EXTRA_PRICES);
       setForm((prev) => ({ ...prev, title: `Dues ${prev.membershipYear}`, description: "", amountPerMember: "", pensionerAmountPerMember: "", deadline: "" }));
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -164,7 +168,7 @@ export default function AdminMembershipPage() {
         open={showCreate && isSuperAdmin}
         onClose={() => setShowCreate(false)}
         title="Create dues period"
-        description="Members pay once for the period. The amount, the deadline and who must pay are set here."
+        description="Members can pay for the full year and, if you allow it, by month or once for life."
         formId="dues-form"
         submitLabel="Create dues period"
         savingLabel="Creating"
@@ -194,7 +198,7 @@ export default function AdminMembershipPage() {
             </div>
           </FormSection>
 
-          <FormSection title="Amount and deadline">
+          <FormSection title="Full year">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Employed members (GHS)</Label>
@@ -209,6 +213,10 @@ export default function AdminMembershipPage() {
               <Label>Pay by</Label>
               <Input type="date" value={form.deadline} onChange={(e) => f("deadline", e.target.value)} required />
             </div>
+          </FormSection>
+
+          <FormSection title="Other ways to pay the dues">
+            <DuesPricesFields idPrefix="new-dues" value={prices} onChange={setPrices} />
           </FormSection>
 
           <FormSection title="How members pay">
@@ -375,7 +383,7 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
         {/* Paid against the whole membership, once: the counts and the bar say the same thing. */}
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-3 text-[14px] tabular-nums">
-            <span><span className="text-lg font-semibold">{c.paidCount}</span> of {totalMembers} members paid</span>
+            <span><span className="text-lg font-semibold">{c.paidCount}</span> of {totalMembers} members {c.monthlyAmount != null ? "paid up" : "paid"}</span>
             <span className="text-muted-foreground">{unpaid} unpaid</span>
           </div>
           <Progress value={paidPct} className="h-2" />
@@ -390,6 +398,11 @@ function MembershipCampaignCard({ campaign: c, totalMembers: fallbackTotal, isCu
               <> · <span className="font-bold">{formatCurrencyFit(c.pensionerAmountPerMember)}</span> pensioner</>
             )}
           </div>
+          {(c.monthlyAmount != null || c.lifetimeAmount != null) && (
+            <div className="tabular-nums">
+              Or {[c.monthlyAmount != null && `${formatCurrencyFit(c.monthlyAmount)} a month`, c.lifetimeAmount != null && `${formatCurrencyFit(c.lifetimeAmount)} for life`].filter(Boolean).join(", ")}
+            </div>
+          )}
           <div className="flex items-center gap-1.5">
             <Calendar size={14} />
             Deadline: <span className="font-bold">{formatDate(c.deadline)}</span>

@@ -61,6 +61,10 @@ public class PaymentTransaction : BaseEntity, ITenantScoped
     public string? Channel { get; set; }
     public string? Currency { get; set; }
     public int? MembershipYears { get; set; }
+    /// <summary>For dues: the plan being paid (one of DuesPlans). Null on payments started before plans existed.</summary>
+    public string? DuesPlan { get; set; }
+    /// <summary>For monthly dues: how many months were paid for. Which months is settled when the payment is confirmed.</summary>
+    public int? DuesMonthCount { get; set; }
     public string? FailureMessage { get; set; }
 
     // Raw payload as received from Paystack for debugging/inspection.

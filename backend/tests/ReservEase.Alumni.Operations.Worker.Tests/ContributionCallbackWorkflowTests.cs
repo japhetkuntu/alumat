@@ -600,4 +600,85 @@ public class ContributionCallbackWorkflowTests(TemporalFixture temporal)
         var m = await db.Members.IgnoreQueryFilters().SingleAsync();
         Assert.Equal((false, 0, null), (m.IsMembershipActive, m.MembershipYearsPaid, m.LastMembershipPaidAt));
     }
+
+    // ── Monthly, full-year and lifetime dues ────────────────────────────
+
+    private static PaymentTransaction DuesTx(string plan, int? months = null, decimal amount = 10)
+    { var tx = Tx(amount: amount); tx.DuesPlan = plan; tx.DuesMonthCount = months; return tx; }
+
+    private static Campaign FlexibleDues()
+    { var dues = Camp(true, ThisYear); dues.AmountPerMember = 100; dues.MonthlyAmount = 10; dues.LifetimeAmount = 1000; return dues; }
+
+    private static MemberEntity LongStanding() { var p = Person(gradYear: ThisYear); p.CreatedAt = DateTime.UtcNow.AddYears(-3); return p; }
+
+    private static Contribution Months(params int[] months) => new()
+    { Id = "earlier", MemberId = "m1", CampaignId = "c1", InstitutionId = Inst, Amount = 10 * months.Length, Status = "Successful", DuesPlan = "Monthly", DuesMonths = [.. months] };
+
+    [WorkflowFact]
+    public async Task Monthly_dues_cover_the_next_unpaid_months_and_count_the_member_once()
+    {
+        using var rig = new Rig();
+        var dues = FlexibleDues(); dues.PaidCount = 1; dues.CollectedAmount = 10;
+        await rig.Seed(DuesTx("Monthly", 2, 20), dues, LongStanding(), Institution(), Months(1));
+        rig.Verify(true, "success", 2390);
+
+        await Run(rig);
+
+        using var db = rig.Db();
+        var paid = await db.Contributions.IgnoreQueryFilters().SingleAsync(c => c.Id != "earlier");
+        Assert.Equal(("Monthly", "Successful"), (paid.DuesPlan, paid.Status));
+        Assert.Equal([2, 3], paid.DuesMonths!);
+        var after = await db.Campaigns.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal((1, 30m), (after.PaidCount, after.CollectedAmount));
+        var member = await db.Members.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal(DateTime.UtcNow.Month <= 3, member.IsMembershipActive);
+    }
+
+    [WorkflowFact]
+    public async Task Paying_every_month_up_to_now_makes_the_member_active_until_the_end_of_this_month()
+    {
+        using var rig = new Rig();
+        var now = DateTime.UtcNow;
+        await rig.Seed(DuesTx("Monthly", now.Month, 10 * now.Month), FlexibleDues(), LongStanding(), Institution());
+        rig.Verify(true, "success", 100000);
+
+        await Run(rig);
+
+        using var db = rig.Db();
+        var member = await db.Members.IgnoreQueryFilters().SingleAsync();
+        Assert.True(member.IsMembershipActive);
+        Assert.Equal((now.Year, now.Month), (member.MembershipExpiry!.Value.Year, member.MembershipExpiry.Value.Month));
+    }
+
+    [WorkflowFact]
+    public async Task A_lifetime_payment_makes_the_member_active_with_no_end_even_with_other_years_unpaid()
+    {
+        using var rig = new Rig();
+        var person = LongStanding(); person.GraduationYear = 2015;
+        var lastYear = Camp(true, ThisYear - 1); lastYear.Id = "c0"; lastYear.AmountPerMember = 100;
+        await rig.Seed(DuesTx("Lifetime", amount: 1000), FlexibleDues(), lastYear, person, Institution());
+        rig.Verify(true, "success", 103900);
+
+        await Run(rig);
+
+        using var db = rig.Db();
+        Assert.Equal("Lifetime", (await db.Contributions.IgnoreQueryFilters().SingleAsync()).DuesPlan);
+        var member = await db.Members.IgnoreQueryFilters().SingleAsync();
+        Assert.True(member.IsMembershipActive);
+        Assert.Null(member.MembershipExpiry);
+    }
+
+    [WorkflowFact]
+    public async Task A_monthly_payment_with_no_months_left_to_cover_is_not_counted_again()
+    {
+        using var rig = new Rig();
+        await rig.Seed(DuesTx("Monthly", 1), FlexibleDues(), LongStanding(), Institution(), Months([.. Enumerable.Range(1, 12)]));
+        rig.Verify(true, "success", 1390);
+
+        await Run(rig);
+
+        using var db = rig.Db();
+        Assert.Equal(1, await db.Contributions.IgnoreQueryFilters().CountAsync(c => c.Status == "Successful"));
+        Assert.Equal(0, (await db.Campaigns.IgnoreQueryFilters().SingleAsync()).PaidCount);
+    }
 }

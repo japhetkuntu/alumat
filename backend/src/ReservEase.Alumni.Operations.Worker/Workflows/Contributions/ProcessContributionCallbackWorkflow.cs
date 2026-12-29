@@ -140,13 +140,29 @@ public class ProcessContributionCallbackWorkflow : IProcessContributionCallbackW
         {
             var campaign = await Workflow.ExecuteActivityAsync((ContributionCallbackActivities a) => a.LoadCampaignAsync(transaction.CampaignId), PaymentActivityOptions.DatabaseRead);
 
-            if (campaign is not null && campaign.IsMembershipCampaign)
+            List<int>? duesMonths = null;
+            var isDues = campaign is not null && campaign.IsMembershipCampaign;
+            if (isDues)
             {
-                var priorMembership = await Workflow.ExecuteActivityAsync(
-                    (ContributionCallbackActivities a) => a.LoadPriorSuccessfulMembershipContributionAsync(campaign.Id, transaction.MemberId),
-                    PaymentActivityOptions.DatabaseRead);
+                // Payments started before plans existed carry none, and keep following the original path so their histories still replay.
+                var alreadyPaid = false;
+                if (transaction.DuesPlan is not null)
+                {
+                    var allocation = await Workflow.ExecuteActivityAsync(
+                        (ContributionCallbackActivities a) => a.AllocateDuesAsync(campaign!.Id, transaction.MemberId, transaction.DuesPlan, transaction.DuesMonthCount),
+                        PaymentActivityOptions.DatabaseRead);
+                    alreadyPaid = allocation.AlreadyPaid;
+                    duesMonths = allocation.Months;
+                }
+                else
+                {
+                    var priorMembership = await Workflow.ExecuteActivityAsync(
+                        (ContributionCallbackActivities a) => a.LoadPriorSuccessfulMembershipContributionAsync(campaign!.Id, transaction.MemberId),
+                        PaymentActivityOptions.DatabaseRead);
+                    alreadyPaid = priorMembership is not null;
+                }
 
-                if (priorMembership is not null)
+                if (alreadyPaid)
                 {
                     // Paystack already confirmed this charge (we're past the
                     // verify.Status/paystackStatus checks above) — the money left
@@ -166,7 +182,7 @@ public class ProcessContributionCallbackWorkflow : IProcessContributionCallbackW
                     await Workflow.ExecuteActivityAsync((ContributionCallbackActivities a) => a.ClearReferenceCacheAsync(reference), PaymentActivityOptions.DatabaseWrite);
                     Workflow.Logger.LogError(
                         "Duplicate successful charge for reference {Reference}: membership campaign {CampaignId} already paid by member {MemberId}. Manual refund required.",
-                        reference, campaign.Id, transaction.MemberId);
+                        reference, campaign!.Id, transaction.MemberId);
                     return PaymentCallbackResult.BadRequest("Membership campaign has already been paid.");
                 }
             }
@@ -223,6 +239,8 @@ public class ProcessContributionCallbackWorkflow : IProcessContributionCallbackW
                 IsGuestPayment = transaction.IsGuestPayment,
                 SharedByMemberId = transaction.SharedByMemberId,
                 ShowOnWallOfSupport = transaction.ShowOnWallOfSupport,
+                DuesPlan = isDues ? transaction.DuesPlan : null,
+                DuesMonths = duesMonths,
             };
 
             contribution = await Workflow.ExecuteActivityAsync((ContributionCallbackActivities a) => a.CreateContributionAsync(contribution), PaymentActivityOptions.DatabaseWrite);
@@ -234,7 +252,10 @@ public class ProcessContributionCallbackWorkflow : IProcessContributionCallbackW
 
             if (campaign is not null)
             {
-                await Workflow.ExecuteActivityAsync((ContributionCallbackActivities a) => a.UpdateCampaignTotalsAsync(campaign.Id, contribution.Amount), PaymentActivityOptions.DatabaseWrite);
+                if (campaign.IsMembershipCampaign && transaction.DuesPlan is not null)
+                    await Workflow.ExecuteActivityAsync((ContributionCallbackActivities a) => a.UpdateDuesTotalsAsync(campaign.Id, transaction.MemberId, contribution.Amount), PaymentActivityOptions.DatabaseWrite);
+                else
+                    await Workflow.ExecuteActivityAsync((ContributionCallbackActivities a) => a.UpdateCampaignTotalsAsync(campaign.Id, contribution.Amount), PaymentActivityOptions.DatabaseWrite);
 
                 if (campaign.IsMembershipCampaign && !string.IsNullOrEmpty(transaction.MemberId))
                     await ReevaluateMembershipAsync(campaign.InstitutionId, transaction.MemberId);
@@ -313,8 +334,8 @@ public class ProcessContributionCallbackWorkflow : IProcessContributionCallbackW
         Workflow.Logger.LogInformation("Set up recurring monthly gift for member {MemberId} to campaign {CampaignId}, amount {Amount}", transaction.MemberId, transaction.CampaignId, contribution.Amount);
     }
 
-    /// <summary>Re-evaluates full membership: active = paid ALL campaigns from grad
-    /// year through current year. Auto-approves a still-Pending member whose
+    /// <summary>Re-evaluates full membership: active = nothing owed on any campaign
+    /// from grad year through current year. Auto-approves a still-Pending member whose
     /// membership payment just confirmed.</summary>
     private static async Task ReevaluateMembershipAsync(string institutionId, string memberId)
     {
@@ -333,10 +354,11 @@ public class ProcessContributionCallbackWorkflow : IProcessContributionCallbackW
         var isActive = MembershipActivityCalculator.ResolveActive(reeval.MembershipActivePolicy, memberToUpdate.Status, allPaid);
 
         memberToUpdate.IsMembershipActive = isActive;
-        memberToUpdate.MembershipExpiry = allPaid
-            ? new DateTime(currentYear, 12, 31, 23, 59, 59, DateTimeKind.Utc)
+        // Monthly dues last to the end of the last month paid; lifetime has no end.
+        memberToUpdate.MembershipExpiry = reeval.IsLifetime ? null : allPaid
+            ? reeval.PaidThrough ?? new DateTime(currentYear, 12, 31, 23, 59, 59, DateTimeKind.Utc)
             : null;
-        memberToUpdate.MembershipYearsPaid = reeval.RequiredCampaignIds.Count(id => reeval.PaidCampaignIds.Contains(id));
+        memberToUpdate.MembershipYearsPaid = reeval.YearsPaid ?? reeval.RequiredCampaignIds.Count(id => reeval.PaidCampaignIds.Contains(id));
         memberToUpdate.LastMembershipPaidAt = now;
 
         // If this member was themselves a referral, this is the "quality" signal referral

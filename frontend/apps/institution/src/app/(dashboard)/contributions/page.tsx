@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@alumni/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@alumni/ui";
 import { SearchModal } from "@alumni/ui";
 import { formatCurrency, formatDate } from "@alumni/ui";
-import { getContributions, getCampaigns, recordManualContribution, paymentMethodLabel } from "@/lib/institution-api";
+import { getContributions, getCampaigns, recordManualContribution, paymentMethodLabel, type DuesPlan } from "@/lib/institution-api";
 import { handleApiError } from "@/lib/api-client";
 import { TableSkeleton } from "@alumni/ui";
 import { useFeatureEnabled } from "@/hooks/use-institution-features";
@@ -34,7 +34,7 @@ export default function AdminContributionsPage() {
   const [showManualForm, setShowManualForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [form, setForm] = useState({ campaignId: "", memberNumber: "", memberName: "", memberEmail: "", amount: "", paymentMethod: "Manual", transactionRef: "", notes: "", confirmed: true, paidAt: new Date().toISOString().slice(0, 16) });
+  const [form, setForm] = useState({ campaignId: "", memberNumber: "", memberName: "", memberEmail: "", amount: "", paymentMethod: "Manual", transactionRef: "", notes: "", confirmed: true, paidAt: new Date().toISOString().slice(0, 16), duesPlan: "Yearly" as DuesPlan, duesMonths: "1" });
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const qc = useQueryClient();
@@ -50,6 +50,13 @@ export default function AdminContributionsPage() {
     queryFn: () => getCampaigns(1, 100),
   });
 
+  const chosenDues = (campaignsData?.results ?? []).find((c) => c.id === form.campaignId && c.isMembershipCampaign);
+  // The standard price fills the amount in. It stays editable: pensioners and special cases pay something else.
+  const duesAmount = (plan: DuesPlan, months: string) => {
+    const price = plan === "Monthly" ? (chosenDues?.monthlyAmount ?? 0) * Number(months) : plan === "Lifetime" ? chosenDues?.lifetimeAmount : chosenDues?.amountPerMember;
+    return price ? String(price) : "";
+  };
+
   const recordMut = useMutation({
     mutationFn: () => recordManualContribution({
       campaignId: form.campaignId,
@@ -62,6 +69,8 @@ export default function AdminContributionsPage() {
       notes: form.notes || undefined,
       paidAt: form.paidAt || undefined,
       confirmed: form.confirmed,
+      duesPlan: chosenDues ? form.duesPlan : undefined,
+      duesMonthCount: chosenDues && form.duesPlan === "Monthly" ? Number(form.duesMonths) : undefined,
     }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-contributions"] });
@@ -77,6 +86,8 @@ export default function AdminContributionsPage() {
         notes: "",
         confirmed: true,
         paidAt: new Date().toISOString().slice(0, 16),
+        duesPlan: "Yearly",
+        duesMonths: "1",
       });
       toast.success("Payment recorded");
     },
@@ -97,7 +108,7 @@ export default function AdminContributionsPage() {
       const res = await getContributions({ page: 1, pageSize: 5000, status: statusFilter || undefined, search: search || undefined });
       const rows = res.results ?? [];
       if (!rows.length) { toast.error("No data to export."); return; }
-      const headers = ["id", "memberName", "memberNumber", "memberEmail", "campaignName", "amount", "status", "paymentMethod", "transactionRef", "paidAt", "createdAt"];
+      const headers = ["id", "memberName", "memberNumber", "memberEmail", "campaignTitle", "duesPeriod", "amount", "status", "paymentMethod", "transactionRef", "paidAt", "createdAt"];
       const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => csvCell((r as unknown as Record<string, unknown>)[h])).join(","))].join("\n");
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       const a = document.createElement("a");
@@ -132,8 +143,29 @@ export default function AdminContributionsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Fundraiser / dues</Label>
-                  <FormSelect placeholder="Select fundraiser or dues" value={form.campaignId} onValueChange={(v) => setForm({ ...form, campaignId: v })} options={(campaignsData?.results ?? []).filter((c) => c.status === "Active").map((c) => ({ value: c.id, label: c.title }))} />
+                  <FormSelect placeholder="Select fundraiser or dues" value={form.campaignId} onValueChange={(v) => setForm({ ...form, campaignId: v, duesPlan: "Yearly", duesMonths: "1" })} options={(campaignsData?.results ?? []).filter((c) => c.status === "Active").map((c) => ({ value: c.id, label: c.title }))} />
                 </div>
+                {chosenDues && (chosenDues.monthlyAmount != null || chosenDues.lifetimeAmount != null) && (
+                  <div className="space-y-2">
+                    <Label>Paying for</Label>
+                    <FormSelect
+                      value={form.duesPlan}
+                      onValueChange={(v) => setForm({ ...form, duesPlan: v as DuesPlan, amount: duesAmount(v as DuesPlan, form.duesMonths) })}
+                      options={[
+                        { value: "Yearly", label: "The full year" },
+                        ...(chosenDues.monthlyAmount != null ? [{ value: "Monthly", label: "Some months" }] : []),
+                        ...(chosenDues.lifetimeAmount != null ? [{ value: "Lifetime", label: "Lifetime" }] : []),
+                      ]}
+                    />
+                  </div>
+                )}
+                {chosenDues && form.duesPlan === "Monthly" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="record-months">Number of months</Label>
+                    <Input id="record-months" type="number" min={1} max={12} step={1} value={form.duesMonths} onChange={(e) => setForm({ ...form, duesMonths: e.target.value, amount: duesAmount("Monthly", e.target.value) })} required />
+                    <p className="text-[12px] text-muted-foreground">Covers the member&apos;s oldest unpaid months first.</p>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label>Member Number</Label>
                   <Input placeholder="GREENFIELD-2021-0001" value={form.memberNumber} onChange={(e) => setForm({ ...form, memberNumber: e.target.value })} required />
@@ -279,7 +311,7 @@ export default function AdminContributionsPage() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className={`text-sm max-w-[220px] ${densityCellClass}`}><p className="truncate">{c.campaignTitle ?? "Unknown"}</p></TableCell>
+                  <TableCell className={`text-sm max-w-[220px] ${densityCellClass}`}><p className="truncate">{c.campaignTitle ?? "Unknown"}</p>{c.duesPeriod && <p className="truncate text-xs text-muted-foreground">{c.duesPeriod}</p>}</TableCell>
                   <TableCell className={`font-medium whitespace-nowrap ${densityCellClass}`}>{formatCurrency(c.amount)}</TableCell>
                   <TableCell className={`text-xs text-muted-foreground max-w-[170px] ${densityCellClass}`}><p className="truncate">{c.transactionRef ?? "—"}</p></TableCell>
                   <TableCell className={`whitespace-nowrap ${densityCellClass}`}><Badge variant={c.paymentMethod === "Paystack" ? "info" : "secondary"}>{paymentMethodLabel(c.paymentMethod)}</Badge></TableCell>

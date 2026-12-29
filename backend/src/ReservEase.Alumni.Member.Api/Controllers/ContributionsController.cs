@@ -58,8 +58,19 @@ public class ContributionsController(IContributionService contributionService, I
         return result.ToActionResult();
     }
 
+    [HttpGet("membership/options/{campaignId}")]
+    [SwaggerOperation(Summary = "Ways to pay dues", Description = "What this member still owes on one year of dues, and the monthly, yearly and lifetime amounts they can pay")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<DuesOptionsResponse>))]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(ApiResponse<DuesOptionsResponse>))]
+    public async Task<IActionResult> GetDuesOptions(string campaignId)
+    {
+        var member = User.GetAccount();
+        var result = await contributionService.GetDuesOptionsAsync(campaignId, member);
+        return result.ToActionResult();
+    }
+
     [HttpPost("membership/renew")]
-    [SwaggerOperation(Summary = "Renew membership", Description = "Renew membership for 1 or more years using selected membership campaign")]
+    [SwaggerOperation(Summary = "Renew membership", Description = "Pay membership dues by month, for the full year or for life, using the selected membership campaign")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ApiResponse<object>))]
     [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ApiResponse<object>))]
     public async Task<IActionResult> RenewMembership([FromBody] InitiateMembershipRenewalRequest request)

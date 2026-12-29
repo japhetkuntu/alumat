@@ -126,6 +126,7 @@ export interface Member {
   // membership fields
   isMembershipActive?: boolean;
   membershipExpiry?: string;
+  isLifetimeMember?: boolean;
   membershipYearsPaid?: number;
   lastMembershipPaidAt?: string;
   studentId?: string;
@@ -197,6 +198,13 @@ export interface Campaign {
   targetAmount: number;
   amountPerMember: number;
   pensionerAmountPerMember?: number;
+  /** Dues only: the price of one month and of a lifetime. Left out, that way of paying isn't offered. */
+  monthlyAmount?: number;
+  pensionerMonthlyAmount?: number;
+  /** Dues only: the first month (1 to 12) owed when paying monthly. */
+  monthlyFromMonth?: number;
+  lifetimeAmount?: number;
+  pensionerLifetimeAmount?: number;
   deadline: string;
   status: CampaignStatus;
   collectedAmount: number;
@@ -295,6 +303,8 @@ export interface Contribution {
   status: ContributionStatus;
   transactionRef?: string;
   notes?: string;
+  /** Dues only: what the payment covers, e.g. "January to March", "Full year" or "Lifetime". */
+  duesPeriod?: string;
   confirmedAt?: string;
   createdAt: string;
 }

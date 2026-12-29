@@ -10,6 +10,10 @@ public record RecordManualContributionRequest(
     string? TransactionRef,
     string? Notes,
     DateTime? PaidAt,
-    bool Confirmed);
+    bool Confirmed,
+    /// <summary>For dues: Monthly, Yearly (when left out) or Lifetime.</summary>
+    string? DuesPlan = null,
+    /// <summary>For monthly dues: how many months were paid for, starting from the member's oldest unpaid month.</summary>
+    int? DuesMonthCount = null);
 public record ConfirmContributionRequest(string ContributionId);
 public record RejectContributionRequest(string ContributionId, string? Reason);

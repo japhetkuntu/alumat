@@ -106,6 +106,16 @@ public class Campaign : BaseEntity, ITenantScoped
     // Membership campaign year to which this campaign belongs, e.g. 2024.
     public int? MembershipYear { get; set; }
 
+    // Other ways to pay a year of dues. AmountPerMember is always the price of the full year; each of these is only offered when it is set,
+    // and a pensioner amount left empty means pensioners pay the same. See DuesCoverage for what each payment covers.
+    public decimal? MonthlyAmount { get; set; }
+    public decimal? PensionerMonthlyAmount { get; set; }
+    /// <summary>The first month (1 to 12) members owe when paying monthly, for dues that switch to monthly part-way through a year. Null means January.</summary>
+    public int? MonthlyFromMonth { get; set; }
+    /// <summary>One payment that settles dues for good, every year past and future.</summary>
+    public decimal? LifetimeAmount { get; set; }
+    public decimal? PensionerLifetimeAmount { get; set; }
+
     /// <summary>Null = never configured (page not published).</summary>
     public CampaignPublicPage? PublicPage { get; set; }
 

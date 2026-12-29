@@ -387,7 +387,13 @@ export default function MemberDetailPage() {
                 <span className="text-sm font-semibold">{member.membershipYearsPaid}</span>
               </div>
             )}
-            {duesRequired && member.status === "Active" && membershipCampaigns.length > 0 && (
+            {(member.isLifetimeMember || (duesRequired && member.isMembershipActive && member.membershipExpiry)) && (
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] text-muted-foreground">Dues paid</span>
+                <span className="text-sm font-semibold">{member.isLifetimeMember ? "For life" : `Until ${formatDate(member.membershipExpiry!)}`}</span>
+              </div>
+            )}
+            {duesRequired && !member.isLifetimeMember && member.status === "Active" && membershipCampaigns.length > 0 && (
               <>
                 <Button size="sm" className="w-full" onClick={() => { setSelectedYears([]); setModal({ type: "activate-membership" }); }}>
                   <CreditCard size={13} />Activate membership

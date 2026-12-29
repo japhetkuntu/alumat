@@ -337,6 +337,92 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
+  group('dues that can be paid by month or for life', () {
+    const prices = {'monthlyAmount': 15, 'lifetimeAmount': 1500};
+
+    Future<FakeMemberServer> openDues(
+      WidgetTester tester, [
+      Map<String, Object?> options = const {},
+    ]) async {
+      final server = await openGive(
+        tester,
+        setUp: (s) => s
+          ..paymentStatus = 'Successful'
+          ..duesExtras = prices
+          ..duesOptions = {...prices, ...options},
+      );
+      await tester.tap(find.text('2026 Annual Dues'));
+      await tester.pumpAndSettle();
+      return server;
+    }
+
+    testWidgets('start on the full year, and send the plan picked', (tester) async {
+      final server = await openDues(tester);
+      expect(find.text('Pay GH₵150.00'), findsOneWidget);
+
+      await tester.tap(find.text('Once for life'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pay GH₵1,500.00'));
+      await tester.pumpAndSettle();
+
+      expect(server.payments.single['plan'], 'Lifetime');
+      expect(server.payments.single['path'], 'contributions/membership/renew');
+    });
+
+    testWidgets('start a member who pays monthly on what they owe, and let them add months', (
+      tester,
+    ) async {
+      final server = await openDues(tester, {
+        'isPaidUp': false,
+        'paidThrough': '2026-02-28T23:59:59Z',
+        'unpaidMonths': [3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        'monthsDueNow': 2,
+        'yearAmount': 120,
+      });
+      expect(find.text('Dues for March to April are due.'), findsOneWidget);
+      expect(find.text('Rest of the year'), findsOneWidget);
+      expect(find.text('Pay GH₵30.00'), findsOneWidget);
+
+      await tester.ensureVisible(find.byTooltip('One month more'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('One month more'));
+      await tester.pumpAndSettle();
+      expect(find.text('March to May'), findsOneWidget);
+      await tester.tap(find.text('Pay GH₵45.00'));
+      await tester.pumpAndSettle();
+
+      expect(server.payments.single['plan'], 'Monthly');
+      expect(server.payments.single['months'], 3);
+    });
+
+    testWidgets('never charge more for months than for settling the year', (tester) async {
+      await openDues(tester, {
+        'paidThrough': '2026-01-31T23:59:59Z',
+        'unpaidMonths': [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        'monthsDueNow': 11,
+        'yearAmount': 135,
+      });
+      expect(find.text('Pay GH₵135.00'), findsOneWidget);
+      expect(find.text("Settles February to December at the year's price"), findsOneWidget);
+    });
+
+    testWidgets('leave nothing to pay once paid for life', (tester) async {
+      await openDues(tester, {
+        'isLifetime': true,
+        'isPaidUp': true,
+        'isPaidInFull': true,
+        'unpaidMonths': <int>[],
+        'monthsDueNow': 0,
+        'monthlyAmount': null,
+        'yearAmount': null,
+        'lifetimeAmount': null,
+      });
+      expect(find.text('Your dues are paid for life'), findsOneWidget);
+      expect(find.textContaining('Pay GH'), findsNothing);
+      expect(find.text('Once for life'), findsNothing);
+    });
+  });
+
   test('payment statuses map to the three outcomes the app shows', () {
     PaymentOutcome of(String s) => PaymentStatus(reference: 'r', status: s).outcome;
     expect(of('Successful'), PaymentOutcome.successful);

@@ -168,6 +168,13 @@ export interface Campaign {
   targetAmount: number;
   amountPerMember: number;
   pensionerAmountPerMember?: number;
+  /** Dues only: the price of one month and of a lifetime. Absent when that way of paying isn't offered. */
+  monthlyAmount?: number;
+  pensionerMonthlyAmount?: number;
+  /** Dues only: the first month (1 to 12) owed when paying monthly. */
+  monthlyFromMonth?: number;
+  lifetimeAmount?: number;
+  pensionerLifetimeAmount?: number;
   deadline: string;
   status: CampaignStatus;
   collectedAmount: number;
@@ -248,6 +255,9 @@ export interface Contribution {
   status: ContributionStatus;
   transactionRef?: string;
   notes?: string;
+  /** Dues only: how it was paid, and what it covers in words, e.g. "January to March". */
+  duesPlan?: "Monthly" | "Yearly" | "Lifetime";
+  duesPeriod?: string;
   confirmedAt?: string;
   createdAt: string;
 }

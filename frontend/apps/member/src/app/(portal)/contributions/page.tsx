@@ -33,6 +33,7 @@ import {
   renewMembership,
   getMyProfile,
   getMyRecurringGiving,
+  getMyContributionSummary,
   cancelRecurringGiving,
 } from "@/lib/member-api";
 import { handleApiError } from "@/lib/api-client";
@@ -44,6 +45,7 @@ import { PaymentRedirectOverlay } from "@/components/member/payment-redirect-ove
 import { SourceBadge } from "@/components/member/source-badge";
 import { SourceFilterChips } from "@/components/member/source-filter-chips";
 import { useDisabledFeatures } from "@/components/member/member-layout";
+import { hasDuesChoice, otherDuesPrices } from "@/lib/dues";
 import { fundraiserDateLabel } from "@/lib/fundraiser-date";
 
 const statusVariant: Record<ContributionStatus, "success" | "warning" | "destructive"> = {
@@ -249,6 +251,8 @@ function CampaignCard({
   const c = campaign;
   const isMembership = !!c.isMembershipCampaign;
   const amount = getMemberAmount(c);
+  // Paid by the year, the month or once for life: that is chosen on the dues' own page.
+  const duesChoice = hasDuesChoice(c);
   const [makeMonthly, setMakeMonthly] = useState(false);
   const disabledFeatures = useDisabledFeatures();
   const recurringGivingEnabled = !disabledFeatures.has("RecurringGiving");
@@ -327,7 +331,7 @@ function CampaignCard({
               </p>
             )}
           </div>
-          {myPayment && (
+          {myPayment && !(c.isMembershipCampaign && myPayment.duesPlan === "Monthly" && myPayment.status === "Successful" && !membershipPaid) && (
             <Badge variant={statusVariant[myPayment.status]} className="text-[12px] font-bold shrink-0">
               {myPayment.status}
             </Badge>
@@ -359,7 +363,7 @@ function CampaignCard({
           <div className="flex items-start justify-between gap-3 py-3 px-4">
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-semibold mb-0.5" style={{ color: "var(--muted-foreground)" }}>
-                {isMembership ? "Your amount" : memberChooses ? "Amount" : "Suggested"}
+                {isMembership ? (duesChoice ? "Full year" : "Your amount") : memberChooses ? "Amount" : "Suggested"}
               </p>
               {memberChooses && open ? (
                 <input
@@ -378,6 +382,9 @@ function CampaignCard({
                   <span className="text-[12px] font-normal ml-1.5" style={{ color: "var(--muted-foreground)" }}>
                     pensioner rate
                   </span>
+                )}
+                {duesChoice && (
+                  <span className="mt-0.5 block text-[12.5px] font-normal" style={{ color: "var(--muted-foreground)" }}>{otherDuesPrices(c, isPensioner)}</span>
                 )}
                 {open && !isMembership && !membershipPaid && (
                   <button
@@ -481,7 +488,7 @@ function CampaignCard({
           <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-success/10 border border-success/20">
             <CheckCircle2 size={16} className="text-success shrink-0" />
             <p className="text-[13px] font-semibold text-success">
-              Membership paid for this year.
+              {myPayment?.status === "Pending" ? "Your payment is waiting to be confirmed." : duesChoice ? "Your dues are paid up." : "Membership paid for this year."}
             </p>
           </div>
         )}
@@ -530,7 +537,13 @@ function CampaignCard({
             </Link>
           )}
 
-          {open && !membershipPaid && (
+          {duesChoice && !membershipPaid && (
+            <Link href={`/contributions/${c.id}`} className="flex-1 min-w-[8rem]">
+              <Button className="w-full gap-2 font-bold text-[13.5px]" style={{ height: 42 }}><CreditCard size={14} /> Pay dues</Button>
+            </Link>
+          )}
+
+          {open && !membershipPaid && !duesChoice && (
             <Button
               className={`whitespace-nowrap px-3 font-bold text-[13.5px] gap-2 ${makeMonthly ? "basis-full sm:basis-0 sm:flex-1" : "flex-1"}`}
               // Inline, because the page's touch-target rule (min-width: 44px on every button) outranks a class: the button must never be narrower than its text.
@@ -609,7 +622,7 @@ export default function MemberContributionsPage() {
       memberName: `${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim() || c.memberName || "Member",
       memberNumber: profile?.memberNumber ?? c.memberNumber ?? null,
       memberEmail: profile?.email ?? c.memberEmail ?? null,
-      campaignTitle: c.campaignTitle ?? "Contribution",
+      campaignTitle: `${c.campaignTitle ?? "Contribution"}${c.duesPeriod ? ` (${c.duesPeriod})` : ""}`,
       amount: formatCurrency(c.amount),
       method: contributionMethodLabel(c.paymentMethod),
       reference: c.transactionRef ?? null,
@@ -618,6 +631,10 @@ export default function MemberContributionsPage() {
     });
     if (!opened) toast.error("Your browser blocked the receipt window. Allow pop-ups for this site and try again.");
   }
+
+  // Which dues are settled comes from the server: one month paid isn't the year, and a lifetime payment settles years it wasn't made on.
+  const { data: summary } = useQuery({ queryKey: ["m-contribution-summary"], queryFn: getMyContributionSummary });
+  const settledDues = new Set(summary?.paidCampaignIds ?? []);
 
   const { data: recurringGifts } = useQuery({
     queryKey: ["m-recurring-giving"],
@@ -667,7 +684,7 @@ export default function MemberContributionsPage() {
       // callbackOrigin comment for the same reasoning.
       const callbackUrl = `${window.location.origin}/contributions/callback`;
       return isMembership
-        ? renewMembership(campaignId, 1, "online", callbackUrl)
+        ? renewMembership(campaignId, callbackUrl)
         : initiatePaystackPayment({ campaignId, amount, callbackUrl, setupRecurringGiving });
     },
     onSuccess: (data: { authorizationUrl?: string; reference?: string }) => {
@@ -729,8 +746,7 @@ export default function MemberContributionsPage() {
               const myPayment = allContributions
                 .filter((co) => co.campaignId === c.id && co.status !== "Rejected")
                 .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-              const membershipPaid = !!c.isMembershipCampaign && !!myPayment &&
-                (myPayment.status === "Successful" || myPayment.status === "Pending");
+              const membershipPaid = !!c.isMembershipCampaign && (settledDues.has(c.id) || myPayment?.status === "Pending");
 
               return (
                 <CampaignCard
@@ -892,6 +908,7 @@ export default function MemberContributionsPage() {
                       <p className="text-[14px] font-semibold" style={{ color: "var(--foreground)" }}>
                         {c.campaignTitle ?? "Contribution"}
                       </p>
+                      {c.duesPeriod && <p className="text-[12.5px]" style={{ color: "var(--muted-foreground)" }}>{c.duesPeriod}</p>}
                       <p className="text-[12px] mt-0.5 font-mono" style={{ color: "var(--muted-foreground)" }}>
                         #{c.id.slice(0, 8)}
                       </p>
@@ -980,6 +997,7 @@ export default function MemberContributionsPage() {
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[14px] font-semibold leading-snug" style={{ color: "var(--foreground)" }}>
                     {c.campaignTitle ?? "Contribution"}
+                    {c.duesPeriod && <span className="block text-[12.5px] font-normal" style={{ color: "var(--muted-foreground)" }}>{c.duesPeriod}</span>}
                   </p>
                   <p className="text-[14px] font-bold tabular-nums shrink-0" style={{ color: "var(--foreground)" }}>
                     {formatCurrencyFit(c.amount)}
@@ -1030,6 +1048,8 @@ export default function MemberContributionsPage() {
           qc.invalidateQueries({ queryKey: ["m-contributions"] });
           qc.invalidateQueries({ queryKey: ["m-contributions-all"] });
           qc.invalidateQueries({ queryKey: ["m-contributions-recent"] });
+          qc.invalidateQueries({ queryKey: ["m-contribution-summary"] });
+          qc.invalidateQueries({ queryKey: ["m-dues-options"] });
           qc.invalidateQueries({ queryKey: ["m-membership-status"] });
           qc.invalidateQueries({ queryKey: ["m-membership-current-unpaid"] });
           qc.invalidateQueries({ queryKey: ["m-current-membership-campaign"] });

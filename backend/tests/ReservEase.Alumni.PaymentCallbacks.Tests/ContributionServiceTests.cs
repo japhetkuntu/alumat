@@ -1191,4 +1191,102 @@ public class ContributionServiceTests
         await allowed.Add(PledgeFirst(), OpenPledge(), Person());
         Assert.Equal(201, (await allowed.Service.UploadProofAsync(new UploadContributionProofRequest("c1", "TX1", null), allowed.Member)).Code);
     }
+
+    // ── Monthly, full-year and lifetime dues ────────────────────────────
+
+    private static Campaign FlexibleDues(decimal? monthly = 10, decimal? lifetime = 1000)
+    {
+        var dues = Campaign("dues", 100, membership: true, year: DateTime.UtcNow.Year);
+        dues.MonthlyAmount = monthly; dues.LifetimeAmount = lifetime;
+        return dues;
+    }
+
+    private static MemberEntity LongStanding()
+    {
+        var person = Person(); person.CreatedAt = DateTime.UtcNow.AddYears(-3);
+        return person;
+    }
+
+    private static Contribution PaidDues(string plan, decimal amount, params int[] months) => new()
+    { MemberId = "m1", CampaignId = "dues", Amount = amount, Status = "Successful", DuesPlan = plan, DuesMonths = months.Length == 0 ? null : [.. months] };
+
+    [Theory]
+    [InlineData("Monthly", 3, 30, 3)]
+    [InlineData("Yearly", 1, 100, null)]
+    [InlineData("Lifetime", 1, 1000, null)]
+    [InlineData(null, 1, 100, null)]
+    public async Task Dues_are_charged_at_the_price_of_the_plan_chosen(string? plan, int months, int amount, int? storedMonths)
+    {
+        var rig = new Rig();
+        await rig.Add(FlexibleDues(), LongStanding());
+
+        var response = await rig.Service.InitiateMembershipRenewalAsync(new InitiateMembershipRenewalRequest("dues", 1, Plan: plan, Months: months), rig.Member);
+
+        Assert.Equal(200, response.Code);
+        var tx = await rig.OnlyTransaction();
+        Assert.Equal((amount, plan ?? "Yearly", storedMonths), ((int)tx.Amount, tx.DuesPlan, tx.DuesMonthCount));
+    }
+
+    [Fact]
+    public async Task Months_that_reach_the_years_price_are_charged_and_recorded_as_the_year()
+    {
+        var rig = new Rig();
+        await rig.Add(FlexibleDues(), LongStanding());
+
+        await rig.Service.InitiateMembershipRenewalAsync(new InitiateMembershipRenewalRequest("dues", 1, Plan: "Monthly", Months: 12), rig.Member);
+
+        var tx = await rig.OnlyTransaction();
+        Assert.Equal((100m, "Yearly", (int?)null), (tx.Amount, tx.DuesPlan, tx.DuesMonthCount));
+    }
+
+    [Theory]
+    [InlineData("Weekly", 1, "Choose how to pay")]
+    [InlineData("Monthly", 0, "Choose between 1 and 12 months")]
+    [InlineData("Monthly", 13, "Choose between 1 and 12 months")]
+    public async Task A_plan_that_does_not_exist_or_too_many_months_is_refused(string plan, int months, string reason)
+    {
+        var rig = new Rig();
+        await rig.Add(FlexibleDues(), LongStanding());
+        var response = await rig.Service.InitiateMembershipRenewalAsync(new InitiateMembershipRenewalRequest("dues", 1, Plan: plan, Months: months), rig.Member);
+        Assert.Equal(400, response.Code);
+        Assert.Contains(reason, response.Message);
+        Assert.Empty(rig.Initialized);
+    }
+
+    [Theory]
+    [InlineData("Monthly", "can't be paid monthly")]
+    [InlineData("Lifetime", "not offered")]
+    public async Task A_plan_the_institution_does_not_offer_is_refused(string plan, string reason)
+    {
+        var rig = new Rig();
+        await rig.Add(FlexibleDues(null, null), LongStanding());
+        var response = await rig.Service.InitiateMembershipRenewalAsync(new InitiateMembershipRenewalRequest("dues", 1, Plan: plan), rig.Member);
+        Assert.Equal(400, response.Code);
+        Assert.Contains(reason, response.Message);
+    }
+
+    [Fact]
+    public async Task Options_show_what_is_left_after_some_months_and_nothing_after_a_lifetime_payment()
+    {
+        var rig = new Rig();
+        await rig.Add(FlexibleDues(), LongStanding(), PaidDues("Monthly", 20, 1, 2));
+        var options = (await rig.Service.GetDuesOptionsAsync("dues", rig.Member)).Data!;
+        Assert.Equal((10m, 80m, 1000m), (options.MonthlyAmount, options.YearAmount, options.LifetimeAmount));
+        Assert.Equal(Enumerable.Range(3, 10), options.UnpaidMonths);
+        Assert.False(options.IsPaidInFull);
+
+        await rig.Add(PaidDues("Lifetime", 1000));
+        options = (await rig.Service.GetDuesOptionsAsync("dues", rig.Member)).Data!;
+        Assert.True(options is { IsLifetime: true, IsPaidInFull: true, LifetimeAmount: null, YearAmount: null });
+        var again = await rig.Service.InitiateMembershipRenewalAsync(new InitiateMembershipRenewalRequest("dues", 1, Plan: "Yearly"), rig.Member);
+        Assert.Contains("paid your dues for life", again.Message);
+    }
+
+    [Fact]
+    public async Task Options_are_not_found_for_a_fundraiser()
+    {
+        var rig = new Rig();
+        await rig.Add(Campaign(), LongStanding());
+        Assert.Equal(404, (await rig.Service.GetDuesOptionsAsync("c1", rig.Member)).Code);
+    }
 }

@@ -7,6 +7,7 @@ using MemberEntity = ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni.Member;
 using ReservEase.Alumni.PostgresDb.Sdk.Entities.Alumni;
 using ReservEase.Alumni.PostgresDb.Sdk.Extensions;
 using ReservEase.Alumni.PostgresDb.Sdk.Repositories;
+using ReservEase.Alumni.PostgresDb.Sdk.Services;
 
 namespace ReservEase.Alumni.Member.Api.Services.Implementations;
 
@@ -117,17 +118,23 @@ public class BadgeService(
     private async Task<(Dictionary<Metric, int> Values, bool TakesDues)> MeasureAsync(MemberEntity member)
     {
         var memberId = member.Id;
-        var paid = await contributionRepo
+        var payments = await contributionRepo
             .GetQueryable(c => c.MemberId == memberId && c.Status == "Successful")
-            .Select(c => c.CampaignId)
+            .Select(c => new { c.CampaignId, c.Amount, c.DuesPlan, c.DuesMonths, PaidAt = c.ConfirmedAt ?? c.CreatedAt })
             .ToListAsync();
+        var paid = payments.Select(p => p.CampaignId).ToList();
 
         var dues = await campaignRepo
             .GetQueryable(c => c.IsMembershipCampaign && c.MembershipYear.HasValue)
-            .Select(c => new { c.Id, c.MembershipYear })
             .ToListAsync();
 
-        var yearsPaid = dues.Where(d => paid.Contains(d.Id)).Select(d => d.MembershipYear!.Value).Distinct().OrderByDescending(y => y).ToList();
+        // Lifetime dues keep the streak going from the year they were paid; they don't rewrite the years before it.
+        var own = payments.Select(p => new DuesPayment(p.CampaignId, p.Amount, p.DuesPlan, p.DuesMonths)).ToList();
+        var byYear = own.Where(p => p.Plan != DuesPlans.Lifetime).ToList();
+        var lifetimeFrom = payments.Where(p => p.DuesPlan == DuesPlans.Lifetime).Select(p => (int?)p.PaidAt.Year).Min();
+        var now = DateTime.UtcNow;
+        var yearsPaid = dues.Where(d => (byYear.Any(p => p.CampaignId == d.Id) && DuesCoverage.IsSettled(d, byYear, now))
+                || (lifetimeFrom is { } from && d.MembershipYear >= from && d.MembershipYear <= now.Year)).Select(d => d.MembershipYear!.Value).Distinct().OrderByDescending(y => y).ToList();
         var duesIds = dues.Select(d => d.Id).ToHashSet();
 
         var profileIds = await mentorRepo.GetQueryable(p => p.MemberId == memberId).Select(p => p.Id).ToListAsync();

@@ -235,6 +235,22 @@ public class ReportDataBuilderTests
     }
 
     [Fact]
+    public async Task Dues_standing_says_how_each_member_paid_and_counts_lifetime_from_any_year()
+    {
+        Contribution Plan(string member, string campaign, string plan, params int[] months)
+        { var c = Paid(member, campaign); c.DuesPlan = plan; c.DuesMonths = months.Length == 0 ? null : [.. months]; return c; }
+        var dues = Dues("this", ThisYear); dues.MonthlyAmount = 10;
+        var builder = await Create(dues, Dues("last", ThisYear - 1), Person("life"), Person("year"), Person("months"),
+            Plan("life", "last", "Lifetime"), Plan("year", "this", "Yearly"), Plan("months", "this", "Monthly", [.. Enumerable.Range(1, 12)]));
+
+        var (data, rows) = await Run(builder, Job(ReportTypes.DuesStanding));
+
+        Assert.All(ReportRig.Column(data, rows, "Standing"), standing => Assert.Equal("Paid", standing));
+        var paidBy = ReportRig.Column(data, rows, "First name").Zip(ReportRig.Column(data, rows, "Paid by")).ToDictionary(x => x.First!, x => x.Second);
+        Assert.Equal(("Lifetime", "Year", "Month"), (paidBy["life"], paidBy["year"], paidBy["months"]));
+    }
+
+    [Fact]
     public async Task With_no_dues_set_for_the_year_the_standing_report_is_empty_not_everyone_owing()
         => Assert.Empty((await Run(await Create(Person("ama")), Job(ReportTypes.DuesStanding))).Rows);
 

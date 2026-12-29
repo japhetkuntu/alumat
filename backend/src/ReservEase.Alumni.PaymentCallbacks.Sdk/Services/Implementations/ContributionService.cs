@@ -201,14 +201,26 @@ public class ContributionService : IContributionService
             // Only the three columns the totals need — the full row carries jsonb snapshots.
             var rows = await contributionRepo
                 .GetQueryable(c => c.MemberId == memberId && c.Status == "Successful")
-                .Select(c => new { c.Amount, c.CampaignId, c.CreatedAt })
+                .Select(c => new { c.Amount, c.CampaignId, c.CreatedAt, c.DuesPlan, c.DuesMonths })
                 .ToListAsync();
+
+            var paidIds = rows.Select(r => r.CampaignId).ToHashSet();
+            // A month paid isn't the year paid, and a lifetime payment settles years it was never made against.
+            if (rows.Any(r => r.DuesPlan is DuesPlans.Monthly or DuesPlans.Lifetime))
+            {
+                var payments = rows.Select(r => new DuesPayment(r.CampaignId, r.Amount, r.DuesPlan, r.DuesMonths)).ToList();
+                foreach (var dues in await campaignRepo.GetAllAsync(c => c.IsMembershipCampaign))
+                {
+                    if (DuesCoverage.IsSettled(dues, payments, DateTime.UtcNow)) paidIds.Add(dues.Id);
+                    else paidIds.Remove(dues.Id);
+                }
+            }
 
             var year = DateTime.UtcNow.Year;
             var summary = new MyContributionSummaryDto(
                 rows.Sum(r => r.Amount),
                 rows.Where(r => r.CreatedAt.Year == year).Sum(r => r.Amount),
-                rows.Select(r => r.CampaignId).Distinct().ToList());
+                paidIds.ToList());
 
             return summary.ToOkApiResponse();
         }
@@ -340,7 +352,7 @@ public class ContributionService : IContributionService
                     return ApiResponseExtensions.ToBadRequestApiResponse<object>("You must be logged in to pay for a membership campaign.");
 
                 return await InitiateMembershipRenewalAsync(
-                    new InitiateMembershipRenewalRequest(request.CampaignId, 1, "online", request.CallbackUrl), member);
+                    new InitiateMembershipRenewalRequest(request.CampaignId, 1, "online", request.CallbackUrl, request.DuesPlan, request.DuesMonths), member);
             }
 
             if (request.Amount <= 0)
@@ -482,9 +494,9 @@ public class ContributionService : IContributionService
             if (campaign is null || !campaign.IsMembershipCampaign)
                 return ApiResponseExtensions.ToNotFoundApiResponse<object>("Membership campaign not found");
 
-            var alreadyPaid = await contributionRepo.GetOneAsync(c => c.CampaignId == campaign.Id && c.MemberId == member.Id && c.Status == "Successful");
-            if (alreadyPaid is not null)
-                return ApiResponseExtensions.ToBadRequestApiResponse<object>("You have already paid this membership campaign.");
+            var plan = DuesPlans.Parse(request.Plan);
+            if (plan is null)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>("Choose how to pay: Monthly, Yearly or Lifetime.");
 
             // Determine the correct amount based on the member's employment status
             var memberEntity = await memberRepo.GetByIdAsync(member.Id);
@@ -493,9 +505,15 @@ public class ContributionService : IContributionService
             if (campaign.MembershipYear.HasValue && memberEntity is not null && campaign.MembershipYear.Value < memberEntity.GraduationYear)
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("This membership campaign is for a year before your graduation. You are not eligible.");
             var isPensioner = memberEntity?.EmploymentStatus == "Pensioner";
-            var amountPerYear = isPensioner && campaign.PensionerAmountPerMember.HasValue
-                ? campaign.PensionerAmountPerMember.Value
-                : campaign.AmountPerMember;
+            var payments = await GetDuesPaymentsAsync(member.Id);
+            var quote = DuesCoverage.Quote(campaign, payments, memberEntity?.CreatedAt ?? DateTime.UtcNow, isPensioner, DateTime.UtcNow);
+            if (quote.AmountFor(plan, request.Months) is null)
+                return ApiResponseExtensions.ToBadRequestApiResponse<object>(DuesRefusal(plan, quote, payments));
+            plan = quote.PlanToCharge(plan, request.Months);
+            var amount = quote.AmountFor(plan, request.Months)!.Value;
+            // Recorded as asked for; which months they are is settled when the payment is confirmed.
+            var monthCount = plan == DuesPlans.Monthly ? request.Months : (int?)null;
+            var months = monthCount is { } count ? quote.UnpaidMonths.Take(count).ToList() : null;
 
             if (request.PaymentMethod.Equals("manual", StringComparison.OrdinalIgnoreCase))
             {
@@ -515,10 +533,14 @@ public class ContributionService : IContributionService
                     },
                     CampaignId = campaign.Id,
                     Campaign = new CampaignSnapshot { Id = campaign.Id, Title = campaign.Title },
-                    Amount = amountPerYear * request.Years,
+                    Amount = amount,
                     PaymentMethod = "Manual",
                     Status = "Pending",
-                    Notes = $"Membership renewal for {request.Years} year(s)",
+                    DuesPlan = plan,
+                    DuesMonths = months,
+                    Notes = plan == DuesPlans.Yearly
+                        ? $"Membership renewal for {request.Years} year(s)"
+                        : $"Membership dues: {DuesCoverage.Describe(plan, months)}",
                     CreatedBy = member.Id,
                 };
 
@@ -536,7 +558,6 @@ public class ContributionService : IContributionService
             if (!request.PaymentMethod.Equals("online", StringComparison.OrdinalIgnoreCase))
                 return ApiResponseExtensions.ToBadRequestApiResponse<object>("Invalid payment method. Use 'online' or 'manual'.");
 
-            var amount = amountPerYear * request.Years;
             var currentInstitution = await GetCurrentInstitutionAsync();
             var subaccount = await ResolveSubaccountAsync(campaign, currentInstitution);
             var charge = BuildZeroDeductionCharge(amount, currentInstitution, subaccount);
@@ -570,6 +591,8 @@ public class ContributionService : IContributionService
                 Status = "Pending",
                 PaymentMethod = "Paystack",
                 MembershipYears = request.Years,
+                DuesPlan = plan,
+                DuesMonthCount = monthCount,
                 CreatedBy = member.Id,
                 PlatformFeeAmount = charge.platformFee,
                 GatewayFeeAmount = charge.gatewayFee,
@@ -590,7 +613,8 @@ public class ContributionService : IContributionService
                 {
                     { "memberId", member.Id },
                     { "campaignId", campaign.Id },
-                    { "membershipYears", request.Years.ToString() }
+                    { "membershipYears", request.Years.ToString() },
+                    { "duesPlan", plan },
                 },
                 Subaccount = subaccount,
                 TransactionCharge = charge.transactionCharge,
@@ -613,6 +637,44 @@ public class ContributionService : IContributionService
         {
             logger.LogError(e, "Error initiating membership renewal for member {MemberId}", member.Id);
             return ApiResponseExtensions.ToServerErrorApiResponse<object>("Failed to initiate membership renewal");
+        }
+    }
+
+    /// <summary>Every confirmed payment of the member's. Fundraiser gifts come along harmlessly: they never match a year of dues.</summary>
+    private async Task<List<DuesPayment>> GetDuesPaymentsAsync(string memberId) =>
+        (await contributionRepo.GetAllAsync(c => c.MemberId == memberId && c.Status == "Successful")).Select(DuesPayment.From).ToList();
+
+    private static string DuesRefusal(string plan, DuesQuote quote, IReadOnlyCollection<DuesPayment> payments)
+    {
+        if (DuesCoverage.HasLifetime(payments)) return "You have paid your dues for life, so there is nothing more to pay.";
+        if (plan == DuesPlans.Lifetime) return "Lifetime membership is not offered with these dues.";
+        if (quote.UnpaidMonths.Count == 0) return "You have already paid this membership campaign.";
+        if (quote.MonthlyAmount is null) return "These dues can't be paid monthly.";
+        return $"Choose between 1 and {quote.UnpaidMonths.Count} months.";
+    }
+
+    public async Task<IApiResponse<DuesOptionsResponse>> GetDuesOptionsAsync(string campaignId, AuthData member)
+    {
+        try
+        {
+            var dues = await campaignRepo.GetOneAsync(c => c.Id == campaignId && c.IsMembershipCampaign);
+            var memberEntity = await memberRepo.GetByIdAsync(member.Id);
+            if (dues is null || memberEntity is null)
+                return ApiResponseExtensions.ToNotFoundApiResponse<DuesOptionsResponse>("Membership dues not found");
+
+            var now = DateTime.UtcNow;
+            var pensioner = memberEntity.EmploymentStatus == "Pensioner";
+            var payments = await GetDuesPaymentsAsync(member.Id);
+            var quote = DuesCoverage.Quote(dues, payments, memberEntity.CreatedAt, pensioner, now);
+            return new DuesOptionsResponse(dues.Id, dues.MembershipYear, DuesCoverage.HasLifetime(payments),
+                DuesCoverage.IsSettled(dues, payments, now), quote.UnpaidMonths.Count == 0, DuesCoverage.PaidThrough(dues, payments),
+                quote.UnpaidMonths, quote.MonthsDueNow, quote.MonthlyAmount, quote.YearAmount, quote.LifetimeAmount,
+                pensioner && (dues.PensionerAmountPerMember ?? dues.PensionerMonthlyAmount ?? dues.PensionerLifetimeAmount) is not null).ToOkApiResponse();
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error retrieving dues options for campaign {CampaignId} and member {MemberId}", campaignId, member.Id);
+            return ApiResponseExtensions.ToServerErrorApiResponse<DuesOptionsResponse>("Failed to load the ways to pay these dues");
         }
     }
 
@@ -696,36 +758,23 @@ public class ContributionService : IContributionService
 
             if (requiredCampaigns.Count > 0)
             {
-                var requiredIds = requiredCampaigns.Select(c => c.Id).ToList();
-                var allConfirmed = await contributionRepo.GetAllAsync(c => c.MemberId == member.Id && c.Status == "Successful");
-                var paidCampaignIds = allConfirmed
-                    .Where(c => requiredIds.Contains(c.CampaignId))
-                    .Select(c => c.CampaignId)
-                    .Distinct()
-                    .ToHashSet();
+                var now = DateTime.UtcNow;
+                var payments = await GetDuesPaymentsAsync(member.Id);
 
-                // Current year is paid → membership is active, regardless of arrears
+                // This year is paid up → membership is active, regardless of arrears. Monthly dues are paid up to the current month.
                 var currentYearCampaigns = requiredCampaigns.Where(c => c.MembershipYear == currentYear).ToList();
-                var isCurrentYearPaid = !currentYearCampaigns.Any() || currentYearCampaigns.All(c => paidCampaignIds.Contains(c.Id));
+                var current = DuesStanding.For(currentYearCampaigns, payments, now);
+                var overall = DuesStanding.For(requiredCampaigns, payments, now);
 
                 // Arrears = past-year campaigns that are unpaid
-                var unpaidPastCampaigns = requiredCampaigns
-                    .Where(c => c.MembershipYear < currentYear && !paidCampaignIds.Contains(c.Id))
-                    .ToList();
-                var hasArrears = unpaidPastCampaigns.Count > 0;
-                var arrearsYears = unpaidPastCampaigns
-                    .Where(c => c.MembershipYear.HasValue)
-                    .Select(c => c.MembershipYear!.Value)
-                    .OrderByDescending(y => y)
-                    .ToList();
+                var unpaidPastCampaigns = overall.Unsettled.Where(c => c.MembershipYear < currentYear).ToList();
+                var arrearsYears = unpaidPastCampaigns.Select(c => c.MembershipYear!.Value).OrderByDescending(y => y).ToList();
 
-                var active = MembershipActivityCalculator.ResolveActive(memberActivePolicy, m.Status, isCurrentYearPaid);
-                var expiry = isCurrentYearPaid ? new DateTime(currentYear, 12, 31, 23, 59, 59, DateTimeKind.Utc) : (DateTime?)null;
-                var yearsPaid = paidCampaignIds.Count;
-
-                var status = new MembershipStatusResponse(active, expiry, yearsPaid, m.LastMembershipPaidAt,
-                    isCurrentYearPaid, hasArrears, unpaidPastCampaigns.Count, arrearsYears,
-                    memberActivePolicy ?? MembershipActivityCalculator.ApprovedOnlyPolicy);
+                var active = MembershipActivityCalculator.ResolveActive(memberActivePolicy, m.Status, current.AllSettled);
+                var status = new MembershipStatusResponse(active, current.PaidThrough, overall.YearsPaid, m.LastMembershipPaidAt,
+                    current.AllSettled, unpaidPastCampaigns.Count > 0, unpaidPastCampaigns.Count, arrearsYears,
+                    memberActivePolicy ?? MembershipActivityCalculator.ApprovedOnlyPolicy, current.IsLifetime,
+                    currentYearCampaigns.Any(c => c.MonthlyAmount.HasValue));
                 return status.ToOkApiResponse();
             }
 
@@ -735,7 +784,8 @@ public class ContributionService : IContributionService
                 m.MembershipExpiry,
                 m.MembershipYearsPaid,
                 m.LastMembershipPaidAt,
-                memberActivePolicy ?? MembershipActivityCalculator.ApprovedOnlyPolicy);
+                memberActivePolicy ?? MembershipActivityCalculator.ApprovedOnlyPolicy,
+                DuesCoverage.HasLifetime(await GetDuesPaymentsAsync(member.Id)));
 
             return fallbackStatus.ToOkApiResponse();
         }
@@ -761,12 +811,8 @@ public class ContributionService : IContributionService
                 && c.MembershipYear.Value >= memberGradYear
                 && c.MembershipYear.Value <= currentYear);
 
-            var confirmed = await contributionRepo.GetAllAsync(c => c.MemberId == member.Id && c.Status == "Successful" && c.Campaign != null);
-            var paidIds = new HashSet<string>(confirmed.Select(c => c.CampaignId));
-
-            var unpaid = campaigns
-                .Where(c => !paidIds.Contains(c.Id))
-                .ToList();
+            var payments = await GetDuesPaymentsAsync(member.Id);
+            var unpaid = campaigns.Where(c => !DuesCoverage.IsSettled(c, payments, DateTime.UtcNow)).ToList();
 
             return unpaid.Select(c => c.ToDto()).ToList().ToOkApiResponse("Unpaid membership campaigns retrieved.");
         }

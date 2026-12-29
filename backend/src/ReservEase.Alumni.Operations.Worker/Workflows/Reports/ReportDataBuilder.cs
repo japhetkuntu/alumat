@@ -138,7 +138,7 @@ public class ReportDataBuilder(
         [
             new("Member number"), new("First name"), new("Last name"), new("Email"), new("Phone"),
             new("Graduation year", Number), new("Department"), new("Dues year", Number), new("Standing"),
-            new("Amount paid", Money), new("Paid on", Date), new("Payment method"),
+            new("Amount paid", Money), new("Paid on", Date), new("Payment method"), new("Paid by"), new("Paid until", Date),
         ],
         DuesStandingRows(job));
 
@@ -153,17 +153,30 @@ public class ReportDataBuilder(
         // No dues were set for that year, so nobody can be said to owe or to have paid.
         if (campaigns.Count == 0) yield break;
 
+        var now = DateTime.UtcNow;
         var campaignIds = campaigns.Select(c => c.Id).ToList();
         var openToAll = campaigns.Any(c => c.YearGroups is null || c.YearGroups.Count == 0);
         var targetedYears = campaigns.SelectMany(c => c.YearGroups ?? []).ToHashSet();
 
         var payments = (await contributionRepo
-                .GetQueryable(c => c.InstitutionId == institutionId && c.Status == "Successful" && campaignIds.Contains(c.CampaignId), ignoreQueryFilters: true)
+                .GetQueryable(c => c.InstitutionId == institutionId && c.Status == "Successful"
+                    && (campaignIds.Contains(c.CampaignId) || c.DuesPlan == DuesPlans.Lifetime), ignoreQueryFilters: true)
                 .AsNoTracking()
-                .Select(c => new { c.MemberId, c.Amount, PaidAt = c.ConfirmedAt ?? c.CreatedAt, c.PaymentMethod })
+                .Select(c => new { c.MemberId, c.CampaignId, c.Amount, PaidAt = c.ConfirmedAt ?? c.CreatedAt, c.PaymentMethod, c.DuesPlan, c.DuesMonths })
                 .ToListAsync(ct))
             .GroupBy(p => p.MemberId)
-            .ToDictionary(g => g.Key, g => (Amount: g.Sum(p => p.Amount), g.OrderBy(p => p.PaidAt).Last().PaidAt, g.OrderBy(p => p.PaidAt).Last().PaymentMethod));
+            .ToDictionary(g => g.Key, g =>
+            {
+                var latest = g.OrderBy(p => p.PaidAt).Last();
+                var dues = g.Select(p => new DuesPayment(p.CampaignId, p.Amount, p.DuesPlan, p.DuesMonths)).ToList();
+                var paidInto = campaigns.Where(c => dues.Any(p => p.CampaignId == c.Id)).ToList();
+                // Paid up to now, in any of the year's dues. A member who paid some months and then stopped owes, with what they did pay shown.
+                var lifetime = DuesCoverage.HasLifetime(dues);
+                var paidUp = lifetime || paidInto.Any(c => DuesCoverage.IsSettled(c, dues, now));
+                return (Amount: g.Sum(p => p.Amount), latest.PaidAt, latest.PaymentMethod, PaidUp: paidUp,
+                    Plan: lifetime ? "Lifetime" : latest.DuesPlan == DuesPlans.Monthly ? "Month" : "Year",
+                    Until: paidInto.Max(c => DuesCoverage.PaidThrough(c, dues)));
+            });
 
         var departments = await DepartmentNamesAsync(institutionId, ct);
         // Dues fall on approved members from the year they graduate — the same rule the member portal uses to decide who owes.
@@ -175,13 +188,15 @@ public class ReportDataBuilder(
             foreach (var m in page)
             {
                 if (!openToAll && !targetedYears.Contains(m.GraduationYear)) continue;
-                var paid = payments.TryGetValue(m.Id, out var payment);
+                var paidSomething = payments.TryGetValue(m.Id, out var payment);
+                var paid = paidSomething && payment.PaidUp;
                 if (standing is not null && standing != (paid ? "Paid" : "Owing")) continue;
                 yield return
                 [
                     m.MemberNumber, m.FirstName, m.LastName, m.Email, m.Phone,
                     YearOrNull(m.GraduationYear), departments.GetValueOrDefault(m.DepartmentId), year, paid ? "Paid" : "Owing",
-                    paid ? payment.Amount : null, paid ? payment.PaidAt : null, paid ? payment.PaymentMethod : null,
+                    paidSomething ? payment.Amount : null, paidSomething ? payment.PaidAt : null, paidSomething ? payment.PaymentMethod : null,
+                    paidSomething ? payment.Plan : null, paidSomething ? payment.Until : null,
                 ];
             }
     }

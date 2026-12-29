@@ -125,6 +125,13 @@ public class CampaignDto
     public bool ShowOnWebsite { get; set; }
     public bool IsMembershipCampaign { get; set; }
     public int? MembershipYear { get; set; }
+    /// <summary>Dues only: the price of one month, when members may pay monthly. AmountPerMember is the full year.</summary>
+    public decimal? MonthlyAmount { get; set; }
+    public decimal? PensionerMonthlyAmount { get; set; }
+    public int? MonthlyFromMonth { get; set; }
+    /// <summary>Dues only: the price of settling dues for life, when that is offered.</summary>
+    public decimal? LifetimeAmount { get; set; }
+    public decimal? PensionerLifetimeAmount { get; set; }
     public int? TotalEligibleMembers { get; set; }
     public ManualPaymentBankAccountDto? BankAccount { get; set; }
     public ManualPaymentMobileMoneyAccountDto? MobileMoneyAccount { get; set; }
@@ -412,6 +419,10 @@ public class ContributionDto
     public string? SharedByMemberId { get; set; }
     /// <summary>Opt-in, set by the giver at payment time — whether their name may appear on the campaign's public Wall of support. Never implies the amount is shown.</summary>
     public bool ShowOnWallOfSupport { get; set; }
+    /// <summary>Dues only: Monthly, Yearly or Lifetime.</summary>
+    public string? DuesPlan { get; set; }
+    /// <summary>Dues only: what the payment covers, in words, e.g. "January to March".</summary>
+    public string? DuesPeriod { get; set; }
 }
 
 public class RecurringContributionDto

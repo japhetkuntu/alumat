@@ -23,6 +23,10 @@ Future<Campaign> campaignDetail(Ref ref, String id) =>
     ref.watch(giveRepositoryProvider).campaign(id);
 
 @riverpod
+Future<DuesOptions> duesOptions(Ref ref, String campaignId) =>
+    ref.watch(giveRepositoryProvider).duesOptions(campaignId);
+
+@riverpod
 class PaymentHistory extends _$PaymentHistory {
   @override
   Future<PagedList<Contribution>> build() async =>
@@ -51,6 +55,7 @@ Map<String, Contribution> latestPaymentByCampaign(Ref ref) {
 void refreshAfterPayment(WidgetRef ref) => ref
   ..invalidate(openCampaignsProvider)
   ..invalidate(campaignDetailProvider)
+  ..invalidate(duesOptionsProvider)
   ..invalidate(paymentHistoryProvider)
   ..invalidate(unpaidDuesProvider)
   ..invalidate(contributionSummaryProvider)
