@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Sets up institutions' own domains on this server: certificate, Nginx site, and taking both down again.
 
-Runs every two minutes as root (alumni-custom-domains.timer, installed by setup-custom-domains.sh). It asks the Platform API
-what to do, does it, and reports back. The API never gets rights on the server; this job does only three fixed things with a
+Runs all the time as root (alumni-custom-domains.service, installed by setup-custom-domains.sh). Every few seconds it asks the
+Platform API what to do, does it, and reports back. Without --watch it does one round and stops. The API never gets rights on the server; this job does only three fixed things with a
 host name that it checks itself.
 
 Each domain gets its own file, /etc/nginx/sites-enabled/alumunion-domain-<domain>.conf. Its HTTPS part is a copy of the live
@@ -33,6 +33,7 @@ WEBROOT = os.environ.get("ACME_WEBROOT", "/var/www/alumunion/acme")
 LIVE_CERTS = "/etc/letsencrypt/live"
 LOCK = os.environ.get("AGENT_LOCK", "/run/alumni-custom-domains.lock")
 MEMBER_APP = "proxy_pass http://127.0.0.1:3002;"
+PAUSE = 10  # seconds between rounds
 HOST = re.compile(r"\A(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]\Z")
 
 
@@ -71,6 +72,10 @@ def report(item, outcome, problem=None):
     try:
         call(f"/{item['id']}/report", {"outcome": outcome, "problem": problem})
     except urllib.error.HTTPError as e:
+        if e.code == 404:  # removed altogether meanwhile, so nothing will ever ask for it to be taken down
+            log(f"{item['domain']}: no longer wanted, taking it down")
+            remove(item["domain"])
+            return
         if e.code != 409:  # 409: staff changed it meanwhile, and the next plan says what to do instead
             raise
         log(f"{item['domain']}: changed while working on it, leaving it to the next run")
@@ -240,8 +245,16 @@ def main():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            return 0  # the previous run is still working
-        return work()
+            log("Already running.")
+            return 0
+        if "--watch" not in sys.argv:
+            return work()
+        while True:
+            try:
+                work()
+            except Exception as e:  # one bad round must not stop the job
+                log(f"This round failed: {e}")
+            time.sleep(PAUSE)
 
 
 def work():

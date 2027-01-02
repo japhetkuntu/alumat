@@ -107,6 +107,31 @@ class AgentTests(unittest.TestCase):
         self.assertIsNone(self.site())
         self.assertEqual(self.reports, [(DOMAIN, "removed", None)])
 
+    def test_a_domain_removed_altogether_while_it_was_set_up_leaves_nothing_behind(self):
+        def call(path, body=None):
+            if path == "/plan":
+                return {"setup": [{"id": "1", "domain": DOMAIN}], "active": [], "remove": []}
+            raise agent.urllib.error.HTTPError(path, 404, "Not Found", {}, None)
+        with mock.patch.object(agent, "call", call):
+            agent.main()
+        self.assertIsNone(self.site())
+
+    def test_watching_carries_on_after_a_bad_round(self):
+        rounds = []
+
+        def work():
+            rounds.append(1)
+            if len(rounds) == 1:
+                raise ValueError("bad answer")
+
+        def pause(seconds):
+            if len(rounds) == 3:
+                raise KeyboardInterrupt
+        self.patch("work", work)
+        with mock.patch.object(agent.sys, "argv", ["job", "--watch"]), mock.patch.object(agent.time, "sleep", pause):
+            self.assertRaises(KeyboardInterrupt, agent.main)
+        self.assertEqual(len(rounds), 3)
+
     def test_one_bad_domain_does_not_stop_the_next(self):
         original = agent.get_certificate
         self.patch("get_certificate", lambda d: (_ for _ in ()).throw(agent.SetupError("no")) if d == "a.school.edu" else original(d))

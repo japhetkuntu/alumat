@@ -30,6 +30,14 @@ public partial class InstitutionDomainService(
     /// <summary>How often a working domain's DNS is looked at again, so staff can see when an institution has pointed it elsewhere.</summary>
     private static readonly TimeSpan RecheckActiveAfter = TimeSpan.FromHours(1);
 
+    /// <summary>The job calls every few seconds. A new domain is looked up nearly as often; one left waiting for days is not.</summary>
+    private static bool IsDue(InstitutionDomain row, DateTime now) => row.CheckedAt is not { } last || row.Status switch
+    {
+        InstitutionDomainStatus.WaitingForDns => last < now - (row.CreatedAt > now.AddDays(-1) ? TimeSpan.FromSeconds(15) : TimeSpan.FromMinutes(5)),
+        InstitutionDomainStatus.Active => last < now - RecheckActiveAfter,
+        _ => false,
+    };
+
     private string CnameTarget => string.IsNullOrWhiteSpace(options.Value.CnameTarget)
         ? $"domains.{config["PlatformBaseDomain"]}".ToLowerInvariant()
         : options.Value.CnameTarget.Trim().ToLowerInvariant();
@@ -115,6 +123,14 @@ public partial class InstitutionDomainService(
             var row = await FindAsync(institutionId);
             if (row is null) return (await ToResponseAsync(null)).ToOkApiResponse("Nothing to remove");
 
+            // Never got as far as the server (a failed attempt leaves UpdatedAt set), so there is nothing there to take down.
+            if (row.Status == InstitutionDomainStatus.WaitingForDns && row.UpdatedAt is null)
+            {
+                await domainRepo.RemoveAsync(row);
+                await auditLog.LogAsync(actorId, actorName, $"removed the domain {row.Domain}", institution.Name);
+                return (await ToResponseAsync(null)).ToOkApiResponse("Domain removed");
+            }
+
             // Links and tenant lookup go back to the platform address first; the server takes the site down afterwards.
             await domainRepo.RunInTransactionAsync(async () =>
             {
@@ -147,15 +163,15 @@ public partial class InstitutionDomainService(
         {
             heartbeat.Beat();
             var rows = (await domainRepo.GetAllAsync()).OrderBy(r => r.CreatedAt).ToList();
-            var recheckBefore = DateTime.UtcNow - RecheckActiveAfter;
-            foreach (var row in rows.Where(r => r.Status == InstitutionDomainStatus.WaitingForDns
-                                             || (r.Status == InstitutionDomainStatus.Active && (r.CheckedAt is null || r.CheckedAt < recheckBefore))))
+            var now = DateTime.UtcNow;
+            foreach (var row in rows.Where(r => r.Status is InstitutionDomainStatus.WaitingForDns or InstitutionDomainStatus.Active && IsDue(r, now)).ToList())
             {
                 var before = row.Status;
                 await RefreshDnsAsync(row);
                 // Only if nobody changed it meanwhile: a domain removed while its DNS was being looked up must stay removed.
-                await domainRepo.ExecuteUpdateAsync(d => d.Id == row.Id && d.Status == before, set => set
+                var saved = await domainRepo.ExecuteUpdateAsync(d => d.Id == row.Id && d.Status == before, set => set
                     .SetProperty(d => d.Status, row.Status).SetProperty(d => d.Problem, row.Problem).SetProperty(d => d.CheckedAt, row.CheckedAt));
+                if (saved == 0) rows.Remove(row);
             }
 
             List<DomainPlanItem> With(string status) => rows.Where(r => r.Status == status).Select(r => new DomainPlanItem(r.Id, r.Domain)).ToList();
@@ -217,7 +233,7 @@ public partial class InstitutionDomainService(
     /// <summary>Looks the domain up and says whether it leads only to us. A domain waiting for that moves on to being set up.</summary>
     private async Task RefreshDnsAsync(InstitutionDomain row)
     {
-        var found = await dns.AddressesAsync(row.Domain);
+        var found = await dns.AddressesAsync(row.Domain, fresh: true);
         var ours = await dns.AddressesAsync(CnameTarget);
         // Could not look up: says nothing about the domain, so leave it as it was and try again next time.
         if (found is null || ours is null || ours.Count == 0) return;
