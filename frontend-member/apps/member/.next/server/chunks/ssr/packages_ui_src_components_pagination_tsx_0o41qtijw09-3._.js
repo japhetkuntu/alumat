@@ -1,0 +1,3 @@
+module.exports=[74632,a=>{"use strict";var b=a.i(85548),c=a.i(35449),d=a.i(18197);a.s(["Pagination",0,function({page:a,totalPages:e,onPageChange:f}){return e<=1?null:(0,b.jsxs)("div",{className:"flex items-center justify-center gap-3",children:[(0,b.jsx)(d.K,{size:"sm",variant:"outline",disabled:a<=1,onClick:()=>f(a-1),"aria-label":"Previous page",children:(0,b.jsx)(c.ChevronLeft,{size:14})}),(0,b.jsxs)("span",{className:"text-sm text-muted-foreground",children:["Page ",a," of ",e]}),(0,b.jsx)(d.K,{size:"sm",variant:"outline",disabled:a>=e,onClick:()=>f(a+1),"aria-label":"Next page",children:(0,b.jsx)(c.ChevronRight,{size:14})})]})}])}];
+
+//# sourceMappingURL=packages_ui_src_components_pagination_tsx_0o41qtijw09-3._.js.map

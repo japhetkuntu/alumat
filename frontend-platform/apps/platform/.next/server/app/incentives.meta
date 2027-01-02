@@ -1,0 +1,38 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(dashboard)/layout,_N_T_/(dashboard)/incentives/layout,_N_T_/(dashboard)/incentives/page,_N_T_/incentives"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/!KGRhc2hib2FyZCk/incentives/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/04a23bba6227a44be563c86354237071c3308c9923673bf483d01291ef061a13/$/incentives",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(dashboard)/incentives/page"
+    },
+    "isFallback": false
+  }
+}

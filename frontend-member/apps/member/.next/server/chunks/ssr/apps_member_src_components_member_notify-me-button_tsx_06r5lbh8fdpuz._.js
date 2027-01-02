@@ -1,0 +1,3 @@
+module.exports=[99066,a=>{"use strict";var b=a.i(85548),c=a.i(35449),d=a.i(18197),e=a.i(20217);a.s(["f",0,function(){let{isSupported:a,permission:f,isSubscribed:g,isBusy:h,subscribe:i}=(0,e.f)();return!a||"default"!==f||g?null:(0,b.jsxs)(d.K,{variant:"outline",size:"sm",className:"font-semibold gap-1.5",onClick:()=>void i().catch(()=>{}),disabled:h,children:[(0,b.jsx)(c.Bell,{size:13})," Turn on notifications"]})}])}];
+
+//# sourceMappingURL=apps_member_src_components_member_notify-me-button_tsx_06r5lbh8fdpuz._.js.map

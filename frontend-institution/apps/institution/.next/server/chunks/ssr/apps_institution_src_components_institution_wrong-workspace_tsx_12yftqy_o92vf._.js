@@ -1,0 +1,3 @@
+module.exports=[49196,a=>{"use strict";var b=a.i(85548),c=a.i(38994),d=a.i(31414);a.s(["f",0,function({title:a,description:e,href:f,label:g}){return(0,b.jsx)("div",{className:"p-4 sm:p-[26px] max-w-[1000px] mx-auto",children:(0,b.jsx)(d.f,{title:a,description:e,action:(0,b.jsx)(c.default,{href:f,className:"font-semibold text-primary underline underline-offset-4",children:g})})})}])}];
+
+//# sourceMappingURL=apps_institution_src_components_institution_wrong-workspace_tsx_12yftqy_o92vf._.js.map

@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,23347,a=>{"use strict";var b=a.i(68894),c=a.i(58875),d=a.i(70325);a.s(["CampaignArrival",0,function({token:a,redirectTo:e}){return(0,b.useEffect)(()=>{(0,d.h)(a),(0,c.recordMarketingVisit)(a),e&&window.location.replace(e)},[a,e]),null}])}]);

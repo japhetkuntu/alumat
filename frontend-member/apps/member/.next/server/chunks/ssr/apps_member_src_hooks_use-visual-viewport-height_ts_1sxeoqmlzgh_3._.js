@@ -1,0 +1,3 @@
+module.exports=[22972,a=>{"use strict";var b=a.i(56001);a.s(["f",0,function(){let[a,c]=(0,b.useState)(null);return(0,b.useEffect)(()=>{let a=window.visualViewport;if(!a)return;let b=()=>c(a.height);return b(),a.addEventListener("resize",b),a.addEventListener("scroll",b),()=>{a.removeEventListener("resize",b),a.removeEventListener("scroll",b)}},[]),a}])}];
+
+//# sourceMappingURL=apps_member_src_hooks_use-visual-viewport-height_ts_1sxeoqmlzgh_3._.js.map
