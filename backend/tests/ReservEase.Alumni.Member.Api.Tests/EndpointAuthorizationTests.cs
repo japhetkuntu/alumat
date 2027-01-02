@@ -47,6 +47,7 @@ public class EndpointAuthorizationTests
         "MembersController.VerifyEmail",
         "MembersController.VerifyOtp",
         "PaystackCallbackController.PaystackCallback",
+        "PortalAddressesController.Check",
         "PublicController.CreateFoundingApplication",
         "PublicController.CreateOnboardingLead",
         "PublicController.CreateWalkthrough",

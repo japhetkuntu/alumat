@@ -13,6 +13,7 @@ import { Button } from "@alumni/ui";
 import { Input } from "@alumni/ui";
 import { Label } from "@alumni/ui";
 import { memberClient, handleApiError } from "@/lib/api-client";
+import { OpenInApp } from "@/components/member/open-in-app";
 
 const schema = z
   .object({
@@ -81,6 +82,8 @@ function ResetPasswordForm() {
         </h1>
         <p className="text-sm text-muted-foreground">Resetting the password for <b>{email}</b>.</p>
       </div>
+
+      <OpenInApp />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="space-y-1.5">

@@ -111,7 +111,7 @@ systemctl enable --now redis-server
 systemctl restart redis-server
 
 echo "== 7/11: Nginx + Certbot =="
-apt-get install -y nginx certbot python3-certbot-nginx python3-certbot-dns-digitalocean
+apt-get install -y nginx certbot python3-certbot-nginx python3-certbot-dns-cloudflare
 rm -f /etc/nginx/sites-enabled/default
 systemctl enable --now nginx
 
@@ -183,8 +183,9 @@ Provisioning done. Remaining manual steps:
      operations-worker.env, same values in both). See deploy/*.env.example
      for what each key means — the ConnectionStrings__AlumniConnection
      password must match what you set above.
-  2. Point DNS at this droplet's IP (via whichever provider hosts your DNS —
-     Netlify DNS works fine here, it's just an authoritative zone):
+  2. In Cloudflare DNS, point these at this droplet's IP. Set every one to "DNS only"
+     (grey cloud), not "Proxied": Cloudflare's free certificate does not cover
+     *.${ADMIN_BASE_DOMAIN}, and the rate limits need visitors' real addresses.
        *.${PLATFORM_BASE_DOMAIN}   (wildcard, member portal — one label only,
                                     does NOT also cover *.${ADMIN_BASE_DOMAIN})
        ${PLATFORM_BASE_DOMAIN}     (apex — same IP, falls back to
@@ -194,16 +195,9 @@ Provisioning done. Remaining manual steps:
      Confirm with \`dig\` once set.
   3. Run 'ufw enable' if you haven't already.
   4. Run deploy/deploy.sh to build and start everything.
-  5. Once DNS resolves, get certificates — TWO wildcard certs need DNS-01
-     validation (HTTP-01 can't prove wildcard ownership); certbot's
-     python3-certbot-dns-digitalocean plugin was installed above if your DNS
-     is on DigitalOcean, otherwise use the plugin matching wherever your zone
-     actually lives (e.g. Netlify DNS has no certbot plugin — use \`certbot
-     certonly --manual --preferred-challenges dns\` and add the TXT records
-     it prints by hand, once per cert):
-       certbot certonly --dns-digitalocean -d '*.${PLATFORM_BASE_DOMAIN}' -d ${PLATFORM_BASE_DOMAIN} -d ${PLATFORM_SUBDOMAIN} -m ${ACME_EMAIL} --agree-tos -n
-       certbot certonly --dns-digitalocean -d '*.${ADMIN_BASE_DOMAIN}' -m ${ACME_EMAIL} --agree-tos -n
-     Then edit /etc/nginx/sites-available/alumunion to add the "listen 443
-     ssl" blocks pointing at the two cert paths (see the comment at the top
-     of deploy/nginx.conf), and \`nginx -t && systemctl reload nginx\`.
+  5. Once DNS resolves, get the two wildcard certificates. This also sets up automatic
+     renewal, and asks for a Cloudflare API token (see the top of deploy/setup-ssl.sh):
+       sudo PLATFORM_BASE_DOMAIN=${PLATFORM_BASE_DOMAIN} ADMIN_BASE_DOMAIN=${ADMIN_BASE_DOMAIN} ACME_EMAIL=${ACME_EMAIL} \\
+         bash ${SRC_DIR}/deploy/setup-ssl.sh
+     Then switch Nginx to HTTPS with deploy/nginx.ssl.conf (steps at the top of that file).
 EOF

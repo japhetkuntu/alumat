@@ -21,6 +21,9 @@ public class EndpointAuthorizationTests
         "AuthController.RefreshToken",
         "AuthController.ResetPassword",
         "AuthController.VerifyMfa",
+        // Guarded by the server job's own key (DomainAgentKeyAttribute), not a staff sign-in.
+        "DomainAgentController.Plan",
+        "DomainAgentController.Report",
         "PublicController.CreateLead",
     ];
 

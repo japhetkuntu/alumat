@@ -209,8 +209,14 @@ class _SubmissionTile extends StatelessWidget {
             Row(
               children: [
                 Tag(label, tone: tone),
-                const Spacer(),
-                Text('Sent ${Format.date(spotlight.createdAt)}', style: theme.textTheme.labelSmall),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: Text(
+                    'Sent ${Format.date(spotlight.createdAt)}',
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: Gap.sm),

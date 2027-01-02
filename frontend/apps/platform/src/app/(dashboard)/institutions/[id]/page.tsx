@@ -41,6 +41,7 @@ import { getBanks, resolveAccount, getTeamAssignees, reassignWork } from "@/lib/
 import { useAuth } from "@/hooks/use-auth";
 import { InstitutionActivationCard } from "@/components/platform/institution-activation-card";
 import { InstitutionNotifyTab } from "@/components/platform/institution-notify-tab";
+import { InstitutionDomainCard } from "@/components/platform/institution-domain-card";
 import { InstitutionIntegrationsTab } from "@/components/platform/institution-integrations-tab";
 
 const TABS = ["Overview", "Branding", "Features", "Content", "Admins", "Payments", "Notify", "Integrations"] as const;
@@ -927,10 +928,12 @@ export default function InstitutionDetailPage() {
                   </div>
                 </div>
               </div>
-              <div>
-                <p className="text-[12px] font-semibold text-muted-foreground mb-1">Custom domain</p>
-                <p className="text-[14px] font-mono">{inst.customDomain ?? "Not configured"}</p>
-              </div>
+              {!isSuperAdmin && (
+                <div>
+                  <p className="text-[12px] font-semibold text-muted-foreground mb-1">Custom domain</p>
+                  <p className="text-[14px] font-mono">{inst.customDomain ?? "Not configured"}</p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <ColorPicker
                   label="Primary color"
@@ -967,6 +970,8 @@ export default function InstitutionDetailPage() {
               </div>
             </CardContent>
           </Card>
+
+          {isSuperAdmin && <InstitutionDomainCard institutionId={id} platformAddress={`${inst.slug}.${process.env.NEXT_PUBLIC_BASE_DOMAIN ?? "alumunion.com"}`} />}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
