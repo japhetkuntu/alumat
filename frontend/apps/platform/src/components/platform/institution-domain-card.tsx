@@ -8,29 +8,54 @@ import {
   addInstitutionDomain, checkInstitutionDomain, getInstitutionDomain, removeInstitutionDomain, type InstitutionDomain,
 } from "@/lib/platform-api";
 import { handleApiError } from "@/lib/api-client";
+import { dnsInstructions, dnsRecordFor, type DnsRecord } from "@/lib/dns-record";
 
 type Status = NonNullable<InstitutionDomain["status"]>;
 
 const STATUS: Record<Status, { label: string; variant: "info" | "success" | "warning" | "destructive"; text: string }> = {
-  WaitingForDns: { label: "Waiting for DNS", variant: "warning", text: "Send the institution the record below. We look for it every couple of minutes and carry on by ourselves once it is there." },
-  SettingUp: { label: "Setting up", variant: "info", text: "The domain points to us. The server is getting its certificate, which usually takes a few minutes." },
+  WaitingForDns: { label: "Waiting for DNS", variant: "warning", text: "Whoever manages the domain adds the record below. We keep looking for it and carry on by ourselves once it is there." },
+  SettingUp: { label: "Setting up", variant: "info", text: "The domain points to us. The server is getting its certificate, which usually takes under a minute." },
   Active: { label: "Active", variant: "success", text: "Members reach the portal here, and links in emails and messages use it. The certificate renews by itself." },
   Failed: { label: "Failed", variant: "destructive", text: "Setup stopped. Fix the problem, then try again." },
   Removing: { label: "Removing", variant: "info", text: "Members are back on the platform address. The server is taking this domain down." },
 };
 
-function DnsRecord({ type, value, note }: { type: string; value: string; note: string }) {
+function copy(text: string) {
+  navigator.clipboard.writeText(text).then(() => toast.success("Copied"), () => toast.error("Could not copy. Select the text and copy it by hand."));
+}
+
+function DnsField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3">
-      <span className="w-12 shrink-0 font-mono text-[13px] font-semibold">{type}</span>
-      <code className="min-w-0 flex-1 break-all font-mono text-[13px]">{value}</code>
-      <Button
-        variant="ghost" size="sm" aria-label={`Copy ${value}`}
-        onClick={() => navigator.clipboard.writeText(value).then(() => toast.success("Copied"), () => toast.error("Could not copy. Select the text and copy it by hand."))}
-      >
-        <Copy size={13} />
-      </Button>
-      <p className="w-full text-[12px] text-muted-foreground">{note}</p>
+    <div className="flex items-center gap-1.5 py-1.5 pl-3 pr-1">
+      <dt className="w-11 shrink-0 text-[12.5px] text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 flex-1 break-words font-mono text-[13px] font-semibold">{value}</dd>
+      <Button variant="ghost" size="sm" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => copy(value)}><Copy size={13} /></Button>
+    </div>
+  );
+}
+
+/** The exact record to add, box by box, as DNS providers ask for it. */
+function DnsSteps({ domain, record }: { domain: string; record: DnsRecord }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-[13px]">
+        In the DNS settings of <b className="break-words">{record.zone}</b>, add this record:
+      </p>
+      <dl className="divide-y divide-border border border-border">
+        <DnsField label="Type" value={record.type} />
+        <DnsField label="Name" value={record.name} />
+        <DnsField label="Value" value={record.value} />
+      </dl>
+      <ul className="list-disc space-y-1 pl-4 text-muted-foreground [&>li]:text-[12.5px]">
+        <li>Some providers call Name &ldquo;Host&rdquo;, and Value &ldquo;Target&rdquo; or &ldquo;Points to&rdquo;.</li>
+        {record.name === "@" ? (
+          <li>@ means {record.zone} itself. This replaces whatever website is there now.</li>
+        ) : (
+          <li>Enter only {record.name} as the name. The provider adds .{record.zone} by itself.</li>
+        )}
+        <li>On Cloudflare, set the record to &ldquo;DNS only&rdquo; (grey cloud).</li>
+      </ul>
+      <Button variant="outline" size="sm" onClick={() => copy(dnsInstructions(domain, record))}>Copy instructions to send</Button>
     </div>
   );
 }
@@ -44,7 +69,7 @@ export function InstitutionDomainCard({ institutionId, platformAddress }: { inst
   const query = useQuery({
     queryKey: key,
     queryFn: () => getInstitutionDomain(institutionId),
-    refetchInterval: (q) => (["WaitingForDns", "SettingUp", "Removing"].includes(q.state.data?.status ?? "") ? 15_000 : false),
+    refetchInterval: (q) => (["WaitingForDns", "SettingUp", "Removing"].includes(q.state.data?.status ?? "") ? 5_000 : false),
   });
   const status = query.data?.status;
 
@@ -66,7 +91,8 @@ export function InstitutionDomainCard({ institutionId, platformAddress }: { inst
 
   const d = query.data;
   const info = d.status ? STATUS[d.status] : null;
-  const showRecords = !d.status || d.status === "WaitingForDns" || d.status === "Failed" || (d.status === "Active" && !!d.problem);
+  const needsRecord = d.status === "WaitingForDns" || d.status === "Failed" || (d.status === "Active" && !!d.problem);
+  const record = needsRecord && d.domain ? dnsRecordFor(d.domain, d.cnameTarget, d.serverAddress) : null;
 
   return (
     <Card>
@@ -79,7 +105,7 @@ export function InstitutionDomainCard({ institutionId, platformAddress }: { inst
       <CardContent className="space-y-4 p-5">
         {!d.serverJobRunning && (
           <p className="border-l-2 border-destructive bg-destructive/5 px-4 py-3 text-[13px]" role="status">
-            The server job that sets domains up has not run for a while. Nothing will be set up or removed until it does.
+            The server job that sets domains up has not run for a while. Nothing will be set up or removed until it does. To start it, run deploy/setup-custom-domains.sh on the server.
           </p>
         )}
 
@@ -102,18 +128,11 @@ export function InstitutionDomainCard({ institutionId, platformAddress }: { inst
               <Input id="portal-domain" value={typed} maxLength={260} onChange={(e) => setTyped(e.target.value)} placeholder="alumni.school.edu" inputMode="url" autoCapitalize="none" spellCheck={false} />
             </div>
             <Button type="submit" disabled={!typed.trim()} isLoading={add.isPending} loadingText="Adding">Add domain</Button>
+            <p className="w-full text-[12.5px] text-muted-foreground">We then show the exact DNS record to add for it.</p>
           </form>
         )}
 
-        {showRecords && (
-          <div className="space-y-1.5">
-            <p className="text-[12.5px] font-semibold">What the institution adds to its DNS (one of these)</p>
-            <div className="divide-y divide-border border border-border">
-              <DnsRecord type="CNAME" value={d.cnameTarget} note="For a name under their domain, like alumni.school.edu. Recommended." />
-              {d.serverAddress && <DnsRecord type="A" value={d.serverAddress} note="Only for a bare domain like school.edu. This replaces whatever website is there now." />}
-            </div>
-          </div>
-        )}
+        {record && d.domain && <DnsSteps domain={d.domain} record={record} />}
 
         {d.status && d.status !== "Removing" && (
           <div className="flex flex-wrap gap-2">

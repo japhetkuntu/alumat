@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -25,7 +26,7 @@ public class InstitutionDomainTests : IDisposable
     private sealed class FakeDns : IDomainDnsLookup
     {
         public Dictionary<string, string[]?> Hosts { get; } = new() { ["domains.platform.test"] = [OurIp] };
-        public Task<IReadOnlyList<string>?> AddressesAsync(string host) =>
+        public Task<IReadOnlyList<string>?> AddressesAsync(string host, bool fresh = false) =>
             Task.FromResult<IReadOnlyList<string>?>(Hosts.TryGetValue(host, out var found) ? found : []);
     }
 
@@ -48,6 +49,7 @@ public class InstitutionDomainTests : IDisposable
 
     private string? LiveDomain(string id = "a") { db.ChangeTracker.Clear(); return db.Institutions.Single(i => i.Id == id).CustomDomain; }
     private Task<Common.Sdk.Models.IApiResponse<InstitutionDomainResponse>> Add(string domain = Domain, string id = "a") => service.AddAsync(id, domain, "u", "Admin");
+    private void LastLookedUp(TimeSpan ago) { var at = DateTime.UtcNow - ago; db.Set<InstitutionDomain>().ExecuteUpdate(u => u.SetProperty(d => d.CheckedAt, at)); }
     private async Task<DomainPlanResponse> Plan() { db.ChangeTracker.Clear(); var plan = (await service.PlanAsync()).Data!; db.ChangeTracker.Clear(); return plan; }
 
     private async Task<string> Activate()
@@ -94,6 +96,7 @@ public class InstitutionDomainTests : IDisposable
         Assert.Null(LiveDomain());
 
         dns.Hosts[Domain] = [OurIp];
+        LastLookedUp(TimeSpan.FromSeconds(20));
         var item = (await Plan()).Setup.Single();
         Assert.Equal(Domain, item.Domain);
         Assert.Null(LiveDomain());
@@ -142,6 +145,46 @@ public class InstitutionDomainTests : IDisposable
         db.ChangeTracker.Clear();
         Assert.Null((await service.GetAsync("a")).Data!.Status);
         Assert.Equal(200, (await Add("other.school.edu")).Code);
+    }
+
+    [Fact]
+    public async Task A_domain_that_never_reached_the_server_is_removed_at_once()
+    {
+        await Add();
+        db.ChangeTracker.Clear();
+        await service.CheckAsync("a");
+        db.ChangeTracker.Clear();
+        Assert.Null((await service.RemoveAsync("a", "u", "Admin")).Data!.Status);
+        Assert.Equal(200, (await Add("other.school.edu")).Code);
+    }
+
+    [Fact]
+    public async Task A_domain_that_failed_on_the_server_is_still_cleaned_up_there()
+    {
+        dns.Hosts[Domain] = [OurIp];
+        await Add();
+        await service.ReportAsync((await Plan()).Setup.Single().Id, new("failed", "no"));
+        dns.Hosts[Domain] = [];
+        db.ChangeTracker.Clear();
+        Assert.Equal("WaitingForDns", (await service.CheckAsync("a")).Data!.Status);
+        db.ChangeTracker.Clear();
+        Assert.Equal("Removing", (await service.RemoveAsync("a", "u", "Admin")).Data!.Status);
+        Assert.Single((await Plan()).Remove);
+    }
+
+    [Theory]
+    [InlineData(0, 5, false)]
+    [InlineData(0, 20, true)]
+    [InlineData(3, 60, false)]
+    [InlineData(3, 400, true)]
+    public async Task A_new_domain_is_looked_up_often_and_an_old_one_less(int daysOld, int secondsSinceLookup, bool found)
+    {
+        await Add();
+        var created = DateTime.UtcNow.AddDays(-daysOld);
+        db.Set<InstitutionDomain>().ExecuteUpdate(u => u.SetProperty(d => d.CreatedAt, created));
+        LastLookedUp(TimeSpan.FromSeconds(secondsSinceLookup));
+        dns.Hosts[Domain] = [OurIp];
+        Assert.Equal(found ? 1 : 0, (await Plan()).Setup.Count);
     }
 
     [Fact]

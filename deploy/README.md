@@ -130,15 +130,15 @@ sudo bash /opt/alumunion-src/deploy/setup-custom-domains.sh
 ```
 
 Then, for each institution: in the platform portal open it, **Branding**, **Member portal domain**, add the domain, and send the
-institution the DNS record shown there. The rest happens by itself within a few minutes of the record appearing:
+institution the DNS record shown there. The rest happens by itself within a minute or two of the record appearing:
 
 1. The Platform API sees that the domain points to this server.
-2. A job on this server (`alumni-custom-domains.timer`, every two minutes) gets a certificate and adds an Nginx site for it.
+2. A job on this server (`alumni-custom-domains`, which looks every 10 seconds) gets a certificate and adds an Nginx site for it.
 3. Links in emails and messages move to the new address, and Google sign-in accepts it. The `{slug}` address keeps working.
 
 - The site is a copy of the live member portal block in `/etc/nginx/sites-available/alumunion`, refreshed when that file changes.
   Do not edit `/etc/nginx/sites-enabled/alumunion-domain-*.conf` by hand.
-- See what the job did: `sudo journalctl -u alumni-custom-domains -n 50`. Run it now: `sudo systemctl start alumni-custom-domains`.
+- See what the job did: `sudo journalctl -u alumni-custom-domains -n 50`. Is it running: `systemctl status alumni-custom-domains`.
 - Setup that fails stays failed until someone presses **Try again**, because Let's Encrypt limits failed attempts.
 - Phones open the AlumUnion app only for `*.alumunion.com` links. On an institution's own domain, the sign-up and password reset
   pages show **Open in the app** instead, once `APPLE_TEAM_ID` / `ANDROID_CERT_SHA256` are set (see `alumni-frontend-member.service`).

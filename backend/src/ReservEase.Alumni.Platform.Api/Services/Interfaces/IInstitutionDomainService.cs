@@ -19,5 +19,5 @@ public interface IInstitutionDomainService
 public interface IDomainDnsLookup
 {
     /// <summary>The host's addresses, following CNAMEs. Empty when it has none, null when the lookup itself failed and says nothing either way.</summary>
-    Task<IReadOnlyList<string>?> AddressesAsync(string host);
+    Task<IReadOnlyList<string>?> AddressesAsync(string host, bool fresh = false);
 }
