@@ -8,7 +8,7 @@ import {
   addInstitutionDomain, checkInstitutionDomain, getInstitutionDomain, removeInstitutionDomain, type InstitutionDomain,
 } from "@/lib/platform-api";
 import { handleApiError } from "@/lib/api-client";
-import { dnsInstructions, dnsRecordFor, type DnsRecord } from "@/lib/dns-record";
+import { dnsInstructions, dnsRecordFor, domainIn, type DnsRecord } from "@/lib/dns-record";
 
 type Status = NonNullable<InstitutionDomain["status"]>;
 
@@ -17,7 +17,7 @@ const STATUS: Record<Status, { label: string; variant: "info" | "success" | "war
   SettingUp: { label: "Setting up", variant: "info", text: "The domain points to us. The server is getting its certificate, which usually takes under a minute." },
   Active: { label: "Active", variant: "success", text: "Members reach the portal here, and links in emails and messages use it. The certificate renews by itself." },
   Failed: { label: "Failed", variant: "destructive", text: "Setup stopped. Fix the problem, then try again." },
-  Removing: { label: "Removing", variant: "info", text: "Members are back on the platform address. The server is taking this domain down." },
+  Removing: { label: "Removing", variant: "info", text: "Members are back on the platform address. The server is taking this domain down. You can add it, or another one, again after that." },
 };
 
 function copy(text: string) {
@@ -35,11 +35,13 @@ function DnsField({ label, value }: { label: string; value: string }) {
 }
 
 /** The exact record to add, box by box, as DNS providers ask for it. */
-function DnsSteps({ domain, record }: { domain: string; record: DnsRecord }) {
+function DnsSteps({ domain, record, found }: { domain: string; record: DnsRecord; found: boolean }) {
   return (
     <div className="space-y-3">
       <p className="text-[13px]">
-        In the DNS settings of <b className="break-words">{record.zone}</b>, add this record:
+        {found
+          ? <>This record is in place in the DNS settings of <b className="break-words">{record.zone}</b>. Keep it there:</>
+          : <>In the DNS settings of <b className="break-words">{record.zone}</b>, add this record:</>}
       </p>
       <dl className="divide-y divide-border border border-border">
         <DnsField label="Type" value={record.type} />
@@ -91,8 +93,10 @@ export function InstitutionDomainCard({ institutionId, platformAddress }: { inst
 
   const d = query.data;
   const info = d.status ? STATUS[d.status] : null;
-  const needsRecord = d.status === "WaitingForDns" || d.status === "Failed" || (d.status === "Active" && !!d.problem);
-  const record = needsRecord && d.domain ? dnsRecordFor(d.domain, d.cnameTarget, d.serverAddress) : null;
+  // Shown from the moment a domain is typed for as long as it is kept: adding one again usually finds its record already there.
+  const domain = d.status === "Removing" ? null : d.domain ?? domainIn(typed);
+  const record = domain ? dnsRecordFor(domain, d.cnameTarget, d.serverAddress) : null;
+  const found = (d.status === "SettingUp" || d.status === "Active") && !d.problem;
 
   return (
     <Card>
@@ -128,11 +132,11 @@ export function InstitutionDomainCard({ institutionId, platformAddress }: { inst
               <Input id="portal-domain" value={typed} maxLength={260} onChange={(e) => setTyped(e.target.value)} placeholder="alumni.school.edu" inputMode="url" autoCapitalize="none" spellCheck={false} />
             </div>
             <Button type="submit" disabled={!typed.trim()} isLoading={add.isPending} loadingText="Adding">Add domain</Button>
-            <p className="w-full text-[12.5px] text-muted-foreground">We then show the exact DNS record to add for it.</p>
+            <p className="w-full text-[12.5px] text-muted-foreground">Type the domain to see the exact DNS record it needs.</p>
           </form>
         )}
 
-        {record && d.domain && <DnsSteps domain={d.domain} record={record} />}
+        {record && domain && <DnsSteps domain={domain} record={record} found={found} />}
 
         {d.status && d.status !== "Removing" && (
           <div className="flex flex-wrap gap-2">

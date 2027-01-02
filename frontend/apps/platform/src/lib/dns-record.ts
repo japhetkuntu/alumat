@@ -11,6 +11,12 @@ export interface DnsRecord {
 /** Country endings that are registered one level down, as in school.edu.gh. */
 const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "gob", "gouv", "gov", "go", "info", "mil", "ne", "net", "nom", "or", "org", "sch"]);
 
+/** The domain in what someone is typing or has pasted, or null while it is not one yet. The server has the final say when it is added. */
+export function domainIn(typed: string): string | null {
+  const host = typed.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/\/+$/, "").replace(/\.$/, "");
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ? host : null;
+}
+
 /** null when the domain is a bare one and the server's address is unknown. */
 export function dnsRecordFor(domain: string, cnameTarget: string, serverAddress?: string | null): DnsRecord | null {
   const labels = domain.toLowerCase().split(".");

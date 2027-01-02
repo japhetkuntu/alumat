@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { dnsInstructions, dnsRecordFor } from "./dns-record";
+import { dnsInstructions, dnsRecordFor, domainIn } from "./dns-record";
 
 const record = (domain: string) => dnsRecordFor(domain, "domains.alumunion.com", "207.154.217.100");
+
+describe("domainIn", () => {
+  it.each([["alumni.school.edu", "alumni.school.edu"], [" https://Alumni.School.edu/ ", "alumni.school.edu"]])("reads %s", (typed, domain) => {
+    expect(domainIn(typed)).toBe(domain);
+  });
+  it.each(["", "alumni", "alumni.", "alumni.school.e", "alumni school.edu", "school.edu/x"])("waits at '%s'", (typed) => {
+    expect(domainIn(typed)).toBeNull();
+  });
+});
 
 describe("dnsRecordFor", () => {
   it.each([

@@ -766,7 +766,7 @@ public class ScheduledJobsActivities(
                         digest_frequency_label = frequency.ToLowerInvariant(),
                         digest_sections_html = string.Join("", sections),
                         portal_url = portalUrl,
-                        preferences_url = $"{portalUrl}/profile",
+                        preferences_url = $"{portalUrl}/profile#notifications",
                         brand_name = brandName,
                         brand_color = institution.PrimaryColorHex,
                         brand_secondary_color = institution.SecondaryColorHex,

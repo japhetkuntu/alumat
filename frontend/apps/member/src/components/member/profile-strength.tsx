@@ -182,18 +182,18 @@ function Ring({ percent }: { percent: number }) {
 }
 
 /** A one-line version for the top of the profile page: how complete it is and the next thing worth adding. */
-export function ProfileStrengthBar() {
+export function ProfileStrengthBar({ onGo }: { onGo: (field: string) => void }) {
   const strength = useProfileStrength();
   if (!strength.ready) return null;
-  if (strength.open.length === 0) return <p className="mt-6 text-[13.5px] font-medium text-primary">Your profile is complete. Thank you, people will find it easier to know you.</p>;
+  if (strength.open.length === 0) return <p className="text-[13.5px] font-medium text-primary">Your profile is complete. Thank you, people will find it easier to know you.</p>;
   const next = strength.open[0];
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border border-border bg-card px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border border-border bg-card px-4 py-3">
       <div className="flex min-w-[200px] flex-1 items-center gap-3">
         <Progress value={strength.percent} tone="accent" aria-label={`Profile ${strength.percent}% complete`} className="h-2 max-w-[200px] flex-1" />
         <span className="text-[13px] font-semibold tabular-nums">{strength.percent}% complete</span>
       </div>
-      <a href={`#${next.target}`} className="text-[13px] font-semibold text-primary underline underline-offset-4">{next.action} (+{strength.bonus(next)}%)</a>
+      <a href={`#${next.target}`} onClick={(e) => { e.preventDefault(); onGo(next.target); }} className="text-[13px] font-semibold text-primary underline underline-offset-4">{next.action} (+{strength.bonus(next)}%)</a>
     </div>
   );
 }
