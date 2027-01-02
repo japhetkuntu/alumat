@@ -20,6 +20,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    date: "2027-01-02",
+    title: "Institutions can use their own domain for the member portal",
+    scopes: ["Platform", "Member"],
+    type: "Feature",
+    body: "A SuperAdmin adds a domain such as alumni.school.edu under an institution's Branding tab and sends the institution the DNS record shown there. Once it points to us, the server gets a certificate, turns the site on and keeps it renewed. Links in emails and messages move to the new address only when it works, Google sign-in accepts it, and the platform address keeps working. The card shows Waiting for DNS, Setting up, Active, Failed (with the reason and Try again) or Removing, and flags a live domain that no longer points to us. Staff still sign in at the platform address. Phones open links on an institution's own domain in the browser, so its sign-up and password reset pages offer Open in the app there, once APPLE_TEAM_ID and ANDROID_CERT_SHA256 are set on the member site. The app also accepts a pasted sign-up link from such a domain, from its next release. Needs deploy/setup-custom-domains.sh run once on the server. Migration AddInstitutionDomains."
+  },
+  {
     date: "2026-11-02",
     title: "Paid events can have several RSVP prices",
     scopes: ["Institution", "Member"],

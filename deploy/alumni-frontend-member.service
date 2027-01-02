@@ -25,6 +25,7 @@ Environment=HOSTNAME=127.0.0.1
 Environment=MEMBER_API_INTERNAL_URL=http://127.0.0.1:5002/api/v1
 # The mobile app's link files (/.well-known/...). Set these on the server with
 # `sudo systemctl edit alumni-frontend-member`, then restart. Until set, those two addresses return 404.
+# They also turn on "Open in the app" on institutions' own domains, so set each once its app is in the store.
 #   [Service]
 #   Environment=APPLE_TEAM_ID=<paid Apple developer Team ID>
 #   Environment=ANDROID_CERT_SHA256=<Play app signing SHA-256>,<upload key SHA-256>

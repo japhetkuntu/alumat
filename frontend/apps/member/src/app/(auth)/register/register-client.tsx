@@ -29,6 +29,7 @@ import { getDepartments, getBatches, getCurrentMembershipCampaign, type Departme
 import type { Campaign } from "@/types";
 import { cn } from "@alumni/ui";
 import { AuthMobileBrand } from "@/components/member/auth-mobile-brand";
+import { OpenInApp } from "@/components/member/open-in-app";
 import { buildGoogleBridgeUrl, useGoogleBridgeTheme } from "@/lib/google-bridge-theme";
 
 // Always the fixed base domain, never this institution's own subdomain —
@@ -773,6 +774,8 @@ function RegisterForm() {
               {formSubStep === 3 && "Choose a strong password to protect your account."}
             </p>
           </div>
+
+          {formSubStep === 1 && !googleIdToken && <OpenInApp />}
 
           {/* Sub-step progress — minimal dots */}
           <div className="flex gap-1.5 mb-6">

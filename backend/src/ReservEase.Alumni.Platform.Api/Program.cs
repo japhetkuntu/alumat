@@ -72,6 +72,10 @@ builder.Services.AddScoped<IPlatformAuthService, PlatformAuthService>();
 builder.Services.AddScoped<PaymentAccountResolver>();
 builder.Services.AddScoped<IInstitutionManagementService, InstitutionManagementService>();
 builder.Services.AddScoped<IInstitutionIntegrationService, InstitutionIntegrationService>();
+builder.Services.Configure<CustomDomainsConfig>(builder.Configuration.GetSection("CustomDomains"));
+builder.Services.AddSingleton<IDomainDnsLookup, DomainDnsLookup>();
+builder.Services.AddSingleton<DomainAgentHeartbeat>();
+builder.Services.AddScoped<IInstitutionDomainService, InstitutionDomainService>();
 builder.Services.AddScoped<IPlatformMemberService, PlatformMemberService>();
 // Deleting a member uses the same erasure as a member deleting their own account. It also drops the partner status cache entry for their
 // student ID, so it needs the same cache the member and institution APIs use. Redis failures are absorbed, so this never blocks startup.

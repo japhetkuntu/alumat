@@ -102,6 +102,51 @@ git config --add remote.origin.fetch '^refs/heads/deploy-builds'
 
 ---
 
+## HTTPS certificates (renew by themselves)
+
+DNS is on Cloudflare. Run this once on the server; after that certbot renews both wildcard certificates and reloads Nginx:
+
+```bash
+sudo bash /opt/alumunion-src/deploy/setup-ssl.sh
+```
+
+It asks for a Cloudflare API token that can edit DNS for this domain only, tests everything before touching the live
+certificates, and is safe to run again. The top of the script says how to create the token.
+
+- Check expiry dates: `sudo certbot certificates`. Test a renewal: `sudo certbot renew --dry-run`.
+- If the Cloudflare token is ever deleted or replaced: `sudo bash /opt/alumunion-src/deploy/setup-ssl.sh --new-token`.
+- Keep the website's DNS records on **DNS only** (grey cloud). With "Proxied", Cloudflare's free certificate does not cover
+  the institution portals (`*.admin`), and Nginx would rate limit Cloudflare's addresses instead of visitors'.
+
+---
+
+## Institutions' own domains (member portal)
+
+An institution can have its members use its own address, e.g. `alumni.school.edu`. Run this once on the server, after the
+Platform API that has this feature is deployed (and again when `custom-domains-agent.py` changes):
+
+```bash
+sudo bash /opt/alumunion-src/deploy/setup-custom-domains.sh
+```
+
+Then, for each institution: in the platform portal open it, **Branding**, **Member portal domain**, add the domain, and send the
+institution the DNS record shown there. The rest happens by itself within a few minutes of the record appearing:
+
+1. The Platform API sees that the domain points to this server.
+2. A job on this server (`alumni-custom-domains.timer`, every two minutes) gets a certificate and adds an Nginx site for it.
+3. Links in emails and messages move to the new address, and Google sign-in accepts it. The `{slug}` address keeps working.
+
+- The site is a copy of the live member portal block in `/etc/nginx/sites-available/alumunion`, refreshed when that file changes.
+  Do not edit `/etc/nginx/sites-enabled/alumunion-domain-*.conf` by hand.
+- See what the job did: `sudo journalctl -u alumni-custom-domains -n 50`. Run it now: `sudo systemctl start alumni-custom-domains`.
+- Setup that fails stays failed until someone presses **Try again**, because Let's Encrypt limits failed attempts.
+- Phones open the AlumUnion app only for `*.alumunion.com` links. On an institution's own domain, the sign-up and password reset
+  pages show **Open in the app** instead, once `APPLE_TEAM_ID` / `ANDROID_CERT_SHA256` are set (see `alumni-frontend-member.service`).
+- Staff always sign in at `{slug}.admin`. An institution cannot be deleted while it still has a domain.
+- Test the job after changing it: `python3 -m unittest deploy/test_custom_domains_agent.py`.
+
+---
+
 # Legacy: building on the server (fallback only)
 
 Everything below is the old way, which compiles on the server. It is kept only for when GitHub is unavailable, and it

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getInstitutionTheme } from "@/lib/theme";
+import { appAddressFor } from "@/lib/app-link";
+import { AppAddressProvider } from "@/components/member/open-in-app";
 import { RedirectIfAuthenticated } from "@/components/member/redirect-if-authenticated";
 
 // Login/register/password flows: no content value to a search result, and
@@ -17,6 +19,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const displayName = institutionName || "your community";
   const headline = theme?.authHeadline || "Member portal";
   const subtext = theme?.authSubtext || "Sign in to pay your dues, see upcoming events and find other members.";
+  const appAddress = await appAddressFor(theme?.slug);
   const markImage = theme?.iconUrl || theme?.logoUrl;
 
   return (
@@ -73,7 +76,9 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       {/* ── Right — form panel ── */}
       <main className="flex-1 flex items-center justify-center p-6 sm:p-10 md:p-14 overflow-auto">
         <div className="w-full max-w-[480px]">
-          <RedirectIfAuthenticated>{children}</RedirectIfAuthenticated>
+          <AppAddressProvider value={appAddress}>
+            <RedirectIfAuthenticated>{children}</RedirectIfAuthenticated>
+          </AppAddressProvider>
         </div>
       </main>
 

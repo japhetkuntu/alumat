@@ -1,5 +1,7 @@
 import 'package:alumunion_app/app/app_config.dart';
+import 'package:alumunion_app/core/api/api_exception.dart';
 import 'package:alumunion_app/core/theme/app_theme.dart';
+import 'package:alumunion_app/features/join/data/community_directory.dart';
 import 'package:alumunion_app/features/join/join_links.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +28,7 @@ class _JoinLinkSheet extends ConsumerStatefulWidget {
 class _JoinLinkSheetState extends ConsumerState<_JoinLinkSheet> {
   final _link = TextEditingController();
   String? _error;
+  bool _checking = false;
 
   @override
   void dispose() {
@@ -40,8 +43,26 @@ class _JoinLinkSheetState extends ConsumerState<_JoinLinkSheet> {
     setState(() => _error = null);
   }
 
-  void _open() {
-    final location = appLocationForText(_link.text, ref.read(appConfigProvider));
+  Future<void> _open() async {
+    if (_checking) return;
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    final String? location;
+    try {
+      location = await findAppLocationForText(
+        _link.text,
+        ref.read(appConfigProvider),
+        ref.read(domainOwnerProvider),
+      );
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+      return;
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+    if (!mounted) return;
     if (location == null || !location.startsWith('/join/')) {
       setState(
         () =>
@@ -72,6 +93,7 @@ class _JoinLinkSheetState extends ConsumerState<_JoinLinkSheet> {
             const SizedBox(height: 20),
             TextField(
               controller: _link,
+              enabled: !_checking,
               keyboardType: TextInputType.url,
               autocorrect: false,
               textInputAction: TextInputAction.go,
@@ -88,7 +110,10 @@ class _JoinLinkSheetState extends ConsumerState<_JoinLinkSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _open, child: const Text('Continue')),
+            FilledButton(
+              onPressed: _checking ? null : _open,
+              child: Text(_checking ? 'Checking the link' : 'Continue'),
+            ),
           ],
         ),
       ),

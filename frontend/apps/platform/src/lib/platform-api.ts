@@ -720,6 +720,39 @@ export async function updateBroadcastChannels(id: string, channels: { email: boo
   return res.data.data!;
 }
 
+// ─── An institution's own domain ──────────────────────────────────────────
+
+export interface InstitutionDomain {
+  domain?: string | null;
+  status?: "WaitingForDns" | "SettingUp" | "Active" | "Failed" | "Removing" | null;
+  problem?: string | null;
+  checkedAt?: string | null;
+  activatedAt?: string | null;
+  cnameTarget: string;
+  serverAddress?: string | null;
+  serverJobRunning: boolean;
+}
+
+export async function getInstitutionDomain(institutionId: string) {
+  const res = await platformClient.get<ApiResponse<InstitutionDomain>>(`/institution-domains/${institutionId}`);
+  return res.data.data;
+}
+
+export async function addInstitutionDomain(institutionId: string, domain: string) {
+  const res = await platformClient.put<ApiResponse<InstitutionDomain>>(`/institution-domains/${institutionId}`, { domain });
+  return res.data.data;
+}
+
+export async function checkInstitutionDomain(institutionId: string) {
+  const res = await platformClient.post<ApiResponse<InstitutionDomain>>(`/institution-domains/${institutionId}/check`);
+  return res.data.data;
+}
+
+export async function removeInstitutionDomain(institutionId: string) {
+  const res = await platformClient.delete<ApiResponse<InstitutionDomain>>(`/institution-domains/${institutionId}`);
+  return res.data.data;
+}
+
 // ─── Integrations (partner onboarding) ─────────────────────────────────────
 
 export interface IntegrationKey { id: string; name: string; keyPrefix: string; createdAt: string; lastUsedAt?: string | null; revokedAt?: string | null }

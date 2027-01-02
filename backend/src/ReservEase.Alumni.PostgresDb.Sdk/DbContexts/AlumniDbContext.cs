@@ -33,6 +33,7 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
     public DbSet<Institution> Institutions => Set<Institution>();
     public DbSet<InstitutionIntegration> InstitutionIntegrations => Set<InstitutionIntegration>();
     public DbSet<IntegrationApiKey> IntegrationApiKeys => Set<IntegrationApiKey>();
+    public DbSet<InstitutionDomain> InstitutionDomains => Set<InstitutionDomain>();
     public DbSet<OnboardingLink> OnboardingLinks => Set<OnboardingLink>();
     public DbSet<PlatformSettings> PlatformSettings => Set<PlatformSettings>();
     public DbSet<PlatformStaff> PlatformStaff => Set<PlatformStaff>();
@@ -714,6 +715,8 @@ public class AlumniDbContext(DbContextOptions<AlumniDbContext> options, ICurrent
         // ── Institution (tenant) ────────────────────────────────────────────
         modelBuilder.Entity<Institution>().HasIndex(i => i.Slug).IsUnique();
         modelBuilder.Entity<Institution>().HasIndex(i => i.CustomDomain).IsUnique();
+        modelBuilder.Entity<InstitutionDomain>().HasIndex(d => d.InstitutionId).IsUnique();
+        modelBuilder.Entity<InstitutionDomain>().HasIndex(d => d.Domain).IsUnique();
         modelBuilder.Entity<Institution>().HasIndex(i => i.Status);
         modelBuilder.Entity<Institution>().Property(i => i.DisabledFeatures).HasColumnType("jsonb")
             .HasConversion(new JsonbConverter<List<string>>(jsonOpts)).Metadata.SetValueComparer(jsonStringListComparer);

@@ -13,8 +13,8 @@ const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
  *  client's "Authorized redirect URIs"; until then leave it off and the button flow below is used. */
 const AUTO_REDIRECT = process.env.NEXT_PUBLIC_GOOGLE_AUTO_REDIRECT === "true";
 const NONCE_KEY = "google_bridge_nonce";
-/** Where this page may hand a Google sign-in back to: the portals' domains and their subdomains. Set
- *  NEXT_PUBLIC_GOOGLE_RETURN_DOMAINS (comma-separated) if a portal lives outside NEXT_PUBLIC_BASE_DOMAIN. */
+/** Where this page may hand a Google sign-in back to: the portals' domains and their subdomains, plus any institution's own
+ *  working domain, which is asked of the API when needed (useReturnUrl). Set NEXT_PUBLIC_GOOGLE_RETURN_DOMAINS (comma-separated) if a portal lives outside NEXT_PUBLIC_BASE_DOMAIN. */
 const TRUSTED_DOMAINS = [process.env.NEXT_PUBLIC_BASE_DOMAIN, ...(process.env.NEXT_PUBLIC_GOOGLE_RETURN_DOMAINS ?? "").split(",")];
 
 /** Google refuses its full-page sign-in inside the embedded browsers of social apps (Instagram, Facebook, WhatsApp,
@@ -49,6 +49,28 @@ declare global {
       };
     };
   }
+}
+
+/** The return address when it is one of ours: null when it is not, undefined while the API is still being asked. */
+function useReturnUrl(requested: string | null): string | null | undefined {
+  const known = !!requested && isTrustedReturnUrl(requested, TRUSTED_DOMAINS);
+  const host = hostnameOf(requested);
+  // Anything that is not a plain https origin is refused without asking.
+  const ask = !known && !!requested && !!host && isTrustedReturnUrl(requested, [host]);
+  const [answer, setAnswer] = useState<{ host: string; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!ask || !host) return;
+    let current = true;
+    fetch(`/api/v1/portal-addresses/check?host=${encodeURIComponent(host)}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })
+      .then(async (res) => res.ok && (await res.json())?.data?.isPortal === true)
+      .catch(() => false)
+      .then((ok) => { if (current) setAnswer({ host, ok }); });
+    return () => { current = false; };
+  }, [ask, host]);
+  if (known) return requested;
+  if (!ask) return null;
+  if (answer?.host !== host) return undefined;
+  return answer.ok ? requested : null;
 }
 
 const PORTAL_LABEL: Record<string, string> = {
@@ -106,8 +128,9 @@ function GoogleAuthBridgeBody() {
   // After coming back from Google the original parameters are in `state`, not the query string.
   const searchParams = googleReturn?.params ?? urlParams;
   // Anyone can write this link, so a credential is only ever sent back to one of our own sites.
-  const requestedReturn = searchParams.get("return");
-  const returnUrl = requestedReturn && isTrustedReturnUrl(requestedReturn, TRUSTED_DOMAINS) ? requestedReturn : null;
+  const checkedReturn = useReturnUrl(searchParams.get("return"));
+  const checkingReturn = checkedReturn === undefined;
+  const returnUrl = checkedReturn ?? null;
   const portal = searchParams.get("portal") ?? "member";
   // "register" never completes anything itself — the register page still
   // needs alumni-specific fields (phone, student ID, graduation year) Google
@@ -166,6 +189,7 @@ function GoogleAuthBridgeBody() {
   }, [returnUrl, mode, searchParams]);
 
   useEffect(() => {
+    if (checkingReturn) return;
     if (AUTO_REDIRECT && GOOGLE_CLIENT_ID && returnUrl && !IN_APP_BROWSER.test(navigator.userAgent)) {
       if (googleReturn?.idToken) {
         // Drop the token from the address bar and history, then finish exactly as the button flow would.
@@ -226,7 +250,7 @@ function GoogleAuthBridgeBody() {
     };
     document.body.appendChild(script);
     return () => { document.body.removeChild(script); };
-  }, [returnUrl, handleCredential, googleReturn, searchParams]);
+  }, [checkingReturn, returnUrl, handleCredential, googleReturn, searchParams]);
 
   return (
     <div className="flex min-h-screen bg-background">

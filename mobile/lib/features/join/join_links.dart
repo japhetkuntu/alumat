@@ -7,7 +7,11 @@ import 'package:alumunion_app/app/routes.dart';
 /// serves links that open the app and links a member pastes in.
 String? appLocationForLink(Uri link, AppConfig config) {
   final slug = _slugOf(link, config);
-  if (slug == null) return null;
+  return slug == null ? null : _locationFor(link, slug);
+}
+
+/// The same for a link on an institution's own domain, once [slug] is known for it.
+String? _locationFor(Uri link, String slug) {
   final q = link.queryParameters;
   String? param(String key) {
     final v = q[key]?.trim();
@@ -30,11 +34,35 @@ String? appLocationForLink(Uri link, AppConfig config) {
 
 /// Reads a pasted link. People paste with spaces, or without the `https://`.
 String? appLocationForText(String text, AppConfig config) {
+  final uri = _linkIn(text);
+  return uri == null ? null : appLocationForLink(uri, config);
+}
+
+/// Like [appLocationForText], and also knows links on an institution's own domain
+/// (`https://alumni.school.edu/register?ref=…`): [slugOfDomain] says whose domain it is, or null
+/// when it is nobody's. Only asked about links that lead somewhere in the app.
+Future<String?> findAppLocationForText(
+  String text,
+  AppConfig config,
+  Future<String?> Function(String domain) slugOfDomain,
+) async {
+  final known = appLocationForText(text, config);
+  if (known != null) return known;
+  final uri = _linkIn(text);
+  if (uri == null || uri.scheme != 'https' || !uri.host.contains('.')) return null;
+  final host = uri.host.toLowerCase();
+  final platform = config.platformDomain.toLowerCase();
+  if (host == platform || host.endsWith('.$platform')) return null;
+  if (_locationFor(uri, '-') == null) return null;
+  final slug = await slugOfDomain(host);
+  return slug == null ? null : _locationFor(uri, slug);
+}
+
+Uri? _linkIn(String text) {
   var t = text.trim();
   if (t.isEmpty) return null;
   if (!t.contains('://')) t = 'https://$t';
-  final uri = Uri.tryParse(t);
-  return uri == null ? null : appLocationForLink(uri, config);
+  return Uri.tryParse(t);
 }
 
 String? _slugOf(Uri link, AppConfig config) {

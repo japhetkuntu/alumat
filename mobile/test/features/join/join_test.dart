@@ -1,6 +1,7 @@
 import 'package:alumunion_app/app/app.dart';
 import 'package:alumunion_app/app/app_config.dart';
 import 'package:alumunion_app/app/routes.dart';
+import 'package:alumunion_app/core/api/api_clients.dart';
 import 'package:alumunion_app/core/session/session.dart';
 import 'package:alumunion_app/core/storage/session_store.dart';
 import 'package:alumunion_app/features/auth/data/social_auth.dart';
@@ -76,6 +77,7 @@ class FakeJoinServer {
 
   String onboardingState = 'valid';
   bool emailTaken = false;
+  bool domainCheckFails = false;
 
   List<RequestOptions> get requests => adapter.requests;
 
@@ -84,6 +86,19 @@ class FakeJoinServer {
 
   (int, Object?) _handle(RequestOptions r) => switch ((r.method, r.path)) {
     ('GET', 'public/institution/theme') => (200, ok(theme)),
+    ('GET', 'app/communities') => (200, ok(<Object?>[])),
+    ('GET', 'portal-addresses/check') when domainCheckFails => (
+      500,
+      {'code': 500, 'message': 'Something went wrong'},
+    ),
+    ('GET', 'portal-addresses/check') => (
+      200,
+      ok(
+        r.queryParameters['host'] == 'alumni.school.edu'
+            ? {'isPortal': true, 'slug': 'demo'}
+            : {'isPortal': false, 'slug': null},
+      ),
+    ),
     ('GET', 'batches') => (
       200,
       ok([
@@ -135,6 +150,7 @@ void main() {
           googleAuthProvider.overrideWithValue(google),
           appleAuthProvider.overrideWithValue(apple),
           FakeMemberServer().override,
+          platformClientProvider.overrideWithValue(dio),
           joinRepositoryProvider.overrideWithValue(JoinRepository((_) => dio)),
         ],
         child: const AlumUnionApp(),
@@ -190,6 +206,27 @@ void main() {
   }
 
   setUp(() => join = FakeJoinServer());
+
+  testWidgets("a pasted link on the institution's own domain opens its sign-up", (tester) async {
+    await openApp(tester);
+    await tapText(tester, 'Join a community');
+    await tapText(tester, 'I have a sign-up link');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Sign-up link'),
+      'https://alumni.school.edu/register?ref=R1',
+    );
+
+    // A failed check says so and can be tried again, rather than blaming the link.
+    join.domainCheckFails = true;
+    await tapText(tester, 'Continue');
+    expect(find.textContaining("isn't a sign-up link we know"), findsNothing);
+    expect(find.text('I have a sign-up link'), findsOneWidget);
+    expect(find.text('Join Demo Alumni'), findsNothing);
+
+    join.domainCheckFails = false;
+    await tapText(tester, 'Continue');
+    expect(find.text('Join Demo Alumni'), findsOneWidget);
+  });
 
   testWidgets('a pasted sign-up link opens the sign-up, which ends waiting for approval', (
     tester,
@@ -401,6 +438,30 @@ void main() {
     expect(appLocationForText('  UMAT.alumunion.app/register ', config), '/join/umat');
     expect(appLocationForText('', config), isNull);
   });
+
+  test(
+    "a pasted link on an institution's own domain is looked up; other links never are",
+    () async {
+      const config = AppConfig(environment: AppEnvironment.prod, platformDomain: 'alumunion.app');
+      final asked = <String>[];
+      Future<String?> find(String text) => findAppLocationForText(text, config, (domain) async {
+        asked.add(domain);
+        return domain == 'alumni.school.edu' ? 'umat' : null;
+      });
+
+      expect(await find(' Alumni.School.edu/register?ref=R1&src=WA '), '/join/umat?ref=R1&src=wa');
+      expect(await find('https://evil.example/register'), isNull);
+      expect(asked, ['alumni.school.edu', 'evil.example']);
+
+      asked.clear();
+      expect(await find('umat.alumunion.app/register'), '/join/umat');
+      expect(await find('https://alumni.school.edu/events/1'), isNull);
+      expect(await find('http://alumni.school.edu/register'), isNull);
+      expect(await find('https://admin.umat.alumunion.app/register'), isNull);
+      expect(await find('register'), isNull);
+      expect(asked, isEmpty);
+    },
+  );
 
   group('signing up with Google', () {
     setUp(() {
