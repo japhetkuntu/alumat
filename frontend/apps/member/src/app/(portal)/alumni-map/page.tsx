@@ -103,7 +103,7 @@ export default function AlumniMapPage() {
           scene="people"
           title="See where your community lives"
           description="The map shows members who choose to appear, placed at city level and never at an exact address. Add your location from your profile to be one of the first pins."
-          action={<Link href="/profile"><Button size="sm" className="font-semibold">Add your location</Button></Link>}
+          action={<Link href="/profile#community-map"><Button size="sm" className="font-semibold">Add your location</Button></Link>}
         />
       ) : (
         <div className="h-[360px] sm:h-[460px] lg:h-[560px] rounded-2xl overflow-hidden border shadow-sm" style={{ borderColor: "var(--border)" }}>

@@ -1,17 +1,17 @@
 "use client";
 
 import { EmptyState } from "@/components/member/states";
+import { SectionNav, type SectionTab } from "@/components/member/manage-ui";
 import { YourRoles } from "@/components/member/your-roles";
 import { compressImage, Award } from "@alumni/ui";
-import Link from "next/link";
 import { DeleteAccountLink } from "@/components/member/delete-account";
 import { ChangeEmailCard } from "@/components/member/change-email";
 import { refreshAfterBlockChange } from "@/components/member/member-safety-actions";
 import { BadgeProgressCard } from "@/components/member/badge-progress-card";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { InfoTip } from "@alumni/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, Eye, EyeOff, Loader2, Briefcase, Armchair, User, Lock, Bell, Link as LinkIcon, RefreshCcw, UsersRound } from "@alumni/ui";
+import { Camera, Eye, EyeOff, Loader2, Briefcase, Armchair, Lock, Bell, Link as LinkIcon, RefreshCcw, UsersRound } from "@alumni/ui";
 import { Button } from "@alumni/ui";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@alumni/ui";
 import { Input } from "@alumni/ui";
@@ -25,7 +25,7 @@ import { Separator } from "@alumni/ui";
 import { PageHeader } from "@alumni/ui";
 import {
   getMyProfile, updateMyProfile, changePassword, getMyBadges, badgeTitle, getCurrentMembershipCampaign,
-  getNotificationPreferences, updateNotificationPreferences, getBlockedMembers, unblockMember,
+  getNotificationPreferences, updateNotificationPreferences, getBlockedMembers, unblockMember, type MemberProfileResponse,
 } from "@/lib/member-api";
 import { getRoundedLocation } from "@/lib/geolocation";
 import { formatCurrency } from "@alumni/ui";
@@ -74,6 +74,9 @@ function EmploymentOption({
   );
 }
 
+/** Every button is at least 44px square (globals.css), which would make a switch a circle. Its tap area is padded out instead. */
+const SWITCH_SIZE = { minHeight: 0, minWidth: 0 };
+
 function Toggle({ checked, onChange, label, description, disabled, tip }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string; disabled?: boolean; tip?: string }) {
   return (
     <div className="flex items-start justify-between gap-4 py-4">
@@ -88,8 +91,9 @@ function Toggle({ checked, onChange, label, description, disabled, tip }: { chec
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
+        style={SWITCH_SIZE}
         className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          "after:absolute after:-inset-2.5 after:content-[''] relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
           disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
           checked ? "bg-primary" : "bg-muted"
         )}
@@ -106,10 +110,97 @@ function Toggle({ checked, onChange, label, description, disabled, tip }: { chec
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   PAGE — profile (editable identity, professional info, employment, badges)
-   first, then account settings (notifications, security, about) — one
-   unified page instead of two separate destinations for what's really a
-   single "manage my account" task.
+   SECTIONS — the open one is in the address (/profile#notifications), so it
+   survives a refresh and can be linked to. So can a field (/profile#bio),
+   which opens the section it is in.
+   ───────────────────────────────────────────────────────────────────────── */
+const TABS = ["details", "taking-part", "privacy", "notifications", "account"] as const;
+type ProfileTab = (typeof TABS)[number];
+
+/** Fields that are not under Details. */
+const FIELD_TAB: Record<string, ProfileTab> = {
+  connectionType: "taking-part", skills: "taking-part", interests: "taking-part",
+  "community-map": "privacy",
+};
+
+const isTab = (hash: string): hash is ProfileTab => (TABS as readonly string[]).includes(hash);
+const tabFor = (hash: string): ProfileTab => (isTab(hash) ? hash : FIELD_TAB[hash] ?? "details");
+
+function subscribeHash(notify: () => void) {
+  window.addEventListener("hashchange", notify);
+  return () => window.removeEventListener("hashchange", notify);
+}
+function useHash() {
+  return useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "");
+}
+/** Replaces the address rather than adding to it, so Back leaves the page instead of stepping through sections. */
+function openHash(id: string) {
+  window.history.replaceState(null, "", `#${id}`);
+  window.dispatchEvent(new Event("hashchange"));
+}
+
+/** Scrolls to a field and puts the cursor in it. Returns a way to call it off. */
+function focusField(id: string) {
+  const t = setTimeout(() => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (id === "profile-photo") return;
+    const field = el.matches("input,textarea,button,select") ? el : el.querySelector<HTMLElement>("input,textarea");
+    field?.focus({ preventScroll: true });
+  }, 250);
+  return () => clearTimeout(t);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   FORMS — each saves on its own. These are the values a saved profile gives.
+   ───────────────────────────────────────────────────────────────────────── */
+function formsFrom(profile: MemberProfileResponse) {
+  return {
+    details: {
+      program:     profile.program     ?? "",
+      company:     profile.company     ?? "",
+      jobTitle:    profile.jobTitle    ?? "",
+      location:    profile.location    ?? "",
+      linkedInUrl: profile.linkedInUrl ?? "",
+      bio:         profile.bio         ?? "",
+      phone:       profile.phone       ?? "",
+      dateOfBirth: profile.dateOfBirth ? profile.dateOfBirth.slice(0, 10) : "",
+    },
+    records: {
+      fields: {
+        yearOfEntry:   profile.yearOfEntry != null ? String(profile.yearOfEntry) : "",
+        house:         profile.house         ?? "",
+        studentStatus: profile.studentStatus ?? "",
+        prefectStatus: profile.prefectStatus ?? "",
+        achievements:  profile.achievements  ?? "",
+      },
+      clubs: profile.clubsAndSocieties ?? [],
+      roles: profile.leadershipRoles ?? [],
+    },
+    community: {
+      connectionType: profile.connectionType ?? "",
+      skills: profile.skills ?? [],
+      interests: profile.interests ?? [],
+    },
+    visibility: {
+      email: profile.showEmailOnDirectory ?? false,
+      phone: profile.showPhoneOnDirectory ?? false,
+      company: profile.showCompanyOnDirectory ?? true,
+      bio: profile.showBioOnDirectory ?? true,
+      intros: profile.allowIntroductions ?? true,
+    },
+    custom: (profile.customFields ?? {}) as Record<string, string>,
+  };
+}
+type SavedForms = ReturnType<typeof formsFrom>;
+type FormName = keyof SavedForms;
+const FORM_NAMES: FormName[] = ["details", "records", "community", "visibility", "custom"];
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/* ─────────────────────────────────────────────────────────────────────────
+   PAGE — the member's profile and their account settings in one place, a
+   section at a time.
    ───────────────────────────────────────────────────────────────────────── */
 export default function MemberProfilePage() {
   const { logout, user: signedIn, isLoading: authLoading } = useAuth();
@@ -185,70 +276,79 @@ export default function MemberProfilePage() {
   const smsNotificationsEnabled = navTheme?.smsNotificationsEnabled ?? true;
   const pushNotifications = usePushNotifications();
 
-  // Adjust local form state when the fetched profile changes — done during
-  // render (React's documented alternative to an effect for this case)
-  // rather than in a useEffect, guarded so it only fires once per distinct
-  // `profile` reference.
-  // Arriving from a "finish your profile" prompt (/profile#bio): take the member straight to that field.
+  // The open section, and any field a prompt points at (/profile#bio), both live in the address.
+  const hash = useHash();
+  const tab = tabFor(hash);
+  const loaded = !!profile;
   useEffect(() => {
-    if (!profile) return;
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (!id) return;
-    const t = setTimeout(() => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
-      if (id === "profile-photo") return;
-      const field = el.matches("input,textarea,button") ? el : el.querySelector<HTMLElement>("input,textarea");
-      field?.focus({ preventScroll: true });
-    }, 250);
-    return () => clearTimeout(t);
-  }, [profile]);
+    if (!loaded || !hash || isTab(hash)) return;
+    return focusField(hash);
+  }, [loaded, hash]);
+
+  function goToField(id: string) {
+    if (id === hash) focusField(id); // already in the address, so nothing would change to trigger the effect
+    else openHash(id);
+  }
 
   // Starts empty on purpose: when the profile is already cached (coming back to this page), seeding it with `profile` would make the
   // check below think the forms are in sync and leave every field blank until a hard refresh.
   const [syncedProfile, setSyncedProfile] = useState<typeof profile>(undefined);
+
+  /** Puts the saved values into one form. */
+  function fillForm(form: FormName, saved: SavedForms) {
+    if (form === "details") setProfileForm(saved.details);
+    else if (form === "records") {
+      setSchoolRecordsForm(saved.records.fields);
+      setClubsAndSocieties(saved.records.clubs);
+      setLeadershipRoles(saved.records.roles);
+    } else if (form === "community") {
+      setConnectionType(saved.community.connectionType);
+      setSkills(saved.community.skills);
+      setInterests(saved.community.interests);
+    } else if (form === "visibility") setVisibility(saved.visibility);
+    else setCustomAnswers(saved.custom);
+  }
+
+  const current: SavedForms = {
+    details: profileForm,
+    records: { fields: schoolRecordsForm, clubs: clubsAndSocieties, roles: leadershipRoles },
+    community: { connectionType, skills, interests },
+    visibility,
+    custom: customAnswers,
+  };
+  const lastSaved = syncedProfile ? formsFrom(syncedProfile) : null;
+  const unsaved = (form: FormName) => !!lastSaved && !same(current[form], lastSaved[form]);
+
+  // Adjusted during render (React's documented alternative to an effect here), once per distinct `profile`. A form with
+  // unsaved edits is left alone: saving one section must not wipe what is half typed in another that is out of sight.
   if (profile && profile !== syncedProfile) {
+    const next = formsFrom(profile);
+    for (const form of FORM_NAMES) if (!unsaved(form)) fillForm(form, next);
     setSyncedProfile(profile);
-    setProfileForm({
-      program:     profile.program     ?? "",
-      company:     profile.company     ?? "",
-      jobTitle:    profile.jobTitle    ?? "",
-      location:    profile.location    ?? "",
-      linkedInUrl: profile.linkedInUrl ?? "",
-      bio:         profile.bio         ?? "",
-      phone:       profile.phone       ?? "",
-      dateOfBirth: profile.dateOfBirth ? profile.dateOfBirth.slice(0, 10) : "",
-    });
-    setSchoolRecordsForm({
-      yearOfEntry:   profile.yearOfEntry != null ? String(profile.yearOfEntry) : "",
-      house:         profile.house         ?? "",
-      studentStatus: profile.studentStatus ?? "",
-      prefectStatus: profile.prefectStatus ?? "",
-      achievements:  profile.achievements  ?? "",
-    });
-    setClubsAndSocieties(profile.clubsAndSocieties ?? []);
-    setLeadershipRoles(profile.leadershipRoles ?? []);
-    setConnectionType(profile.connectionType ?? "");
-    setSkills(profile.skills ?? []);
-    setInterests(profile.interests ?? []);
-    setVisibility({
-      email: profile.showEmailOnDirectory ?? false,
-      phone: profile.showPhoneOnDirectory ?? false,
-      company: profile.showCompanyOnDirectory ?? true,
-      bio: profile.showBioOnDirectory ?? true,
-      intros: profile.allowIntroductions ?? true,
-    });
     setEmploymentStatus(profile.employmentStatus ?? "Employed");
     setShowOnAlumniMap(profile.showOnAlumniMap ?? false);
-    setCustomAnswers(profile.customFields ?? {});
   }
+
+  /** After a save: load the profile again and show that form exactly as it was stored. */
+  async function reloadForm(form: FormName) {
+    await qc.invalidateQueries({ queryKey: ["m-profile"] });
+    const fresh = qc.getQueryData<NonNullable<typeof profile>>(["m-profile"]);
+    if (fresh) fillForm(form, formsFrom(fresh));
+  }
+
+  const tabs: SectionTab<ProfileTab>[] = [
+    { id: "details", label: "Details", unsaved: unsaved("details") || unsaved("custom") },
+    { id: "taking-part", label: "Taking part", unsaved: unsaved("community") || unsaved("records") },
+    { id: "privacy", label: "Privacy", unsaved: unsaved("visibility") },
+    { id: "notifications", label: "Notifications" },
+    { id: "account", label: "Account" },
+  ];
 
   const customQuestions = navTheme?.registrationFields ?? [];
   const customMut = useMutation({
     mutationFn: () => updateMyProfile({ customFieldsJson: JSON.stringify(customAnswers) }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["m-profile"] });
+      reloadForm("custom");
       toast.success("Your answers are saved.");
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -267,7 +367,7 @@ export default function MemberProfilePage() {
       employmentStatus,
     }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["m-profile"] });
+      reloadForm("details");
       toast.success("Profile updated.");
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -284,7 +384,7 @@ export default function MemberProfilePage() {
       leadershipRoles:   leadershipRoles.length   ? leadershipRoles   : undefined,
     }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["m-profile"] });
+      reloadForm("records");
       toast.success("Groups and achievements saved.");
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -297,7 +397,7 @@ export default function MemberProfilePage() {
       interests: interests.length ? interests : undefined,
     }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["m-profile"] });
+      reloadForm("community");
       toast.success("Saved how you take part.");
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -312,7 +412,7 @@ export default function MemberProfilePage() {
       allowIntroductions: visibility.intros,
     }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["m-profile"] });
+      reloadForm("visibility");
       toast.success("Profile visibility updated.");
     },
     onError: (e) => toast.error(handleApiError(e)),
@@ -454,26 +554,9 @@ export default function MemberProfilePage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 xl:p-10 max-w-6xl mx-auto">
       <PageHeader title="Profile" description="Your profile, visible to the people in your community, and how the portal works for you." />
-      <ProfileStrengthBar />
 
-      <div className="mt-6 empty:hidden"><YourRoles /></div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-5 lg:gap-6 mt-6 items-start">
-
-        {/* ═══════════════════ SIDEBAR ═══════════════════ */}
-        <div className="space-y-5 lg:sticky lg:top-6">
-
-        {/* ── Identity ── */}
-        <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <User size={18} className="text-primary" />
-              Your details
-            </CardTitle>
-            <CardDescription>How you appear to people in your community</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center text-center gap-4">
+      {/* ── Who this is, whichever section is open ── */}
+      <div className="mt-5 flex items-center gap-4 border border-border/40 bg-card p-4 sm:gap-5 sm:p-5">
               <div className="relative shrink-0">
                 <input
                   ref={avatarInputRef}
@@ -505,7 +588,7 @@ export default function MemberProfilePage() {
                 <Button
                   size="icon"
                   variant="secondary"
-                  className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full"
+                  className="absolute -bottom-3 -right-3 h-7 w-7 rounded-full"
                   disabled={avatarUploading}
                   id="profile-photo"
                   aria-label="Change profile photo"
@@ -514,15 +597,14 @@ export default function MemberProfilePage() {
                   {avatarUploading ? <Loader2 size={12} className="animate-spin" /> : <Camera size={12} />}
                 </Button>
               </div>
-
-              <div className="min-w-0 w-full">
-                <p className="text-[17px] font-semibold truncate" style={{ color: "var(--foreground)" }}>
+              <div className="min-w-0 flex-1">
+                <p className="text-[17px] font-semibold break-words leading-snug" style={{ color: "var(--foreground)" }}>
                   {profile.firstName} {profile.lastName}
                 </p>
-                <p className="text-[13.5px] mt-0.5 break-all" style={{ color: "var(--muted-foreground)" }}>
+                <p className="text-[13px] mt-0.5 break-all leading-snug" style={{ color: "var(--muted-foreground)" }}>
                   {profile.email}
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
                   {!isCommunity && profile.graduationYear > 0 && (
                     <Badge variant="outline" className="text-[12px] font-semibold">
                       Class of {profile.graduationYear}
@@ -538,57 +620,21 @@ export default function MemberProfilePage() {
                   ))}
                 </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-        </div>{/* end sidebar (Identity) — Employment status + main column follow below */}
+      </div>
 
-        {/* ── Main column ── */}
-        <div className="space-y-5">
-          <BadgeProgressCard earned={(badges ?? []).map((b) => b.badgeType)} />
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
+        <div className="min-w-0 lg:sticky lg:top-20">
+          <SectionNav tabs={tabs} value={tab} onChange={openHash} />
+        </div>
 
-        {customQuestions.length > 0 && (
-          <Card className="border-border/40">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">About you</CardTitle>
-              <CardDescription>Questions your community asks its members</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <form className="space-y-4" onSubmit={e => { e.preventDefault(); customMut.mutate(); }}>
-                {customQuestions.map(q => (
-                  <div key={q.id} className="space-y-1.5">
-                    <Label htmlFor={`cf-${q.id}`} className="text-[13px] font-semibold" style={{ color: "var(--foreground)" }}>
-                      {q.label}
-                    </Label>
-                    {q.type === "select" ? (
-                      <select
-                        id={`cf-${q.id}`}
-                        value={customAnswers[q.id] ?? ""}
-                        onChange={e => setCustomAnswers(a => ({ ...a, [q.id]: e.target.value }))}
-                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-[14px]"
-                      >
-                        <option value="">Select</option>
-                        {q.options.map(o => <option key={o} value={o}>{o}</option>)}
-                      </select>
-                    ) : (
-                      <Input
-                        id={`cf-${q.id}`}
-                        maxLength={200}
-                        value={customAnswers[q.id] ?? ""}
-                        onChange={e => setCustomAnswers(a => ({ ...a, [q.id]: e.target.value }))}
-                        className="h-11 text-[14px]"
-                      />
-                    )}
-                  </div>
-                ))}
-                <Button type="submit" isLoading={customMut.isPending}>Save</Button>
-              </form>
-            </CardContent>
-          </Card>
-        )}
+        {/* Every section stays mounted, so something half typed is still there on the way back. */}
+        <div className="min-w-0">
+        <div role="tabpanel" aria-label="Details" hidden={tab !== "details"} className="space-y-5">
+        <ProfileStrengthBar onGo={goToField} />
+        <div className="empty:hidden"><YourRoles /></div>
 
         {/* ── Professional info ── */}
-        <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150">
+        <Card className="border-border/40">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Professional info</CardTitle>
             <CardDescription>Shown on your profile and the member directory</CardDescription>
@@ -672,42 +718,6 @@ export default function MemberProfilePage() {
                 </div>
               </div>
 
-              <div className="rounded-xl p-3.5 space-y-2.5" style={{ background: "var(--muted)" }}>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-[13px] font-semibold" style={{ color: "var(--foreground)" }}>Show me on the Community Map</p>
-                    <p className="text-[12px] text-muted-foreground mt-0.5">
-                      Uses your device&apos;s real location (rounded to roughly your city/region, never your exact address) to plot a pin, visible to fellow members. Off by default: your location stays private, and nothing is stored unless you turn this on.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-label="Show me on the Community Map"
-                    aria-checked={showOnAlumniMap}
-                    disabled={mapToggleMut.isPending}
-                    onClick={() => mapToggleMut.mutate(!showOnAlumniMap)}
-                    className="relative inline-flex h-6 w-11 shrink-0 mt-0.5 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 disabled:cursor-not-allowed"
-                    style={{ background: showOnAlumniMap ? "var(--primary)" : "var(--border)" }}
-                  >
-                    <span
-                      className="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg transition-transform duration-300"
-                      style={{ transform: showOnAlumniMap ? "translateX(20px)" : "translateX(0)" }}
-                    />
-                  </button>
-                </div>
-                {showOnAlumniMap && (
-                  <button
-                    type="button"
-                    disabled={updateLocationMut.isPending}
-                    onClick={() => updateLocationMut.mutate()}
-                    className="text-[12px] font-semibold text-primary hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {updateLocationMut.isPending ? "Updating location…" : "Update my location"}
-                  </button>
-                )}
-              </div>
-
               <div className="space-y-1.5">
                 <Label htmlFor="linkedInUrl" className="text-[13px] font-semibold" style={{ color: "var(--foreground)" }}>
                   LinkedIn URL
@@ -747,7 +757,50 @@ export default function MemberProfilePage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-175">
+        {customQuestions.length > 0 && (
+          <Card className="border-border/40">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">About you</CardTitle>
+              <CardDescription>Questions your community asks its members</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <form className="space-y-4" onSubmit={e => { e.preventDefault(); customMut.mutate(); }}>
+                {customQuestions.map(q => (
+                  <div key={q.id} className="space-y-1.5">
+                    <Label htmlFor={`cf-${q.id}`} className="text-[13px] font-semibold" style={{ color: "var(--foreground)" }}>
+                      {q.label}
+                    </Label>
+                    {q.type === "select" ? (
+                      <select
+                        id={`cf-${q.id}`}
+                        value={customAnswers[q.id] ?? ""}
+                        onChange={e => setCustomAnswers(a => ({ ...a, [q.id]: e.target.value }))}
+                        className="h-11 w-full rounded-md border border-input bg-background px-3 text-[14px]"
+                      >
+                        <option value="">Select</option>
+                        {q.options.map(o => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    ) : (
+                      <Input
+                        id={`cf-${q.id}`}
+                        maxLength={200}
+                        value={customAnswers[q.id] ?? ""}
+                        onChange={e => setCustomAnswers(a => ({ ...a, [q.id]: e.target.value }))}
+                        className="h-11 text-[14px]"
+                      />
+                    )}
+                  </div>
+                ))}
+                <Button type="submit" isLoading={customMut.isPending}>Save</Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
+
+        </div>
+
+        <div role="tabpanel" aria-label="Taking part" hidden={tab !== "taking-part"} className="space-y-5">
+        <Card className="border-border/40">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">How you take part</CardTitle>
             <CardDescription>Help people understand how you contribute and what you care about.</CardDescription>
@@ -783,38 +836,9 @@ export default function MemberProfilePage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Directory visibility</CardTitle>
-            <CardDescription>Choose what other members can see on your profile.</CardDescription>
-          </CardHeader>
-          <CardContent className="divide-y divide-border/40">
-            {[
-              ["email", "Email address", "Let members contact you by email."],
-              ["phone", "Phone number", "Let members contact you by phone."],
-              ["company", "Company and role", "Show your workplace and current role."],
-              ["bio", "Bio", "Show your introduction on your directory profile."],
-              ...(featureFlags.enabled("Introductions") ? [["intros", "Introductions", "Let members ask to be introduced to you. You choose whether to accept, and nothing is shared until you do."]] : []),
-            ].map(([key, label, description]) => (
-              <Toggle
-                key={key}
-                checked={visibility[key as keyof typeof visibility]}
-                onChange={(value) => setVisibility(current => ({ ...current, [key]: value }))}
-                label={label}
-                description={description}
-              />
-            ))}
-            <Button type="button" className="mt-4 font-semibold text-[13.5px]" onClick={() => updateVisibilityMut.mutate()} isLoading={updateVisibilityMut.isPending} loadingText="Saving…">
-              Save visibility
-            </Button>
-          </CardContent>
-        </Card>
-
-        <BlockedMembers />
-
         {/* ── Community records — cohort-based organizations only ── */}
         {!isCommunity && (
-        <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-175">
+        <Card className="border-border/40">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <UsersRound size={18} className="text-primary" />
@@ -925,64 +949,84 @@ export default function MemberProfilePage() {
         </Card>
         )}
 
-        {/* ── Employment status — only sets the dues amount, so it's pointless without Contributions ── */}
-        {contributionsOn && <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+        <BadgeProgressCard earned={(badges ?? []).map((b) => b.badgeType)} />
+        </div>
+
+        <div role="tabpanel" aria-label="Privacy" hidden={tab !== "privacy"} className="space-y-5">
+        <Card className="border-border/40">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Employment status</CardTitle>
-            <CardDescription>Determines your membership renewal amount</CardDescription>
+            <CardTitle className="text-base">Directory visibility</CardTitle>
+            <CardDescription>Choose what other members can see on your profile.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 pt-0">
-            {employmentStatus === "Pensioner" && (
-              <div className="rounded-xl p-3.5 text-[13px] font-medium bg-warning/10 border border-warning/25 text-warning">
-                Your status is set to <strong>Pensioner</strong>. This cannot be changed back.
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <EmploymentOption
-                icon={Briefcase}
-                label="Employed"
-                description={
-                  membershipCampaign?.amountPerMember != null
-                    ? `Currently working or self-employed: ${formatCurrency(membershipCampaign.amountPerMember)}/year`
-                    : "Currently working or self-employed"
-                }
-                active={employmentStatus === "Employed"}
-                disabled={employmentMut.isPending || employmentStatus === "Pensioner" || employmentStatus === "Employed"}
-                onClick={() => {
-                  if (employmentStatus !== "Pensioner" && employmentStatus !== "Employed") {
-                    employmentMut.mutate("Employed");
-                  }
-                }}
+          <CardContent className="divide-y divide-border/40">
+            {[
+              ["email", "Email address", "Let members contact you by email."],
+              ["phone", "Phone number", "Let members contact you by phone."],
+              ["company", "Company and role", "Show your workplace and current role."],
+              ["bio", "Bio", "Show your introduction on your directory profile."],
+              ...(featureFlags.enabled("Introductions") ? [["intros", "Introductions", "Let members ask to be introduced to you. You choose whether to accept, and nothing is shared until you do."]] : []),
+            ].map(([key, label, description]) => (
+              <Toggle
+                key={key}
+                checked={visibility[key as keyof typeof visibility]}
+                onChange={(value) => setVisibility(current => ({ ...current, [key]: value }))}
+                label={label}
+                description={description}
               />
-              <EmploymentOption
-                icon={Armchair}
-                label="Pensioner"
-                description={
-                  membershipCampaign?.pensionerAmountPerMember != null
-                    ? `Retired and receiving pension: ${formatCurrency(membershipCampaign.pensionerAmountPerMember)}/year`
-                    : "Retired and receiving pension"
-                }
-                active={employmentStatus === "Pensioner"}
-                disabled={employmentMut.isPending || employmentStatus === "Pensioner"}
-                onClick={() => {
-                  if (employmentStatus !== "Pensioner") setConfirmPensioner(true);
-                }}
-              />
-            </div>
-
-            {employmentMut.isPending && (
-              <p className="text-[12.5px] animate-pulse" style={{ color: "var(--muted-foreground)" }}>
-                Updating…
-              </p>
-            )}
+            ))}
+            <Button type="button" className="mt-4 font-semibold text-[13.5px]" onClick={() => updateVisibilityMut.mutate()} isLoading={updateVisibilityMut.isPending} loadingText="Saving…">
+              Save visibility
+            </Button>
           </CardContent>
-        </Card>}
+        </Card>
 
-        {/* ═══════════════════ SETTINGS ═══════════════════ */}
+        <Card className="border-border/40">
+          <CardContent className="pt-5">
+              <div className="space-y-2.5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[13px] font-semibold" style={{ color: "var(--foreground)" }}>Show me on the Community Map</p>
+                    <p className="text-[12px] text-muted-foreground mt-0.5">
+                      Uses your device&apos;s real location (rounded to roughly your city/region, never your exact address) to plot a pin, visible to fellow members. Off by default: your location stays private, and nothing is stored unless you turn this on.
+                    </p>
+                  </div>
+                  <button
+                    id="community-map"
+                    type="button"
+                    role="switch"
+                    aria-label="Show me on the Community Map"
+                    aria-checked={showOnAlumniMap}
+                    disabled={mapToggleMut.isPending}
+                    onClick={() => mapToggleMut.mutate(!showOnAlumniMap)}
+                    className="after:absolute after:-inset-2.5 after:content-[''] relative inline-flex h-6 w-11 shrink-0 mt-0.5 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 disabled:cursor-not-allowed"
+                    style={{ ...SWITCH_SIZE, background: showOnAlumniMap ? "var(--primary)" : "var(--border)" }}
+                  >
+                    <span
+                      className="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg transition-transform duration-300"
+                      style={{ transform: showOnAlumniMap ? "translateX(20px)" : "translateX(0)" }}
+                    />
+                  </button>
+                </div>
+                {showOnAlumniMap && (
+                  <button
+                    type="button"
+                    disabled={updateLocationMut.isPending}
+                    onClick={() => updateLocationMut.mutate()}
+                    className="text-[12px] font-semibold text-primary hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {updateLocationMut.isPending ? "Updating location…" : "Update my location"}
+                  </button>
+                )}
+              </div>
+          </CardContent>
+        </Card>
 
+        <BlockedMembers />
+        </div>
+
+        <div role="tabpanel" aria-label="Notifications" hidden={tab !== "notifications"} className="space-y-5">
         {/* ── Notifications ── */}
-        <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-250">
+        <Card className="border-border/40">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Bell size={18} className="text-primary" />
@@ -1074,7 +1118,7 @@ export default function MemberProfilePage() {
                 onChange={(v) => toggleNotif("smsAlerts", v)}
                 label="SMS Notifications"
               tip="Alerts are texted to the phone number on your profile."
-                description={profileForm.phone ? "Also send important alerts to your phone via SMS" : "Add a phone number above to enable SMS alerts"}
+                description={profileForm.phone ? "Also send important alerts to your phone via SMS" : "Add a phone number under Details to enable SMS alerts"}
               />
             )}
             {pushNotifications.isSupported && (
@@ -1097,11 +1141,68 @@ export default function MemberProfilePage() {
           </CardContent>
         </Card>
 
+        </div>
+
+        <div role="tabpanel" aria-label="Account" hidden={tab !== "account"} className="space-y-5">
+        {/* ── Employment status — only sets the dues amount, so it's pointless without Contributions ── */}
+        {contributionsOn && <Card className="border-border/40">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Employment status</CardTitle>
+            <CardDescription>Determines your membership renewal amount</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-0">
+            {employmentStatus === "Pensioner" && (
+              <div className="rounded-xl p-3.5 text-[13px] font-medium bg-warning/10 border border-warning/25 text-warning">
+                Your status is set to <strong>Pensioner</strong>. This cannot be changed back.
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <EmploymentOption
+                icon={Briefcase}
+                label="Employed"
+                description={
+                  membershipCampaign?.amountPerMember != null
+                    ? `Currently working or self-employed: ${formatCurrency(membershipCampaign.amountPerMember)}/year`
+                    : "Currently working or self-employed"
+                }
+                active={employmentStatus === "Employed"}
+                disabled={employmentMut.isPending || employmentStatus === "Pensioner" || employmentStatus === "Employed"}
+                onClick={() => {
+                  if (employmentStatus !== "Pensioner" && employmentStatus !== "Employed") {
+                    employmentMut.mutate("Employed");
+                  }
+                }}
+              />
+              <EmploymentOption
+                icon={Armchair}
+                label="Pensioner"
+                description={
+                  membershipCampaign?.pensionerAmountPerMember != null
+                    ? `Retired and receiving pension: ${formatCurrency(membershipCampaign.pensionerAmountPerMember)}/year`
+                    : "Retired and receiving pension"
+                }
+                active={employmentStatus === "Pensioner"}
+                disabled={employmentMut.isPending || employmentStatus === "Pensioner"}
+                onClick={() => {
+                  if (employmentStatus !== "Pensioner") setConfirmPensioner(true);
+                }}
+              />
+            </div>
+
+            {employmentMut.isPending && (
+              <p className="text-[12.5px] animate-pulse" style={{ color: "var(--muted-foreground)" }}>
+                Updating…
+              </p>
+            )}
+          </CardContent>
+        </Card>}
+
         <ChangeEmailCard email={profile.email} />
 
         {/* ── Security + About ── */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          <Card className="border-border/40 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+          <Card className="border-border/40">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Lock size={18} className="text-primary" />
@@ -1200,7 +1301,7 @@ export default function MemberProfilePage() {
           </Card>
 
           {/* About */}
-          <Card className="border-border/40 bg-muted/20 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-350">
+          <Card className="border-border/40 bg-muted/20">
             <CardContent className="p-6 flex items-center justify-between h-full">
               <div>
                 <p className="text-sm font-bold">{institutionName}</p>
@@ -1213,11 +1314,10 @@ export default function MemberProfilePage() {
           </Card>
         </div>
 
-        </div>{/* end main column */}
-
+        <DeleteAccountLink institutionName={institutionName} />
+        </div>
+        </div>
       </div>
-
-      <DeleteAccountLink institutionName={institutionName} />
 
       {/* ── Confirm pensioner modal ── */}
       <ConfirmModal

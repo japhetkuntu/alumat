@@ -75,7 +75,7 @@ export function MemberSetupChecklist({ variant = "floating", className }: { vari
           description: "Appear on the community map so members near you can find you.",
           done: !!profile.data?.showOnAlumniMap || !!profile.data?.location,
           actionLabel: "Add your location",
-          onAction: () => router.push("/profile"),
+          onAction: () => router.push("/profile#community-map"),
         }]
       : []),
     ...(directoryEnabled

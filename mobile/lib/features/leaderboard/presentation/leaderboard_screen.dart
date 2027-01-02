@@ -36,14 +36,14 @@ class LeaderboardScreen extends ConsumerWidget {
               EmptyState(
                 scene: Scene.leaderboard,
                 steps: [
-                  'Pay your dues or give to a fundraiser',
-                  'Come to events',
-                  'Your year group climbs as others in it do the same',
+                  "Pay this year's dues",
+                  'Ask others in your year to pay theirs',
+                  'Your year climbs as more of you pay',
                 ],
                 title: 'No one to rank yet',
                 message:
-                    'Year groups are ranked once members pay dues, give and come to events. '
-                    'Only members who gave their year are counted.',
+                    'Only members who gave their graduation year are counted. '
+                    'Rankings appear once there are some.',
               ),
             ],
           ),

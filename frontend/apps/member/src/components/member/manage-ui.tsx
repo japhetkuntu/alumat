@@ -127,7 +127,15 @@ export type SectionTab<T extends string> = {
   attention?: boolean;
   /** Says what the number means, for a screen reader and on hover, e.g. "3 waiting for you". */
   hint?: string;
+  /** Something in the section is typed but not saved. */
+  unsaved?: boolean;
 };
+
+/** A dot for a section with something typed but not saved, so it is not forgotten behind another tab. */
+function UnsavedDot({ tab }: { tab: SectionTab<string> }) {
+  if (!tab.unsaved) return null;
+  return <><span aria-hidden title="Unsaved changes" className="ml-2 inline-block size-2 shrink-0 rounded-full bg-warning" /><span className="sr-only"> (unsaved changes)</span></>;
+}
 
 /** The number beside a tab's label: quiet while the section is just counted, strong when something is waiting. */
 function CountPill({ tab, selected }: { tab: SectionTab<string>; selected: boolean }) {
@@ -158,11 +166,11 @@ export function SectionNav<T extends string>({ tabs, value, onChange, onIntent }
   });
   return (
     <>
-      <div ref={row} role="tablist" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={row} role="tablist" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 pt-px sm:-mx-6 sm:px-6 lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
           <button key={t.id} {...props(t)} title={t.hint}
             className={cn("min-h-10 shrink-0 px-4 text-[13.5px] font-medium transition", value === t.id ? "bg-foreground text-background" : "text-muted-foreground ring-1 ring-border hover:bg-muted hover:text-foreground")}>
-            {t.label}<CountPill tab={t} selected={value === t.id} />
+            {t.label}<UnsavedDot tab={t} /><CountPill tab={t} selected={value === t.id} />
           </button>
         ))}
       </div>
@@ -170,7 +178,7 @@ export function SectionNav<T extends string>({ tabs, value, onChange, onIntent }
         {tabs.map((t) => (
           <button key={t.id} {...props(t)} title={t.hint}
             className={cn("flex items-center justify-between gap-3 px-3.5 py-2.5 text-left text-[14px] font-medium transition", value === t.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-            <span>{t.label}</span><CountPill tab={t} selected={value === t.id} />
+            <span>{t.label}<UnsavedDot tab={t} /></span><CountPill tab={t} selected={value === t.id} />
           </button>
         ))}
       </nav>

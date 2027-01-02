@@ -2,164 +2,207 @@
 
 import { EmptyState, LoadingState } from "@/components/member/states";
 import { useQuery } from "@tanstack/react-query";
-import { LoadError } from "@alumni/ui";
-import { Trophy, Medal, TrendingUp, Users, CreditCard, Calendar } from "@alumni/ui";
-import { Badge } from "@alumni/ui";
-import { formatCurrency } from "@alumni/ui";
+import { Badge, LoadError, Medal, PageHeader, Trophy, cn, formatCurrency } from "@alumni/ui";
 import { getLeaderboard } from "@/lib/member-api";
+import { climbTip, ordinal } from "@/lib/leaderboard";
 import { useAuth } from "@/hooks/use-auth";
 import { useCohortLabels } from "@/components/member/member-layout";
-import { cn } from "@alumni/ui";
-import { PageHeader } from "@alumni/ui";
-
-/* Medal colours */
-const RANK_STYLE = [
-  { bg: "rgba(234,179,8,0.12)",  border: "rgba(234,179,8,0.35)",  text: "#b45309" }, // 1st — gold
-  { bg: "rgba(148,163,184,0.12)", border: "rgba(148,163,184,0.35)", text: "#64748b" }, // 2nd — silver
-  { bg: "rgba(180,83,9,0.10)",   border: "rgba(180,83,9,0.3)",    text: "#92400e" }, // 3rd — bronze
-];
-
-function RankBadge({ index }: { index: number }) {
-  if (index < 3) {
-    const s = RANK_STYLE[index];
-    const Icon = index === 0 ? Trophy : Medal;
-    return (
-      <div
-        className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0"
-        style={{ background: s.bg, border: `1.5px solid ${s.border}` }}
-      >
-        <Icon size={index === 0 ? 18 : 17} style={{ color: s.text }} />
-      </div>
-    );
-  }
-  return (
-    <div
-      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 text-[14px] font-bold tabular-nums"
-      style={{ background: "var(--secondary)", color: "var(--muted-foreground)", border: "1px solid var(--border)" }}
-    >
-      {index + 1}
-    </div>
-  );
-}
+import type { YearGroupLeaderboardEntry } from "@/types";
 
 /** A year group's giving, or a dash where so few have given that the total would be one person's. */
 function given(total: number | null) {
   return total == null ? "—" : formatCurrency(total);
 }
 
+function percent(entry: YearGroupLeaderboardEntry) {
+  return `${Math.round(entry.membershipRate)}%`;
+}
+
+function paidOf(entry: YearGroupLeaderboardEntry) {
+  return `${entry.membershipPaidCount} of ${entry.totalMembers} paid dues`;
+}
+
+/** The member's own year group. Mixed into the card colour, since a see-through tint turns grey on the page background. */
+const YOURS_TINT = "color-mix(in srgb, var(--primary) 7%, var(--card))";
+
+interface PlaceProps {
+  entry: YearGroupLeaderboardEntry;
+  place: number;
+  name: string;
+  /** "Your year group", on the member's own one only. */
+  yours?: string;
+}
+
+/** One of the top three. First is in the institution's colour, and the widest. */
+function TopCard({ entry, place, name, yours }: PlaceProps) {
+  const first = place === 1;
+  const Icon = first ? Trophy : Medal;
+  const quiet = first ? "opacity-85" : "text-muted-foreground";
+
+  return (
+    <li
+      className={cn(
+        "flex min-w-0 flex-col border p-4 sm:p-5",
+        first
+          ? "col-span-2 border-primary bg-primary text-primary-foreground sm:col-span-1"
+          : "border-border bg-card text-foreground",
+        !first && yours && "border-primary/40",
+      )}
+      style={!first && yours ? { background: YOURS_TINT } : undefined}
+    >
+      <div className="flex items-center gap-2">
+        <Icon
+          size={first ? 22 : 18}
+          aria-hidden
+          style={first ? undefined : { color: place === 2 ? "#64748b" : "#92400e" }}
+        />
+        <span className="text-[14px] font-semibold">{ordinal(place)}</span>
+      </div>
+
+      <h2
+        className={cn("mt-3 break-words font-bold leading-snug", first ? "text-[18px]" : "text-[15px]")}
+        style={{ marginBottom: 0, color: "inherit" }}
+      >
+        {name}
+      </h2>
+      {yours && (
+        <p className={cn("text-[12.5px] font-semibold", !first && "text-primary")}>{yours}</p>
+      )}
+
+      <p className={cn("mt-2 font-bold tabular-nums", first ? "text-[40px]" : "text-[28px]")} style={{ lineHeight: 1.1 }}>
+        {percent(entry)}
+      </p>
+      <p className={cn("mt-1 text-[12.5px]", quiet)}>{paidOf(entry)}</p>
+
+      <dl
+        className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t pt-3 text-[12.5px]"
+        style={{ borderColor: first ? "color-mix(in srgb, currentColor 35%, transparent)" : "var(--border)" }}
+      >
+        <div>
+          <dt className={quiet}>Contributed</dt>
+          <dd className="text-[14px] font-semibold tabular-nums">{given(entry.totalContributed)}</dd>
+        </div>
+        <div>
+          <dt className={quiet}>RSVPs</dt>
+          <dd className="text-[14px] font-semibold tabular-nums">{entry.eventAttendanceCount}</dd>
+        </div>
+      </dl>
+    </li>
+  );
+}
+
+/** Fourth place and below. */
+function StandingRow({ entry, place, name, yours }: PlaceProps) {
+  return (
+    <li className="flex items-center gap-3 p-4 sm:gap-4 sm:px-5" style={yours ? { background: YOURS_TINT } : undefined}>
+      <span className="w-9 shrink-0 text-[15px] font-bold tabular-nums text-muted-foreground">{ordinal(place)}</span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[15px] font-semibold text-foreground">{name}</span>
+          {yours && <Badge variant="info" className="text-[12px] font-semibold">{yours}</Badge>}
+        </div>
+        <p className="mt-0.5 text-[12.5px] text-muted-foreground">{paidOf(entry)}</p>
+        <p className="flex flex-wrap gap-x-3 text-[12.5px] text-muted-foreground sm:hidden">
+          {entry.totalContributed != null && <span>{given(entry.totalContributed)} given</span>}
+          <span>{entry.eventAttendanceCount} {entry.eventAttendanceCount === 1 ? "RSVP" : "RSVPs"}</span>
+        </p>
+      </div>
+
+      <div className="hidden w-32 shrink-0 text-right sm:block">
+        <p className="text-[14px] font-semibold tabular-nums text-foreground">{given(entry.totalContributed)}</p>
+        <p className="text-[12px] text-muted-foreground">Contributed</p>
+      </div>
+      <div className="hidden w-16 shrink-0 text-right sm:block">
+        <p className="text-[14px] font-semibold tabular-nums text-foreground">{entry.eventAttendanceCount}</p>
+        <p className="text-[12px] text-muted-foreground">RSVPs</p>
+      </div>
+      <div className="shrink-0 text-right sm:w-16">
+        <p className="text-[17px] font-bold tabular-nums text-foreground">{percent(entry)}</p>
+        <p className="hidden text-[12px] text-muted-foreground sm:block">Paid dues</p>
+      </div>
+    </li>
+  );
+}
+
 export default function LeaderboardPage() {
   const { user } = useAuth();
   const label = useCohortLabels();
+  const one = label.singular.toLowerCase();
 
   const { data: entries, isLoading, isError, refetch } = useQuery({
     queryKey: ["m-leaderboard"],
     queryFn:  getLeaderboard,
   });
 
-  return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6 sm:space-y-8">
+  const nameOf = (entry: YearGroupLeaderboardEntry) => `${label.singular} ${entry.yearGroup}`;
+  const placeProps = (entry: YearGroupLeaderboardEntry, index: number): PlaceProps => ({
+    entry,
+    place: index + 1,
+    name: nameOf(entry),
+    yours: user?.graduationYear === entry.yearGroup ? `Your ${one}` : undefined,
+  });
 
-      {/* ── Header ── */}
+  const mine = entries?.findIndex((e) => e.yearGroup === user?.graduationYear) ?? -1;
+  const tip = entries && mine >= 0 ? climbTip(entries, mine, nameOf(entries[mine])) : null;
+  const rest = entries?.slice(3) ?? [];
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto flex flex-col gap-5 sm:gap-6">
+
       <PageHeader
         title={`${label.singular} leaderboard`}
-        description={`See how each ${label.singular.toLowerCase()} ranks against the others through membership, contributions, and events.`}
+        description="Ranked by the share of members who have paid this year's dues. If two are level, the one that has given more goes first. Event RSVPs are shown, but don't affect the ranking."
       />
 
-      {/* ── List ── */}
       {isLoading ? (<LoadingState kind="ranks" />) : isError || !entries ? (
         <LoadError onRetry={() => refetch()} />
-      ) : !entries?.length ? (
+      ) : !entries.length ? (
         <EmptyState
-          scene="leaderboard" steps={["Pay your dues or give to a fundraiser", "Come to events", "Your group climbs as others do the same"]}
+          scene="leaderboard" steps={["Pay this year's dues", "Ask others in your group to pay theirs", "Your group climbs as more of you pay"]}
           title={`No ${label.plural.toLowerCase()} to rank yet`}
-          description={`${label.plural} are ranked by membership, giving and event attendance, and only members who gave a graduation year are counted. Rankings appear once members pay dues, contribute and RSVP.`}
+          description={`Only members who gave a graduation year are counted. Rankings appear once there are some.`}
         />
       ) : (
-        <div className="space-y-2.5">
-          {entries.map((entry, index) => {
-            const isMyYear = user?.graduationYear === entry.yearGroup;
-
-            return (
-              <div
-                key={entry.yearGroup}
-                className={cn(
-                  "card transition-all duration-150",
-                  isMyYear && "ring-2 ring-primary/25 bg-primary/5 border-primary/30",
-                )}
-              >
-                <div className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5">
-
-                  {/* Rank circle */}
-                  <RankBadge index={index} />
-
-                  {/* Class + member count */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3
-                        className="font-[family-name:var(--font-display)] font-bold"
-                        style={{ fontSize: "1rem", color: "var(--foreground)" }}
-                      >
-                        {label.singular} {entry.yearGroup}
-                      </h3>
-                      {isMyYear && (
-                        <Badge variant="info" className="text-[12px] font-semibold">
-                          Your {label.singular.toLowerCase()}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-[12.5px] mt-0.5 flex items-center gap-1" style={{ color: "var(--muted-foreground)" }}>
-                      <Users size={11} />
-                      {entry.totalMembers} {entry.totalMembers === 1 ? "member" : "members"}
-                    </p>
-                  </div>
-
-                  {/* Stats — 3 columns on sm+, condensed on mobile */}
-                  <div className="hidden sm:flex items-center gap-6 sm:gap-8 shrink-0">
-                    {[
-                      { icon: TrendingUp, value: `${Math.round(entry.membershipRate)}%`, label: "Paid dues" },
-                      { icon: CreditCard, value: given(entry.totalContributed),  label: "Contributed" },
-                      { icon: Calendar,   value: entry.eventAttendanceCount,              label: "RSVPs"       },
-                    ].map(({ icon: Icon, value, label }) => (
-                      <div key={label} className="text-center">
-                        <div className="flex items-center justify-center gap-1 mb-0.5">
-                          <Icon size={12} style={{ color: "var(--primary)" }} />
-                          <p className="text-[14px] font-bold tabular-nums" style={{ color: "var(--foreground)" }}>
-                            {value}
-                          </p>
-                        </div>
-                        <p className="text-[12px]" style={{ color: "var(--muted-foreground)" }}>{label}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                </div>
-
-                {/* Mobile stat row — sits below the main row, only on xs */}
-                <div
-                  className="sm:hidden flex items-center justify-around px-4 pb-3 gap-4 border-t"
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  {[
-                    { label: "Paid dues", value: `${Math.round(entry.membershipRate)}%` },
-                    { label: "Contributed",     value: given(entry.totalContributed)  },
-                    { label: "RSVPs",           value: entry.eventAttendanceCount              },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="text-center pt-3">
-                      <p className="text-[13px] font-bold tabular-nums" style={{ color: "var(--foreground)" }}>
-                        {value}
-                      </p>
-                      <p className="text-[12px]" style={{ color: "var(--muted-foreground)" }}>{label}</p>
-                    </div>
-                  ))}
-                </div>
-
+        <>
+          {mine >= 0 && (
+            <div
+              role="group"
+              aria-label={`Your ${one}`}
+              className="flex items-center gap-4 border border-primary/30 p-4 sm:px-5"
+              style={{ background: YOURS_TINT }}
+            >
+              <p className="shrink-0 text-foreground">
+                <span className="text-[24px] font-bold tabular-nums">{ordinal(mine + 1)}</span>
+                <span className="text-[14px] text-muted-foreground"> of {entries.length}</span>
+              </p>
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-semibold text-foreground">Your {one}: {entries[mine].yearGroup}</p>
+                <p className="text-[13.5px] text-muted-foreground">{tip ?? paidOf(entries[mine])}</p>
               </div>
-            );
-          })}
-          <p className="text-[12.5px] pt-2" style={{ color: "var(--muted-foreground)" }}>
-            A {label.singular.toLowerCase()}&apos;s total giving shows once at least three of its members have given, so no one&apos;s own giving is on show.
+            </div>
+          )}
+
+          <ol
+            className={cn(
+              "m-0 grid list-none grid-cols-2 gap-3 p-0 sm:gap-4",
+              entries.length === 2 && "sm:grid-cols-[1.4fr_1fr]",
+              entries.length >= 3 && "sm:grid-cols-[1.4fr_1fr_1fr]",
+            )}
+          >
+            {entries.slice(0, 3).map((entry, i) => <TopCard key={entry.yearGroup} {...placeProps(entry, i)} />)}
+          </ol>
+
+          {rest.length > 0 && (
+            <ol start={4} className="card m-0 list-none divide-y divide-border p-0">
+              {rest.map((entry, i) => <StandingRow key={entry.yearGroup} {...placeProps(entry, i + 3)} />)}
+            </ol>
+          )}
+
+          <p className="text-[12.5px] text-muted-foreground">
+            A {one}&apos;s total giving shows once at least three of its members have given, so no one&apos;s own giving is on show.
           </p>
-        </div>
+        </>
       )}
     </div>
   );

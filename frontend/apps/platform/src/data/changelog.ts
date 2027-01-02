@@ -21,6 +21,20 @@ export interface ChangelogEntry {
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
     date: "2027-01-02",
+    title: "The member profile page is split into sections instead of one long page",
+    scopes: ["Member"],
+    type: "Improvement",
+    body: "The profile page now has five sections: Details, Taking part, Privacy, Notifications and Account. The member's photo and name stay at the top of each. Sections can be linked to (/profile#notifications), and links to a single field (/profile#bio) open the right section first, so the digest email's 'Change how often you hear from us' link now goes straight to notification settings. The Community Map switch moved from the work details form to Privacy, and employment status, which sets the dues amount, moved to Account. Saving one section no longer clears unsaved changes in another, and a dot marks a section with unsaved changes. Switches on the page also no longer look like circles.",
+  },
+  {
+    date: "2027-01-02",
+    title: "The web leaderboard shows the top three in cards, and what would move your year group up",
+    scopes: ["Member"],
+    type: "Improvement",
+    body: "The member portal's leaderboard now matches the mobile app's. The top three year groups are in cards with first place the most prominent, and the list below starts from 4th. Members see where their own year group stands and, where paying dues would do it, how many more members need to pay to move up. The page now says how the ranking works: by the share of members who have paid this year's dues, then by total giving. It no longer suggests that event RSVPs affect the ranking, because they never did.",
+  },
+  {
+    date: "2027-01-02",
     title: "Institutions can use their own domain for the member portal",
     scopes: ["Platform", "Member"],
     type: "Feature",
